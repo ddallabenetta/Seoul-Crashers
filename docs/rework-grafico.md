@@ -112,7 +112,7 @@ bianchi su ogni colore. Un veicolo senza verde ha la vernice vuota e la tinta no
 velato di nero e con bruciature di misura fissa (in proporzione, sull'autobus sembravano
 una mimetica).
 
-Peso: 2,7 MB per 34 PNG a scala 4. Frame rate invariato (52 fps headless con 100 veicoli,
+Peso: 2,2 MB per 34 PNG a scala 4. Frame rate invariato (52 fps headless con 100 veicoli,
 uguale con `--procedurale`).
 
 ⚠️ `sprite.mjs` sul relitto della volante ha mostrato un grigio chiaro che nel gioco non c'è
