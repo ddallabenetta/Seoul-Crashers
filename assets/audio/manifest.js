@@ -56,4 +56,27 @@ export const SOUNDS = {
   room_noraebang: { src: 'ambiente/room_noraebang.mp3', prompt: 'Muffled karaoke pop music heard through a wall from the next room, thumping bass, singing voice too muffled to understand' },
   room_pc: { src: 'ambiente/room_pc.mp3', prompt: 'Internet cafe interior, many people typing on mechanical keyboards and clicking mice, computer fans humming, no speech, no music' },
   room_quiet: { src: 'ambiente/room_quiet.mp3', prompt: 'Quiet empty indoor room tone, soft steady air conditioner hum, nothing else' },
+
+  // A3 — armi. I colpi delle automatiche sono tagliati corti (sfx-prep --len): a 13
+  // colpi al secondo una coda lunga diventa un muro. La minigun è un loop di fuoco
+  // continuo, ritagliato dal tratto pieno (--start 1.25 --len 2.6).
+  gun_pistol: { src: 'armi/gun_pistol.mp3', prompt: 'Single 9mm pistol gunshot, close, sharp crack with punchy low thump, short dry outdoor sound, no echo, no shell casing, no other sounds' },
+  gun_shotgun: { src: 'armi/gun_shotgun.mp3', prompt: 'Single pump-action shotgun blast, close, huge deep boom, followed by the pump racking, dry outdoor sound, no echo, no other sounds' },
+  gun_smg: { src: 'armi/gun_smg.mp3', prompt: 'One single submachine gun shot, close, very short snappy high crack, dry, no burst, no echo, no other sounds' },
+  gun_rifle: { src: 'armi/gun_rifle.mp3', prompt: 'One single assault rifle shot, close, loud powerful crack with mid punch, dry outdoor sound, no burst, no echo, no other sounds' },
+  gun_sniper: { src: 'armi/gun_sniper.mp3', prompt: 'Single heavy sniper rifle shot, close, massive deep thunderous crack, then bolt action cycling, outdoors, no other sounds' },
+  gun_minigun: { src: 'armi/gun_minigun.mp3', prompt: 'Minigun firing continuously, extremely fast rotary gatling roar, constant rate, steady loudness, close, no spin up, no spin down' },
+  minigun_spin: { src: 'armi/minigun_spin.mp3', prompt: 'Minigun barrels spinning at full speed without firing, steady high electric motor whir and mechanical rotation, constant pitch, close, no shots' },
+  gun_far: { src: 'armi/gun_far.mp3', prompt: 'Single distant gunshot heard from several blocks away in a big city, muffled boom echoing off buildings and fading, no other sounds' },
+  dry_fire: { src: 'armi/dry_fire.mp3', prompt: 'Empty gun dry fire, single small metallic trigger and hammer click, close-mic, no shot, no other sounds' },
+  weapon_switch: { src: 'armi/weapon_switch.mp3', prompt: 'Quickly drawing a handgun and racking the slide, short metallic clack-clack, close-mic, no shot, no other sounds' },
+  swing: { src: 'armi/swing.mp3', prompt: 'Fast swing whoosh of a baseball bat cutting through the air, single short swish, close, no impact, no other sounds' },
+  hit_punch: { src: 'armi/hit_punch.mp3', prompt: 'Single fist punch hitting a body, short meaty thud, close, no voice, no other sounds' },
+  hit_bat: { src: 'armi/hit_bat.mp3', prompt: "Single heavy hit of a wooden baseball bat striking a person's body, hard dull wooden thwack, close, no voice, no other sounds" },
+  hit_blade: { src: 'armi/hit_blade.mp3', prompt: 'Single katana sword slash hitting a target, sharp steel swish and cutting slice, close, no voice, no other sounds' },
+  throw: { src: 'armi/throw.mp3', prompt: 'Quick overhand throw of a small heavy object, short cloth rustle and air whoosh, close, no impact, no other sounds' },
+  explosion: { src: 'armi/explosion.mp3', prompt: 'Huge car explosion in a city street, massive deep blast with debris and metal falling, long rumbling tail, no music, no voices' },
+  explosion_small: { src: 'armi/explosion_small.mp3', prompt: 'Hand grenade explosion outdoors, sharp loud bang with short dirt debris, close, no music, no voices' },
+  molotov: { src: 'armi/molotov.mp3', prompt: 'Glass bottle smashing on the ground followed by a burst of flames igniting with a whoosh, close, no explosion, no voices' },
+  fire: { src: 'armi/fire.mp3', prompt: 'Fire burning outdoors, steady roaring flames with crackling and popping, constant intensity, no wind, no voices' },
 };

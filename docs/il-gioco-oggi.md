@@ -36,6 +36,11 @@ passaggio segue i lampioni. Pioggia sull'asfalto fuori e sul vetro dentro, tuoni
 lontani, vento, risacca. Ogni locale ha il suo fondo: frigoriferi nel 편의점, cucina e
 chiacchiericcio nei ristoranti, il 노래방 attraverso il muro, tastiere nel 피시방.
 
+**E le armi** (tappa A3): ogni bocca da fuoco ha il suo colpo registrato, che da lontano diventa un
+rimbombo fra i palazzi; la minigun ruggisce di continuo dopo che le canne hanno preso giro. Pugni, mazza
+e katana hanno ognuno il proprio tonfo, le esplosioni sono corte (mina, granata) o lunghe coi detriti
+(auto), la molotov si spacca e prende fuoco, e l'incendio crepita.
+
 **E in macchina c'è la radio, con stazioni coreane vere** (§5.14): `R` accende e cambia
 stazione, `Shift+R` spegne, e nei 편의점 aperti la si sente bassa di sottofondo. È **l'unica
 cosa del gioco che parla con la rete**, non lo fa finché non premi `R` — e dal §5.32 nemmeno

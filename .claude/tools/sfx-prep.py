@@ -10,10 +10,12 @@ codice debba compensare un file più forte di un altro.
            generatore non sa tenere costanti (una sgommata che respira).
            Con --start/--len si ritaglia un tratto e lo si richiude ad anello
            con una dissolvenza incrociata, per i loop venuti con un buco.
-  shot   → mono, silenzio in testa tolto, coda sfumata, picco a 0.9.
+  shot   → mono, silenzio in testa tolto, coda sfumata, picco a 0.9. Con --len
+           si taglia a quella durata (le armi automatiche: a 13 colpi al
+           secondo una coda lunga diventa un muro) e --fade dice quanto sfuma.
 
   python3 .claude/tools/sfx-prep.py loop  in.mp3 out.mp3 [--flatten] [--start S --len L]
-  python3 .claude/tools/sfx-prep.py shot  in.mp3 out.mp3
+  python3 .claude/tools/sfx-prep.py shot  in.mp3 out.mp3 [--len L --fade F]
 
 Serve solo ffmpeg (con libmp3lame) e numpy.
 """
@@ -64,6 +66,7 @@ def main():
     ap.add_argument('--start', type=float)
     ap.add_argument('--len', type=float)
     ap.add_argument('--rms', type=float, default=0.1)
+    ap.add_argument('--fade', type=float)
     a = ap.parse_args()
     x = load(a.src)
     if a.mode == 'loop':
@@ -85,7 +88,9 @@ def main():
         tail = np.nonzero(e > e.max() * 0.002)[0]
         end = min(len(x), tail[-1] + 1024) if len(tail) else len(x)
         x = x[:end]
-        f = min(len(x) // 4, int(0.04 * SR))
+        if a.len:
+            x = x[:int(a.len * SR)]
+        f = min(len(x) // 4, int((a.fade or 0.04) * SR))
         x[-f:] *= np.linspace(1, 0, f)
         x *= 0.9 / np.abs(x).max()
     save(x, a.dst)

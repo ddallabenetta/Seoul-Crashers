@@ -18,7 +18,7 @@ stimati a 50 per un loop da 5 s, ~10 per un colpo da 1 s (piano free: 10.000 al 
 | --- | --- | --- | --- |
 | **A1** | veicoli: motori a due giri per 5 famiglie + barca e aereo, voci di passaggio delle auto vicine, sirene (lamento e yelp), rotore, gomme, traffico, urti, vetro, clacson, portiera | ~990 spesi | **fatta** |
 | **A2** | ambiente: fondo urbano a quattro anelli (centro/campagna × giorno/notte), pioggia fuori e sotto un tetto, tre tuoni, vento, risacca, tono di stanza per 5 famiglie di locali | ~1270 spesi | **fatta** (metro esclusa: vedi sotto) |
-| **A3** | armi: sei bocche da fuoco a mano (`GUN_TONE`) + coda lontana, ricarica, colpo a vuoto, cambio arma, mischia, lancio, granata, molotov, incendio, minigun che prende giro | ~400 | da fare |
+| **A3** | armi: cinque bocche da fuoco + minigun a loop, colpo lontano, colpo a vuoto, cambio arma, fendente e tre tonfi (pugno, mazza, katana), lancio, due esplosioni, molotov, fuoco, canne della minigun | ~400 spesi | **fatta** (la ricarica non esiste nel gioco) |
 | **A4** | persone: passi su asfalto, erba, interni, acqua; urla e lamenti per i 4 timbri di `VOICES`; caduta di un corpo; manette; il chiacchiericcio di `life.chatter` | ~400 | da fare |
 | **A5** | interfaccia e gioco: menu, raccolta, soldi, stella del ricercato, squelch della radio, anteprima, bip; stacchi di vittoria e sconfitta | ~150 | da fare |
 | **A6** | cutscene: i letti e gli sfx dei pannelli (§5.37: fruscio della `91.45`, cane, campana, sirena lontana) | ~200 | da fare |
@@ -50,6 +50,28 @@ giorno 0,0147 / 0,0145, di notte 0,0103 / 0,0096, temporale 0,038 / 0,044, campa
 il ripiego (0,004-0,006 contro 0,003) perché uccelli e grilli devono sentirsi. Il mare oscilla
 molto con l'onda: il suo livello è un compromesso fra media e creste.
 
+### A3 — com'è venuta
+
+19 file in `assets/audio/armi/` (450 KB), tutti al primo tentativo; due ritagliati (la minigun e le sue
+canne avevano un buco nel loop) e il cambio arma spostato: lo scatto arrivava a 0,6 s dall'inizio del file.
+
+- **Spari** (`shotSample`): da vicino il colpo registrato, con un passa-basso che si chiude con la
+  distanza; da lontano entra `gun_far`, un colpo sentito fra i palazzi, che sostituisce la coda di rumore
+  rosa. I colpi delle automatiche sono tagliati corti (`sfx-prep --len`: SMG 0,3 s, fucile 0,45 s), perché
+  a 13 colpi al secondo una coda lunga diventa un muro. `GUN_SMP` aggiusta il livello per arma sopra il
+  `gain` di `GUN_TONE`.
+- **Minigun**: a 22 colpi al secondo un campione per colpo finirebbe le voci. Coi campioni il fuoco è un
+  letto (`mini`) che resta acceso finché arrivano colpi; le canne (`spin`) sono un loop accelerato col giro.
+- **Mischia**: il fendente sempre, il tonfo solo se prende — `MELEE_HIT` sceglie pugno, mazza o katana.
+- **Esplosioni**: sotto `size` 0,85 lo scoppio corto (mina, granata), sopra il botto lungo coi detriti
+  (auto, serbatoio). **Molotov**: il file è quasi tutto vampata, il vetro lo aggiunge `glass` di A1.
+- **Fuoco**: il letto `fire` su un loop; gli scoppiettii sintetici restano solo nel ripiego.
+
+Livelli (`armi-census.scene`, rms dei primi 300 ms, campioni contro `--procedurale`): pistola 0,058 /
+0,043, pompa 0,086 / 0,08, SMG 0,033 / 0,026, fucile 0,064 / 0,044, precisione 0,119 / 0,099; raffica di
+minigun 0,055 / 0,054; fuoco 0,009 / 0,008. I picchi restano quelli di prima (0,35-0,56). L'autobomba ha
+rms 0,15 contro 0,1 con un picco più basso: un botto registrato è denso fino in fondo.
+
 ## Come funziona
 
 - **`assets/audio/manifest.js`** elenca `{ nome: { src, prompt } }`. Il `prompt` è quello usato:
@@ -75,7 +97,7 @@ molto con l'onda: il suo livello è un compromesso fra media e creste.
 ## Generare e preparare un suono
 
 1. Un nodo `sfx` con `eleven_text_to_sound_v3` su un flow ElevenLabs (A1: «Seoul Crashers —
-   audio veicoli», A2: «… audio ambiente (A2)»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
+   audio veicoli», A2: «… audio ambiente (A2)», A3: «… audio armi (A3)»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
    letti `loop: true` e una durata (4-10 s); per i colpi la durata del colpo. `prompt_influence`
    0.6.
 2. Scaricato l'mp3, **guardalo prima di usarlo**: inviluppo rms a finestre di 100 ms (vedi lo
@@ -84,7 +106,7 @@ molto con l'onda: il suo livello è un compromesso fra media e creste.
    file a mono, rms 0.1 (loop) o picco 0.9 (colpi), mp3 96 kbps. `--start/--len` ritaglia un
    tratto buono e lo richiude ad anello; `--flatten` spiana il volume.
 4. Una riga in `assets/audio/manifest.js`, il ramo `smp` in `audio.js`, e **il livello si
-   misura**: `veicoli-census.scene` (e `ambiente-census.scene` per i fondi) attacca un analizzatore a ogni letto, e va lanciata con e senza
+   misura**: `veicoli-census.scene` (`ambiente-census.scene` per i fondi, `armi-census.scene` per le armi) attacca un analizzatore a ogni letto, e va lanciata con e senza
    `--procedurale` per confrontare le colonne.
 
 Chromium decodifica questi mp3 senza silenzio in testa (verificato: 5 s = 220.500 campioni

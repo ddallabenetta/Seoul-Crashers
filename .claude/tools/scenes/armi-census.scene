@@ -1,0 +1,112 @@
+// Censimento dell'audio delle armi (rework audio A3): ogni colpo suonato da solo e
+// misurato sul master, **picco e rms sui primi 300 ms**. Il picco da solo inganna:
+// un colpo registrato ha molta più massa sotto il picco di uno schiocco a rumore,
+// e a parità di picco si sente più forte.
+//
+//   node .claude/tools/probe.mjs --seconds 2 --quiet \
+//     --script .claude/tools/scenes/armi-census.scene
+//
+// Con --procedurale misura il ripiego: le due corse si leggono affiancate.
+// `lontano` è lo stesso colpo sparato da un PNG a 700 px: deve calare e incupirsi,
+// non sparire. `raffica` è un secondo di fuoco continuo (SMG, fucile, minigun).
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const A = game.audio;
+A.unlock();
+await wait(1.5);
+await A.samples.loading;
+if (!A.ready) return { errore: 'contesto audio non partito' };
+const ctx = A.ctx;
+const an = ctx.createAnalyser();
+an.fftSize = 2048;
+A.master.connect(an);
+const buf = new Float32Array(2048);
+// Il fondo della città sporca le misure dei colpi piccoli: si spegne. La minigun
+// coi campioni è un letto, e resta.
+for (const b of A._bedList) if (b !== A.beds.mini) b.node.disconnect();
+await wait(0.5);
+
+const meas = async (fire, secs = 0.6, head = 0.3) => {
+  let peak = 0;
+  let s = 0;
+  let n = 0;
+  const t0 = performance.now();
+  fire();
+  while (performance.now() - t0 < secs * 1000) {
+    an.getFloatTimeDomainData(buf);
+    const inHead = performance.now() - t0 < head * 1000;
+    for (let i = 0; i < buf.length; i++) {
+      peak = Math.max(peak, Math.abs(buf[i]));
+      if (inHead) { s += buf[i] * buf[i]; n++; }
+    }
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  return { picco: +peak.toFixed(3), rms: +Math.sqrt(s / Math.max(1, n)).toFixed(3) };
+};
+
+const W = (await import('/src/entities/weapons.js')).WEAPONS;
+const cx = game.camera.cx;
+const cy = game.camera.cy;
+const out = { campioni: A.samples.stats.caricati, vicino: {}, lontano: {}, raffica: {}, altro: {} };
+for (const id of ['pistol', 'shotgun', 'smg', 'rifle', 'sniper']) {
+  out.vicino[id] = await meas(() => A.shot(W[id], cx, cy, true), 0.8);
+  await wait(0.4);
+  out.lontano[id] = await meas(() => A.shot(W[id], cx + 700, cy, false), 1.2, 0.8);
+  await wait(0.4);
+}
+// Raffiche: un colpo ogni `rate`, per un secondo, come fa il grilletto tenuto.
+const burst = (id) => () => {
+  const spec = W[id];
+  let k = 0;
+  const h = setInterval(() => {
+    A.shot(spec, cx, cy, true);
+    if (++k * spec.rate >= 1) clearInterval(h);
+  }, spec.rate * 1000);
+  A.shot(spec, cx, cy, true);
+};
+for (const id of ['smg', 'rifle', 'minigun']) {
+  out.raffica[id] = await meas(burst(id), 1.3, 1);
+  await wait(0.6);
+}
+out.altro.granata = await meas(() => A.explosion(cx, cy, 0.6), 1.2, 0.5);
+out.altro.autobomba = await meas(() => A.explosion(cx, cy, 1.15), 1.6, 0.8);
+out.altro.molotov = await meas(() => A.firebomb(cx, cy), 1.4, 0.8);
+out.altro.mazza = await meas(() => A.melee(W.bat, cx, cy, true), 0.6);
+out.altro.katana = await meas(() => A.melee(W.katana, cx, cy, true), 0.6);
+out.altro.pugno = await meas(() => A.melee(W.fists, cx, cy, true), 0.6);
+out.altro.fendente_a_vuoto = await meas(() => A.melee(W.bat, cx, cy, false), 0.6);
+out.altro.lancio = await meas(() => A.throwItem(cx, cy), 0.6);
+out.altro.a_vuoto = await meas(() => A.dryFire(cx, cy), 0.4, 0.2);
+out.altro.cambio_arma = await meas(() => A.weaponSwitch(), 0.4, 0.2);
+
+// Letti: il fuoco di una pozza a 60 px e le canne della minigun a mezzo giro e a
+// giro pieno, misurati sul nodo del letto (scollegato dal master, sopra).
+const bedRms = async (bed, secs = 1) => {
+  const a = ctx.createAnalyser();
+  a.fftSize = 2048;
+  bed.node.connect(a);
+  let s = 0;
+  let n = 0;
+  const t0 = performance.now();
+  while (performance.now() - t0 < secs * 1000) {
+    a.getFloatTimeDomainData(buf);
+    for (let i = 0; i < buf.length; i++) { s += buf[i] * buf[i]; n++; }
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  return +Math.sqrt(s / n).toFixed(4);
+};
+game.projectiles.ignite(cx + 60, cy, 78, 10, 0, null, 1);
+await wait(1.2);
+out.letti = { fuoco: await bedRms(A.beds.fire) };
+game.projectiles.fires.length = 0;
+const pl = game.player;
+let spin = 0.5;
+Object.defineProperty(pl, 'spin', { get: () => spin, set: () => {}, configurable: true });
+await wait(0.6);
+out.letti.canne_meta = await bedRms(A.beds.spin, 0.6);
+spin = 1;
+await wait(0.6);
+out.letti.canne_piene = await bedRms(A.beds.spin, 0.6);
+delete pl.spin;
+pl.spin = 0;
+out.voci = A._live.length;
+return out;

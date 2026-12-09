@@ -614,3 +614,9 @@ del successivo (rework audio).
 0,3 del rumore filtrato, e un tamponamento fra due auto in coda accanto alla telecamera bastava a raddoppiare il
 fondo misurato in strada. I colpi frequenti e piccoli (paraurti, clacson del traffico) vanno tenuti molto sotto i
 grandi: `impact` scala con `forza^0.9`, non in modo lineare (rework audio).
+
+**`node --check file.js` non vede tutti gli errori di un modulo.** Senza `package.json` un `.js` viene letto
+come script, e gli errori che esistono solo nei moduli passano: una `const` dichiarata due volte nello stesso
+metodo dava `0` al controllo e una pagina ferma al caricamento (il probe va in timeout al boot, senza dire
+perché). L'hook `check-js.mjs` ora passa il file da stdin con `--input-type=module`; a mano,
+`node --check --input-type=module < file.js` (rework audio A3).

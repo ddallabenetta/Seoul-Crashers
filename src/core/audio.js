@@ -104,7 +104,13 @@ const ENGINE = {
 // registrato riempie di più. Il traffico sta a metà perché le voci di passaggio
 // fanno l'altra metà.
 const SMP = { engine: 0.36, traffic: 1.6, pass: 0.5, siren: 2.5, rotor: 2, skid: 1,
-  city: 2.8, rain: 7.5, wind: 1.2, sea: 3 };
+  city: 2.8, rain: 7.5, wind: 1.2, sea: 3, fire: 5, spin: 2.6, mini: 1.5 };
+// A3 — livello del colpo registrato per arma, sopra il `gain` di `GUN_TONE`: i file
+// sono tutti a picco 0.9, ma uno sparo da fucile di precisione ha molta più massa
+// sotto il picco di uno da SMG.
+const GUN_SMP = { pistol: 0.85, shotgun: 1, smg: 1, rifle: 0.9, sniper: 0.8 };
+// La mano che colpisce: quale campione suona il tonfo di ogni arma da mischia.
+const MELEE_HIT = { fists: 'hit_punch', bat: 'hit_bat', katana: 'hit_blade' };
 // A2 — il fondo di ogni interno, per tipo di locale (`BUSINESSES` in interiors.js).
 // Quello che non è qui (casa, ufficio, cella, sala d'attesa…) ha la stanza vuota.
 // Il secondo numero è il livello: un 노래방 attraverso il muro si sente più di un frigo.
@@ -180,6 +186,8 @@ export class AudioSystem {
     this._stepD = 0;      // passi del giocatore, contati in pixel percorsi
     this._flash = 0;      // fronte del lampo, per far partire il tuono
     this._crackle = 0;    // prossimo scoppiettio del fuoco
+    this._miniT = -1;     // ultimo colpo di minigun (tempo del contesto)
+    this._miniG = 0;      // e quanto forte arrivava
     this._q = [];         // buffer riusato dalle query sulla griglia dei veicoli
     this._bq = [];        // idem, per gli edifici attorno all'ascoltatore
     this.beds = null;
@@ -224,7 +232,7 @@ export class AudioSystem {
         mare: +b.sea.g.toFixed(2), motore: +b.engine.g.toFixed(2), traffico: +b.traffic.g.toFixed(2),
         sirena: +b.siren.g.toFixed(2), rotore: +b.rotor.g.toFixed(2), fuoco: +b.fire.g.toFixed(2),
         gomme: +b.skid.g.toFixed(2), canne: +b.spin.g.toFixed(2),
-        fruscio: +b.kkachi.g.toFixed(3), stanza: +b.room.g.toFixed(3),
+        fruscio: +b.kkachi.g.toFixed(3), stanza: +b.room.g.toFixed(3), minigun: +b.mini.g.toFixed(3),
       } : null,
       spazio: this.space, verso: this.wantSpace, riverbero: +this._revG.toFixed(3),
       musica: this.music ? this.music.stats : null,
@@ -900,9 +908,10 @@ export class AudioSystem {
         bp.type = 'bandpass';
         bp.frequency.value = 850;
         bp.Q.value = 0.6;
-        bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         loopNoise(bp, 1.3, false);
-        return { bp };
+        return { bp, ...split };
       }, 0.4),
 
       skid: this.bed((node) => {
@@ -942,13 +951,23 @@ export class AudioSystem {
         bp.frequency.value = 900;
         bp.Q.value = 3;
         bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = 120;
         o.connect(bp);
         o.start();
-        return { o, bp };
+        return { o, bp, ...split };
       }, 0.12),
+
+      // A3 — la minigun che spara. A 22 colpi al secondo un campione per colpo
+      // impasta le code e finisce le voci: coi campioni il fuoco è un loop che
+      // resta acceso finché arrivano colpi (`shot` scrive `_miniT`).
+      mini: this.bed((node) => {
+        node.connect(this.sfx);
+        return { loops: {} };
+      }, 0.05),
     };
     // L'elenco si costruisce una volta: `Object.values` in mezzo al loop allocherebbe
     // un array a ogni frame.
@@ -1133,6 +1152,16 @@ export class AudioSystem {
     if (pl.spin > 0.01 && pl.onFoot) {
       beds.spin.target = duck * 0.1 * pl.spin;
       beds.spin.o.frequency.value = 90 + pl.spin * 340;
+    }
+    const sp = this._loop(beds.spin, 'minigun_spin');
+    if (sp) sp.playbackRate.value = 0.45 + 0.55 * pl.spin;
+    beds.spin.syn.gain.value = sp ? 0 : 1;
+    beds.spin.smp.gain.value = sp ? SMP.spin : 0;
+    // Il fuoco della minigun: acceso finché arrivano colpi, con un margine di due
+    // colpi perché un fotogramma lento non lo spezzi.
+    const M = beds.mini;
+    if (this._loop(M, 'gun_minigun', M.node) && this.ctx.currentTime - this._miniT < 0.1) {
+      M.target = duck * this._miniG * SMP.mini;
     }
 
     this.updateWalk(dt, game);
@@ -1482,8 +1511,13 @@ export class AudioSystem {
       const w = (1 - d / 900) * clamp(f.r / 78, 0.3, 1.2);
       if (w > g) { g = w; near = f; }
     }
-    this.beds.fire.target = duck * clamp(g * 0.06, 0, 0.08);
-    if (!near) return;
+    const F = this.beds.fire;
+    F.target = duck * clamp(g * 0.06, 0, 0.08);
+    const fs = this._loop(F, 'fire');
+    F.syn.gain.value = fs ? 0 : 1;
+    F.smp.gain.value = fs ? SMP.fire : 0;
+    // Il registrato scoppietta da sé: i colpetti sintetici servono solo al ripiego.
+    if (!near || fs) return;
     this._crackle -= dt;
     if (this._crackle > 0) return;
     this._crackle = 0.08 + Math.random() * 0.22;
@@ -1543,6 +1577,7 @@ export class AudioSystem {
     const far = fromPlayer ? 0
       : clamp(Math.hypot(x - this.lx, y - this.ly) / FAR_RANGE, 0, 1);
     const boom = far * far;   // il rimbombo cresce tardi: da vicino resta uno sparo
+    if (this.shotSample(spec, tone, x, y, fromPlayer, far, boom)) return;
     const tailDur = tone.tail + boom * FAR_TAIL;
     const out = this._at(x, y, tone.gain * (fromPlayer ? 1 : 0.85), tone.dec + tailDur + 0.2);
     if (!out) return;
@@ -1562,8 +1597,49 @@ export class AudioSystem {
     }
   }
 
+  /**
+   * A3: lo sparo registrato. Da vicino il colpo, che con la distanza perde gli acuti
+   * (lo stesso passa-basso che il sintetico fa sullo schiocco); da lontano entra
+   * `gun_far`, un colpo già sentito fra i palazzi, che è la coda che prima si
+   * faceva col rumore rosa. Torna `false` se il file non c'è.
+   */
+  shotSample(spec, tone, x, y, fromPlayer, far, boom) {
+    if (spec.id === 'minigun') {
+      if (!this.samples.get('gun_minigun')) return false;
+      // Il volume con la distanza come in `_at`, senza aprire una voce a colpo.
+      const d = fromPlayer ? 0 : Math.hypot(x - this.lx, y - this.ly);
+      const f = clamp(1 - d / HEAR, 0, 1);
+      this._miniG = tone.gain * f * f;
+      this._miniT = this.ctx.currentTime;
+      return true;
+    }
+    const buf = this.samples.get(`gun_${spec.id}`);
+    if (!buf) return false;
+    const farBuf = this.samples.get('gun_far');
+    const vol = tone.gain * (GUN_SMP[spec.id] ?? 1) * (fromPlayer ? 1 : 0.85);
+    const out = this._at(x, y, vol, buf.duration + (farBuf ? farBuf.duration : 0) + 0.1);
+    if (!out) return true;
+    const rate = 0.95 + Math.random() * 0.1;
+    if (far > 0) {
+      const lp = this._filter(out, 'lowpass', 14000 - 12500 * Math.sqrt(far), 0.7);
+      this._play(lp, buf, { rate, gain: 1 - 0.7 * boom });
+    } else {
+      this._play(out, buf, { rate });
+    }
+    if (farBuf && boom > 0.05) {
+      this._play(out, farBuf, { rate: rate * (1.05 - 0.15 * far), gain: boom * 1.1, t: 0.02 + far * 0.06 });
+    }
+    return true;
+  }
+
   /** Grilletto a vuoto: il click è l'unico modo di dire "è finito" senza un toast. */
   dryFire(x, y) {
+    const smp = this.samples.get('dry_fire');
+    if (smp) {
+      const o = this._at(x, y, 0.18, smp.duration);
+      if (o) this._play(o, smp, { rate: 0.95 + Math.random() * 0.1 });
+      return;
+    }
     const out = this._at(x, y, 0.3, 0.08);
     if (!out) return;
     this._noise(this._filter(out, 'bandpass', 2600, 6), { dur: 0.035, peak: 0.6, attack: 0.001 });
@@ -1572,8 +1648,17 @@ export class AudioSystem {
 
   /** Mischia: il fendente si sente sempre, il tonfo solo se ha preso qualcosa. */
   melee(spec, x, y, hit) {
-    const out = this._at(x, y, 0.45, 0.4);
+    const out = this._at(x, y, 0.45, 0.6);
     if (!out) return;
+    const whoosh = this.samples.get('swing');
+    const hb = this.samples.get(MELEE_HIT[spec.id] || 'hit_punch');
+    if (whoosh && hb) {
+      // La katana fende più svelta di una mazza: stesso fruscio, più acuto.
+      const r = (spec.id === 'katana' ? 1.15 : spec.id === 'fists' ? 1.3 : 1) * (0.94 + Math.random() * 0.12);
+      this._play(out, whoosh, { rate: r, gain: spec.id === 'fists' ? 0.25 : 0.4 });
+      if (hit) this._play(out, hb, { rate: 0.93 + Math.random() * 0.14, t: 0.05 });
+      return;
+    }
     const sw = this._filter(out, 'bandpass', 900, 1.6, { f1: 320, sweep: 0.18 });
     this._noise(sw, { dur: 0.18, peak: 0.5, attack: 0.03, pink: true });
     if (!hit) return;
@@ -1584,8 +1669,13 @@ export class AudioSystem {
 
   /** Lancio di una granata o di una molotov: solo il fruscio del braccio. */
   throwItem(x, y) {
-    const out = this._at(x, y, 0.3, 0.25);
+    const smp = this.samples.get('throw');
+    const out = this._at(x, y, smp ? 0.24 : 0.3, smp ? smp.duration : 0.25);
     if (!out) return;
+    if (smp) {
+      this._play(out, smp, { rate: 0.95 + Math.random() * 0.1 });
+      return;
+    }
     const bp = this._filter(out, 'bandpass', 620, 1.2, { f1: 1500, sweep: 0.2 });
     this._noise(bp, { dur: 0.2, peak: 0.5, attack: 0.04, pink: true });
   }
@@ -1597,6 +1687,16 @@ export class AudioSystem {
    */
   explosion(x, y, size = 1) {
     const s = clamp(size, 0.35, 1.4);
+    // Una mina o una granata sono lo scoppio corto, un'auto o un serbatoio il
+    // botto lungo coi detriti; dentro ogni famiglia la taglia la fa il `rate`.
+    const smp = this.samples.get(s < 0.85 ? 'explosion_small' : 'explosion');
+    if (smp) {
+      const rate = (s < 0.85 ? 1.15 - s * 0.25 : 1.2 - s * 0.25) * (0.96 + Math.random() * 0.08);
+      // Il registrato è denso fino in fondo: a pari picco pesa il doppio del sintetico.
+      const o = this._at(x, y, (s < 0.85 ? 1.1 : 0.85) * s, smp.duration / rate);
+      if (o) this._play(o, smp, { rate });
+      return;
+    }
     const out = this._at(x, y, 1.1 * s, 1.6 * s);
     if (!out) return;
     this._tone(out, { type: 'sine', f0: 120 * s, f1: 26, dur: 0.7 * s, sweep: 0.5 * s, peak: 1, attack: 0.005 });
@@ -1609,8 +1709,16 @@ export class AudioSystem {
 
   /** Vetro che si rompe e vampata: la molotov non esplode, si spacca. */
   firebomb(x, y) {
-    const out = this._at(x, y, 0.75, 1.1);
+    const smp = this.samples.get('molotov');
+    const out = this._at(x, y, 0.75, smp ? smp.duration : 1.1);
     if (!out) return;
+    if (smp) {
+      // Il file è quasi tutto vampata: il vetro che si spacca lo mette quello degli urti.
+      const gl = this.samples.get('glass');
+      if (gl) this._play(out, gl, { rate: 1.1 + Math.random() * 0.1, gain: 0.45 });
+      this._play(out, smp, { rate: 0.95 + Math.random() * 0.1, t: 0.03, gain: 0.7 });
+      return;
+    }
     const glass = this._filter(out, 'highpass', 2200, 0.7);
     this._noise(glass, { dur: 0.25, peak: 0.6, attack: 0.001 });
     const woof = this._filter(out, 'lowpass', 1200, 0.7, { f1: 300, sweep: 0.6 });
@@ -1986,8 +2094,13 @@ export class AudioSystem {
 
   /** Cambio d'arma: lo scatto metallico della barra. */
   weaponSwitch() {
-    const out = this._at(null, null, 0.24, 0.15, this.uiBus);
+    const smp = this.samples.get('weapon_switch');
+    const out = this._at(null, null, 0.24, smp ? smp.duration : 0.15, this.uiBus);
     if (!out) return;
+    if (smp) {
+      this._play(out, smp, { rate: 0.97 + Math.random() * 0.06 });
+      return;
+    }
     this._noise(this._filter(out, 'bandpass', 2800, 6), { dur: 0.05, peak: 0.5, attack: 0.001 });
     this._noise(this._filter(out, 'bandpass', 1500, 5), { dur: 0.06, peak: 0.3, attack: 0.001, t: 0.04 });
   }
