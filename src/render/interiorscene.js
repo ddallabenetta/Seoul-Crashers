@@ -10,11 +10,16 @@
 import { PROJ, SUN } from './camera.js';
 import { WALL } from '../world/interiors.js';
 import { shade, rgba } from './sprites.js';
-import { detail } from './assets.js';
+import { detail, topFor, drawTop } from './assets.js';
 
 // Pavimento di ogni locale con la texture (R4b). Il legno e la moquette non hanno
 // fughe, quindi quando la texture c'è la griglia delle piastrelle si salta; il
 // terrazzo è a quadrotte e la tiene.
+// Piani dei mobili da PNG (R4c). I mobili lunghi ripetono il disegno invece di
+// stirarlo. La rastrelliera (`rack`) resta disegnata: fa da armeria e da
+// portastecche del biliardo, e un PNG solo non può essere tutte e due.
+const TILED = new Set(['shelf', 'rail', 'kitchen', 'counter']);
+
 const FLOOR = {
   guns: 'parquet', pawn: 'parquet', clothes: 'parquet', bunsik: 'parquet', bar: 'parquet',
   heuk: 'parquet', gukbap: 'parquet', cafe: 'parquet', home: 'parquet',
@@ -285,7 +290,11 @@ export class InteriorScene {
     const f = o.z / PROJ;
     const rx = o.x + (o.x + o.w / 2 - cam.cx) * f;
     const ry = o.y + (o.y + o.h / 2 - cam.cy) * f;
-    if (spec.detail) {
+    const img = topFor(o.type);
+    if (img) {
+      drawTop(ctx, img, rx, ry, o.w, o.h, TILED.has(o.type));
+      if (spec.glow) spec.glow(ctx, rx, ry, o.w, o.h, pal, game);
+    } else if (spec.detail) {
       ctx.save();
       spec.detail(ctx, rx, ry, o.w, o.h, pal, game);
       ctx.restore();
@@ -475,6 +484,16 @@ const FURNITURE = {
       ctx.fillStyle = '#20252c';
       ctx.fillRect(x + 3, y + h / 2 - 3, 20, 6);
     },
+    // Con il PNG il monitor è il bordo lungo in alto: la luce pulsa lì sopra.
+    glow: (ctx, x, y, w, h, pal, game) => {
+      const puls = 0.25 + 0.15 * Math.sin((game ? game.time : 0) * 3 + x);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(56,214,255,${puls})`;
+      if (w >= h) ctx.fillRect(x + w * 0.2, y + h * 0.06, w * 0.6, h * 0.16);
+      else ctx.fillRect(x + w * 0.78, y + h * 0.2, w * 0.16, h * 0.6);
+      ctx.restore();
+    },
   },
   pool: {
     color: '#3f4a42',
@@ -520,6 +539,14 @@ const FURNITURE = {
       const puls = 0.35 + 0.3 * Math.sin((game ? game.time : 0) * 5 + y);
       ctx.fillStyle = rgba(pal.accent, puls);
       ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    },
+    glow: (ctx, x, y, w, h, pal, game) => {
+      const puls = 0.2 + 0.2 * Math.sin((game ? game.time : 0) * 5 + y);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = rgba(pal.accent, puls);
+      ctx.fillRect(x + w * 0.2, y + h * 0.22, w * 0.6, h * 0.56);
+      ctx.restore();
     },
   },
   // --- le due stanze della storia (§5.42) ---

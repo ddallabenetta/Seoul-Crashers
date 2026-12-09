@@ -3,7 +3,7 @@
 // interni, ma mette in scena atrio, tornelli, banchina, binari e convoglio.
 import { PROJ, SUN } from './camera.js';
 import { shade } from './sprites.js';
-import { detail, textureFor } from './assets.js';
+import { detail, textureFor, topFor, drawTop } from './assets.js';
 
 function shadow(ctx, x, y, rx, ry, z) {
   ctx.beginPath();
@@ -38,6 +38,8 @@ function drawBox(ctx, o, cam, body, top) {
   ctx.strokeRect(o.x + ox, o.y + oy, o.w, o.h);
   return { x: o.x + ox, y: o.y + oy };
 }
+
+const METRO_TOPS = { ticketGate: 'gate', ticketMachine: 'machine', bench: 'bench', pillar: 'pillar' };
 
 export class MetroScene {
   constructor(scene) {
@@ -257,6 +259,17 @@ export class MetroScene {
     else if (o.type === 'pillar') { body = '#5b6872'; top = '#87949e'; }
     else if (o.type === 'shopKiosk') { body = '#7d3f32'; top = '#d96c45'; }
     const p = drawBox(ctx, o, cam, body, top);
+    // Piani da PNG (R4c); la biglietteria tiene la scritta, che l'immagine non ha.
+    const img = topFor(METRO_TOPS[o.type]);
+    if (img) {
+      drawTop(ctx, img, p.x, p.y, o.w, o.h, o.type === 'bench');
+      if (o.type !== 'ticketMachine') return;
+      ctx.fillStyle = '#e5f8ff';
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('T-MONEY', p.x + o.w / 2, p.y + 23);
+      return;
+    }
     if (o.type === 'ticketGate') {
       ctx.fillStyle = '#48c8ff';
       ctx.fillRect(p.x + 7, p.y + 7, o.w - 14, 5);

@@ -22,6 +22,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
+| **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche) | fatta |
 | **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
 
 ## Come funziona
@@ -195,7 +196,38 @@ sono i PNG; altrimenti restano i rettangoli di prima.
   in un pattern. Dopo la conversione il probe misura lo stesso fps del procedurale. Il
   terreno e i pavimenti degli interni restano in `overlay`: il terreno è in cache per tile,
   il pavimento è un solo rettangolo a frame.
+- **…e neanche quello.** L'utente ha visto calare il frame rate in metro: l'`overlay` del
+  terrazzo e della ghiaia su tutta la stazione, a ogni frame, costava ~4 ms. Pavimento,
+  fasce e binari di metro e interni ora si disegnano **una volta** in un canvas al doppio
+  della risoluzione (`baseLayer` / `floorLayer`) e a ogni frame se ne fa una copia; restano
+  dinamiche solo le frecce che pulsano e la luce dei binari. Misura: 4,0 ms a frame in
+  metro con gli asset, come col procedurale.
 - **La trama del tetto è ancorata al tetto**, non al mondo (`translate(ox, oy)`): il tetto
   scorre con la parallasse, e una trama ferma gli scivolerebbe sotto.
 - `detail()` è passata da `ground.js` ad `assets.js`, perché la usano anche interni e metro.
+
+## R4c — mobili
+
+Sedici immagini Flux (16 crediti), una per mobile più un foglio di cinque oggetti piccoli
+(cassa, pianta, sedia, sgabello, TV), tutte riuscite al primo colpo con la coda di stile
+solita; per i pezzi della metro è servito il "drone photo angle" di R3.
+
+- **Solo il piano**: i fianchi del mobile li estrude ancora `drawBox` nei colori del
+  locale, e sopra `drawTop` (in `assets.js`) stende il PNG. Chiave `furni:<tipo>`.
+- **Orientamento**: le immagini hanno il lato lungo in orizzontale (tornelli e biglietterie
+  in verticale); un mobile girato dall'altra parte ruota l'immagine di 90°.
+- **Mobili lunghi ripetuti, non stirati** (`shelf`, `rail`, `kitchen`, `counter`, panche
+  della metro): gli scaffali vanno da 147 a 203 px, i banconi da 45 a 173. Si ripete un
+  tratto alla sua proporzione; se il mobile è più corto di un tratto se ne prende il centro.
+  Ritagliati con `--fit stretch` alla proporzione della sorgente.
+- **Mobili fissi** in `--fit contain --stretch-max 1.25`: dove l'immagine non arriva si vede
+  il colore del piano di prima.
+- Schermi del 피시방 e TV tengono la luce che pulsa (`glow` nella tabella `FURNITURE`),
+  sopra l'immagine in `lighter`.
+- Restano disegnati: la rastrelliera (`rack`, che è sia armeria sia portastecche del
+  biliardo), distributori, chiosco e biglietteria con le scritte (la biglietteria ha il PNG
+  ma la scritta T-MONEY la rimette il codice), le stanze della storia (carcere, cortile,
+  sala d'attesa), i locali di servizio della metro.
+- ⚠️ Prima prova sbagliata: l'appendiabiti era finito su `rack`, e la sala biliardo aveva i
+  vestiti appesi al muro. `rack` è la rastrelliera, l'appendiabiti è `rail`.
 
