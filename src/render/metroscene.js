@@ -39,7 +39,7 @@ function drawBox(ctx, o, cam, body, top) {
   return { x: o.x + ox, y: o.y + oy };
 }
 
-const METRO_TOPS = { ticketGate: 'gate', ticketMachine: 'machine', bench: 'bench', pillar: 'pillar' };
+const METRO_TOPS = { ticketGate: 'gate', ticketMachine: 'machine', bench: 'bench', pillar: 'pillar', service: 'service' };
 
 export class MetroScene {
   constructor(scene) {

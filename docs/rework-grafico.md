@@ -22,7 +22,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
-| **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche) | fatta |
+| **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
 | **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
 
 ## Come funziona
@@ -227,7 +227,10 @@ solita; per i pezzi della metro è servito il "drone photo angle" di R3.
 - Restano disegnati: la rastrelliera (`rack`, che è sia armeria sia portastecche del
   biliardo), distributori, chiosco e biglietteria con le scritte (la biglietteria ha il PNG
   ma la scritta T-MONEY la rimette il codice), le stanze della storia (carcere, cortile,
-  sala d'attesa), i locali di servizio della metro.
+  sala d'attesa).
+- I locali di servizio della metro (190×122) sono arrivati dopo, su richiesta: un tetto
+  tecnico con ventole, canalina e botola (2 crediti, due varianti). A scala 2, non 4: a
+  scala 4 il PNG pesava 384 KB per un blocco che a schermo non guadagna niente.
 - ⚠️ Prima prova sbagliata: l'appendiabiti era finito su `rack`, e la sala biliardo aveva i
   vestiti appesi al muro. `rack` è la rastrelliera, l'appendiabiti è `rail`.
 

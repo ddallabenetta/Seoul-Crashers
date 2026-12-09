@@ -95,6 +95,7 @@ export const ASSETS = [
   { key: 'furni:sofa', src: 'interni/mobili/sofa.png' },
   { key: 'furni:fridge', src: 'interni/mobili/fridge.png' },
   { key: 'furni:pillar', src: 'interni/mobili/pillar.png' },
+  { key: 'furni:service', src: 'interni/mobili/service.png' },
   { key: 'furni:gate', src: 'interni/mobili/gate.png' },
   { key: 'furni:machine', src: 'interni/mobili/machine.png' },
   { key: 'furni:till', src: 'interni/mobili/till.png' },
