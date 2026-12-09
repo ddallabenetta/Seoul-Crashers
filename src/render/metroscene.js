@@ -39,6 +39,12 @@ function drawBox(ctx, o, cam, body, top) {
   return { x: o.x + ox, y: o.y + oy };
 }
 
+// I due locali di servizio sono lo stesso disegno: quello di destra si specchia,
+// o l'atrio sembrerebbe un timbro.
+function mirrored(o, game) {
+  return o.type === 'service' && o.x + o.w / 2 > game.metro.floor.w / 2;
+}
+
 const METRO_TOPS = { ticketGate: 'gate', ticketMachine: 'machine', bench: 'bench', pillar: 'pillar', service: 'service' };
 
 export class MetroScene {
@@ -64,7 +70,18 @@ export class MetroScene {
 
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     for (const o of [...floor.walls, ...floor.furni]) {
-      shadow(ctx, o.x + o.w / 2, o.y + o.h / 2, Math.max(5, o.w / 2), Math.max(4, o.h / 2), o.z || 24);
+      const img = topFor(METRO_TOPS[o.type]);
+      if (!img) {
+        shadow(ctx, o.x + o.w / 2, o.y + o.h / 2, Math.max(5, o.w / 2), Math.max(4, o.h / 2), o.z || 24);
+        continue;
+      }
+      // Senza fianchi l'ombra è la sagoma del disegno, non un'ellisse.
+      const z = o.z || 24;
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      drawTop(ctx, img, o.x + SUN.x * z * SUN.scale, o.y + SUN.y * z * SUN.scale, o.w, o.h, o.type === 'bench',
+        { flip: mirrored(o, game), shadow: true });
+      ctx.restore();
     }
     for (const p of floor.people) if (!p.dead) shadow(ctx, p.x, p.y, 8, 7, 20);
     if (game.player.onFoot) shadow(ctx, game.player.x, game.player.y, 9, 8, 20);
@@ -258,11 +275,14 @@ export class MetroScene {
     else if (o.type === 'bench') { body = '#4f5a64'; top = '#7d8b96'; }
     else if (o.type === 'pillar') { body = '#5b6872'; top = '#87949e'; }
     else if (o.type === 'shopKiosk') { body = '#7d3f32'; top = '#d96c45'; }
-    const p = drawBox(ctx, o, cam, body, top);
-    // Piani da PNG (R4c); la biglietteria tiene la scritta, che l'immagine non ha.
+    // Mobili da PNG (R4c): niente scatola estrusa, il volume è nel disegno; si
+    // spostano di metà proiezione come l'arredo di strada. La biglietteria tiene
+    // la scritta, che l'immagine non ha.
     const img = topFor(METRO_TOPS[o.type]);
     if (img) {
-      drawTop(ctx, img, p.x, p.y, o.w, o.h, o.type === 'bench');
+      const k = ((o.z || 24) / PROJ) * 0.5;
+      const p = { x: o.x + (o.x + o.w / 2 - cam.cx) * k, y: o.y + (o.y + o.h / 2 - cam.cy) * k };
+      drawTop(ctx, img, p.x, p.y, o.w, o.h, o.type === 'bench', { flip: mirrored(o, game) });
       if (o.type !== 'ticketMachine') return;
       ctx.fillStyle = '#e5f8ff';
       ctx.font = '800 9px system-ui, sans-serif';
@@ -270,6 +290,7 @@ export class MetroScene {
       ctx.fillText('T-MONEY', p.x + o.w / 2, p.y + 23);
       return;
     }
+    const p = drawBox(ctx, o, cam, body, top);
     if (o.type === 'ticketGate') {
       ctx.fillStyle = '#48c8ff';
       ctx.fillRect(p.x + 7, p.y + 7, o.w - 14, 5);

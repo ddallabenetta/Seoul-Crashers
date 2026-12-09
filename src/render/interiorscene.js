@@ -55,6 +55,14 @@ export class InteriorScene {
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     for (const p of f.people) shadowEllipse(ctx, p.x, p.y, 8, 7, 20);
     if (game.player.onFoot) shadowEllipse(ctx, game.player.x, game.player.y, 9, 8, 20);
+    // I mobili disegnati da PNG non hanno fianchi: l'ombra è la loro sagoma a terra.
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for (const o of f.furni) {
+      const img = topFor(o.type);
+      if (img) drawTop(ctx, img, o.x + SUN.x * o.z * SUN.scale, o.y + SUN.y * o.z * SUN.scale, o.w, o.h, TILED.has(o.type), { shadow: true });
+    }
+    ctx.restore();
     if (game.fx) game.fx.drawDecals(ctx);
     // Pozze di fuoco e mine stanno *sull'* impiantito, come sull'asfalto: stesso
     // pass e stesso codice del mondo esterno.
@@ -285,16 +293,24 @@ export class InteriorScene {
 
   drawFurniture(ctx, o, cam, pal, game) {
     const spec = FURNITURE[o.type] || FURNITURE.shelf;
+    const img = topFor(o.type);
+    if (img) {
+      // Con il PNG niente scatola estrusa: il volume lo dice già il disegno, e i
+      // fianchi a tinta piatta sotto un'immagine ombreggiata sembravano un
+      // adesivo su un pacco. Si sposta di metà proiezione, come l'arredo di strada.
+      const k = (o.z / PROJ) * 0.5;
+      const px = o.x + (o.x + o.w / 2 - cam.cx) * k;
+      const py = o.y + (o.y + o.h / 2 - cam.cy) * k;
+      drawTop(ctx, img, px, py, o.w, o.h, TILED.has(o.type));
+      if (spec.glow) spec.glow(ctx, px, py, o.w, o.h, pal, game);
+      return;
+    }
     const body = spec.color || pal.trim;
     drawBox(ctx, o, cam, o.z, body, spec.top || shade(body, 0.2));
     const f = o.z / PROJ;
     const rx = o.x + (o.x + o.w / 2 - cam.cx) * f;
     const ry = o.y + (o.y + o.h / 2 - cam.cy) * f;
-    const img = topFor(o.type);
-    if (img) {
-      drawTop(ctx, img, rx, ry, o.w, o.h, TILED.has(o.type));
-      if (spec.glow) spec.glow(ctx, rx, ry, o.w, o.h, pal, game);
-    } else if (spec.detail) {
+    if (spec.detail) {
       ctx.save();
       spec.detail(ctx, rx, ry, o.w, o.h, pal, game);
       ctx.restore();

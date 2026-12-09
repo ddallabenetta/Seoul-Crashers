@@ -212,8 +212,15 @@ Sedici immagini Flux (16 crediti), una per mobile più un foglio di cinque ogget
 (cassa, pianta, sedia, sgabello, TV), tutte riuscite al primo colpo con la coda di stile
 solita; per i pezzi della metro è servito il "drone photo angle" di R3.
 
-- **Solo il piano**: i fianchi del mobile li estrude ancora `drawBox` nei colori del
-  locale, e sopra `drawTop` (in `assets.js`) stende il PNG. Chiave `furni:<tipo>`.
+- **Niente scatola sotto il PNG.** La prima versione teneva i fianchi estrusi da `drawBox`
+  nei colori del locale e stendeva il PNG sul piano spostato di tutta la proiezione.
+  L'utente l'ha bocciata: un'immagine che ha già il suo volume (lo schienale del divano, il
+  bordo rialzato del locale tecnico) sopra fianchi a tinta piatta sembra un adesivo su un
+  pacco, e la parallasse del solo piano sfalsa la prospettiva. Ora, con il PNG, il mobile è
+  trattato come l'arredo di strada: niente fianchi, `drawTop` (in `assets.js`) lo appoggia a
+  **metà** proiezione, e l'ombra a terra è la sua sagoma (`shadow: true`) spostata col sole,
+  disegnata nel passaggio delle ombre prima dei volumi. Senza PNG resta la scatola estrusa.
+  Chiave `furni:<tipo>`.
 - **Orientamento**: le immagini hanno il lato lungo in orizzontale (tornelli e biglietterie
   in verticale); un mobile girato dall'altra parte ruota l'immagine di 90°.
 - **Mobili lunghi ripetuti, non stirati** (`shelf`, `rail`, `kitchen`, `counter`, panche
@@ -230,7 +237,8 @@ solita; per i pezzi della metro è servito il "drone photo angle" di R3.
   sala d'attesa).
 - I locali di servizio della metro (190×122) sono arrivati dopo, su richiesta: un tetto
   tecnico con ventole, canalina e botola (2 crediti, due varianti). A scala 2, non 4: a
-  scala 4 il PNG pesava 384 KB per un blocco che a schermo non guadagna niente.
+  scala 4 il PNG pesava 384 KB per un blocco che a schermo non guadagna niente. I due
+  locali sono lo stesso disegno: quello a destra dell'atrio è specchiato (`flip`).
 - ⚠️ Prima prova sbagliata: l'appendiabiti era finito su `rack`, e la sala biliardo aveva i
   vestiti appesi al muro. `rack` è la rastrelliera, l'appendiabiti è `rail`.
 

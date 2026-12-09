@@ -124,32 +124,55 @@ export function topFor(type) {
 }
 
 /**
- * Stende il piano `img` sul rettangolo del mobile. L'immagine ha il lato lungo in
+ * Stende il mobile `img` sul rettangolo dato. L'immagine ha il lato lungo in
  * orizzontale (o in verticale, per tornelli e biglietterie): se il mobile è girato
  * dall'altra parte la si ruota di 90°. Con `tile` i mobili lunghi (scaffali,
  * banconi, cucine) ripetono il tratto lungo il lato lungo invece di stirarlo, e
  * se il mobile è più corto di un tratto se ne prende il centro: uno scaffale da
  * 200 px stirato da un disegno da 95 avrebbe le lattine larghe il doppio.
+ * `flip` lo specchia; `shadow` disegna al suo posto la sagoma nera, per l'ombra.
  */
-export function drawTop(g, img, x, y, w, h, tile = false) {
+export function drawTop(g, img, x, y, w, h, tile = false, { flip = false, shadow = false } = {}) {
+  const src = shadow ? silhouette(img) : img;
   g.save();
   g.translate(x, y);
+  if (flip) {
+    g.translate(w, 0);
+    g.scale(-1, 1);
+  }
   if ((w >= h) !== (img.width >= img.height)) {
     g.translate(w, 0);
     g.rotate(Math.PI / 2);
     [w, h] = [h, w];
   }
   if (!tile) {
-    g.drawImage(img, 0, 0, w, h);
+    g.drawImage(src, 0, 0, w, h);
   } else {
     const seg = img.width * (h / img.height);
     if (w < seg * 0.7) {
       const sw = img.width * (w / seg);
-      g.drawImage(img, (img.width - sw) / 2, 0, sw, img.height, 0, 0, w, h);
+      g.drawImage(src, (img.width - sw) / 2, 0, sw, img.height, 0, 0, w, h);
     } else {
       const n = Math.max(1, Math.round(w / seg));
-      for (let i = 0; i < n; i++) g.drawImage(img, (i * w) / n, 0, w / n, h);
+      for (let i = 0; i < n; i++) g.drawImage(src, (i * w) / n, 0, w / n, h);
     }
   }
   g.restore();
+}
+
+const SILHOUETTES = new WeakMap();
+function silhouette(img) {
+  let c = SILHOUETTES.get(img);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, c.width, c.height);
+    SILHOUETTES.set(img, c);
+  }
+  return c;
 }
