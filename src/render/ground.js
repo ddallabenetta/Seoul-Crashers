@@ -4,6 +4,7 @@ import { noiseCanvas } from './sprites.js';
 import { SUN } from './camera.js';
 import { DISTRICT_BY_ID, districtAtNorm } from '../world/districts.js';
 import { drawBlockDecor } from './blockdecor.js';
+import { detail, textureFor } from './assets.js';
 
 export const TILE = 512;
 const MAX_TILES = 96;
@@ -324,6 +325,17 @@ export class GroundRenderer {
     // Boschi e appezzamenti sono dipinti qui, come le strisce pedonali — non
     // fermano niente e non entrano nell'ordinamento radiale.
     if (city.areaAt) this.drawCountryside(g, ox, oy);
+    // Erba della campagna (rework R4): fuori dai rettangoli delle città, ritagliata
+    // sul loro bordo e non sul tile, o al confine resterebbe una cucitura dritta.
+    if (textureFor('erba')) {
+      const fuori = new Path2D();
+      fuori.rect(ox, oy, TILE, TILE);
+      for (const a of city.areas || []) fuori.rect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0);
+      g.save();
+      g.clip(fuori, 'evenodd');
+      detail(g, 'erba', ox, oy, TILE, TILE, 0.55);
+      g.restore();
+    }
 
     // --- Acqua ----------------------------------------------------------------
     // La maschera `isWater` è l'autorità su tutta l'acqua del mondo (Han, mare
@@ -349,6 +361,7 @@ export class GroundRenderer {
       grad.addColorStop(1, '#1b3a4a');
       g.fillStyle = grad;
       g.fillRect(ox, r.y0, TILE, r.y1 - r.y0);
+      detail(g, 'acqua', ox, r.y0, TILE, r.y1 - r.y0, 0.7);
       // Riflessi statici
       for (let i = 0; i < 30; i++) {
         const yy = r.y0 + hash2(tx * 31 + i, ty * 17) * (r.y1 - r.y0);
@@ -366,6 +379,7 @@ export class GroundRenderer {
         gg.addColorStop(1, '#36462e');
         g.fillStyle = gg;
         g.fillRect(ox, flip ? yTop : yTop - 62, TILE, 62);
+        detail(g, 'erba', ox, flip ? yTop : yTop - 62, TILE, 62);
         // Macchie d'erba
         for (let i = 0; i < 8; i++) {
           const rv = hash2(tx * 13 + i, (yTop | 0) + i * 7);
@@ -409,6 +423,7 @@ export class GroundRenderer {
     const drawRoadRect = (x, y, w, h) => {
       g.fillStyle = '#34373d';
       g.fillRect(x, y, w, h);
+      if (detail(g, 'asfalto', x, y, w, h)) return;
       if (noise) {
         g.fillStyle = noise;
         g.fillRect(x, y, w, h);
@@ -769,6 +784,9 @@ export class GroundRenderer {
       }
       return '#1d4a5c';
     };
+    // Le stesse celle bagnate, raccolte in un tracciato: la texture dell'acqua
+    // (rework R4) si stende solo lì sopra.
+    const wetPath = textureFor('acqua') ? new Path2D() : null;
     for (let y = oy; y < yEnd; y += step) {
       let run = null;
       for (let x = ox; x <= xEnd + step; x += step) {
@@ -776,6 +794,7 @@ export class GroundRenderer {
           if (fillWet(x + step / 2, y + step / 2)) {
             g.fillStyle = seaAt(x + step / 2);
             g.fillRect(x, y, step + 0.8, step + 0.8);
+            wetPath?.rect(x, y, step + 0.8, step + 0.8);
           }
           continue;
         }
@@ -784,9 +803,16 @@ export class GroundRenderer {
         if (wet && run === null) run = x;
         if (!wet && run !== null) {
           g.fillRect(run, y, x - run + 0.8, step + 0.8);
+          wetPath?.rect(run, y, x - run + 0.8, step + 0.8);
           run = null;
         }
       }
+    }
+    if (wetPath) {
+      g.save();
+      g.clip(wetPath);
+      detail(g, 'acqua', ox, oy, TILE, TILE, 0.7);
+      g.restore();
     }
 
     // Alla foce del Han l'acqua di Seoul (dipinta a gradiente verticale) e quella
@@ -1323,6 +1349,7 @@ export class GroundRenderer {
         g.ellipse(b.x + rv * b.w, b.y + hash2(b.y, i) * b.h, 40 + rv * 90, 20 + rv * 40, rv * 6, 0, 6.2832);
         g.fill();
       }
+      detail(g, 'terra', b.x, b.y, b.w, b.h);
       for (const f of b.fields || []) this.drawField(g, f);
       return;
     }
@@ -1334,6 +1361,7 @@ export class GroundRenderer {
       gr.addColorStop(1, '#33422a');
       g.fillStyle = gr;
       g.fillRect(b.x, b.y, b.w, b.h);
+      detail(g, 'erba', b.x, b.y, b.w, b.h, 0.8);
       return;
     }
 
@@ -1341,6 +1369,7 @@ export class GroundRenderer {
     if (b.type === 'port') {
       g.fillStyle = '#3a3e42';
       g.fillRect(b.x, b.y, b.w, b.h);
+      detail(g, 'cemento', b.x, b.y, b.w, b.h);
       g.strokeStyle = 'rgba(0,0,0,0.2)';
       g.lineWidth = 1.5;
       for (let x = b.x + 120; x < b.x + b.w; x += 120) {
@@ -1374,6 +1403,7 @@ export class GroundRenderer {
         g.ellipse(b.x + rv * b.w, b.y + rv2 * b.h, 20 + rv * 40, 14 + rv2 * 30, rv * 6, 0, 6.2832);
         g.fill();
       }
+      detail(g, 'erba', b.x, b.y, b.w, b.h);
       if (b.decor) return; // il sentiero lo disegna la tipologia scelta (blocklife)
       g.strokeStyle = 'rgba(190,175,150,0.35)';
       g.lineWidth = 9;
@@ -1387,17 +1417,19 @@ export class GroundRenderer {
     // Marciapiede perimetrale
     g.fillStyle = d ? d.sidewalk : '#4c4954';
     g.fillRect(b.x, b.y, b.w, b.h);
-    // Bordo e fughe delle piastrelle
+    // Bordo e fughe delle piastrelle (le fughe le porta la texture, se c'è)
     g.strokeStyle = 'rgba(255,255,255,0.075)';
     g.lineWidth = 2;
     g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-    g.strokeStyle = 'rgba(0,0,0,0.14)';
-    g.lineWidth = 1;
-    for (let x = b.x + 14; x < b.x + b.w; x += 14) {
-      g.beginPath(); g.moveTo(x, b.y); g.lineTo(x, b.y + b.h); g.stroke();
-    }
-    for (let y = b.y + 14; y < b.y + b.h; y += 14) {
-      g.beginPath(); g.moveTo(b.x, y); g.lineTo(b.x + b.w, y); g.stroke();
+    if (!detail(g, 'marciapiede', b.x, b.y, b.w, b.h)) {
+      g.strokeStyle = 'rgba(0,0,0,0.14)';
+      g.lineWidth = 1;
+      for (let x = b.x + 14; x < b.x + b.w; x += 14) {
+        g.beginPath(); g.moveTo(x, b.y); g.lineTo(x, b.y + b.h); g.stroke();
+      }
+      for (let y = b.y + 14; y < b.y + b.h; y += 14) {
+        g.beginPath(); g.moveTo(b.x, y); g.lineTo(b.x + b.w, y); g.stroke();
+      }
     }
     // Fascia tattile gialla lungo il bordo strada
     g.fillStyle = 'rgba(215,180,70,0.22)';
@@ -1414,6 +1446,7 @@ export class GroundRenderer {
       if (y.stairs) { this.drawStairs(g, y); continue; }
       g.fillStyle = '#2b2e33';
       g.fillRect(y.x, y.y, y.w, y.h);
+      detail(g, 'asfalto', y.x, y.y, y.w, y.h, 0.8);
       if (noiseOk(y)) {
         g.strokeStyle = 'rgba(230,230,235,0.16)';
         g.lineWidth = 1.5;

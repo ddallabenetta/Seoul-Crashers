@@ -49,6 +49,7 @@ delle occasioni su Dulchae, le chiamate 17 e 18. Prima, il rework della PR #30 (
 | **un passeggero che parla mentre si guida**, la nebbia, una corsa in barca con le motovedette, un carico che cade a riva | `docs/storico/32-atto-iii-m9-m10.md` (§5.43) |
 | **un incontro senza missione** in un interno inventato, un punto fisso che fa qualcosa da solo, **contare le occasioni su Dulchae** | `docs/storico/35-sedie-arancioni.md` (§5.46) |
 | misurare quanto costa un frame per sistema, o aggiungere una modalità che si prende l'intero frame | `docs/storico/34-engine-e-prestazioni.md` (§5.45) |
+| **rework grafico**: generare un asset con Picsart, ritagliarlo, agganciarlo a uno sprite, la guida di stile | [`docs/rework-grafico.md`](docs/rework-grafico.md) |
 | sapere com'è il gioco a schermo, sistema per sistema, senza aprire il codice | [`docs/il-gioco-oggi.md`](docs/il-gioco-oggi.md) |
 | **toccare come la polizia raggiunge il giocatore** (A* sul grafo, ricalcolo a scaglioni) o le **guardie del cortile tuo** (scorta, difesa) | `docs/storico/33-polizia-e-guardie.md` (§5.44) |
 | **scrivere una battuta di Kkachi**, o toccare la radio e la `91.45` | `docs/storico/21-kkachi.md` (§5.32) |
@@ -112,7 +113,10 @@ commenti resta valido: si risolve qui.
 
 Web game d'azione top-down 2.5D ambientato a Seoul, stile *GTA: Chinatown Wars*.
 Canvas 2D puro, moduli ES nativi, **zero dipendenze, nessun build step**. Tutta la grafica
-(sprite, facciate, terreno, mappa) è generata da codice a runtime: non esistono asset esterni.
+(sprite, facciate, terreno, mappa) è generata da codice a runtime; il **rework grafico** in corso
+(tappe R0-R5, [`docs/rework-grafico.md`](docs/rework-grafico.md)) ci sovrappone PNG generati con
+Picsart in `assets/`, con il procedurale sempre sotto come ripiego. Fatte R0, R1, R3, R4, R4b, R4c
+(PR #32); **la prossima è R5, i pedoni**: la scheda di partenza è in fondo a quel documento.
 
 Stato: Fasi 1, 1.5 e 2 complete; della Fase 3 sono fatti negozi e interni, mappa, giorno-notte,
 audio, radio, salvataggio, menu e musica, le tre regioni nella mappa unica della Corea, la vita degli

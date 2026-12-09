@@ -1,5 +1,7 @@
 // Sprite illustrati generati da codice su canvas offscreen e messi in cache.
 // Ogni sprite è disegnato con il "davanti" verso +x (angolo 0 = est).
+import { assetFor } from './assets.js';
+
 const SS = 2; // supersampling: disegno a 2x, uso a 1x -> bordi puliti
 const cache = new Map();
 
@@ -39,7 +41,49 @@ export function rgba(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
-function sprite(key, w, h, draw) {
+/**
+ * Disegna un asset di assets.js nel riquadro `box`. Con `tint` la vernice grigia
+ * dell'asset (`paint`) viene moltiplicata per quel colore: è così che un PNG solo
+ * copre tutti i colori di carrozzeria di VEHICLE_COLORS.
+ */
+function drawAsset(g, asset, box, tint) {
+  let [bx, by, bw, bh] = box;
+  g.imageSmoothingQuality = 'high';
+  if (asset.entry.shadow) {
+    // Ombra a terra in basso a destra, come quella che il procedurale si disegna
+    // da sé: senza, un oggetto dall'alto sembra un adesivo sull'asfalto.
+    bw -= 2; bh -= 2;
+    const t = document.createElement('canvas');
+    t.width = asset.img.width; t.height = asset.img.height;
+    const tg = t.getContext('2d');
+    tg.drawImage(asset.img, 0, 0);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = 'rgba(0,0,0,0.3)';
+    tg.fillRect(0, 0, t.width, t.height);
+    g.drawImage(t, bx + 2, by + 2, bw, bh);
+  }
+  g.drawImage(asset.img, bx, by, bw, bh);
+  if (!tint || !asset.paint) return;
+  const p = asset.paint;
+  const t = document.createElement('canvas');
+  t.width = p.width; t.height = p.height;
+  const tg = t.getContext('2d');
+  tg.drawImage(p, 0, 0);
+  tg.globalCompositeOperation = 'multiply';
+  tg.fillStyle = tint;
+  tg.fillRect(0, 0, t.width, t.height);
+  tg.globalCompositeOperation = 'destination-in';
+  tg.drawImage(p, 0, 0);
+  g.drawImage(t, bx, by, bw, bh);
+}
+
+/**
+ * `opts.box` è il riquadro, in coordinate logiche, dove va un asset disegnato
+ * fuori dal gioco (assets.js): i veicoli hanno un margine attorno alla carrozzeria
+ * che il PNG non deve riempire. Senza `box` l'asset prende tutto il canvas.
+ * `opts.tint` è il colore della vernice (vedi drawAsset).
+ */
+function sprite(key, w, h, draw, opts = null) {
   let s = cache.get(key);
   if (s) return s;
   const c = document.createElement('canvas');
@@ -49,7 +93,9 @@ function sprite(key, w, h, draw) {
   g.scale(SS, SS);
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  draw(g, w, h);
+  const asset = assetFor(key);
+  if (asset) drawAsset(g, asset, opts?.box || [0, 0, w, h], opts?.tint);
+  else draw(g, w, h);
   s = { canvas: c, w, h };
   cache.set(key, s);
   return s;
@@ -593,7 +639,7 @@ export function getVehicleSprite(kind, colorIndex = 0) {
       if (kind === 'taxi') drawTaxiExtras(g, iw, ih);
       if (kind === 'police') drawPoliceExtras(g, iw, ih);
     }
-  });
+  }, { box: [pad / 2, pad * 0.8, spec.len, spec.wid], tint: color });
 }
 
 /** Sprite del relitto: usato quando il veicolo è distrutto. */
@@ -602,6 +648,29 @@ export function getWreckSprite(kind) {
   return sprite(`wreck:${kind}`, spec.len + 4, spec.wid + 6, (g, w, h) => {
     g.translate(2, 3);
     const iw = spec.len, ih = spec.wid;
+    // Con l'asset del veicolo il relitto è lo stesso disegno carbonizzato: la
+    // sagoma resta riconoscibile, che è quello che dice cosa è esploso.
+    const asset = assetFor(`veh:${kind}:`);
+    if (asset) {
+      drawAsset(g, asset, [0, 0, iw, ih], '#3a3a3a');
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(30,26,23,0.82)';
+      g.fillRect(0, 0, iw, ih);
+      // Bruciature di misura fissa, non in proporzione: su un autobus macchie
+      // lunghe un decimo del mezzo sembravano una mimetica.
+      g.fillStyle = 'rgba(8,7,6,0.4)';
+      const n = Math.max(3, Math.round(iw / 14));
+      for (let i = 0; i < n; i++) {
+        g.beginPath();
+        g.ellipse(iw * ((i + 0.5) / n), ih / 2 + Math.sin(i * 2.3) * ih * 0.28, 3 + (i % 3), 2.5 + (i % 2) * 1.5, i, 0, 6.283);
+        g.fill();
+      }
+      g.strokeStyle = 'rgba(150,100,60,0.28)';
+      g.lineWidth = 1;
+      g.strokeRect(1, 1, iw - 2, ih - 2);
+      g.globalCompositeOperation = 'source-over';
+      return;
+    }
     g.fillStyle = '#26282b';
     roundRect(g, 2, 2, iw - 4, ih - 4, 6); g.fill();
     g.fillStyle = '#17181a';
@@ -1372,7 +1441,7 @@ export function getPropSprite(p) {
           g.fillStyle = '#6b5138'; g.fillRect(w - 10, 4 + i * 9, 8, 7);
           g.fillStyle = goods[(i + (p.tint || 0)) % 4]; g.fillRect(w - 9, 5 + i * 9, 6, 4);
         }
-      });
+      }, { tint: pal[0] });
     }
     case 'parasol': {
       const cols = ['#e0603a', '#3a8fd0', '#e0b43a', '#58a96b'];
@@ -1389,7 +1458,7 @@ export function getPropSprite(p) {
         g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
         g.beginPath(); g.arc(cx, cy, 13, 0, 6.2832); g.stroke();
         g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(cx, cy, 1.6, 0, 6.2832); g.fill();
-      });
+      }, { tint: c1 });
     }
     case 'pavilion':
       // 정자: tetto a padiglione di tegole grigie, gronda rossa e verde (단청)

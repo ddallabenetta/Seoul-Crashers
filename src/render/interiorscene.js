@@ -10,6 +10,21 @@
 import { PROJ, SUN } from './camera.js';
 import { WALL } from '../world/interiors.js';
 import { shade, rgba } from './sprites.js';
+import { detail, topFor, drawTop } from './assets.js';
+
+// Pavimento di ogni locale con la texture (R4b). Il legno e la moquette non hanno
+// fughe, quindi quando la texture c'è la griglia delle piastrelle si salta; il
+// terrazzo è a quadrotte e la tiene.
+// Piani dei mobili da PNG (R4c). I mobili lunghi ripetono il disegno invece di
+// stirarlo. La rastrelliera (`rack`) resta disegnata: fa da armeria e da
+// portastecche del biliardo, e un PNG solo non può essere tutte e due.
+const TILED = new Set(['shelf', 'rail', 'kitchen', 'counter']);
+
+const FLOOR = {
+  guns: 'parquet', pawn: 'parquet', clothes: 'parquet', bunsik: 'parquet', bar: 'parquet',
+  heuk: 'parquet', gukbap: 'parquet', cafe: 'parquet', home: 'parquet',
+  pcbang: 'moquette', office: 'moquette', noraebang: 'moquette', billiards: 'moquette',
+};
 
 const WALL_H = 56;
 
@@ -40,6 +55,14 @@ export class InteriorScene {
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     for (const p of f.people) shadowEllipse(ctx, p.x, p.y, 8, 7, 20);
     if (game.player.onFoot) shadowEllipse(ctx, game.player.x, game.player.y, 9, 8, 20);
+    // I mobili disegnati da PNG non hanno fianchi: l'ombra è la loro sagoma a terra.
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for (const o of f.furni) {
+      const img = topFor(o.type);
+      if (img) drawTop(ctx, img, o.x + SUN.x * o.z * SUN.scale, o.y + SUN.y * o.z * SUN.scale, o.w, o.h, TILED.has(o.type), { shadow: true });
+    }
+    ctx.restore();
     if (game.fx) game.fx.drawDecals(ctx);
     // Pozze di fuoco e mine stanno *sull'* impiantito, come sull'asfalto: stesso
     // pass e stesso codice del mondo esterno.
@@ -125,16 +148,35 @@ export class InteriorScene {
   }
 
   drawFloor(ctx, f, pal, game) {
+    ctx.drawImage(this.floorLayer(f, pal), 0, 0, f.w, f.h);
+  }
+
+  /**
+   * Il pavimento è fermo: si disegna una volta per piano (al doppio, perché la
+   * camera può ingrandire) e a ogni frame se ne fa una copia. La texture in
+   * `overlay` su tutta la stanza, rifatta a ogni frame, costava qualche ms.
+   */
+  floorLayer(f, pal) {
+    if (this.floorFor === f && this.floorCanvas) return this.floorCanvas;
+    const c = document.createElement('canvas');
+    c.width = f.w * 2;
+    c.height = f.h * 2;
+    const ctx = c.getContext('2d');
+    ctx.scale(2, 2);
     ctx.fillStyle = pal.floor;
     ctx.fillRect(0, 0, f.w, f.h);
+    const mat = FLOOR[f.biz.id] || 'terrazzo';
+    const textured = detail(ctx, mat, 0, 0, f.w, f.h, mat === 'parquet' ? 0.9 : 1);
     // Piastrelle: il passo regolare è l'unico riferimento di scala che c'è dentro
     // una stanza vuota.
-    ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = WALL; x < f.w; x += 32) { ctx.moveTo(x, WALL); ctx.lineTo(x, f.h - WALL); }
-    for (let y = WALL; y < f.h; y += 32) { ctx.moveTo(WALL, y); ctx.lineTo(f.w - WALL, y); }
-    ctx.stroke();
+    if (!textured || mat === 'terrazzo') {
+      ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = WALL; x < f.w; x += 32) { ctx.moveTo(x, WALL); ctx.lineTo(x, f.h - WALL); }
+      for (let y = WALL; y < f.h; y += 32) { ctx.moveTo(WALL, y); ctx.lineTo(f.w - WALL, y); }
+      ctx.stroke();
+    }
     // Neon al soffitto: una banda chiara al centro e l'ombra lungo le pareti.
     const g = ctx.createRadialGradient(f.w / 2, f.h / 2, 10, f.w / 2, f.h / 2, Math.max(f.w, f.h) * 0.62);
     g.addColorStop(0, rgba(pal.accent, 0.09));
@@ -142,6 +184,9 @@ export class InteriorScene {
     g.addColorStop(1, 'rgba(0,0,0,0.4)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, f.w, f.h);
+    this.floorFor = f;
+    this.floorCanvas = c;
+    return c;
   }
 
   /** Zerbino e freccia: la porta deve saltare all'occhio appena si entra. */
@@ -248,6 +293,18 @@ export class InteriorScene {
 
   drawFurniture(ctx, o, cam, pal, game) {
     const spec = FURNITURE[o.type] || FURNITURE.shelf;
+    const img = topFor(o.type);
+    if (img) {
+      // Con il PNG niente scatola estrusa: il volume lo dice già il disegno, e i
+      // fianchi a tinta piatta sotto un'immagine ombreggiata sembravano un
+      // adesivo su un pacco. Si sposta di metà proiezione, come l'arredo di strada.
+      const k = (o.z / PROJ) * 0.5;
+      const px = o.x + (o.x + o.w / 2 - cam.cx) * k;
+      const py = o.y + (o.y + o.h / 2 - cam.cy) * k;
+      drawTop(ctx, img, px, py, o.w, o.h, TILED.has(o.type));
+      if (spec.glow) spec.glow(ctx, px, py, o.w, o.h, pal, game);
+      return;
+    }
     const body = spec.color || pal.trim;
     drawBox(ctx, o, cam, o.z, body, spec.top || shade(body, 0.2));
     const f = o.z / PROJ;
@@ -443,6 +500,16 @@ const FURNITURE = {
       ctx.fillStyle = '#20252c';
       ctx.fillRect(x + 3, y + h / 2 - 3, 20, 6);
     },
+    // Con il PNG il monitor è il bordo lungo in alto: la luce pulsa lì sopra.
+    glow: (ctx, x, y, w, h, pal, game) => {
+      const puls = 0.25 + 0.15 * Math.sin((game ? game.time : 0) * 3 + x);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(56,214,255,${puls})`;
+      if (w >= h) ctx.fillRect(x + w * 0.2, y + h * 0.06, w * 0.6, h * 0.16);
+      else ctx.fillRect(x + w * 0.78, y + h * 0.2, w * 0.16, h * 0.6);
+      ctx.restore();
+    },
   },
   pool: {
     color: '#3f4a42',
@@ -488,6 +555,14 @@ const FURNITURE = {
       const puls = 0.35 + 0.3 * Math.sin((game ? game.time : 0) * 5 + y);
       ctx.fillStyle = rgba(pal.accent, puls);
       ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    },
+    glow: (ctx, x, y, w, h, pal, game) => {
+      const puls = 0.2 + 0.2 * Math.sin((game ? game.time : 0) * 5 + y);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = rgba(pal.accent, puls);
+      ctx.fillRect(x + w * 0.2, y + h * 0.22, w * 0.6, h * 0.56);
+      ctx.restore();
     },
   },
   // --- le due stanze della storia (§5.42) ---

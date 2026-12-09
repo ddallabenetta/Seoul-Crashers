@@ -1,6 +1,8 @@
 // Texture per le facciate estruse. Ogni texture è un overlay semitrasparente
 // (finestre, nervature, marcapiani) disegnato sopra il colore base dell'edificio,
 // così un solo set di texture serve tutte le tinte dei distretti.
+import { flatDetail } from './assets.js';
+
 export const FTW = 64;   // larghezza texture (mappata sulla lunghezza del muro)
 export const FTH = 160;  // altezza texture (mappata sull'altezza dell'edificio)
 
@@ -9,6 +11,9 @@ const lightCache = new Map();
 const gradCache = new Map();
 const signCache = new Map();
 let gradCtx = null;
+
+// Stili che prendono lo sporco: vetro, serre, container e terrapieni non colano.
+const GRIMY = new Set(['concrete', 'panel', 'brick', 'stone', 'warehouse']);
 
 const COL_BUCKETS = [3, 5, 8];
 const ROW_BUCKETS = [2, 4, 7, 12, 18];
@@ -238,6 +243,15 @@ export function facadeTexture(style, cols, rows, variant) {
   if (t) return t;
   const c = newTex();
   const g = c.getContext('2d');
+  // Colature di pioggia (R4b) sotto le finestre, nella stessa cache della
+  // facciata. Il ritaglio è largo quanto il muro (~30 px per colonna) perché
+  // stirato in larghezza diventerebbe a bande; in altezza resta colatura.
+  const grime = GRIMY.has(style) ? flatDetail('sporco', 0.55) : null;
+  if (grime) {
+    const sw = Math.min(grime.width, cols * 30);
+    const sx = (variant * 53) % (grime.width - sw + 1);
+    g.drawImage(grime, sx, 0, sw, grime.height, 0, 0, FTW, FTH);
+  }
   switch (style) {
     case 'glass': drawGlass(g, cols, rows, variant); break;
     case 'concrete': drawWindowGrid(g, cols, rows, variant, { band: true, balcony: true }); break;

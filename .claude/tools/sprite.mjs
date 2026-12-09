@@ -37,6 +37,7 @@ const HELP = `sprite.mjs — sprite generati, ingranditi
   --cols N       colonne della griglia (default 4)
   --bg '#hex'    fondo (default #16181d)
   --out file.png dove salvare (default sprite.png nella cwd)
+  --procedurale  ignora gli asset in assets/ e mostra lo sprite generato da codice
 `;
 
 function parseArgs(argv) {
@@ -49,6 +50,7 @@ function parseArgs(argv) {
       case '--cols': o.cols = parseInt(next(), 10); break;
       case '--bg': o.bg = next(); break;
       case '--out': case '-o': o.out = next(); break;
+      case '--procedurale': o.procedurale = true; break;
       case '--help': case '-h': o.help = true; break;
       default: throw new Error(`opzione sconosciuta: ${argv[i]}`);
     }
@@ -85,7 +87,9 @@ async function main() {
     // non serve far partire il gioco (e ci mette un decimo del tempo).
     await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'domcontentloaded' });
 
-    const size = await page.evaluate(async ({ expr, scale, cols, bg }) => {
+    const size = await page.evaluate(async ({ expr, scale, cols, bg, procedurale }) => {
+      // Gli asset vanno caricati prima del primo sprite: la cache si riempie una volta.
+      if (!procedurale) await (await import('/src/render/assets.js')).loadAssets();
       const mod = await import('/src/render/sprites.js');
       const weapons = await import('/src/entities/weapons.js');
       const scope = { ...mod, WEAPON_IDS: weapons.WEAPON_ORDER, game: window.game };
@@ -125,7 +129,7 @@ async function main() {
         g.drawImage(s.canvas, x + 6, y + 6, s.w * scale, s.h * scale);
       });
       return { w: cv.width, h: cv.height, n };
-    }, { expr: o.expr, scale: o.scale, cols: o.cols, bg: o.bg });
+    }, { expr: o.expr, scale: o.scale, cols: o.cols, bg: o.bg, procedurale: !!o.procedurale });
 
     await page.locator('#spritesheet').screenshot({ path: resolve(process.cwd(), o.out) });
     console.error(`[sprite] ${size.n} sprite, ${size.w}x${size.h} px -> ${o.out}`);

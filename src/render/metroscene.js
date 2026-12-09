@@ -3,6 +3,7 @@
 // interni, ma mette in scena atrio, tornelli, banchina, binari e convoglio.
 import { PROJ, SUN } from './camera.js';
 import { shade } from './sprites.js';
+import { detail, textureFor, topFor, drawTop } from './assets.js';
 
 function shadow(ctx, x, y, rx, ry, z) {
   ctx.beginPath();
@@ -38,6 +39,14 @@ function drawBox(ctx, o, cam, body, top) {
   return { x: o.x + ox, y: o.y + oy };
 }
 
+// I due locali di servizio sono lo stesso disegno: quello di destra si specchia,
+// o l'atrio sembrerebbe un timbro.
+function mirrored(o, game) {
+  return o.type === 'service' && o.x + o.w / 2 > game.metro.floor.w / 2;
+}
+
+const METRO_TOPS = { ticketGate: 'gate', ticketMachine: 'machine', bench: 'bench', pillar: 'pillar', service: 'service' };
+
 export class MetroScene {
   constructor(scene) {
     this.scene = scene;
@@ -61,7 +70,18 @@ export class MetroScene {
 
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     for (const o of [...floor.walls, ...floor.furni]) {
-      shadow(ctx, o.x + o.w / 2, o.y + o.h / 2, Math.max(5, o.w / 2), Math.max(4, o.h / 2), o.z || 24);
+      const img = topFor(METRO_TOPS[o.type]);
+      if (!img) {
+        shadow(ctx, o.x + o.w / 2, o.y + o.h / 2, Math.max(5, o.w / 2), Math.max(4, o.h / 2), o.z || 24);
+        continue;
+      }
+      // Senza fianchi l'ombra è la sagoma del disegno, non un'ellisse.
+      const z = o.z || 24;
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      drawTop(ctx, img, o.x + SUN.x * z * SUN.scale, o.y + SUN.y * z * SUN.scale, o.w, o.h, o.type === 'bench',
+        { flip: mirrored(o, game), shadow: true });
+      ctx.restore();
     }
     for (const p of floor.people) if (!p.dead) shadow(ctx, p.x, p.y, 8, 7, 20);
     if (game.player.onFoot) shadow(ctx, game.player.x, game.player.y, 9, 8, 20);
@@ -95,23 +115,7 @@ export class MetroScene {
   }
 
   drawFloor(ctx, f, pal, game) {
-    ctx.fillStyle = pal.floor;
-    ctx.fillRect(0, 0, f.w, f.h);
-    // Piastrelle dell'atrio.
-    ctx.strokeStyle = 'rgba(220,235,245,0.075)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 18; x < f.w - 18; x += 36) { ctx.moveTo(x, 18); ctx.lineTo(x, 544); }
-    for (let y = 18; y < 544; y += 36) { ctx.moveTo(18, y); ctx.lineTo(f.w - 18, y); }
-    ctx.stroke();
-
-    // Fasce che leggono subito come atrio, varchi e banchina.
-    ctx.fillStyle = 'rgba(65,190,242,0.10)';
-    ctx.fillRect(216, 216, 648, 112);
-    ctx.fillStyle = 'rgba(235,196,54,0.24)';
-    ctx.fillRect(18, 516, f.w - 36, 18);
-    ctx.fillStyle = '#d8bd36';
-    for (let x = 28; x < f.w - 30; x += 22) ctx.fillRect(x, 520, 12, 3);
+    ctx.drawImage(this.baseLayer(f, pal), 0, 0, f.w, f.h);
 
     // Frecce di percorso: ingresso -> tornelli -> banchina.
     const pulse = 0.48 + 0.24 * Math.sin(game.time * 3);
@@ -126,14 +130,57 @@ export class MetroScene {
     }
   }
 
+  /**
+   * Pavimento, fasce e binari non si muovono: si disegnano una volta in un canvas
+   * (al doppio, perché la camera può ingrandire) e a ogni frame se ne fa una copia.
+   * Le texture in `overlay` sull'intera stazione costavano oltre 4 ms a frame.
+   */
+  baseLayer(f, pal) {
+    if (this.baseFor === f && this.base) return this.base;
+    const c = document.createElement('canvas');
+    c.width = f.w * 2;
+    c.height = f.h * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    g.fillStyle = pal.floor;
+    g.fillRect(0, 0, f.w, f.h);
+    detail(g, 'terrazzo', 0, 0, f.w, 544, 0.5);
+    // Piastrelle dell'atrio.
+    g.strokeStyle = 'rgba(220,235,245,0.075)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 18; x < f.w - 18; x += 36) { g.moveTo(x, 18); g.lineTo(x, 544); }
+    for (let y = 18; y < 544; y += 36) { g.moveTo(18, y); g.lineTo(f.w - 18, y); }
+    g.stroke();
+
+    // Fasce che leggono subito come atrio, varchi e banchina.
+    g.fillStyle = 'rgba(65,190,242,0.10)';
+    g.fillRect(216, 216, 648, 112);
+    g.fillStyle = 'rgba(235,196,54,0.24)';
+    g.fillRect(18, 516, f.w - 36, 18);
+    g.fillStyle = '#d8bd36';
+    for (let x = 28; x < f.w - 30; x += 22) g.fillRect(x, 520, 12, 3);
+
+    g.fillStyle = '#15191e';
+    g.fillRect(18, 558, f.w - 36, f.h - 576);
+    // La massicciata va schiarita prima dell'overlay: su un fondo quasi nero
+    // l'overlay non ha niente da modulare e la ghiaia sparirebbe.
+    if (textureFor('ghiaia')) {
+      g.fillStyle = '#3a3d40';
+      g.fillRect(18, 558, f.w - 36, f.h - 576);
+      detail(g, 'ghiaia', 18, 558, f.w - 36, f.h - 576);
+    }
+    g.fillStyle = '#423d37';
+    for (let x = 28; x < f.w - 28; x += 34) g.fillRect(x, 570, 18, 132);
+    g.fillStyle = '#9aa0a6';
+    g.fillRect(18, 584, f.w - 36, 7);
+    g.fillRect(18, 680, f.w - 36, 7);
+    this.baseFor = f;
+    this.base = c;
+    return c;
+  }
+
   drawTracks(ctx, f, game) {
-    ctx.fillStyle = '#15191e';
-    ctx.fillRect(18, 558, f.w - 36, f.h - 576);
-    ctx.fillStyle = '#423d37';
-    for (let x = 28; x < f.w - 28; x += 34) ctx.fillRect(x, 570, 18, 132);
-    ctx.fillStyle = '#9aa0a6';
-    ctx.fillRect(18, 584, f.w - 36, 7);
-    ctx.fillRect(18, 680, f.w - 36, 7);
     ctx.fillStyle = `rgba(72,200,255,${0.14 + 0.05 * Math.sin(game.time * 2)})`;
     ctx.fillRect(18, 558, f.w - 36, 3);
   }
@@ -228,6 +275,21 @@ export class MetroScene {
     else if (o.type === 'bench') { body = '#4f5a64'; top = '#7d8b96'; }
     else if (o.type === 'pillar') { body = '#5b6872'; top = '#87949e'; }
     else if (o.type === 'shopKiosk') { body = '#7d3f32'; top = '#d96c45'; }
+    // Mobili da PNG (R4c): niente scatola estrusa, il volume è nel disegno; si
+    // spostano di metà proiezione come l'arredo di strada. La biglietteria tiene
+    // la scritta, che l'immagine non ha.
+    const img = topFor(METRO_TOPS[o.type]);
+    if (img) {
+      const k = ((o.z || 24) / PROJ) * 0.5;
+      const p = { x: o.x + (o.x + o.w / 2 - cam.cx) * k, y: o.y + (o.y + o.h / 2 - cam.cy) * k };
+      drawTop(ctx, img, p.x, p.y, o.w, o.h, o.type === 'bench', { flip: mirrored(o, game) });
+      if (o.type !== 'ticketMachine') return;
+      ctx.fillStyle = '#e5f8ff';
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('T-MONEY', p.x + o.w / 2, p.y + 23);
+      return;
+    }
     const p = drawBox(ctx, o, cam, body, top);
     if (o.type === 'ticketGate') {
       ctx.fillStyle = '#48c8ff';

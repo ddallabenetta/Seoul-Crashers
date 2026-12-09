@@ -18,8 +18,11 @@ I rimandi interni della forma `§5.10`, `§4`, `§9` sono ancora validi: la tabe
 ## Vincoli e convenzioni
 
 - **Nessuna dipendenza, nessun build step.** Niente npm, niente bundler, niente CDN.
-- **Nessun asset esterno**: se serve grafica nuova, si genera con path su canvas offscreen e
-  si mette in cache (vedi `sprites.js`).
+- **Asset: solo PNG versionati in `assets/`, sempre con il procedurale sotto.** Dal rework
+  grafico (`docs/rework-grafico.md`) gli sprite possono arrivare da immagini generate con
+  Picsart, elencate in `assets/manifest.js`; ogni sprite resta anche disegnato da codice in
+  `sprites.js`, che è il ripiego se il PNG manca e il confronto con `?procedurale`. Niente
+  URL remoti a runtime: il gioco non scarica niente da fuori.
 - **Commenti in italiano**, e solo dove spiegano un *perché* non ovvio. Il codice esistente ha
   una densità di commenti bassa e mirata: mantienila.
 - **Italiano per UI e testi di gioco, hangul per insegne e toponimi.**
