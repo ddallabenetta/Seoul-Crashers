@@ -47,8 +47,21 @@ export function rgba(hex, a) {
  * copre tutti i colori di carrozzeria di VEHICLE_COLORS.
  */
 function drawAsset(g, asset, box, tint) {
-  const [bx, by, bw, bh] = box;
+  let [bx, by, bw, bh] = box;
   g.imageSmoothingQuality = 'high';
+  if (asset.entry.shadow) {
+    // Ombra a terra in basso a destra, come quella che il procedurale si disegna
+    // da sé: senza, un oggetto dall'alto sembra un adesivo sull'asfalto.
+    bw -= 2; bh -= 2;
+    const t = document.createElement('canvas');
+    t.width = asset.img.width; t.height = asset.img.height;
+    const tg = t.getContext('2d');
+    tg.drawImage(asset.img, 0, 0);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = 'rgba(0,0,0,0.3)';
+    tg.fillRect(0, 0, t.width, t.height);
+    g.drawImage(t, bx + 2, by + 2, bw, bh);
+  }
   g.drawImage(asset.img, bx, by, bw, bh);
   if (!tint || !asset.paint) return;
   const p = asset.paint;
@@ -1428,7 +1441,7 @@ export function getPropSprite(p) {
           g.fillStyle = '#6b5138'; g.fillRect(w - 10, 4 + i * 9, 8, 7);
           g.fillStyle = goods[(i + (p.tint || 0)) % 4]; g.fillRect(w - 9, 5 + i * 9, 6, 4);
         }
-      });
+      }, { tint: pal[0] });
     }
     case 'parasol': {
       const cols = ['#e0603a', '#3a8fd0', '#e0b43a', '#58a96b'];
@@ -1445,7 +1458,7 @@ export function getPropSprite(p) {
         g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
         g.beginPath(); g.arc(cx, cy, 13, 0, 6.2832); g.stroke();
         g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(cx, cy, 1.6, 0, 6.2832); g.fill();
-      });
+      }, { tint: c1 });
     }
     case 'pavilion':
       // 정자: tetto a padiglione di tegole grigie, gronda rossa e verde (단청)

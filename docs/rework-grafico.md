@@ -18,7 +18,8 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
 | **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
-| **R3** | arredo urbano (~40 tipi), pickup, icone armi, HUD, menu e titolo | da fare |
+| **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
+| **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
 | **R4** | ambiente: texture di terreno e facciate come strato sopra la geometria, interni, metro | da fare |
 | **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
 
@@ -117,3 +118,26 @@ uguale con `--procedurale`).
 
 ⚠️ `sprite.mjs` sul relitto della volante ha mostrato un grigio chiaro che nel gioco non c'è
 (campionato in partita: scuro). I relitti si giudicano in gioco, con `probe.mjs`.
+
+## R3 — arredo
+
+Dieci fogli Flux più due rifatti (12 crediti). Restano al procedurale: `lamp` e `crane`
+(`scene.js` li stira lungo la proiezione, `POLE_PROPS`), `kiosk` e `metro_entrance` (hanno
+scritte, l'hangul lo scrive il codice), `goal`, `traffic_light`, e gli oggetti degli interni.
+
+- **Varianti che cambiano forma** (tre alberi, tre cespugli, tre frutteti, due balle): un PNG
+  per tinta, chiave `prop:tree:1:`. **Varianti di solo colore** (bancarella, ombrellone):
+  verde lime + `--paint`, e `getPropSprite` passa la tinta a `sprite()`.
+- ⚠️ `--paint` vale per tutto il foglio: la fioriera, nello stesso foglio della bancarella,
+  aveva la pianta diventata grigia. Gli oggetti senza vernice si ritagliano a parte.
+- **Ombra**: `shadow: true` nel manifesto fa disegnare a `drawAsset` la sagoma nera al 30%
+  spostata di 2 px, come quella che il procedurale si disegnava da sé.
+- **Il "dall'alto" per i giochi del parco** non viene con il prompt standard: altalena,
+  scivolo e bilico escono di profilo. Funziona meglio "drone photo angle: camera pointing
+  straight down… we only see the tops of objects, like a map" e descrivere la forma vista
+  dall'alto ("a long horizontal bar with two small rectangles"). Il padiglione 정자 è venuto
+  giusto solo così ("no walls, no columns, no front facade visible").
+
+Frame rate headless nel porto di Jeju: 44-52 con gli asset, 50-54 con `--procedurale`, molto
+rumoroso fra un giro e l'altro; gli sprite hanno la stessa misura di prima. Da rimisurare in
+un browser vero.

@@ -85,6 +85,11 @@ def split_paint(img):
             Image.fromarray(paint.astype(np.uint8), 'RGBA'))
 
 
+def split_rows(img, min_gap):
+    t = img.transpose(Image.Transpose.TRANSPOSE)
+    return [p.transpose(Image.Transpose.TRANSPOSE) for p in split_columns(t, min_gap)]
+
+
 def split_columns(img, min_gap):
     a = img.getchannel('A')
     w, h = img.size
@@ -116,6 +121,7 @@ def main():
     ap.add_argument('--gap', type=int, default=12)
     ap.add_argument('--stretch-max', type=float, default=1.0)
     ap.add_argument('--paint', action='store_true')
+    ap.add_argument('--rows', action='store_true', help='soggetti uno sopra l\'altro invece che in fila')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -123,7 +129,8 @@ def main():
     sizes = [tuple(int(v) for v in s.split('x')) for s in a.size.split(',')]
     if len(sizes) == 1:
         sizes *= len(names)
-    parts = split_columns(strip_background(Image.open(a.sheet), a.tol), a.gap)
+    split = split_rows if a.rows else split_columns
+    parts = split(strip_background(Image.open(a.sheet), a.tol), a.gap)
     if len(parts) != len(names):
         sys.exit(f'trovati {len(parts)} soggetti, attesi {len(names)}: alza --gap o controlla il fondo')
     os.makedirs(a.out, exist_ok=True)
