@@ -127,5 +127,6 @@ Cinque, invocabili anche a mano con `/nome`:
 ### `tools/asset-cut.py` e `--procedurale` — il rework grafico
 
 `asset-cut.py` ritaglia un foglio generato con Picsart in PNG alla misura degli sprite;
-`--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
+`asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
+`--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).

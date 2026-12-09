@@ -30,6 +30,9 @@ def main():
     ap.add_argument('--box', help='x0,y0,x1,y1 in frazioni: ritaglia lì invece che al centro. '
                     'Per le texture a griglia (lastre, piastrelle) si prende l\'interno di un modulo, '
                     'e i giunti li disegna il codice: cuciti, verrebbero doppi')
+    ap.add_argument('--soft', type=float, default=0,
+                    help='comprime i picchi (crepe, chiazze) oltre N volte il contrasto: '
+                         'abbassa i dettagli più scuri senza spegnere la grana')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -54,7 +57,11 @@ def main():
     # Toglie le variazioni lente (la luce del render) e tiene il dettaglio.
     small = Image.fromarray(t.astype(np.uint8)).resize((8, 8), Image.BILINEAR).resize((n, n), Image.BICUBIC)
     t = t - np.asarray(small).astype(np.float32)
-    t = (t - t.mean()) / max(t.std(), 1e-3) * a.contrast + 128
+    t = (t - t.mean()) / max(t.std(), 1e-3) * a.contrast
+    if a.soft:
+        k = a.soft * a.contrast
+        t = k * np.tanh(t / k)
+    t = t + 128
     out = Image.fromarray(np.clip(t, 0, 255).astype(np.uint8), 'L').resize((a.size, a.size), Image.LANCZOS)
     out.save(a.out, optimize=True)
     print(f'{a.out}  {a.size}x{a.size}')

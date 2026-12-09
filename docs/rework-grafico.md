@@ -164,5 +164,9 @@ ciuffi, onde). Senza PNG `detail` restituisce `false` e il procedurale fa da sé
   a lastre è stato preso dall'interno di una lastra (`--box`) e i giunti restano al codice.
 - Misura di un tile: la texture si ripete ogni 256-384 px di mondo; le crepe dell'asfalto
   a 384 px si riconoscono se si cerca la ripetizione, non giocando.
+- **Asfalto più calmo** (richiesta dell'utente dopo la prima prova: troppo contrasto, le
+  crepe rubavano la scena alle auto): rifatto con `--contrast 12 --soft 1.5` invece di
+  `--contrast 24`. `--soft` schiaccia i picchi con una `tanh`, così le crepe restano
+  leggibili ma non nere. Il sorgente Flux è lo stesso, non è servito rigenerare.
 - Costo: `renderTile` 2,2 ms per tile con le texture contro 3,1 ms senza (le fughe a righe
   del marciapiede costavano più di un riempimento a pattern).
