@@ -23,7 +23,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
-| **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
+| **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | **prossima** (vedi in fondo) |
 
 ## Come funziona
 
@@ -241,4 +241,73 @@ solita; per i pezzi della metro è servito il "drone photo angle" di R3.
   locali sono lo stesso disegno: quello a destra dell'atrio è specchiato (`flip`).
 - ⚠️ Prima prova sbagliata: l'appendiabiti era finito su `rack`, e la sala biliardo aveva i
   vestiti appesi al muro. `rack` è la rastrelliera, l'appendiabiti è `rail`.
+
+## Prompt di R4b e R4c
+
+Le immagini sorgente non sono nel repo (stanno nello scratchpad della sessione, che sparisce, e
+i link Picsart sono temporanei): per rifarne una si rilancia il prompt. Tutti su
+`flux-3.1-image`, 1 credito.
+
+- **Texture** (1:1), poi `asset-tile.py`. Schema: *"Seamless texture, straight top-down view
+  of <materiale>… Uniform even lighting, no shadows, no objects, fills the whole frame, flat
+  material texture for a video game."* Materiali: *wooden plank floor, long narrow
+  horizontal oak planks with staggered joints* (parquet, `--contrast 18`); *polished terrazzo,
+  grey cement base with small speckles and chips, no grout lines* (`--box 0.2,0.2,0.55,0.55
+  --contrast 16 --soft 1.8`); *low-pile commercial office carpet* (`--box 0.2,0.2,0.5,0.5
+  --contrast 16`); *railway track ballast, angular crushed grey stones* (`--contrast 30`);
+  *weathered grey concrete wall… long vertical dark rain streaks* (sporco, "seen straight
+  on", `--contrast 20 --soft 1.5`).
+- **Tetto**: il "top-down view" ha dato una prospettiva inclinata. Andato bene: *"Flat lay
+  texture photo, camera pointing exactly straight down with no perspective: a continuous grey
+  rolled bitumen roofing membrane…"*, poi `--box 0.02,0.25,0.42,0.65` (dentro una lastra, i
+  gessetti fuori) `--size 320 --contrast 16 --soft 1.5`.
+- **Mobili** (16:9): coda di stile normale e *"A single <mobile> lying horizontally, about N
+  times longer than wide, seen only from above: <cosa c'è sopra>. Centered on a flat pure
+  white background."* Per i pezzi della metro (colonna, tornello, biglietteria, locale di
+  servizio) l'apertura *"Drone photo angle: camera pointing straight down, we only see the
+  top of the object, like a map"*. Gli oggetti piccoli in un foglio solo, "in a single row".
+
+## Stato a fine sessione (dicembre 2026)
+
+Fatte R0, R1, R3, R4, R4b, R4c, tutte nella PR #32 (ramo `claude/tender-curie-ds0oq8`).
+Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
+
+Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
+metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
+
+Ancora da fare oltre a R5: R2 (cutscene e ritratti con Nano Banana 2), R3b (pickup, icone
+armi, HUD, menu e titolo).
+
+## R5 — scheda di partenza: i pedoni
+
+Prossimo passo concordato con l'utente. Com'è fatto oggi, per non doverlo riscoprire:
+
+- **`getPedSprite(kind, colorIndex, frame)`** in `sprites.js`: sprite 34×30 logici,
+  chiave `ped:<kind>:<colore>:<frame>`, **8 frame** di camminata (`PED_FRAMES`) in cui gambe e
+  braccia oscillano lungo l'asse di marcia (fronte verso +x, come i veicoli). Torso a ellisse
+  con gradiente, testa con capelli, eventuale borsa (`bag`).
+- **Otto tipi** in `PED_KINDS`: `civil`, `office`, `student`, `tourist`, `worker`,
+  `gangster`, `cop`, `swat`, ognuno con 1-5 colori di giacca (`coats`), pantaloni e capelli.
+  Poliziotto e SWAT hanno segni distintivi voluti (berretto, bretelle catarifrangenti): dall'alto
+  un agente e un teppista sarebbero due macchie scure uguali.
+- **Protagonista**: `getHeroSprite(frame, pose, outfit)`, pose `walk`, `aim`, `cuffed`,
+  `pocket` (quest'ultima anche per i pedoni con `look === 'hero'`), più vestiti.
+- Punti di disegno: `scene.js` ~r. 994 (pedoni) e ~r. 1170 (giocatore); negli interni e in
+  metro passano dalle stesse funzioni di `scene.js`.
+
+Cosa rende R5 diversa dalle tappe precedenti: **l'animazione**. Un PNG fermo non cammina, e
+otto frame generati per ogni tipo e colore non resterebbero coerenti fra loro. Strade
+possibili, da decidere **con l'utente** all'inizio della sessione:
+
+1. **Ibrido** (l'idea di partenza): testa e spalle da PNG, gambe e braccia ancora da codice
+   sotto. Le giacche con la vernice verde e `--paint`, come le carrozzerie: un PNG per tipo
+   copre tutti i colori. Costo: ~8-10 crediti.
+2. **Solo il protagonista** da PNG (è quello che si guarda di più), pedoni procedurali.
+3. **Foglio di frame** generato per tipo: più ricco, ma rischio alto di frame incoerenti e
+   costo maggiore. Da provare su un tipo solo prima di decidere.
+
+Da verificare in ogni caso: la leggibilità a 34×30 (a quella misura il PNG ridotto può
+diventare una macchia, peggio del vettoriale), la distinzione agente/teppista, e il frame
+rate con ~90 pedoni attivi (gli sprite sono in cache, quindi il costo dovrebbe restare
+quello di oggi).
 

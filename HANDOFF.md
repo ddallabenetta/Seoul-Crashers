@@ -115,7 +115,8 @@ Web game d'azione top-down 2.5D ambientato a Seoul, stile *GTA: Chinatown Wars*.
 Canvas 2D puro, moduli ES nativi, **zero dipendenze, nessun build step**. Tutta la grafica
 (sprite, facciate, terreno, mappa) è generata da codice a runtime; il **rework grafico** in corso
 (tappe R0-R5, [`docs/rework-grafico.md`](docs/rework-grafico.md)) ci sovrappone PNG generati con
-Picsart in `assets/`, con il procedurale sempre sotto come ripiego.
+Picsart in `assets/`, con il procedurale sempre sotto come ripiego. Fatte R0, R1, R3, R4, R4b, R4c
+(PR #32); **la prossima è R5, i pedoni**: la scheda di partenza è in fondo a quel documento.
 
 Stato: Fasi 1, 1.5 e 2 complete; della Fase 3 sono fatti negozi e interni, mappa, giorno-notte,
 audio, radio, salvataggio, menu e musica, le tre regioni nella mappa unica della Corea, la vita degli
