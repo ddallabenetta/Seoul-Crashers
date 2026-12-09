@@ -10,7 +10,7 @@ un negozio), la luce cambia con l'ora, il cielo passa da sereno a temporale e vi
 locali hanno un orario di apertura. Non è una decorazione: di notte la polizia vede meno lontano,
 sotto l'acqua si frena peggio, e alle tre del mattino l'unica insegna accesa è quella del 편의점.
 
-**Seoul si sente, e nemmeno un byte di audio è un file.** Spari, motori, sirene, rotori,
+**Seoul si sente, e il sintetizzato è ancora la base.** Spari, motori, sirene, rotori,
 pioggia, tuoni, urla, casse che si aprono e menu che scorrono nascono da oscillatori e da due
 buffer di rumore generati al boot (§5.13) — e dalla §5.21 anche **la coda del riverbero**, che
 è un file per definizione. Vale lo stesso vincolo della grafica, con lo stesso vantaggio: il
@@ -20,6 +20,15 @@ stanza) e quale sia lo dice **da quanti lati arrivano i muri**, non quanti ce ne
 sparo lontano non è uno sparo piano ma uno sparo *senza schiocco*; i passanti hanno quattro
 timbri di voce. L'audio parte **al primo clic o tasto premuto** — regola dei browser, non una
 scelta — e `F4` è il muto.
+
+**I veicoli suonano da registrazioni vere** (rework audio, tappa A1). Ogni mezzo ha il motore della
+sua famiglia — utilitaria, sportiva V8, diesel, scooter, motoscafo, aereo — fatto di due
+registrazioni, al minimo e a giri alti, che si incrociano e accelerano col contagiri; il gas apre il
+suono, il rilascio lo chiude. Le tre auto più vicine hanno ognuna il proprio motore, che passa da
+un orecchio all'altro e cala di tono superandoti; il resto del traffico è un brusio. Sirene (lamento
+da lontano, yelp da vicino), rotore, sgommate, urti di paraurti e di lamiera, vetri, clacson
+d'auto e trombe d'autobus, portiere: tutto registrato. Gli mp3 stanno in `assets/audio/`, e se uno
+manca — o con `?procedurale` — torna il suono sintetizzato di prima.
 
 **E in macchina c'è la radio, con stazioni coreane vere** (§5.14): `R` accende e cambia
 stazione, `Shift+R` spegne, e nei 편의점 aperti la si sente bassa di sottofondo. È **l'unica

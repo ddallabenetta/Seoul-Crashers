@@ -130,3 +130,11 @@ Cinque, invocabili anche a mano con `/nome`:
 `asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
 `--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).
+
+### `tools/sfx-prep.py` e `veicoli-census.scene` — il rework audio
+
+`sfx-prep.py` porta un effetto generato con ElevenLabs alla forma di `assets/audio/`: mono, loop a rms
+0.1 (con `--start/--len` per richiudere ad anello un tratto buono, `--flatten` per spianarne il
+volume), colpi a picco 0.9. `veicoli-census.scene` misura ogni letto dei veicoli da solo, con un
+analizzatore sul suo nodo; `--procedurale` su `probe.mjs` spegne anche i suoni, e le due corse vanno
+lette affiancate. Il flusso sta in [`rework-audio.md`](rework-audio.md).

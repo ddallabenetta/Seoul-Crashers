@@ -155,6 +155,9 @@
 | Timbro delle armi | `audio.GUN_TONE` · `gunTone(spec)` | 6 righe a mano; le altre armi lo ricavano da danno e cadenza |
 | Fondo urbano · pioggia · vento · mare | `audio.updateBeds` | `0.014 + urbanAt × 0.042` · `rain × 0.085` (0.028 dentro) · `0.008 + wind × 0.038` · 0.05 sulla battigia |
 | Motore | `audio.updateVehicles` | base `64/√massa`, 3,4 marce finte, `0.028 + rpm × 0.036` |
+| Campioni dei veicoli (rework audio) | `audio.ENGINE` · `audio.SMP` | famiglia e `pitch` per mezzo · livelli per ramo: motore 0.36 (`× 0.55 + rpm × 0.55`, +0.15 col gas), traffico 1.6, sirena 2.5, rotore 2, gomme 1 |
+| Incrocio dei due giri del motore | `audio.engineSamples` | giro basso `0.92 + (rpm−0.3) × 1.15`, alto `0.78 + (rpm−0.3) × 0.5`, incrocio fra rpm 0.42 e 0.78 a potenza costante |
+| Voci di passaggio | `audio.PASS_VOICES` / `PASS_R` / `SMP.pass` | 3 auto entro 560 px, ognuna fino a 0.5 · Doppler ±8% |
 | Sirena · rotore | `audio.updatePolice` | `0.022 + 0.04 × vicinanza`, ×1.6 max col numero · 0.06 (polizia) / 0.09 (il tuo) |
 | Attenuazione in pausa | `audio.updateBeds` (`duck`) | 22% sui letti, interfaccia a volume pieno |
 | Passo del giocatore | `audio.updateWalk` | uno ogni 34 px percorsi, sopra 18 px/s |

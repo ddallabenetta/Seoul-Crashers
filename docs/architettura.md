@@ -22,7 +22,9 @@ src/core/
   passenger.js        il passeggero che parla mentre si guida: una coda di righe che scorre
                       da sola solo in macchina, `phone` e `hush` (§5.43) — terzo modo di
                       parlare, dopo il dialogo e 까치
-  audio.js            sintetizzatore WebAudio: colpi secchi + letti continui, mix, muto
+  audio.js            sintetizzatore WebAudio: colpi secchi + letti continui, mix, muto;
+                      coi campioni registrati sopra, il sintetizzato sotto come ripiego
+  samples.js          carica e decodifica `assets/audio/manifest.js` (rework audio)
   music.js            musica generata: tema del menu, caccia, apertura, stacchi — e la regia
   radio.js            stazioni coreane in streaming (`<audio>`, fuori dal grafo audio)
                       più la `91.45`, che non è uno stream e non si rompe mai

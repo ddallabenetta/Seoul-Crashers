@@ -628,7 +628,7 @@ export class Player {
     this.vehicle = v;
     this.onFoot = false;
     this.enterCooldown = 0.35;
-    game.audio?.doorClose(v.x, v.y);
+    game.audio?.carDoor(v.x, v.y);
     game.onEnterVehicle?.(v);
   }
 
@@ -684,7 +684,7 @@ export class Player {
     this.vehicle = null;
     this.onFoot = true;
     this.enterCooldown = 0.35;
-    game.audio?.doorClose(this.x, this.y);
+    game.audio?.carDoor(this.x, this.y);
     game.onExitVehicle?.(v);
   }
 

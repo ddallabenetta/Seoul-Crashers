@@ -18,11 +18,13 @@ I rimandi interni della forma `§5.10`, `§4`, `§9` sono ancora validi: la tabe
 ## Vincoli e convenzioni
 
 - **Nessuna dipendenza, nessun build step.** Niente npm, niente bundler, niente CDN.
-- **Asset: solo PNG versionati in `assets/`, sempre con il procedurale sotto.** Dal rework
-  grafico (`docs/rework-grafico.md`) gli sprite possono arrivare da immagini generate con
-  Picsart, elencate in `assets/manifest.js`; ogni sprite resta anche disegnato da codice in
-  `sprites.js`, che è il ripiego se il PNG manca e il confronto con `?procedurale`. Niente
-  URL remoti a runtime: il gioco non scarica niente da fuori.
+- **Asset: solo file versionati in `assets/`, sempre con il procedurale sotto.** Dal rework
+  grafico (`docs/rework-grafico.md`) gli sprite possono arrivare da PNG generati con
+  Picsart, elencati in `assets/manifest.js`; ogni sprite resta anche disegnato da codice in
+  `sprites.js`, che è il ripiego se il PNG manca e il confronto con `?procedurale`. Dal rework
+  audio (`docs/rework-audio.md`) vale lo stesso per i suoni: mp3 generati con ElevenLabs in
+  `assets/audio/`, elencati in `assets/audio/manifest.js`, con il sintetizzato di `audio.js`
+  come ripiego. Niente URL remoti a runtime: il gioco non scarica niente da fuori.
 - **Commenti in italiano**, e solo dove spiegano un *perché* non ovvio. Il codice esistente ha
   una densità di commenti bassa e mirata: mantienila.
 - **Italiano per UI e testi di gioco, hangul per insegne e toponimi.**
