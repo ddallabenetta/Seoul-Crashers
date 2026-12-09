@@ -67,4 +67,11 @@ export const ASSETS = [
   { key: 'prop:slide:', src: 'arredo/slide.png', shadow: true },
   { key: 'prop:seesaw:', src: 'arredo/seesaw.png', shadow: true },
   { key: 'prop:hoop:', src: 'arredo/hoop.png', shadow: true },
+  // R4 — terreno: mappe di dettaglio grigie, fuse in overlay da ground.js (`detail`)
+  { key: 'tex:asfalto', src: 'terreno/asfalto.png' },
+  { key: 'tex:marciapiede', src: 'terreno/marciapiede.png' },
+  { key: 'tex:erba', src: 'terreno/erba.png' },
+  { key: 'tex:terra', src: 'terreno/terra.png' },
+  { key: 'tex:cemento', src: 'terreno/cemento.png' },
+  { key: 'tex:acqua', src: 'terreno/acqua.png' },
 ];

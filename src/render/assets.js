@@ -52,3 +52,9 @@ export function assetFor(key) {
 export function assetStats() {
   return { disabled, loaded: images.size, keys: [...images.keys()] };
 }
+
+/** Mappa di dettaglio del terreno (`tex:<nome>` nel manifesto), o null. */
+export function textureFor(name) {
+  if (disabled) return null;
+  return images.get(`tex:${name}`)?.img || null;
+}

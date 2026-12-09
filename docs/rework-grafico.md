@@ -20,7 +20,8 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
 | **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
-| **R4** | ambiente: texture di terreno e facciate come strato sopra la geometria, interni, metro | da fare |
+| **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
+| **R4b** | facciate e tetti, interni, metro | da fare |
 | **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
 
 ## Come funziona
@@ -141,3 +142,27 @@ scritte, l'hangul lo scrive il codice), `goal`, `traffic_light`, e gli oggetti d
 Frame rate headless nel porto di Jeju: 44-52 con gli asset, 50-54 con `--procedurale`, molto
 rumoroso fra un giro e l'altro; gli sprite hanno la stessa misura di prima. Da rimisurare in
 un browser vero.
+
+## R4 — terreno
+
+Sei texture Flux 1:1 (6 crediti): asfalto, marciapiede, erba, terra, cemento, acqua.
+**Non sostituiscono i colori**: `asset-tile.py` le porta in scala di grigi con la media a
+128, e `ground.js` le fonde in `overlay` (funzione `detail`) sopra quello che c'era. Il grigio
+medio in overlay non cambia niente, quindi palette dei distretti, notte, pioggia e
+segnaletica restano quelle di prima; la texture aggiunge solo la materia (crepe, fughe,
+ciuffi, onde). Senza PNG `detail` restituisce `false` e il procedurale fa da sé.
+
+- Dove: strade e cortili (asfalto), marciapiedi degli isolati (le fughe ogni 14 px le
+  disegnava il codice: con la texture si saltano), parchi, prato dell'aeroporto e lungofiume
+  (erba), campagna fuori dalle città (erba al 55%, ritagliata in `evenodd` fuori dai
+  rettangoli delle città perché sul bordo del tile non resti una cucitura), isolati rurali
+  (terra), porto (cemento), Han e mare regionale (acqua al 70%, ritagliata sulle celle
+  bagnate raccolte in un `Path2D`).
+- **Mai "seamless" davvero**: `asset-tile.py` cuce i bordi sovrapponendo la texture a sé
+  stessa spostata di mezzo lato. Funziona per i materiali senza ordine (asfalto, erba,
+  terra, acqua, mattonelle piccole); **sulle griglie larghe sdoppia i giunti** — il cemento
+  a lastre è stato preso dall'interno di una lastra (`--box`) e i giunti restano al codice.
+- Misura di un tile: la texture si ripete ogni 256-384 px di mondo; le crepe dell'asfalto
+  a 384 px si riconoscono se si cerca la ripetizione, non giocando.
+- Costo: `renderTile` 2,2 ms per tile con le texture contro 3,1 ms senza (le fughe a righe
+  del marciapiede costavano più di un riempimento a pattern).
