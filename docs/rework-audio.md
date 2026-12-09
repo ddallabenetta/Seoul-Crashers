@@ -17,31 +17,38 @@ stimati a 50 per un loop da 5 s, ~10 per un colpo da 1 s (piano free: 10.000 al 
 | Tappa | Contenuto | Crediti | Stato |
 | --- | --- | --- | --- |
 | **A1** | veicoli: motori a due giri per 5 famiglie + barca e aereo, voci di passaggio delle auto vicine, sirene (lamento e yelp), rotore, gomme, traffico, urti, vetro, clacson, portiera | ~990 spesi | **fatta** |
-| **A2** | ambiente: fondo urbano giorno e notte, pioggia (fuori e sotto un tetto), temporale e tuoni, vento, risacca, campagna, interni (negozio, 노래방), metro | ~700 | **prossima** (vedi sotto) |
+| **A2** | ambiente: fondo urbano a quattro anelli (centro/campagna × giorno/notte), pioggia fuori e sotto un tetto, tre tuoni, vento, risacca, tono di stanza per 5 famiglie di locali | ~1270 spesi | **fatta** (metro esclusa: vedi sotto) |
 | **A3** | armi: sei bocche da fuoco a mano (`GUN_TONE`) + coda lontana, ricarica, colpo a vuoto, cambio arma, mischia, lancio, granata, molotov, incendio, minigun che prende giro | ~400 | da fare |
 | **A4** | persone: passi su asfalto, erba, interni, acqua; urla e lamenti per i 4 timbri di `VOICES`; caduta di un corpo; manette; il chiacchiericcio di `life.chatter` | ~400 | da fare |
 | **A5** | interfaccia e gioco: menu, raccolta, soldi, stella del ricercato, squelch della radio, anteprima, bip; stacchi di vittoria e sconfitta | ~150 | da fare |
 | **A6** | cutscene: i letti e gli sfx dei pannelli (§5.37: fruscio della `91.45`, cane, campana, sirena lontana) | ~200 | da fare |
+| (fuori) | **metro** (annuncio a due note, treno che entra, §5.24): rimandata da A2 in attesa dell'utente | ~150 | da discutere |
 | (fuori) | **musica** (`music.js`, tema e caccia): ElevenLabs Music può farla, ma cambia la natura della musica a passi programmati (§5.19). Da decidere con l'utente, non dentro questo rework | — | da discutere |
 
-### A2 — la scheda di partenza
+### A2 — com'è venuta
 
-L'ambiente è il secondo per peso: è *sempre* acceso, quindi è la cosa che si sente di più in
-assoluto. I letti procedurali di oggi sono rumore filtrato, e si sente.
+16 file in `assets/audio/ambiente/` (1,6 MB), tutti al primo tentativo: per i fondi il
+generatore è molto più affidabile che per i motori.
 
-| Letto oggi | Cosa generare | Note |
-| --- | --- | --- |
-| `city` | due loop da 10 s: centro di giorno (brusio, passi, voci lontane indistinte), centro di notte (più vuoto, un neon che ronza) | incrociati con `dayCycle`; `urbanAt` resta il volume |
-| `rain` | pioggia su asfalto, pioggia sentita da dentro (sul vetro) | oggi è lo stesso rumore con un filtro diverso: due file veri cambiano la scena |
-| `thunder` | 3 varianti di tuono, vicino e lontano | colpo secco, già sfasato dal lampo in `updateThunder` |
-| `wind` | vento in campagna, vento fra i palazzi | |
-| `sea` | risacca su scogli (Busan) e sul molo | `coastAt` resta il volume |
-| nuovo | campagna: grilli di notte, uccelli di giorno | oggi la campagna ha solo il vento |
-| nuovo | interni: brusio di 편의점 (frigoriferi, bip di cassa), 노래방 attraverso il muro | si sceglie con `SPACES.room` e il tipo di negozio |
-| nuovo | metro: annuncio a due note, treno che entra | da valutare con l'utente: è già il §5.24 |
+- **Fondo urbano** (`ambientSamples`): quattro anelli incrociati a potenza costante —
+  `city_day`, `city_night`, `rural_day` (uccelli), `rural_night` (grilli e rane delle risaie).
+  Centro o campagna lo dice `urbanAt` (stirato: `u = urban×1,4 − 0,2`), giorno o notte
+  `light.lamps`, cioè la stessa manopola che accende le insegne: il suono gira quando gira la
+  luce. La campagna ha ×1,6 perché la formula del volume le lascia poco. Dentro si sentono solo
+  i due anelli urbani, sotto un passa-basso a 500 Hz: i grilli filtrati diventano un ronzio.
+- **Pioggia**: `rain_out` fuori, `rain_in` (sul vetro) dentro; cambio secco all'ingresso.
+- **Vento** e **risacca**: un loop ciascuno, sul volume di sempre.
+- **Tuoni**: `thunder_near/mid/far` scelti da `far`, col ritardo del lampo di sempre. I tre file
+  sono allo stesso picco, quindi la distanza la rifà il livello (0,5 / 0,4 / 0,24).
+- **Tono di stanza** (`updateRoom`, letto nuovo `room`): `ROOM_TONE` mappa ogni attività su
+  `room_shop` (frigoriferi), `room_food` (cucina e chiacchiericcio), `room_noraebang` (attraverso
+  il muro), `room_pc` (tastiere); il resto, e un locale chiuso, ha `room_quiet`. Con la radio del
+  negozio accesa scende a ×0,55. Esiste solo coi campioni: senza file un interno resta com'era.
 
-Attenzione per A2: **niente voci intelligibili** nei fondi (il gioco è in italiano, Seoul parla
-coreano, e una frase inglese generata rompe tutto). Nel prompt: «indistinct», «no speech».
+Livelli (`ambiente-census.scene`, campioni contro `--procedurale`, rms del letto): centro di
+giorno 0,0147 / 0,0145, di notte 0,0103 / 0,0096, temporale 0,038 / 0,044, campagna un po' sopra
+il ripiego (0,004-0,006 contro 0,003) perché uccelli e grilli devono sentirsi. Il mare oscilla
+molto con l'onda: il suo livello è un compromesso fra media e creste.
 
 ## Come funziona
 
@@ -68,7 +75,7 @@ coreano, e una frase inglese generata rompe tutto). Nel prompt: «indistinct», 
 ## Generare e preparare un suono
 
 1. Un nodo `sfx` con `eleven_text_to_sound_v3` su un flow ElevenLabs (A1: «Seoul Crashers —
-   audio veicoli»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
+   audio veicoli», A2: «… audio ambiente (A2)»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
    letti `loop: true` e una durata (4-10 s); per i colpi la durata del colpo. `prompt_influence`
    0.6.
 2. Scaricato l'mp3, **guardalo prima di usarlo**: inviluppo rms a finestre di 100 ms (vedi lo
@@ -77,7 +84,7 @@ coreano, e una frase inglese generata rompe tutto). Nel prompt: «indistinct», 
    file a mono, rms 0.1 (loop) o picco 0.9 (colpi), mp3 96 kbps. `--start/--len` ritaglia un
    tratto buono e lo richiude ad anello; `--flatten` spiana il volume.
 4. Una riga in `assets/audio/manifest.js`, il ramo `smp` in `audio.js`, e **il livello si
-   misura**: `veicoli-census.scene` attacca un analizzatore a ogni letto, e va lanciata con e senza
+   misura**: `veicoli-census.scene` (e `ambiente-census.scene` per i fondi) attacca un analizzatore a ogni letto, e va lanciata con e senza
    `--procedurale` per confrontare le colonne.
 
 Chromium decodifica questi mp3 senza silenzio in testa (verificato: 5 s = 220.500 campioni

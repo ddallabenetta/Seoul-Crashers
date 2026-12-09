@@ -1,0 +1,139 @@
+// Censimento dell'audio d'ambiente (rework audio A2): ogni letto misurato da solo,
+// come `veicoli-census`, nei posti e nelle ore che lo cambiano — centro e campagna,
+// giorno e notte, pioggia fuori e dentro, battigia, un locale per famiglia.
+//
+//   node .claude/tools/probe.mjs --seconds 2 --quiet \
+//     --script .claude/tools/scenes/ambiente-census.scene
+//
+// Con --procedurale misura il ripiego: le due colonne si confrontano scenario per
+// scenario. `mix` dice quale dei quattro anelli della città sta suonando.
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const A = game.audio;
+A.unlock();
+await wait(1.5);
+await A.samples.loading;
+if (!A.ready) return { errore: 'contesto audio non partito' };
+const ctx = A.ctx;
+const B = A.beds;
+const tap = (node) => {
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  node.connect(an);
+  return an;
+};
+const taps = {
+  citta: tap(B.city.node), pioggia: tap(B.rain.node), vento: tap(B.wind.node),
+  mare: tap(B.sea.node), stanza: tap(B.room.node), master: tap(A.master),
+};
+const buf = new Float32Array(2048);
+const meas = async (secs = 1.2) => {
+  const acc = {};
+  for (const k in taps) acc[k] = { s: 0, n: 0 };
+  const t0 = performance.now();
+  while (performance.now() - t0 < secs * 1000) {
+    for (const [k, an] of Object.entries(taps)) {
+      an.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i++) acc[k].s += buf[i] * buf[i];
+      acc[k].n += buf.length;
+    }
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  const out = {};
+  for (const [k, a] of Object.entries(acc)) {
+    const v = Math.sqrt(a.s / a.n);
+    if (v > 0.0005 || k === 'master') out[k] = +v.toFixed(4);
+  }
+  const m = B.city.mix;
+  if (m && B.city.smp.gain.value > 0) {
+    out.mix = Object.entries(m).filter(([, g]) => g.gain.value > 0.05)
+      .map(([k, g]) => `${k}:${g.gain.value.toFixed(2)}`).join(' ');
+  }
+  return out;
+};
+
+const dc = game.dayCycle;
+const pl = game.player;
+const city = game.city;
+dc.paused = true;
+dc.setWeather('clear', 1e9);
+const goTo = async (x, y, settle = 2.5) => {
+  pl.x = x;
+  pl.y = y;
+  game.camera.snapTo(x, y);
+  await wait(settle);
+};
+// Il punto più urbano e il meno urbano fra le strade del grafo.
+let hi = null;
+let lo = null;
+for (const n of city.graph.usableNodes) {
+  const u = city.urbanAt(n.x, n.y);
+  if (!hi || u > hi.u) hi = { x: n.x, y: n.y, u };
+  if (!lo || u < lo.u) lo = { x: n.x, y: n.y, u };
+}
+const out = { campioni: A.samples.stats.caricati, urbano: +hi.u.toFixed(2), rurale: +lo.u.toFixed(2) };
+
+dc.hour = 13;
+await goTo(hi.x, hi.y);
+out.centro_giorno = await meas();
+dc.hour = 1;
+await wait(2);
+out.centro_notte = await meas();
+await goTo(lo.x, lo.y);
+out.campagna_notte = await meas();
+dc.hour = 13;
+await wait(2);
+out.campagna_giorno = await meas();
+
+await goTo(hi.x, hi.y);
+dc.setWeather('storm', 1e9);
+await wait(5);
+out.temporale = { ...(await meas()), pioggia_dc: +dc.rain.toFixed(2), vento_dc: +dc.wind.toFixed(2) };
+
+if (city.coastAt) {
+  const sy = hi.y;
+  await goTo(city.coastAt(sy) - 40, sy);
+  out.battigia = await meas();
+}
+
+// Dentro: un locale aperto per famiglia di ROOM_TONE, col temporale ancora fuori.
+// 노래방 e 피시방 stanno solo ai piani alti: si entra e si sale.
+const fams = { conv: 'negozio', bunsik: 'cibo', gukbap: 'cibo', noraebang: 'noraebang', pcbang: 'pc', home: 'casa' };
+const seen = new Set();
+dc.hour = 20;
+for (const sh of city.shops) {
+  const lv = (sh.biz || []).findIndex((id) => fams[id] && !seen.has(fams[id]));
+  if (lv < 0) continue;
+  const id = sh.biz[lv];
+  pl.x = sh.door?.x ?? sh.x;
+  pl.y = sh.door?.y ?? sh.y;
+  if (!game.shops.enter(sh, game)) continue;
+  for (let k = 0; k < lv; k++) game.shops.useStairs(1, game);
+  await wait(1.5);
+  if (game.shops.floor?.biz.id === id && (game.shops.floor.openNow || id === 'home')) {
+    seen.add(fams[id]);
+    out[`dentro_${fams[id]}`] = { ...(await meas(1)), tono: A.beds.room.kind, g: +A.beds.room.g.toFixed(4), duck: game.mode.duck };
+  }
+  game.shops.leave(game);
+  await wait(0.3);
+  if (seen.size === 5) break;
+}
+dc.setWeather('clear', 1e9);
+await wait(3);
+
+// Tuoni: picco del master nei tre registri.
+const peak = async (far) => {
+  A.thunder(far);
+  let p = 0;
+  const t0 = performance.now();
+  while (performance.now() - t0 < 4500) {
+    taps.master.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    p = Math.max(p, Math.sqrt(s / buf.length));
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  return +p.toFixed(3);
+};
+out.tuono = { vicino: await peak(0.1), medio: await peak(0.5), lontano: await peak(0.9) };
+out.letti = A.stats.letti;
+return out;

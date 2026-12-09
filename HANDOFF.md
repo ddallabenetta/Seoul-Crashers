@@ -117,8 +117,8 @@ Canvas 2D puro, moduli ES nativi, **zero dipendenze, nessun build step**. Tutta 
 (sprite, facciate, terreno, mappa) è generata da codice a runtime; il **rework grafico** in corso
 (tappe R0-R5, [`docs/rework-grafico.md`](docs/rework-grafico.md)) ci sovrappone PNG generati con
 Picsart in `assets/`, con il procedurale sempre sotto come ripiego. In parallelo il **rework audio**
-([`docs/rework-audio.md`](docs/rework-audio.md)) fa lo stesso con suoni generati da ElevenLabs: fatta A1
-(veicoli), **la prossima è A2, l'ambiente**. Fatte R0, R1, R3, R4, R4b, R4c
+([`docs/rework-audio.md`](docs/rework-audio.md)) fa lo stesso con suoni generati da ElevenLabs: fatte A1
+(veicoli) e A2 (ambiente), **la prossima è A3, le armi**. Fatte R0, R1, R3, R4, R4b, R4c
 (PR #32); **la prossima è R5, i pedoni**: la scheda di partenza è in fondo a quel documento.
 
 Stato: Fasi 1, 1.5 e 2 complete; della Fase 3 sono fatti negozi e interni, mappa, giorno-notte,

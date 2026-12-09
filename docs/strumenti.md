@@ -131,10 +131,13 @@ Cinque, invocabili anche a mano con `/nome`:
 `--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).
 
-### `tools/sfx-prep.py` e `veicoli-census.scene` — il rework audio
+### `tools/sfx-prep.py`, `veicoli-census.scene` e `ambiente-census.scene` — il rework audio
 
 `sfx-prep.py` porta un effetto generato con ElevenLabs alla forma di `assets/audio/`: mono, loop a rms
 0.1 (con `--start/--len` per richiudere ad anello un tratto buono, `--flatten` per spianarne il
 volume), colpi a picco 0.9. `veicoli-census.scene` misura ogni letto dei veicoli da solo, con un
 analizzatore sul suo nodo; `--procedurale` su `probe.mjs` spegne anche i suoni, e le due corse vanno
-lette affiancate. Il flusso sta in [`rework-audio.md`](rework-audio.md).
+lette affiancate. `ambiente-census.scene` fa lo stesso coi fondi (città, pioggia, vento, mare,
+stanza) in centro e campagna, di giorno e di notte, col temporale, sulla battigia e dentro un locale
+per famiglia, salendo le scale per 노래방 e 피시방; più il picco dei tre tuoni. Le stanze con
+`duck` sotto 1 sono sotto un pannello della prima visita: non contano. Il flusso sta in [`rework-audio.md`](rework-audio.md).

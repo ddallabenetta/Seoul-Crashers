@@ -103,7 +103,19 @@ const ENGINE = {
 // (misurato ramo per ramo, `veicoli-census.scene`), un po' sotto dove il
 // registrato riempie di più. Il traffico sta a metà perché le voci di passaggio
 // fanno l'altra metà.
-const SMP = { engine: 0.36, traffic: 1.6, pass: 0.5, siren: 2.5, rotor: 2, skid: 1 };
+const SMP = { engine: 0.36, traffic: 1.6, pass: 0.5, siren: 2.5, rotor: 2, skid: 1,
+  city: 2.8, rain: 7.5, wind: 1.2, sea: 3 };
+// A2 — il fondo di ogni interno, per tipo di locale (`BUSINESSES` in interiors.js).
+// Quello che non è qui (casa, ufficio, cella, sala d'attesa…) ha la stanza vuota.
+// Il secondo numero è il livello: un 노래방 attraverso il muro si sente più di un frigo.
+const ROOM_TONE = {
+  conv: ['room_shop', 0.03], pharma: ['room_shop', 0.03], clothes: ['room_shop', 0.025],
+  pawn: ['room_shop', 0.025], guns: ['room_shop', 0.025],
+  bunsik: ['room_food', 0.06], gukbap: ['room_food', 0.06], cafe: ['room_food', 0.045],
+  bar: ['room_food', 0.07], hoe: ['room_food', 0.06], heuk: ['room_food', 0.06],
+  noraebang: ['room_noraebang', 0.05], pcbang: ['room_pc', 0.06],
+};
+const ROOM_QUIET = ['room_quiet', 0.02];
 // Le auto vicine che hanno un motore proprio, e fin dove si sentono. Il resto del
 // traffico resta nel letto `traffic`: tre voci bastano perché quella che ti passa
 // accanto si senta passare, e trenta costerebbero senza aggiungere niente.
@@ -212,7 +224,7 @@ export class AudioSystem {
         mare: +b.sea.g.toFixed(2), motore: +b.engine.g.toFixed(2), traffico: +b.traffic.g.toFixed(2),
         sirena: +b.siren.g.toFixed(2), rotore: +b.rotor.g.toFixed(2), fuoco: +b.fire.g.toFixed(2),
         gomme: +b.skid.g.toFixed(2), canne: +b.spin.g.toFixed(2),
-        fruscio: +b.kkachi.g.toFixed(3),
+        fruscio: +b.kkachi.g.toFixed(3), stanza: +b.room.g.toFixed(3),
       } : null,
       spazio: this.space, verso: this.wantSpace, riverbero: +this._revG.toFixed(3),
       musica: this.music ? this.music.stats : null,
@@ -613,10 +625,11 @@ export class AudioSystem {
       // Fondo della città: un brontolio largo più un brusio di traffico lontano.
       city: this.bed((node) => {
         node.connect(this.amb);
+        const split = this._split(node);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 420;
-        lp.connect(node);
+        lp.connect(split.syn);
         loopNoise(lp, 0.6);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
@@ -625,19 +638,32 @@ export class AudioSystem {
         const bpg = ctx.createGain();
         bpg.gain.value = 0.5;
         bp.connect(bpg);
-        bpg.connect(node);
+        bpg.connect(split.syn);
         loopNoise(bp, 0.9);
-        return { lp };
+        // A2: quattro registrazioni — centro e campagna, giorno e notte — su
+        // quattro guadagni che `updateBeds` incrocia, poi un passa-basso che dentro
+        // un edificio si chiude: è il muro, come per la pioggia.
+        const slp = ctx.createBiquadFilter();
+        slp.type = 'lowpass';
+        slp.frequency.value = 18000;
+        slp.connect(split.smp);
+        const mix = {};
+        for (const k of ['city_day', 'city_night', 'rural_day', 'rural_night']) {
+          mix[k] = ctx.createGain();
+          mix[k].connect(slp);
+        }
+        return { lp, ...split, slp, mix };
       }, 0.5),
 
       // Pioggia: il sibilo sta in alto, il rimbombo in basso. Dentro un negozio si
       // sposta solo il taglio del filtro — è il muro, non un altro suono.
       rain: this.bed((node) => {
         node.connect(this.amb);
+        const split = this._split(node);
         const hp = ctx.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.value = 900;
-        hp.connect(node);
+        hp.connect(split.syn);
         loopNoise(hp, 1.6, false);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
@@ -645,9 +671,15 @@ export class AudioSystem {
         const lg = ctx.createGain();
         lg.gain.value = 0.7;
         lp.connect(lg);
-        lg.connect(node);
+        lg.connect(split.syn);
         loopNoise(lp, 0.8);
-        return { hp, lp };
+        // Coi campioni il muro non è più un filtro: è un'altra registrazione,
+        // la pioggia sul vetro invece che sull'asfalto.
+        const out = ctx.createGain();
+        const inn = ctx.createGain();
+        out.connect(split.smp);
+        inn.connect(split.smp);
+        return { hp, lp, ...split, out, inn };
       }, 0.35),
 
       wind: this.bed((node) => {
@@ -656,7 +688,8 @@ export class AudioSystem {
         bp.type = 'bandpass';
         bp.frequency.value = 380;
         bp.Q.value = 1.6;
-        bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         loopNoise(bp, 0.5);
         // Il vento non è piatto: respira. Un LFO lentissimo sulla frequenza basta.
         const lfo = ctx.createOscillator();
@@ -666,16 +699,17 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(bp.frequency);
         lfo.start();
-        return { bp };
+        return { bp, ...split };
       }, 0.6),
 
       sea: this.bed((node) => {
         node.connect(this.amb);
         // La risacca va su un guadagno interno: modulare quello del letto vorrebbe
         // dire sommarsi al valore che `update` gli scrive ogni frame.
+        const split = this._split(node);
         const swell = ctx.createGain();
         swell.gain.value = 0.6;
-        swell.connect(node);
+        swell.connect(split.syn);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 800;
@@ -688,8 +722,16 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(swell.gain);
         lfo.start();
-        return { lp, swell };
+        return { lp, swell, ...split };
       }, 0.7),
+
+      // A2 — il fondo di una stanza: frigoriferi, una cucina, un 노래방 attraverso
+      // il muro. Esiste solo coi campioni: prima un interno aveva la città ovattata
+      // e basta, e resta così se i file mancano.
+      room: this.bed((node) => {
+        node.connect(this.amb);
+        return { loops: {}, gains: {}, kind: null };
+      }, 0.5),
 
       // Motore del mezzo del giocatore: due onde a dente di sega leggermente
       // scordate più un soffio d'aria. La marcia è finta ma è quella che fa
@@ -1051,6 +1093,7 @@ export class AudioSystem {
     const alive = 0.45 + 0.55 * clamp(game.trafficScale, 0, 1.4);
     beds.city.target = duck * (0.014 + urban * 0.042) * alive * (indoors ? 0.45 : 1);
     beds.city.lp.frequency.value = indoors ? 220 : 420;
+    this.ambientSamples(game, urban, indoors);
 
     // Pioggia e vento. Sotto un tetto l'acqua si sente ovattata: cambia il taglio
     // del filtro, non il suono — è il muro, e si legge come tale.
@@ -1064,6 +1107,7 @@ export class AudioSystem {
       const shore = game.city.coastAt(pl.y);
       beds.sea.target = duck * 0.05 * clamp(1 - (pl.x - shore) / 1500, 0, 1);
     }
+    this.updateRoom(game, duck);
 
     this.updateVehicles(dt, game, duck);
     this.updatePolice(dt, game, duck);
@@ -1093,6 +1137,77 @@ export class AudioSystem {
 
     this.updateWalk(dt, game);
     this.updateThunder(dt, game);
+  }
+
+  /**
+   * A2: i letti d'ambiente sui campioni. Il volume resta quello che `updateBeds`
+   * ha già scritto (urbanità, meteo, battigia); qui si sceglie *quale* registrazione
+   * suona. Il fondo urbano è un incrocio a quattro: centro o campagna lo dice
+   * `urbanAt`, giorno o notte i lampioni (`light.lamps`), che sono la stessa
+   * manopola che accende le insegne — quindi il suono cambia quando cambia la luce.
+   */
+  ambientSamples(game, urban, indoors) {
+    const B = this.beds;
+    const C = B.city;
+    let ok = true;
+    for (const k in C.mix) ok = !!this._loop(C, k, C.mix[k]) && ok;
+    if (ok) {
+      const n = clamp(game.dayCycle.light.lamps, 0, 1);
+      // La campagna ha poco da dire: i suoi uccelli non devono finire sotto il
+      // pavimento che la formula del volume (`0.014 + urban × …`) le lascia.
+      // Dentro si sente la strada attraverso il muro: grilli e uccelli passati dal
+      // passa-basso diventano un ronzio senza nome, quindi solo i due anelli urbani.
+      const u = indoors ? 1 : clamp(urban * 1.4 - 0.2, 0, 1);
+      C.mix.city_day.gain.value = Math.sqrt(u * (1 - n));
+      C.mix.city_night.gain.value = Math.sqrt(u * n);
+      C.mix.rural_day.gain.value = Math.sqrt((1 - u) * (1 - n)) * 1.6;
+      C.mix.rural_night.gain.value = Math.sqrt((1 - u) * n) * 1.6;
+      C.slp.frequency.value = indoors ? 500 : 18000;
+    }
+    C.syn.gain.value = ok ? 0 : 1;
+    C.smp.gain.value = ok ? SMP.city : 0;
+
+    const R = B.rain;
+    const ro = this._loop(R, 'rain_out', R.out);
+    const ri = this._loop(R, 'rain_in', R.inn);
+    const rok = ro && ri;
+    if (rok) {
+      R.out.gain.value = indoors ? 0 : 1;
+      R.inn.gain.value = indoors ? 0.8 : 0;
+    }
+    R.syn.gain.value = rok ? 0 : 1;
+    R.smp.gain.value = rok ? SMP.rain : 0;
+
+    for (const [bed, name] of [[B.wind, 'wind'], [B.sea, 'sea']]) {
+      const src = this._loop(bed, name);
+      bed.syn.gain.value = src ? 0 : 1;
+      bed.smp.gain.value = src ? SMP[name] : 0;
+    }
+  }
+
+  /** Il fondo dell'interno in cui si è: vedi `ROOM_TONE`. */
+  updateRoom(game, duck) {
+    const R = this.beds.room;
+    if (!game.indoors) return;
+    let tone = ROOM_QUIET;
+    let radio = false;
+    const f = game.metro?.inside ? null : game.shops?.floor;
+    if (f?.openNow && ROOM_TONE[f.biz.id]) tone = ROOM_TONE[f.biz.id];
+    if (f?.openNow && f.biz.radio) radio = true;
+    const [name, lv] = tone;
+    if (!R.gains[name]) {
+      R.gains[name] = this.ctx.createGain();
+      R.gains[name].connect(R.node);
+    }
+    if (!this._loop(R, name, R.gains[name])) return;
+    // Entrare in un locale è già uno stacco (la pianta cambia di colpo): anche il
+    // fondo può cambiare di colpo, senza dissolvenza.
+    if (R.kind !== name) {
+      for (const k in R.gains) R.gains[k].gain.value = k === name ? 1 : 0;
+      R.kind = name;
+    }
+    // Con la radio del negozio accesa il fondo fa da fondo, non da protagonista.
+    R.target = duck * lv * (radio ? 0.55 : 1);
   }
 
   /** Motore del giocatore, brusio del traffico attorno, stridore delle gomme. */
@@ -1746,6 +1861,14 @@ export class AudioSystem {
   /** Tuono. `far` 0..1: vicino è uno schianto, lontano è solo rimbombo che arriva dopo. */
   thunder(far = 0.5) {
     const delay = 0.15 + far * 2.2;
+    // I tre file sono normalizzati allo stesso picco: la distanza la rifà il livello.
+    const [name, lv] = far < 0.3 ? ['thunder_near', 0.5] : far < 0.65 ? ['thunder_mid', 0.4] : ['thunder_far', 0.24];
+    const smp = this.samples.get(name);
+    if (smp) {
+      const out = this._at(null, null, lv, delay + smp.duration);
+      if (out) this._play(out, smp, { t: delay, rate: 0.92 + Math.random() * 0.12 });
+      return;
+    }
     const out = this._at(null, null, 0.55 * (1 - far * 0.45), delay + 3);
     if (!out) return;
     if (far < 0.35) {

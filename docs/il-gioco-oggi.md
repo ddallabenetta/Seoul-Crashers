@@ -30,6 +30,12 @@ da lontano, yelp da vicino), rotore, sgommate, urti di paraurti e di lamiera, ve
 d'auto e trombe d'autobus, portiere: tutto registrato. Gli mp3 stanno in `assets/audio/`, e se uno
 manca — o con `?procedurale` — torna il suono sintetizzato di prima.
 
+**Anche l'ambiente è registrato** (tappa A2). Il centro di giorno è brusio e passi, di notte un
+ronzio di neon e traffico lontano; in campagna uccelli di giorno e grilli e rane di notte, e il
+passaggio segue i lampioni. Pioggia sull'asfalto fuori e sul vetro dentro, tuoni vicini, medi e
+lontani, vento, risacca. Ogni locale ha il suo fondo: frigoriferi nel 편의점, cucina e
+chiacchiericcio nei ristoranti, il 노래방 attraverso il muro, tastiere nel 피시방.
+
 **E in macchina c'è la radio, con stazioni coreane vere** (§5.14): `R` accende e cambia
 stazione, `Shift+R` spegne, e nei 편의점 aperti la si sente bassa di sottofondo. È **l'unica
 cosa del gioco che parla con la rete**, non lo fa finché non premi `R` — e dal §5.32 nemmeno
