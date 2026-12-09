@@ -135,6 +135,21 @@ export class InteriorScene {
   }
 
   drawFloor(ctx, f, pal, game) {
+    ctx.drawImage(this.floorLayer(f, pal), 0, 0, f.w, f.h);
+  }
+
+  /**
+   * Il pavimento è fermo: si disegna una volta per piano (al doppio, perché la
+   * camera può ingrandire) e a ogni frame se ne fa una copia. La texture in
+   * `overlay` su tutta la stanza, rifatta a ogni frame, costava qualche ms.
+   */
+  floorLayer(f, pal) {
+    if (this.floorFor === f && this.floorCanvas) return this.floorCanvas;
+    const c = document.createElement('canvas');
+    c.width = f.w * 2;
+    c.height = f.h * 2;
+    const ctx = c.getContext('2d');
+    ctx.scale(2, 2);
     ctx.fillStyle = pal.floor;
     ctx.fillRect(0, 0, f.w, f.h);
     const mat = FLOOR[f.biz.id] || 'terrazzo';
@@ -156,6 +171,9 @@ export class InteriorScene {
     g.addColorStop(1, 'rgba(0,0,0,0.4)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, f.w, f.h);
+    this.floorFor = f;
+    this.floorCanvas = c;
+    return c;
   }
 
   /** Zerbino e freccia: la porta deve saltare all'occhio appena si entra. */

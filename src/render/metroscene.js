@@ -96,24 +96,7 @@ export class MetroScene {
   }
 
   drawFloor(ctx, f, pal, game) {
-    ctx.fillStyle = pal.floor;
-    ctx.fillRect(0, 0, f.w, f.h);
-    detail(ctx, 'terrazzo', 0, 0, f.w, 544, 0.5);
-    // Piastrelle dell'atrio.
-    ctx.strokeStyle = 'rgba(220,235,245,0.075)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 18; x < f.w - 18; x += 36) { ctx.moveTo(x, 18); ctx.lineTo(x, 544); }
-    for (let y = 18; y < 544; y += 36) { ctx.moveTo(18, y); ctx.lineTo(f.w - 18, y); }
-    ctx.stroke();
-
-    // Fasce che leggono subito come atrio, varchi e banchina.
-    ctx.fillStyle = 'rgba(65,190,242,0.10)';
-    ctx.fillRect(216, 216, 648, 112);
-    ctx.fillStyle = 'rgba(235,196,54,0.24)';
-    ctx.fillRect(18, 516, f.w - 36, 18);
-    ctx.fillStyle = '#d8bd36';
-    for (let x = 28; x < f.w - 30; x += 22) ctx.fillRect(x, 520, 12, 3);
+    ctx.drawImage(this.baseLayer(f, pal), 0, 0, f.w, f.h);
 
     // Frecce di percorso: ingresso -> tornelli -> banchina.
     const pulse = 0.48 + 0.24 * Math.sin(game.time * 3);
@@ -128,21 +111,57 @@ export class MetroScene {
     }
   }
 
-  drawTracks(ctx, f, game) {
-    ctx.fillStyle = '#15191e';
-    ctx.fillRect(18, 558, f.w - 36, f.h - 576);
+  /**
+   * Pavimento, fasce e binari non si muovono: si disegnano una volta in un canvas
+   * (al doppio, perché la camera può ingrandire) e a ogni frame se ne fa una copia.
+   * Le texture in `overlay` sull'intera stazione costavano oltre 4 ms a frame.
+   */
+  baseLayer(f, pal) {
+    if (this.baseFor === f && this.base) return this.base;
+    const c = document.createElement('canvas');
+    c.width = f.w * 2;
+    c.height = f.h * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    g.fillStyle = pal.floor;
+    g.fillRect(0, 0, f.w, f.h);
+    detail(g, 'terrazzo', 0, 0, f.w, 544, 0.5);
+    // Piastrelle dell'atrio.
+    g.strokeStyle = 'rgba(220,235,245,0.075)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 18; x < f.w - 18; x += 36) { g.moveTo(x, 18); g.lineTo(x, 544); }
+    for (let y = 18; y < 544; y += 36) { g.moveTo(18, y); g.lineTo(f.w - 18, y); }
+    g.stroke();
+
+    // Fasce che leggono subito come atrio, varchi e banchina.
+    g.fillStyle = 'rgba(65,190,242,0.10)';
+    g.fillRect(216, 216, 648, 112);
+    g.fillStyle = 'rgba(235,196,54,0.24)';
+    g.fillRect(18, 516, f.w - 36, 18);
+    g.fillStyle = '#d8bd36';
+    for (let x = 28; x < f.w - 30; x += 22) g.fillRect(x, 520, 12, 3);
+
+    g.fillStyle = '#15191e';
+    g.fillRect(18, 558, f.w - 36, f.h - 576);
     // La massicciata va schiarita prima dell'overlay: su un fondo quasi nero
     // l'overlay non ha niente da modulare e la ghiaia sparirebbe.
     if (textureFor('ghiaia')) {
-      ctx.fillStyle = '#3a3d40';
-      ctx.fillRect(18, 558, f.w - 36, f.h - 576);
-      detail(ctx, 'ghiaia', 18, 558, f.w - 36, f.h - 576);
+      g.fillStyle = '#3a3d40';
+      g.fillRect(18, 558, f.w - 36, f.h - 576);
+      detail(g, 'ghiaia', 18, 558, f.w - 36, f.h - 576);
     }
-    ctx.fillStyle = '#423d37';
-    for (let x = 28; x < f.w - 28; x += 34) ctx.fillRect(x, 570, 18, 132);
-    ctx.fillStyle = '#9aa0a6';
-    ctx.fillRect(18, 584, f.w - 36, 7);
-    ctx.fillRect(18, 680, f.w - 36, 7);
+    g.fillStyle = '#423d37';
+    for (let x = 28; x < f.w - 28; x += 34) g.fillRect(x, 570, 18, 132);
+    g.fillStyle = '#9aa0a6';
+    g.fillRect(18, 584, f.w - 36, 7);
+    g.fillRect(18, 680, f.w - 36, 7);
+    this.baseFor = f;
+    this.base = c;
+    return c;
+  }
+
+  drawTracks(ctx, f, game) {
     ctx.fillStyle = `rgba(72,200,255,${0.14 + 0.05 * Math.sin(game.time * 2)})`;
     ctx.fillRect(18, 558, f.w - 36, 3);
   }
