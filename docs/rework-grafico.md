@@ -21,7 +21,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
 | **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
-| **R4b** | facciate e tetti, interni, metro | da fare |
+| **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | da decidere dopo R1-R3 |
 
 ## Come funziona
@@ -170,3 +170,32 @@ ciuffi, onde). Senza PNG `detail` restituisce `false` e il procedurale fa da sé
   leggibili ma non nere. Il sorgente Flux è lo stesso, non è servito rigenerare.
 - Costo: `renderTile` 2,2 ms per tile con le texture contro 3,1 ms senza (le fughe a righe
   del marciapiede costavano più di un riempimento a pattern).
+
+## R4b — edifici, interni, metro
+
+Sette texture Flux (7 crediti, il tetto rifatto una volta), tutte mappe grigie come in R4:
+
+| Texture | Dove | Note |
+| --- | --- | --- |
+| `edifici/tetto` | tetti di tutti gli stili tranne torre, colline, serre e cinture | la prima prova era in prospettiva; la seconda zenitale ma con gessetti e giunti: preso l'interno di una lastra (`--box`) |
+| `edifici/sporco` | colature di pioggia su cemento, pannelli, mattoni, pietra, capannoni | vetro, serre e container restano puliti |
+| `interni/parquet` | locali in legno (armeria, pegni, vestiti, ristoranti, bar, caffè, appartamenti) | niente griglia delle piastrelle sopra |
+| `interni/moquette` | sale giochi, uffici, karaoke, biliardo | idem |
+| `interni/terrazzo` | tutto il resto (minimarket, farmacia, ospedale, carcere…) e l'atrio della metro (al 50%) | la griglia da 32 px resta: sono quadrotte |
+| `interni/ghiaia` | massicciata dei binari della metro | il fondo si schiarisce prima: su un quasi-nero l'overlay non ha niente da modulare |
+
+Condizionatori e serbatoi sui tetti usano gli sprite `prop:ac_unit` e `prop:tank` di R3 se ci
+sono i PNG; altrimenti restano i rettangoli di prima.
+
+- **L'overlay a ogni frame costa.** Facciate e tetti si ridisegnano a ogni frame (la
+  proiezione cambia con la camera), e un `overlay` su ogni muro di ogni palazzo toglieva
+  5-15 fps nel probe. `flatDetail()` in `assets.js` converte una volta la mappa grigia in
+  uno strato nero/bianco con alfa, che si stende in `source-over`: le colature finiscono
+  nella cache di `facadeTexture` (una per stile/colonne/piani/variante), la trama del tetto
+  in un pattern. Dopo la conversione il probe misura lo stesso fps del procedurale. Il
+  terreno e i pavimenti degli interni restano in `overlay`: il terreno è in cache per tile,
+  il pavimento è un solo rettangolo a frame.
+- **La trama del tetto è ancorata al tetto**, non al mondo (`translate(ox, oy)`): il tetto
+  scorre con la parallasse, e una trama ferma gli scivolerebbe sotto.
+- `detail()` è passata da `ground.js` ad `assets.js`, perché la usano anche interni e metro.
+

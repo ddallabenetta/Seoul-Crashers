@@ -3,6 +3,7 @@
 // interni, ma mette in scena atrio, tornelli, banchina, binari e convoglio.
 import { PROJ, SUN } from './camera.js';
 import { shade } from './sprites.js';
+import { detail, textureFor } from './assets.js';
 
 function shadow(ctx, x, y, rx, ry, z) {
   ctx.beginPath();
@@ -97,6 +98,7 @@ export class MetroScene {
   drawFloor(ctx, f, pal, game) {
     ctx.fillStyle = pal.floor;
     ctx.fillRect(0, 0, f.w, f.h);
+    detail(ctx, 'terrazzo', 0, 0, f.w, 544, 0.5);
     // Piastrelle dell'atrio.
     ctx.strokeStyle = 'rgba(220,235,245,0.075)';
     ctx.lineWidth = 1;
@@ -129,6 +131,13 @@ export class MetroScene {
   drawTracks(ctx, f, game) {
     ctx.fillStyle = '#15191e';
     ctx.fillRect(18, 558, f.w - 36, f.h - 576);
+    // La massicciata va schiarita prima dell'overlay: su un fondo quasi nero
+    // l'overlay non ha niente da modulare e la ghiaia sparirebbe.
+    if (textureFor('ghiaia')) {
+      ctx.fillStyle = '#3a3d40';
+      ctx.fillRect(18, 558, f.w - 36, f.h - 576);
+      detail(ctx, 'ghiaia', 18, 558, f.w - 36, f.h - 576);
+    }
     ctx.fillStyle = '#423d37';
     for (let x = 28; x < f.w - 28; x += 34) ctx.fillRect(x, 570, 18, 132);
     ctx.fillStyle = '#9aa0a6';

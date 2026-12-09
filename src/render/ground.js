@@ -4,7 +4,7 @@ import { noiseCanvas } from './sprites.js';
 import { SUN } from './camera.js';
 import { DISTRICT_BY_ID, districtAtNorm } from '../world/districts.js';
 import { drawBlockDecor } from './blockdecor.js';
-import { textureFor } from './assets.js';
+import { detail, textureFor } from './assets.js';
 
 export const TILE = 512;
 const MAX_TILES = 96;
@@ -25,26 +25,6 @@ const GROUND_RIM = 260;
 const SEA_X0 = -900;
 // Raccordo del Han con il mare oltre il bordo est di Seoul (px).
 const BLEND_FOCE = 260;
-
-// Rework grafico (R4): una texture grigia di assets/ fusa in overlay sopra il colore
-// già steso. Il grigio medio in overlay non cambia niente, quindi le palette dei
-// distretti, la notte e il bagnato restano quelle di prima; senza texture è un no-op.
-const PATTERNS = new WeakMap();
-function detail(g, name, x, y, w, h, alpha = 1) {
-  const img = textureFor(name);
-  if (!img) return false;
-  let byName = PATTERNS.get(g);
-  if (!byName) PATTERNS.set(g, (byName = new Map()));
-  let pat = byName.get(name);
-  if (!pat) byName.set(name, (pat = g.createPattern(img, 'repeat')));
-  g.save();
-  g.globalCompositeOperation = 'overlay';
-  g.globalAlpha = alpha;
-  g.fillStyle = pat;
-  g.fillRect(x, y, w, h);
-  g.restore();
-  return true;
-}
 
 function hash2(x, y) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);

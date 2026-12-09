@@ -16,6 +16,25 @@ import { UMBRELLAS } from '../entities/pedestrians.js';
 import { GroundRenderer } from './ground.js';
 import { signalAxis } from '../world/roadgraph.js';
 import { BUSINESSES as SHOP_BIZ } from '../world/interiors.js';
+import { assetFor, flatDetail } from './assets.js';
+
+// Condizionatori e serbatoi sui tetti: se l'arredo ha il PNG, lo stesso sprite
+// della strada; altrimenti restano i rettangoli disegnati in `drawBuilding`.
+const roofAssets = new Map();
+function roofAsset(type) {
+  if (!roofAssets.has(type)) roofAssets.set(type, !!assetFor(`prop:${type}:`));
+  return roofAssets.get(type);
+}
+
+// Trama dei tetti (R4b), già convertita in strato piatto: vedi `flatDetail`.
+let roofPat;
+function roofPattern(ctx) {
+  if (roofPat === undefined) {
+    const img = flatDetail('tetto', 0.6);
+    roofPat = img ? ctx.createPattern(img, 'repeat') : null;
+  }
+  return roofPat;
+}
 
 const POLE_PROPS = new Set(['lamp', 'crane']);
 
@@ -639,6 +658,18 @@ export class Scene {
     const ry = b.y + oy;
     ctx.fillStyle = b.roofColor;
     ctx.fillRect(rx, ry, b.w, b.h);
+    if (b.style !== 'tower' && b.style !== 'hill' && b.style !== 'greenhouse' && !b.isBelt) {
+      // Trama ancorata al tetto e non al mondo: il tetto scorre con la
+      // parallasse, e una trama ferma ci scivolerebbe sotto.
+      const pat = roofPattern(ctx);
+      if (pat) {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.fillStyle = pat;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.restore();
+      }
+    }
     // Parapetto: bordo chiaro sui lati verso la luce, scuro sugli altri
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 2.5;
@@ -672,6 +703,11 @@ export class Scene {
         const t = (i + 1) / (n + 1);
         const ax = rx + b.w * (0.2 + t * 0.6);
         const ay = ry + b.h * (0.25 + ((i * 37) % 50) / 100);
+        if (roofAsset('ac_unit')) {
+          const spr = getPropSprite({ type: 'ac_unit' });
+          ctx.drawImage(spr.canvas, ax - 9, ay - 8, 18, 16.5);
+          continue;
+        }
         ctx.fillStyle = '#7d838b';
         ctx.fillRect(ax - 7, ay - 6, 14, 12);
         ctx.strokeStyle = 'rgba(0,0,0,0.35)';
@@ -680,7 +716,13 @@ export class Scene {
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
         ctx.fillRect(ax - 6, ay - 5, 12, 4);
       }
-      if (b.water) {
+      if (b.water && roofAsset('tank')) {
+        const r = Math.min(11, b.w * 0.12);
+        // La chiave dello sprite non contiene il raggio: lo si scala qui.
+        const spr = getPropSprite({ type: 'tank', r: 11 });
+        const d = r * 2 + 6;
+        ctx.drawImage(spr.canvas, rx + b.w * 0.78 - d / 2, ry + b.h * 0.75 - d / 2, d, d);
+      } else if (b.water) {
         ctx.fillStyle = '#8e949c';
         ctx.beginPath();
         ctx.arc(rx + b.w * 0.78, ry + b.h * 0.75, Math.min(11, b.w * 0.12), 0, 6.2832);

@@ -74,4 +74,11 @@ export const ASSETS = [
   { key: 'tex:terra', src: 'terreno/terra.png' },
   { key: 'tex:cemento', src: 'terreno/cemento.png' },
   { key: 'tex:acqua', src: 'terreno/acqua.png' },
+  // R4b: tetti e facciate, pavimenti degli interni, massicciata della metro.
+  { key: 'tex:tetto', src: 'edifici/tetto.png' },
+  { key: 'tex:sporco', src: 'edifici/sporco.png' },
+  { key: 'tex:parquet', src: 'interni/parquet.png' },
+  { key: 'tex:terrazzo', src: 'interni/terrazzo.png' },
+  { key: 'tex:moquette', src: 'interni/moquette.png' },
+  { key: 'tex:ghiaia', src: 'interni/ghiaia.png' },
 ];

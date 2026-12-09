@@ -10,6 +10,16 @@
 import { PROJ, SUN } from './camera.js';
 import { WALL } from '../world/interiors.js';
 import { shade, rgba } from './sprites.js';
+import { detail } from './assets.js';
+
+// Pavimento di ogni locale con la texture (R4b). Il legno e la moquette non hanno
+// fughe, quindi quando la texture c'è la griglia delle piastrelle si salta; il
+// terrazzo è a quadrotte e la tiene.
+const FLOOR = {
+  guns: 'parquet', pawn: 'parquet', clothes: 'parquet', bunsik: 'parquet', bar: 'parquet',
+  heuk: 'parquet', gukbap: 'parquet', cafe: 'parquet', home: 'parquet',
+  pcbang: 'moquette', office: 'moquette', noraebang: 'moquette', billiards: 'moquette',
+};
 
 const WALL_H = 56;
 
@@ -127,14 +137,18 @@ export class InteriorScene {
   drawFloor(ctx, f, pal, game) {
     ctx.fillStyle = pal.floor;
     ctx.fillRect(0, 0, f.w, f.h);
+    const mat = FLOOR[f.biz.id] || 'terrazzo';
+    const textured = detail(ctx, mat, 0, 0, f.w, f.h, mat === 'parquet' ? 0.9 : 1);
     // Piastrelle: il passo regolare è l'unico riferimento di scala che c'è dentro
     // una stanza vuota.
-    ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = WALL; x < f.w; x += 32) { ctx.moveTo(x, WALL); ctx.lineTo(x, f.h - WALL); }
-    for (let y = WALL; y < f.h; y += 32) { ctx.moveTo(WALL, y); ctx.lineTo(f.w - WALL, y); }
-    ctx.stroke();
+    if (!textured || mat === 'terrazzo') {
+      ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = WALL; x < f.w; x += 32) { ctx.moveTo(x, WALL); ctx.lineTo(x, f.h - WALL); }
+      for (let y = WALL; y < f.h; y += 32) { ctx.moveTo(WALL, y); ctx.lineTo(f.w - WALL, y); }
+      ctx.stroke();
+    }
     // Neon al soffitto: una banda chiara al centro e l'ombra lungo le pareti.
     const g = ctx.createRadialGradient(f.w / 2, f.h / 2, 10, f.w / 2, f.h / 2, Math.max(f.w, f.h) * 0.62);
     g.addColorStop(0, rgba(pal.accent, 0.09));

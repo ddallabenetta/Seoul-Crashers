@@ -58,3 +58,61 @@ export function textureFor(name) {
   if (disabled) return null;
   return images.get(`tex:${name}`)?.img || null;
 }
+
+/**
+ * Rework grafico (R4): una texture grigia di assets/ fusa in overlay sopra il colore
+ * già steso. Il grigio medio in overlay non cambia niente, quindi le palette dei
+ * distretti, la notte e il bagnato restano quelle di prima; senza texture è un no-op.
+ * Il pattern è ancorato all'origine del contesto: in coordinate di mondo due tile
+ * o due tetti vicini proseguono la stessa trama senza cuciture.
+ */
+const PATTERNS = new WeakMap();
+export function detail(g, name, x, y, w, h, alpha = 1) {
+  const img = textureFor(name);
+  if (!img) return false;
+  let byName = PATTERNS.get(g);
+  if (!byName) PATTERNS.set(g, (byName = new Map()));
+  let pat = byName.get(name);
+  if (!pat) byName.set(name, (pat = g.createPattern(img, 'repeat')));
+  g.save();
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = alpha;
+  g.fillStyle = pat;
+  g.fillRect(x, y, w, h);
+  g.restore();
+  return true;
+}
+
+/**
+ * La stessa mappa di dettaglio come strato nero/bianco con alfa, da stendere in
+ * `source-over`. È un'approssimazione dell'overlay su un fondo di tono medio, e
+ * serve dove si disegna a ogni frame (facciate, tetti): l'overlay a ogni muro
+ * di ogni palazzo costava una decina di fps.
+ */
+const FLAT = new Map();
+export function flatDetail(name, k = 0.5) {
+  const key = `${name}:${k}`;
+  if (FLAT.has(key)) return FLAT.get(key);
+  const img = textureFor(name);
+  let out = null;
+  if (img) {
+    out = document.createElement('canvas');
+    out.width = img.width;
+    out.height = img.height;
+    const g = out.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, out.width, out.height);
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const t = (px[i] - 128) / 128;
+      // Lo schiarire pesa meno dello scurire: in overlay il bianco su un muro
+      // di tono medio si nota il doppio del nero.
+      const v = t < 0 ? 0 : 255;
+      px[i] = px[i + 1] = px[i + 2] = v;
+      px[i + 3] = Math.min(255, Math.abs(t) * (t < 0 ? 1 : 0.6) * k * 255);
+    }
+    g.putImageData(d, 0, 0);
+  }
+  FLAT.set(key, out);
+  return out;
+}
