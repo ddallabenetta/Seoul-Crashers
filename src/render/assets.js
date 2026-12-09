@@ -15,12 +15,20 @@ export async function loadAssets(timeoutMs = 8000) {
   disabled = new URLSearchParams(globalThis.location?.search || '').has('procedurale');
   if (disabled) return { loaded: 0, failed: 0 };
   let loaded = 0, failed = 0;
-  const one = (entry) => new Promise((resolve) => {
+  const fetchImg = (src) => new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => { images.set(entry.key, { img, entry }); loaded++; resolve(); };
-    img.onerror = () => { failed++; console.warn(`asset mancante: ${entry.src}`); resolve(); };
-    img.src = new URL(`../../assets/${entry.src}`, import.meta.url).href;
+    img.onload = () => resolve(img);
+    img.onerror = () => { console.warn(`asset mancante: ${src}`); resolve(null); };
+    img.src = new URL(`../../assets/${src}`, import.meta.url).href;
   });
+  // `paint` è la vernice in scala di grigi che il gioco tinge (veicoli): senza,
+  // l'asset esce nel colore in cui è stato generato.
+  const one = async (entry) => {
+    const [img, paint] = await Promise.all([fetchImg(entry.src), entry.paint ? fetchImg(entry.paint) : null]);
+    if (!img) { failed++; return; }
+    images.set(entry.key, { img, paint, entry });
+    loaded++;
+  };
   await Promise.race([
     Promise.all(ASSETS.map(one)),
     new Promise((r) => setTimeout(r, timeoutMs)),

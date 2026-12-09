@@ -16,7 +16,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | Tappa | Contenuto | Stato |
 | --- | --- | --- |
 | **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
-| **R1** | i 18 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) e proporzioni giuste | da fare |
+| **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
 | **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
 | **R3** | arredo urbano (~40 tipi), pickup, icone armi, HUD, menu e titolo | da fare |
 | **R4** | ambiente: texture di terreno e facciate come strato sopra la geometria, interni, metro | da fare |
@@ -64,7 +64,7 @@ Esito delle prove R0 (stesso prompt su tre modelli, ~16 crediti):
 | Uso | Modello | Perché | Costo |
 | --- | --- | --- | --- |
 | sprite dall'alto (veicoli, arredo, pickup) | **`flux-3.1-image`** | l'unico con una vista zenitale vera e il cel-shading chiesto; Nano Banana 2 ha messo le auto di profilo, Nano Banana Pro è andato in pixel art | 1 cr |
-| pannelli e ritratti | da scegliere in R2 fra `gemini-3-pro-image` (più graphic novel, coglie il gesto) e `flux-3.1-image` (più saturo e "videogioco") | | 5 / 1 cr |
+| pannelli e ritratti | **`gemini-3.1-flash-image`** (Nano Banana 2), scelto dall'utente: fumetto con vignetta, retino leggero | | 2 cr |
 
 Coda di stile da tenere uguale in ogni prompt degli sprite:
 
@@ -82,6 +82,38 @@ Cose imparate:
   ("long narrow sedan, about 2.4 times longer than wide") o accettato uno stretch parziale.
 - **Il testo generato è finto**: insegne in pseudo-hangul illeggibile. Nei pannelli si chiede
   "signs without letters" e l'hangul vero lo scrive il codice sopra, come oggi.
-- Un PNG ha **un colore solo**: i 10 colori di carrozzeria di `VEHICLE_COLORS` vanno rifatti
-  con una maschera di vernice in scala di grigi tinta a runtime (R1). Fino ad allora le
-  berline sono tutte blu e gli scooter tutti rossi: è il limite noto dei quattro di prova.
+- `count: 2` su Flux non dà due immagini per voce nel riassunto della chiamata, ma il job sì
+  (`results` ne ha due): leggerle da `picsart_job_status`.
+
+## R1 — veicoli
+
+Sei fogli Flux (12 crediti con le varianti): auto, taxi/furgone/scooter/trattore,
+camion/autobus, volante/SWAT, elicottero/aereo, barche. Prompt in coda di stile più:
+
+- **carrozzeria verde lime** ("all bodies painted in the same solid bright lime green
+  paint") su tutto quello che ha colori variabili; volante, SWAT e motovedetta nei loro
+  colori veri;
+- **elicottero senza pale e aereo senza eliche**: rotore ed elica li disegna `scene.js`
+  sopra lo sprite, girano;
+- proporzioni chieste nel prompt ("about 2.4 times longer than wide"): Flux ne tiene conto
+  poco, le auto escono ~1,8-2:1.
+
+Ritaglio, con i fogli in `--rotate 270 --fit contain --stretch-max 1.2 --paint`:
+fino al 20% di allungamento, oltre resta margine nella scatola di collisione.
+
+**La tinta.** `asset-cut.py --paint` separa la vernice (verde dominante e saturo) in
+`nome.paint.png`, grigio normalizzato col tono pieno quasi bianco; nella base il verde
+diventa grigio anche dove la maschera è parziale (un alone verde su un'auto rossa si vede
+più di un bordo grigio). A runtime `drawAsset` moltiplica la vernice per il colore che
+`getVehicleSprite` avrebbe usato, e la ritaglia sulla maschera: i riflessi bianchi restano
+bianchi su ogni colore. Un veicolo senza verde ha la vernice vuota e la tinta non fa niente.
+
+**Relitti.** Non c'è un PNG: `getWreckSprite` riusa quello del veicolo, tinto grigio scuro,
+velato di nero e con bruciature di misura fissa (in proporzione, sull'autobus sembravano
+una mimetica).
+
+Peso: 2,7 MB per 34 PNG a scala 4. Frame rate invariato (52 fps headless con 100 veicoli,
+uguale con `--procedurale`).
+
+⚠️ `sprite.mjs` sul relitto della volante ha mostrato un grigio chiaro che nel gioco non c'è
+(campionato in partita: scuro). I relitti si giudicano in gioco, con `probe.mjs`.

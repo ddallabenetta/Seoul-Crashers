@@ -13,7 +13,15 @@ dentro un parabrezza resta), i soggetti si separano sulle colonne vuote.
 `--size` è la misura logica dello sprite: il PNG esce a `--scale` volte tanto e il
 gioco lo riduce nel suo canvas, che è più nitido che ingrandire.
 `--fit stretch` deforma fino al riquadro (la scatola di collisione è quella),
-`--fit contain` tiene le proporzioni.
+`--fit contain` tiene le proporzioni; `--stretch-max 1.2` (con contain) concede fino
+al 20% di deformazione prima di lasciare margine: i modelli disegnano le auto più tozze
+del gioco, e un'auto corta quanto tre quarti della sua scatola si vede a ogni urto.
+
+`--paint` separa la vernice: il foglio va generato con la carrozzeria verde lime, e
+accanto a `nome.png` esce `nome.paint.png`, la sola vernice in scala di grigi, che il
+gioco moltiplica per il colore della carrozzeria. Il verde è la chiave perché nessun
+veicolo ha altre parti verdi; i riflessi bianchi restano fuori dalla maschera e quindi
+restano bianchi su qualsiasi colore.
 """
 import argparse
 import os
@@ -46,6 +54,37 @@ def strip_background(img, tol):
     return out
 
 
+def split_paint(img):
+    import numpy as np
+    a = np.asarray(img.convert('RGBA')).astype(np.float32)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    mx = np.maximum(np.maximum(r, g), b)
+    mn = np.minimum(np.minimum(r, g), b)
+    sat = (mx - mn) / np.maximum(mx, 1)
+    # Vernice = il verde è il canale dominante e il pixel ha colore. Il JPEG sporca
+    # di verde anche i bordi a inchiostro: lì la saturazione regge ma il valore è
+    # basso, ed è giusto che il nero resti nero (il grigio scuro tinto resta scuro).
+    green = (g >= mx - 1) & (g - np.maximum(r, b) > 6)
+    mask = np.where(green, np.clip((sat - 0.12) / 0.18, 0, 1), 0) * (al / 255)
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    sel = lum[mask > 0.8]
+    ref = np.percentile(sel, 85) if sel.size else 200
+    # La vernice tinta è colore × grigio: il tono pieno deve stare vicino al bianco,
+    # o ogni colore uscirebbe più scuro di quello chiesto.
+    grey = np.clip(lum * (240 / max(ref, 1)), 0, 255)
+    # Nella base il verde sparisce del tutto anche dove la maschera è parziale: un
+    # alone verde attorno a un'auto rossa si vede più di un bordo grigio.
+    mb = np.sqrt(mask)
+    base = a.copy()
+    for c in range(3):
+        base[..., c] = a[..., c] * (1 - mb) + np.minimum(grey, lum) * mb
+    paint = np.zeros_like(a)
+    paint[..., 0] = paint[..., 1] = paint[..., 2] = grey
+    paint[..., 3] = mb * al
+    return (Image.fromarray(base.astype(np.uint8), 'RGBA'),
+            Image.fromarray(paint.astype(np.uint8), 'RGBA'))
+
+
 def split_columns(img, min_gap):
     a = img.getchannel('A')
     w, h = img.size
@@ -75,6 +114,8 @@ def main():
     ap.add_argument('--fit', choices=['stretch', 'contain'], default='stretch')
     ap.add_argument('--tol', type=int, default=48)
     ap.add_argument('--gap', type=int, default=12)
+    ap.add_argument('--stretch-max', type=float, default=1.0)
+    ap.add_argument('--paint', action='store_true')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -94,13 +135,20 @@ def main():
         if a.fit == 'stretch':
             res = part.resize((W, H), Image.LANCZOS)
         else:
-            k = min(W / part.width, H / part.height)
-            sub = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS)
+            kx, ky = W / part.width, H / part.height
+            k = min(kx, ky)
+            # Il lato corto del riquadro comanda; l'altro può allungarsi fino a stretch_max.
+            sx = min(kx, k * a.stretch_max)
+            sy = min(ky, k * a.stretch_max)
+            sub = part.resize((max(1, round(part.width * sx)), max(1, round(part.height * sy))), Image.LANCZOS)
             res = Image.new('RGBA', (W, H))
             res.paste(sub, ((W - sub.width) // 2, (H - sub.height) // 2))
         path = os.path.join(a.out, f'{name}.png')
+        if a.paint:
+            res, paint = split_paint(res)
+            paint.save(os.path.join(a.out, f'{name}.paint.png'), optimize=True)
         res.save(path, optimize=True)
-        print(f'{path}  {W}x{H}  (sorgente {part.width}x{part.height})')
+        print(f'{path}  {W}x{H}  (sorgente {part.width}x{part.height}, rapporto {part.width / part.height:.2f})')
 
 
 if __name__ == '__main__':
