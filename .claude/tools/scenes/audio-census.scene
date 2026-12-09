@@ -20,6 +20,9 @@ const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
+// I campioni (rework audio) arrivano dopo il contesto: senza aspettarli il
+// censimento misurerebbe il ripiego procedurale. Con --procedurale è un no-op.
+await A.samples.loading;
 if (!A.ready) return { errore: 'contesto audio non partito: probe.mjs passa --autoplay-policy?' };
 
 const ctx = A.ctx;
@@ -63,6 +66,9 @@ for (const id of ['pistol', 'shotgun', 'smg', 'rifle', 'sniper', 'minigun']) {
 }
 out.colpi.granata = (await (async () => { A.explosion(game.camera.cx, game.camera.cy, 1); return meas(1.3); })()).picco;
 out.colpi.urto = (await (async () => { A.impact(game.camera.cx, game.camera.cy, 260); return meas(0.6); })()).picco;
+out.colpi.urto_forte = (await (async () => { A.impact(game.camera.cx, game.camera.cy, 380); return meas(0.9); })()).picco;
+out.colpi.clacson = (await (async () => { A.honk(null); return meas(0.7); })()).picco;
+out.colpi.portiera = (await (async () => { A.carDoor(game.camera.cx, game.camera.cy); return meas(0.6); })()).picco;
 out.colpi.urlo = (await (async () => { A.scream(game.camera.cx, game.camera.cy); return meas(0.8); })()).picco;
 
 // 3. Temporale.
@@ -80,6 +86,8 @@ if (v) {
   game.camera.snapTo(pl.x, pl.y);
   await wait(0.3);
   pl.enterVehicle(v, game);
+  await wait(1.5);
+  out.scene.minimo = await meas(1);
   game.input.down.add('KeyW');
   await wait(3);
   out.scene.motore = await meas(1.2);
@@ -98,6 +106,7 @@ game.input.mouse.down = true;
 out.scene.caccia = await meas(1.5);
 game.input.mouse.down = false;
 out.letti = A.stats.letti;
+out.campioni = A.stats.campioni.caricati;
 out.voci = A.stats.voci;
 
 // 6. Costo in JS del passo audio, misurato a parte dal frame.

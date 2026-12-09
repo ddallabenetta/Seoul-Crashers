@@ -1,0 +1,90 @@
+// Censimento dell'audio dei veicoli (rework audio A1): ogni letto misurato **da
+// solo**, con un analizzatore attaccato al suo nodo invece che al master. Il
+// censimento generale dice che il fondo è alto; questo dice chi lo alza.
+//
+//   node .claude/tools/probe.mjs --seconds 2 --quiet \
+//     --script .claude/tools/scenes/veicoli-census.scene
+//
+// Con --procedurale misura il ripiego a oscillatori: le due colonne vanno
+// confrontate fra loro, scenario per scenario.
+// Riferimenti (campioni, Chromium headless): motore al minimo ~0.03, a tavoletta
+// ~0.04, traffico ≤ 0.012, passaggi ≤ 0.02, sirena vicina ~0.03, rotore ~0.04.
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const A = game.audio;
+A.unlock();
+await wait(1.5);
+await A.samples.loading;
+if (!A.ready) return { errore: 'contesto audio non partito' };
+const ctx = A.ctx;
+const B = A.beds;
+
+const tap = (node) => {
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  node.connect(an);
+  return an;
+};
+const taps = {
+  citta: tap(B.city.node), traffico: tap(B.traffic.node), motore: tap(B.engine.node),
+  sirena: tap(B.siren.node), rotore: tap(B.rotor.node), gomme: tap(B.skid.node),
+};
+// Le voci di passaggio stanno su tre guadagni: si sommano in un nodo apposta.
+const passSum = ctx.createGain();
+for (const s of A._pass) s.g.connect(passSum);
+taps.passaggi = tap(passSum);
+const master = tap(A.master);
+const buf = new Float32Array(2048);
+
+const meas = async (secs) => {
+  const acc = {};
+  for (const k of [...Object.keys(taps), 'master']) acc[k] = { s: 0, n: 0 };
+  const t0 = performance.now();
+  while (performance.now() - t0 < secs * 1000) {
+    for (const [k, an] of [...Object.entries(taps), ['master', master]]) {
+      an.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i++) acc[k].s += buf[i] * buf[i];
+      acc[k].n += buf.length;
+    }
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  const out = {};
+  for (const [k, a] of Object.entries(acc)) {
+    const v = Math.sqrt(a.s / a.n);
+    if (v > 0.0005 || k === 'master') out[k] = +v.toFixed(4);
+  }
+  return out;
+};
+
+const pl = game.player;
+const out = { campioni: A.samples.stats.caricati };
+out.strada = await meas(1.5);
+out.passaggi_auto = A.stats.passaggi;
+
+// Al volante: minimo, poi gas a fondo, poi rilascio.
+const v = game.vehicles.find((q) => !q.dead && q.driver !== 'player' && !q.moored && q.kind === 'sedan')
+  || game.vehicles.find((q) => !q.dead && q.driver !== 'player' && !q.moored);
+pl.x = v.x + 22;
+pl.y = v.y + 22;
+game.camera.snapTo(pl.x, pl.y);
+await wait(0.3);
+pl.enterVehicle(v, game);
+out.mezzo = v.kind;
+await wait(1.5);
+out.minimo = await meas(1);
+game.input.down.add('KeyW');
+await wait(1.2);
+out.gas = { ...(await meas(1.2)), vel: Math.round(v.speed) };
+await wait(1.5);
+out.gas_lungo = { ...(await meas(1.2)), vel: Math.round(v.speed) };
+game.input.down.delete('KeyW');
+out.rilascio = await meas(0.8);
+pl.exitVehicle(game, true);
+await wait(1);
+
+// Una volante con la sirena accesa che arriva vicina: la caccia senza piombo.
+game.wanted.add(60, game);
+await wait(6);
+pl.hp = 1e6;
+out.sirene = { ...(await meas(1.5)), volanti: game.police.cars.filter((c) => c.siren).length };
+out.letti = A.stats.letti;
+return out;

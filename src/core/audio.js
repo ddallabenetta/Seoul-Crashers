@@ -5,6 +5,12 @@
 // che scivola di tono quando la volante ti passa accanto e la pioggia che si sente
 // ovattata dentro un negozio sono tre righe di parametri, non tre file da registrare.
 //
+// Dal rework audio (`docs/rework-audio.md`) sopra il sintetizzato si posano suoni
+// registrati (`samples.js`): un letto che ha il suo file lo suona al posto degli
+// oscillatori, e torna agli oscillatori se il file manca. Il mix, la distanza, lo
+// spazio e il tetto delle voci restano questi: il campione cambia la sorgente, non
+// il modo in cui il gioco la mette in scena.
+//
 // Due famiglie, e non si somigliano:
 //
 //   **Colpi secchi** (`shot`, `explosion`, `impact`, `ui`…) — nascono, suonano e
@@ -27,6 +33,7 @@
 import { clamp, damp } from './math.js';
 import { MusicSystem } from './music.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
+import { SampleBank } from './samples.js';
 
 // Oltre questa distanza dall'ascoltatore un suono non viene proprio creato.
 const HEAR = 1500;
@@ -67,6 +74,59 @@ const VOICES = {
   giovane: { f0: [480, 680], f1: 920,  f2: 2600, rough: 0.55, trem: [7, 11],  gain: 0.3 },
   anziano: { f0: [215, 300], f1: 570,  f2: 990,  rough: 1.35, trem: [8, 13],  gain: 0.26 },
 };
+
+// Rework audio (A1): che campioni di motore usa ogni mezzo. `set` è la famiglia in
+// `assets/audio/manifest.js` (`car` → `car_low` + `car_high`; `boat` e `plane` hanno
+// un giro solo), `pitch` sposta tutta la curva: furgone e autobus usano lo stesso
+// diesel, ma l'autobus gira più basso. Un mezzo senza riga, o una famiglia i cui
+// file non sono arrivati, torna al motore a oscillatori.
+const ENGINE = {
+  hatch:   { set: 'car', pitch: 1.08 },
+  sedan:   { set: 'car', pitch: 1 },
+  taxi:    { set: 'car', pitch: 0.97 },
+  suv:     { set: 'car', pitch: 0.88 },
+  police:  { set: 'car', pitch: 1.04 },
+  sport:   { set: 'sport', pitch: 1 },
+  van:     { set: 'diesel', pitch: 1.12 },
+  swat:    { set: 'diesel', pitch: 1.02 },
+  truck:   { set: 'diesel', pitch: 0.92 },
+  bus:     { set: 'diesel', pitch: 0.85 },
+  tractor: { set: 'diesel', pitch: 0.76 },
+  scooter: { set: 'scooter', pitch: 1 },
+  boat:    { set: 'boat', pitch: 1 },
+  patrol:  { set: 'boat', pitch: 0.86 },
+  ferry:   { set: 'boat', pitch: 0.66 },
+  plane:   { set: 'plane', pitch: 1 },
+};
+// Livelli dei campioni. I file sono tutti a rms 0.1, gli oscillatori no: questi
+// numeri riportano ogni ramo registrato al volume del suo ripiego procedurale
+// (misurato ramo per ramo, `veicoli-census.scene`), un po' sotto dove il
+// registrato riempie di più. Il traffico sta a metà perché le voci di passaggio
+// fanno l'altra metà.
+const SMP = { engine: 0.36, traffic: 1.6, pass: 0.5, siren: 2.5, rotor: 2, skid: 1,
+  city: 2.8, rain: 7.5, wind: 1.2, sea: 3, fire: 5, spin: 2.6, mini: 1.5 };
+// A3 — livello del colpo registrato per arma, sopra il `gain` di `GUN_TONE`: i file
+// sono tutti a picco 0.9, ma uno sparo da fucile di precisione ha molta più massa
+// sotto il picco di uno da SMG.
+const GUN_SMP = { pistol: 0.85, shotgun: 1, smg: 1, rifle: 0.9, sniper: 0.8 };
+// La mano che colpisce: quale campione suona il tonfo di ogni arma da mischia.
+const MELEE_HIT = { fists: 'hit_punch', bat: 'hit_bat', katana: 'hit_blade' };
+// A2 — il fondo di ogni interno, per tipo di locale (`BUSINESSES` in interiors.js).
+// Quello che non è qui (casa, ufficio, cella, sala d'attesa…) ha la stanza vuota.
+// Il secondo numero è il livello: un 노래방 attraverso il muro si sente più di un frigo.
+const ROOM_TONE = {
+  conv: ['room_shop', 0.03], pharma: ['room_shop', 0.03], clothes: ['room_shop', 0.025],
+  pawn: ['room_shop', 0.025], guns: ['room_shop', 0.025],
+  bunsik: ['room_food', 0.06], gukbap: ['room_food', 0.06], cafe: ['room_food', 0.045],
+  bar: ['room_food', 0.07], hoe: ['room_food', 0.06], heuk: ['room_food', 0.06],
+  noraebang: ['room_noraebang', 0.05], pcbang: ['room_pc', 0.06],
+};
+const ROOM_QUIET = ['room_quiet', 0.02];
+// Le auto vicine che hanno un motore proprio, e fin dove si sentono. Il resto del
+// traffico resta nel letto `traffic`: tre voci bastano perché quella che ti passa
+// accanto si senta passare, e trenta costerebbero senza aggiungere niente.
+const PASS_VOICES = 3;
+const PASS_R = 560;
 
 /** Volumi di partenza. Si spostano dal menu e restano in localStorage. */
 const DEFAULT_MIX = { master: 0.7, sfx: 1, ambient: 0.8, music: 0.7, ui: 0.75, radio: 0.8 };
@@ -126,9 +186,16 @@ export class AudioSystem {
     this._stepD = 0;      // passi del giocatore, contati in pixel percorsi
     this._flash = 0;      // fronte del lampo, per far partire il tuono
     this._crackle = 0;    // prossimo scoppiettio del fuoco
+    this._miniT = -1;     // ultimo colpo di minigun (tempo del contesto)
+    this._miniG = 0;      // e quanto forte arrivava
     this._q = [];         // buffer riusato dalle query sulla griglia dei veicoli
     this._bq = [];        // idem, per gli edifici attorno all'ascoltatore
     this.beds = null;
+    this.samples = new SampleBank();
+    this._engSet = null;  // famiglia di campioni che il motore del giocatore sta suonando
+    this._pass = [];      // voci di passaggio (vedi `updatePassby`)
+    this._near = [];
+    this._nearD = [];
     this.music = null;    // esiste solo a contesto acceso, come i letti
     // Riverbero: lo spazio che il convolutore ha adesso, quello che vorrebbe
     // avere, e il guadagno del ritorno.
@@ -165,10 +232,13 @@ export class AudioSystem {
         mare: +b.sea.g.toFixed(2), motore: +b.engine.g.toFixed(2), traffico: +b.traffic.g.toFixed(2),
         sirena: +b.siren.g.toFixed(2), rotore: +b.rotor.g.toFixed(2), fuoco: +b.fire.g.toFixed(2),
         gomme: +b.skid.g.toFixed(2), canne: +b.spin.g.toFixed(2),
-        fruscio: +b.kkachi.g.toFixed(3),
+        fruscio: +b.kkachi.g.toFixed(3), stanza: +b.room.g.toFixed(3), minigun: +b.mini.g.toFixed(3),
       } : null,
       spazio: this.space, verso: this.wantSpace, riverbero: +this._revG.toFixed(3),
       musica: this.music ? this.music.stats : null,
+      campioni: this.samples.stats,
+      motore: this._engSet,
+      passaggi: this._pass.filter((p) => p.veh).map((p) => p.veh.kind),
     };
   }
 
@@ -257,6 +327,8 @@ export class AudioSystem {
     this.white = this.makeNoise(2.4, false);
     this.pink = this.makeNoise(2.4, true);
     this.buildBeds();
+    this.buildPassby();
+    this.samples.load(ctx);
     this.music = new MusicSystem(this);
     this.built = true;
   }
@@ -495,6 +567,56 @@ export class AudioSystem {
     return b;
   }
 
+  /**
+   * Divide l'uscita di un letto in due rami: `syn` per gli oscillatori di sempre e
+   * `smp` per i campioni. Uno dei due è a zero; quale lo decide `updateX` a seconda
+   * che il file sia arrivato. I campioni si attaccano dopo, in `_loop`, perché al
+   * momento di costruire i letti non sono ancora scaricati.
+   */
+  _split(node) {
+    const syn = this.ctx.createGain();
+    const smp = this.ctx.createGain();
+    smp.gain.value = 0;
+    syn.connect(node);
+    smp.connect(node);
+    return { syn, smp, loops: {} };
+  }
+
+  /**
+   * Il campione `name` in loop dentro `dest`, creato la prima volta che serve. Torna
+   * la sorgente (per il `playbackRate`) o `null` se il file non c'è. Parte da un
+   * punto a caso: due letti sullo stesso file non vanno a tempo fra loro.
+   */
+  _loop(b, name, dest, buf = this.samples.get(name)) {
+    if (b.loops[name]) return b.loops[name];
+    if (!buf) return null;   // non ancora arrivato: si riprova al prossimo frame
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(dest || b.smp);
+    src.start(0, Math.random() * buf.duration);
+    b.loops[name] = src;
+    return src;
+  }
+
+  /** Un campione una volta sola, dentro una destinazione di `_at`. */
+  _play(dest, buf, o = {}) {
+    const ctx = this.ctx;
+    const t = (o.t || 0) + ctx.currentTime;
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.playbackRate.value = o.rate || 1;
+    let to = dest;
+    if (o.gain !== undefined) {
+      to = ctx.createGain();
+      to.gain.value = o.gain;
+      to.connect(dest);
+    }
+    s.connect(to);
+    s.start(t);
+    return s;
+  }
+
   buildBeds() {
     const ctx = this.ctx;
     const loopNoise = (dest, rate = 1, pink = true) => {
@@ -511,10 +633,11 @@ export class AudioSystem {
       // Fondo della città: un brontolio largo più un brusio di traffico lontano.
       city: this.bed((node) => {
         node.connect(this.amb);
+        const split = this._split(node);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 420;
-        lp.connect(node);
+        lp.connect(split.syn);
         loopNoise(lp, 0.6);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
@@ -523,19 +646,32 @@ export class AudioSystem {
         const bpg = ctx.createGain();
         bpg.gain.value = 0.5;
         bp.connect(bpg);
-        bpg.connect(node);
+        bpg.connect(split.syn);
         loopNoise(bp, 0.9);
-        return { lp };
+        // A2: quattro registrazioni — centro e campagna, giorno e notte — su
+        // quattro guadagni che `updateBeds` incrocia, poi un passa-basso che dentro
+        // un edificio si chiude: è il muro, come per la pioggia.
+        const slp = ctx.createBiquadFilter();
+        slp.type = 'lowpass';
+        slp.frequency.value = 18000;
+        slp.connect(split.smp);
+        const mix = {};
+        for (const k of ['city_day', 'city_night', 'rural_day', 'rural_night']) {
+          mix[k] = ctx.createGain();
+          mix[k].connect(slp);
+        }
+        return { lp, ...split, slp, mix };
       }, 0.5),
 
       // Pioggia: il sibilo sta in alto, il rimbombo in basso. Dentro un negozio si
       // sposta solo il taglio del filtro — è il muro, non un altro suono.
       rain: this.bed((node) => {
         node.connect(this.amb);
+        const split = this._split(node);
         const hp = ctx.createBiquadFilter();
         hp.type = 'highpass';
         hp.frequency.value = 900;
-        hp.connect(node);
+        hp.connect(split.syn);
         loopNoise(hp, 1.6, false);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
@@ -543,9 +679,15 @@ export class AudioSystem {
         const lg = ctx.createGain();
         lg.gain.value = 0.7;
         lp.connect(lg);
-        lg.connect(node);
+        lg.connect(split.syn);
         loopNoise(lp, 0.8);
-        return { hp, lp };
+        // Coi campioni il muro non è più un filtro: è un'altra registrazione,
+        // la pioggia sul vetro invece che sull'asfalto.
+        const out = ctx.createGain();
+        const inn = ctx.createGain();
+        out.connect(split.smp);
+        inn.connect(split.smp);
+        return { hp, lp, ...split, out, inn };
       }, 0.35),
 
       wind: this.bed((node) => {
@@ -554,7 +696,8 @@ export class AudioSystem {
         bp.type = 'bandpass';
         bp.frequency.value = 380;
         bp.Q.value = 1.6;
-        bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         loopNoise(bp, 0.5);
         // Il vento non è piatto: respira. Un LFO lentissimo sulla frequenza basta.
         const lfo = ctx.createOscillator();
@@ -564,16 +707,17 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(bp.frequency);
         lfo.start();
-        return { bp };
+        return { bp, ...split };
       }, 0.6),
 
       sea: this.bed((node) => {
         node.connect(this.amb);
         // La risacca va su un guadagno interno: modulare quello del letto vorrebbe
         // dire sommarsi al valore che `update` gli scrive ogni frame.
+        const split = this._split(node);
         const swell = ctx.createGain();
         swell.gain.value = 0.6;
-        swell.connect(node);
+        swell.connect(split.syn);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 800;
@@ -586,18 +730,27 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(swell.gain);
         lfo.start();
-        return { lp, swell };
+        return { lp, swell, ...split };
       }, 0.7),
+
+      // A2 — il fondo di una stanza: frigoriferi, una cucina, un 노래방 attraverso
+      // il muro. Esiste solo coi campioni: prima un interno aveva la città ovattata
+      // e basta, e resta così se i file mancano.
+      room: this.bed((node) => {
+        node.connect(this.amb);
+        return { loops: {}, gains: {}, kind: null };
+      }, 0.5),
 
       // Motore del mezzo del giocatore: due onde a dente di sega leggermente
       // scordate più un soffio d'aria. La marcia è finta ma è quella che fa
       // *sentire* la velocità: senza, il tono sale piatto fino al fondo scala.
       engine: this.bed((node) => {
         node.connect(this.sfx);
+        const split = this._split(node);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 700;
-        lp.connect(node);
+        lp.connect(split.syn);
         const o1 = ctx.createOscillator();
         o1.type = 'sawtooth';
         o1.frequency.value = 60;
@@ -618,19 +771,31 @@ export class AudioSystem {
         const ag = ctx.createGain();
         ag.gain.value = 0.25;
         air.connect(ag);
-        ag.connect(node);
+        ag.connect(split.syn);
         loopNoise(air, 1.1);
-        return { lp, o1, o2, air, ag };
+        // Ramo dei campioni: due giri (minimo e alto) su due guadagni incrociati,
+        // poi un passa-basso che si apre col gas — è il carico che si sente, non i giri.
+        const slp = ctx.createBiquadFilter();
+        slp.type = 'lowpass';
+        slp.frequency.value = 6000;
+        slp.Q.value = 0.5;
+        slp.connect(split.smp);
+        const sl = ctx.createGain();
+        const sh = ctx.createGain();
+        sl.connect(slp);
+        sh.connect(slp);
+        return { lp, o1, o2, air, ag, ...split, slp, sl, sh };
       }, 0.1),
 
       // Il traffico attorno: un solo letto per tutte le auto vicine. Un motore per
       // veicolo vorrebbe dire quaranta oscillatori e nessuno se ne accorgerebbe.
       traffic: this.bed((node) => {
         node.connect(this.amb);
+        const split = this._split(node);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 260;
-        lp.connect(node);
+        lp.connect(split.syn);
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = 68;
@@ -640,7 +805,7 @@ export class AudioSystem {
         og.connect(lp);
         o.start();
         loopNoise(lp, 0.7);
-        return { lp, o };
+        return { lp, o, ...split };
       }, 0.4),
 
       // Sirena a due toni. Una sola voce per tutte le volanti in caccia: si aggancia
@@ -648,11 +813,12 @@ export class AudioSystem {
       siren: this.bed((node) => {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         if (pan) { node.connect(pan); pan.connect(this.sfx); } else node.connect(this.sfx);
+        const split = this._split(node);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.frequency.value = 1200;
         bp.Q.value = 1.2;
-        bp.connect(node);
+        bp.connect(split.syn);
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.value = 720;
@@ -667,7 +833,13 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(osc.frequency);
         lfo.start();
-        return { osc, lfo, pan, bp };
+        // Due registrazioni, lamento e yelp, incrociate con la distanza: da vicino
+        // la volante passa allo yelp, come faceva l'LFO che accelerava.
+        const wail = ctx.createGain();
+        const yelp = ctx.createGain();
+        wail.connect(split.smp);
+        yelp.connect(split.smp);
+        return { osc, lfo, pan, bp, ...split, wail, yelp };
       }, 0.25),
 
       // Sirena lontana, solo per i pannelli (`scene`): non è la sirena della caccia
@@ -702,13 +874,14 @@ export class AudioSystem {
       rotor: this.bed((node) => {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         if (pan) { node.connect(pan); pan.connect(this.sfx); } else node.connect(this.sfx);
+        const split = this._split(node);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.value = 380;
         const chop = ctx.createGain();
         chop.gain.value = 0.45;
         lp.connect(chop);
-        chop.connect(node);
+        chop.connect(split.syn);
         loopNoise(lp, 0.75);
         const lfo = ctx.createOscillator();
         lfo.type = 'sawtooth';
@@ -724,9 +897,9 @@ export class AudioSystem {
         const tg = ctx.createGain();
         tg.gain.value = 0.3;
         thrum.connect(tg);
-        tg.connect(node);
+        tg.connect(split.syn);
         thrum.start();
-        return { lp, lfo, thrum, pan };
+        return { lp, lfo, thrum, pan, ...split };
       }, 0.3),
 
       fire: this.bed((node) => {
@@ -735,20 +908,22 @@ export class AudioSystem {
         bp.type = 'bandpass';
         bp.frequency.value = 850;
         bp.Q.value = 0.6;
-        bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         loopNoise(bp, 1.3, false);
-        return { bp };
+        return { bp, ...split };
       }, 0.4),
 
       skid: this.bed((node) => {
         node.connect(this.sfx);
+        const split = this._split(node);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.frequency.value = 1500;
         bp.Q.value = 2.4;
-        bp.connect(node);
+        bp.connect(split.syn);
         loopNoise(bp, 1.2, false);
-        return { bp };
+        return { bp, ...split };
       }, 0.15),
 
       // Fruscio di banda della `91.45`. **È la voce di 까치**: i pannelli sono
@@ -776,17 +951,57 @@ export class AudioSystem {
         bp.frequency.value = 900;
         bp.Q.value = 3;
         bp.connect(node);
+        const split = this._split(node);
+        bp.connect(split.syn);
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = 120;
         o.connect(bp);
         o.start();
-        return { o, bp };
+        return { o, bp, ...split };
       }, 0.12),
+
+      // A3 — la minigun che spara. A 22 colpi al secondo un campione per colpo
+      // impasta le code e finisce le voci: coi campioni il fuoco è un loop che
+      // resta acceso finché arrivano colpi (`shot` scrive `_miniT`).
+      mini: this.bed((node) => {
+        node.connect(this.sfx);
+        return { loops: {} };
+      }, 0.05),
     };
     // L'elenco si costruisce una volta: `Object.values` in mezzo al loop allocherebbe
     // un array a ogni frame.
     this._bedList = Object.values(this.beds);
+  }
+
+  /**
+   * Le voci di passaggio: il motore *vero* delle auto più vicine, ognuna col suo
+   * panning, il suo passa-basso di distanza e il suo Doppler. Esistono solo coi
+   * campioni — a oscillatori sarebbero tre ronzii identici — e passano dal bus degli
+   * effetti, quindi prendono il riverbero del vicolo in cui ti sfrecciano accanto.
+   */
+  buildPassby() {
+    const ctx = this.ctx;
+    for (let i = 0; i < PASS_VOICES; i++) {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (pan) { g.connect(pan); pan.connect(this.sfx); } else g.connect(this.sfx);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 3000;
+      lp.connect(g);
+      this._pass.push({ g, pan, lp, src: null, veh: null, keep: false, lv: 0, rate: 1 });
+    }
+  }
+
+  /** La coppia di campioni di una famiglia di motori, o `null` se manca un file. */
+  _engineBufs(set) {
+    const one = this.samples.get(set);
+    if (one) return { low: one, high: one };
+    const low = this.samples.get(`${set}_low`);
+    const high = this.samples.get(`${set}_high`);
+    return low && high ? { low, high } : null;
   }
 
   // --- ciclo ------------------------------------------------------------------
@@ -897,6 +1112,7 @@ export class AudioSystem {
     const alive = 0.45 + 0.55 * clamp(game.trafficScale, 0, 1.4);
     beds.city.target = duck * (0.014 + urban * 0.042) * alive * (indoors ? 0.45 : 1);
     beds.city.lp.frequency.value = indoors ? 220 : 420;
+    this.ambientSamples(game, urban, indoors);
 
     // Pioggia e vento. Sotto un tetto l'acqua si sente ovattata: cambia il taglio
     // del filtro, non il suono — è il muro, e si legge come tale.
@@ -910,6 +1126,7 @@ export class AudioSystem {
       const shore = game.city.coastAt(pl.y);
       beds.sea.target = duck * 0.05 * clamp(1 - (pl.x - shore) / 1500, 0, 1);
     }
+    this.updateRoom(game, duck);
 
     this.updateVehicles(dt, game, duck);
     this.updatePolice(dt, game, duck);
@@ -936,15 +1153,98 @@ export class AudioSystem {
       beds.spin.target = duck * 0.1 * pl.spin;
       beds.spin.o.frequency.value = 90 + pl.spin * 340;
     }
+    const sp = this._loop(beds.spin, 'minigun_spin');
+    if (sp) sp.playbackRate.value = 0.45 + 0.55 * pl.spin;
+    beds.spin.syn.gain.value = sp ? 0 : 1;
+    beds.spin.smp.gain.value = sp ? SMP.spin : 0;
+    // Il fuoco della minigun: acceso finché arrivano colpi, con un margine di due
+    // colpi perché un fotogramma lento non lo spezzi.
+    const M = beds.mini;
+    if (this._loop(M, 'gun_minigun', M.node) && this.ctx.currentTime - this._miniT < 0.1) {
+      M.target = duck * this._miniG * SMP.mini;
+    }
 
     this.updateWalk(dt, game);
     this.updateThunder(dt, game);
+  }
+
+  /**
+   * A2: i letti d'ambiente sui campioni. Il volume resta quello che `updateBeds`
+   * ha già scritto (urbanità, meteo, battigia); qui si sceglie *quale* registrazione
+   * suona. Il fondo urbano è un incrocio a quattro: centro o campagna lo dice
+   * `urbanAt`, giorno o notte i lampioni (`light.lamps`), che sono la stessa
+   * manopola che accende le insegne — quindi il suono cambia quando cambia la luce.
+   */
+  ambientSamples(game, urban, indoors) {
+    const B = this.beds;
+    const C = B.city;
+    let ok = true;
+    for (const k in C.mix) ok = !!this._loop(C, k, C.mix[k]) && ok;
+    if (ok) {
+      const n = clamp(game.dayCycle.light.lamps, 0, 1);
+      // La campagna ha poco da dire: i suoi uccelli non devono finire sotto il
+      // pavimento che la formula del volume (`0.014 + urban × …`) le lascia.
+      // Dentro si sente la strada attraverso il muro: grilli e uccelli passati dal
+      // passa-basso diventano un ronzio senza nome, quindi solo i due anelli urbani.
+      const u = indoors ? 1 : clamp(urban * 1.4 - 0.2, 0, 1);
+      C.mix.city_day.gain.value = Math.sqrt(u * (1 - n));
+      C.mix.city_night.gain.value = Math.sqrt(u * n);
+      C.mix.rural_day.gain.value = Math.sqrt((1 - u) * (1 - n)) * 1.6;
+      C.mix.rural_night.gain.value = Math.sqrt((1 - u) * n) * 1.6;
+      C.slp.frequency.value = indoors ? 500 : 18000;
+    }
+    C.syn.gain.value = ok ? 0 : 1;
+    C.smp.gain.value = ok ? SMP.city : 0;
+
+    const R = B.rain;
+    const ro = this._loop(R, 'rain_out', R.out);
+    const ri = this._loop(R, 'rain_in', R.inn);
+    const rok = ro && ri;
+    if (rok) {
+      R.out.gain.value = indoors ? 0 : 1;
+      R.inn.gain.value = indoors ? 0.8 : 0;
+    }
+    R.syn.gain.value = rok ? 0 : 1;
+    R.smp.gain.value = rok ? SMP.rain : 0;
+
+    for (const [bed, name] of [[B.wind, 'wind'], [B.sea, 'sea']]) {
+      const src = this._loop(bed, name);
+      bed.syn.gain.value = src ? 0 : 1;
+      bed.smp.gain.value = src ? SMP[name] : 0;
+    }
+  }
+
+  /** Il fondo dell'interno in cui si è: vedi `ROOM_TONE`. */
+  updateRoom(game, duck) {
+    const R = this.beds.room;
+    if (!game.indoors) return;
+    let tone = ROOM_QUIET;
+    let radio = false;
+    const f = game.metro?.inside ? null : game.shops?.floor;
+    if (f?.openNow && ROOM_TONE[f.biz.id]) tone = ROOM_TONE[f.biz.id];
+    if (f?.openNow && f.biz.radio) radio = true;
+    const [name, lv] = tone;
+    if (!R.gains[name]) {
+      R.gains[name] = this.ctx.createGain();
+      R.gains[name].connect(R.node);
+    }
+    if (!this._loop(R, name, R.gains[name])) return;
+    // Entrare in un locale è già uno stacco (la pianta cambia di colpo): anche il
+    // fondo può cambiare di colpo, senza dissolvenza.
+    if (R.kind !== name) {
+      for (const k in R.gains) R.gains[k].gain.value = k === name ? 1 : 0;
+      R.kind = name;
+    }
+    // Con la radio del negozio accesa il fondo fa da fondo, non da protagonista.
+    R.target = duck * lv * (radio ? 0.55 : 1);
   }
 
   /** Motore del giocatore, brusio del traffico attorno, stridore delle gomme. */
   updateVehicles(dt, game, duck) {
     const beds = this.beds;
     const v = game.player.vehicle;
+    const E = beds.engine;
+    let sampled = false;
     if (v && !game.player.onFoot && !v.dead) {
       const spec = VEHICLE_TYPES[v.kind];
       const frac = clamp(Math.abs(v.speed) / spec.topSpeed, 0, 1);
@@ -953,22 +1253,39 @@ export class AudioSystem {
       // un'auto che accelera suona come una sirena.
       const g = frac * 3.4;
       const rpm = 0.3 + (g - Math.floor(g)) * 0.7;
-      // Un autobus non gira come una sportiva: la cilindrata sta nella massa.
-      const base = spec.marine ? 30 : spec.air ? 74 : 64 / Math.sqrt(spec.mass);
-      const f = base * (0.85 + rpm * 1.9);
-      beds.engine.o1.frequency.value = f;
-      beds.engine.o2.frequency.value = f * 1.012;
-      beds.engine.lp.frequency.value = 320 + rpm * 2000 + frac * 900;
-      // Sull'acqua il soffio è lo scafo che sbatte, e conta più del motore.
-      beds.engine.air.frequency.value = spec.marine ? 480 : 900 + frac * 1400;
-      beds.engine.ag.gain.value = spec.marine ? 0.45 + frac * 0.7 : 0.18 + frac * 0.35;
-      beds.engine.target = duck * (0.028 + rpm * 0.036 + (v.throttle > 0.1 ? 0.012 : 0));
+      const eng = ENGINE[v.kind];
+      const bufs = eng && this._engineBufs(eng.set);
+      if (bufs) {
+        sampled = true;
+        this.engineSamples(E, eng, bufs, rpm, frac, v.throttle > 0.1, spec);
+        E.target = duck * SMP.engine * (0.55 + rpm * 0.55 + (v.throttle > 0.1 ? 0.15 : 0));
+      } else if (spec.air === 'rotor' && this.samples.get('heli')) {
+        // L'elicottero è il suo rotore (`updatePolice`): un motore sotto lo impasta.
+        E.target = 0;
+      } else {
+        // Un autobus non gira come una sportiva: la cilindrata sta nella massa.
+        const base = spec.marine ? 30 : spec.air ? 74 : 64 / Math.sqrt(spec.mass);
+        const f = base * (0.85 + rpm * 1.9);
+        E.o1.frequency.value = f;
+        E.o2.frequency.value = f * 1.012;
+        E.lp.frequency.value = 320 + rpm * 2000 + frac * 900;
+        // Sull'acqua il soffio è lo scafo che sbatte, e conta più del motore.
+        E.air.frequency.value = spec.marine ? 480 : 900 + frac * 1400;
+        E.ag.gain.value = spec.marine ? 0.45 + frac * 0.7 : 0.18 + frac * 0.35;
+        E.target = duck * (0.028 + rpm * 0.036 + (v.throttle > 0.1 ? 0.012 : 0));
+      }
     }
+    E.syn.gain.value = sampled ? 0 : 1;
+    E.smp.gain.value = sampled ? 1 : 0;
 
     // Traffico attorno e gomme: una passata sola sui veicoli vicini. Dentro un
     // edificio `vehicleGrid` è vuota per costruzione, quindi non serve una guardia.
     let hum = 0;
     let slip = 0;
+    const near3 = this._near;
+    const nd = this._nearD;
+    near3.length = 0;
+    nd.length = 0;
     // `_q` è riusato: una query per frame che alloca un array è una query che
     // alloca 60 array al secondo.
     for (const o of game.vehicleGrid.queryCircle(this.lx, this.ly, 900, this._q)) {
@@ -977,12 +1294,134 @@ export class AudioSystem {
       const near = 1 - d / 900;
       if (Math.abs(o.speed) > 20) hum += near * near * clamp(Math.abs(o.speed) / 300, 0, 1);
       if (o.slip > 60) slip = Math.max(slip, near * clamp((o.slip - 60) / 200, 0, 1));
+      // Le tre più vicine che si muovono, tenute ordinate a mano: un `sort` a ogni
+      // frame su quaranta auto costerebbe più di tutto il resto di questa funzione.
+      if (d < PASS_R && Math.abs(o.speed) > 25 && ENGINE[o.kind]) {
+        let i = near3.length;
+        while (i > 0 && nd[i - 1] > d) i--;
+        if (i < PASS_VOICES) {
+          near3.splice(i, 0, o);
+          nd.splice(i, 0, d);
+          if (near3.length > PASS_VOICES) near3.length = nd.length = PASS_VOICES;
+        }
+      }
     }
     if (v && v.slip > 60) slip = Math.max(slip, clamp((v.slip - 60) / 200, 0, 1));
-    beds.traffic.target = duck * clamp(hum * 0.018, 0, 0.05);
-    beds.traffic.lp.frequency.value = 200 + clamp(hum, 0, 4) * 60;
-    beds.traffic.o.frequency.value = 60 + clamp(hum, 0, 4) * 8;
-    beds.skid.target = duck * slip * 0.1;
+    const T = beds.traffic;
+    T.target = duck * clamp(hum * 0.018, 0, 0.05);
+    T.lp.frequency.value = 200 + clamp(hum, 0, 4) * 60;
+    T.o.frequency.value = 60 + clamp(hum, 0, 4) * 8;
+    const ts = this._loop(T, 'traffic');
+    T.syn.gain.value = ts ? 0 : 1;
+    T.smp.gain.value = ts ? SMP.traffic : 0;
+    const K = beds.skid;
+    K.target = duck * slip * 0.1;
+    const ks = this._loop(K, 'skid');
+    if (ks) ks.playbackRate.value = 0.9 + slip * 0.2;
+    K.syn.gain.value = ks ? 0 : 1;
+    K.smp.gain.value = ks ? SMP.skid : 0;
+    this.updatePassby(dt, duck);
+  }
+
+  /**
+   * Motore del giocatore sui campioni. Il giro basso accelera col contagiri fino a
+   * dove suonerebbe di cartone, e lì il giro alto lo ha già sostituito: è il modo
+   * in cui si fanno i motori dei giochi di guida con due sole registrazioni.
+   */
+  engineSamples(E, eng, bufs, rpm, frac, onGas, spec) {
+    if (this._engSet !== eng.set) {
+      // Cambio di mezzo: via le sorgenti vecchie, dentro quelle nuove. Succede
+      // salendo a bordo, cioè col letto a zero, quindi non si sente lo stacco.
+      for (const k in E.loops) { E.loops[k].stop(); E.loops[k].disconnect(); }
+      E.loops = {};
+      this._engSet = eng.set;
+    }
+    const lo = this._loop(E, 'lo', E.sl, bufs.low);
+    const hi = bufs.high !== bufs.low ? this._loop(E, 'hi', E.sh, bufs.high) : null;
+    const p = eng.pitch;
+    if (hi) {
+      lo.playbackRate.value = p * (0.92 + (rpm - 0.3) * 1.15);
+      hi.playbackRate.value = p * (0.78 + (rpm - 0.3) * 0.5);
+      const x = clamp((rpm - 0.42) / 0.36, 0, 1);
+      const w = x * x * (3 - 2 * x);
+      // Incrocio a potenza costante: con due guadagni lineari a metà strada il
+      // motore perderebbe 3 dB proprio dove la marcia sale.
+      E.sl.gain.value = Math.cos(w * Math.PI / 2);
+      E.sh.gain.value = Math.sin(w * Math.PI / 2);
+    } else {
+      // Barca e aereo hanno un giro solo: niente marce, la velocità e basta.
+      lo.playbackRate.value = p * (0.8 + frac * 0.55 + (rpm - 0.3) * (spec.marine ? 0 : 0.2));
+      E.sl.gain.value = 1;
+      E.sh.gain.value = 0;
+    }
+    E.slp.frequency.value = onGas ? 9000 : 2200 + rpm * 2500;
+  }
+
+  /** Il motore delle tre auto più vicine: vedi `buildPassby`. */
+  updatePassby(dt, duck) {
+    const near = this._near;
+    const slots = this._pass;
+    for (const s of slots) {
+      s.keep = false;
+      for (let i = 0; i < near.length; i++) if (near[i] === s.veh) s.keep = true;
+    }
+    for (let i = 0; i < near.length; i++) {
+      const o = near[i];
+      let taken = false;
+      for (const s of slots) if (s.veh === o) taken = true;
+      if (taken) continue;
+      // Una voce si cede solo quando è già sfumata: cambiare file a volume pieno
+      // si sentirebbe come un motore che salta.
+      for (const s of slots) {
+        if (s.keep || s.lv > 0.004) continue;
+        this._assignPass(s, o);
+        break;
+      }
+    }
+    for (const s of slots) {
+      let want = 0;
+      const o = s.veh;
+      if (s.keep && o && !o.dead) {
+        const dx = o.x - this.lx;
+        const dy = o.y - this.ly;
+        const d = Math.hypot(dx, dy) || 1;
+        const f = clamp(1 - d / PASS_R, 0, 1);
+        const sp = clamp(Math.abs(o.speed) / VEHICLE_TYPES[o.kind].topSpeed, 0, 1);
+        want = f * f * (0.35 + sp * 0.65) * SMP.pass;
+        const closing = -(o.vx * dx + o.vy * dy) / d;
+        const dop = 1 + clamp(closing / 3400, -0.08, 0.08);
+        if (s.src) s.src.playbackRate.value = s.rate * (0.85 + sp * 0.7) * dop;
+        s.lp.frequency.value = 700 + f * 6000;
+        if (s.pan) s.pan.pan.value = clamp(dx / PAN_W, -1, 1);
+      }
+      s.lv = damp(s.lv, want, 0.08, dt);
+      s.g.gain.value = s.lv * duck;
+      if (!s.keep && s.lv < 0.004 && s.src) {
+        s.src.stop();
+        s.src.disconnect();
+        s.src = null;
+        s.veh = null;
+      }
+    }
+  }
+
+  _assignPass(s, o) {
+    const eng = ENGINE[o.kind];
+    const bufs = this._engineBufs(eng.set);
+    if (s.src) { s.src.stop(); s.src.disconnect(); s.src = null; }
+    s.veh = null;
+    if (!bufs) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = bufs.low;
+    src.loop = true;
+    src.connect(s.lp);
+    src.start(0, Math.random() * bufs.low.duration);
+    s.src = src;
+    s.veh = o;
+    s.keep = true;
+    // Ogni auto un filo diversa dalle altre, sempre la stessa: due berline che
+    // passano insieme non devono sembrare un'eco.
+    s.rate = eng.pitch * (0.94 + ((o.id * 37) % 13) / 100);
   }
 
   /** Sirena della volante più vicina ed elicottero: una voce ciascuno. */
@@ -1018,6 +1457,21 @@ export class AudioSystem {
       const closing = -(best.vx * dx + best.vy * dy);
       beds.siren.osc.frequency.value = 700 * (1 + clamp(closing / 2400, -0.12, 0.12));
       beds.siren.lfo.frequency.value = bestD < 500 ? 2.4 : 1.4;   // vicino diventa un yelp
+      const S = beds.siren;
+      const w = this._loop(S, 'siren_wail', S.wail);
+      const y = this._loop(S, 'siren_yelp', S.yelp);
+      if (w && y) {
+        const dop = 1 + clamp(closing / 3000, -0.08, 0.08);
+        w.playbackRate.value = y.playbackRate.value = dop;
+        const near = clamp((700 - bestD) / 400, 0, 1);
+        S.wail.gain.value = Math.cos(near * Math.PI / 2);
+        S.yelp.gain.value = Math.sin(near * Math.PI / 2);
+        S.syn.gain.value = 0;
+        S.smp.gain.value = SMP.siren;
+      } else {
+        S.syn.gain.value = 1;
+        S.smp.gain.value = 0;
+      }
     }
 
     const c = P.chopper;
@@ -1035,8 +1489,13 @@ export class AudioSystem {
       rx = air.x;
       rate = 12 + clamp(Math.abs(air.speed) / 200, 0, 1) * 4;
     }
-    beds.rotor.target = duck * rg;
-    beds.rotor.lfo.frequency.value = rate;
+    const R = beds.rotor;
+    R.target = duck * rg;
+    R.lfo.frequency.value = rate;
+    const rs = this._loop(R, 'heli');
+    if (rs) rs.playbackRate.value = 0.86 + (rate - 11) * 0.06;
+    R.syn.gain.value = rs ? 0 : 1;
+    R.smp.gain.value = rs ? SMP.rotor : 0;
     if (beds.rotor.pan) beds.rotor.pan.pan.value = clamp((rx - this.lx) / PAN_W, -1, 1);
   }
 
@@ -1052,8 +1511,13 @@ export class AudioSystem {
       const w = (1 - d / 900) * clamp(f.r / 78, 0.3, 1.2);
       if (w > g) { g = w; near = f; }
     }
-    this.beds.fire.target = duck * clamp(g * 0.06, 0, 0.08);
-    if (!near) return;
+    const F = this.beds.fire;
+    F.target = duck * clamp(g * 0.06, 0, 0.08);
+    const fs = this._loop(F, 'fire');
+    F.syn.gain.value = fs ? 0 : 1;
+    F.smp.gain.value = fs ? SMP.fire : 0;
+    // Il registrato scoppietta da sé: i colpetti sintetici servono solo al ripiego.
+    if (!near || fs) return;
     this._crackle -= dt;
     if (this._crackle > 0) return;
     this._crackle = 0.08 + Math.random() * 0.22;
@@ -1113,6 +1577,7 @@ export class AudioSystem {
     const far = fromPlayer ? 0
       : clamp(Math.hypot(x - this.lx, y - this.ly) / FAR_RANGE, 0, 1);
     const boom = far * far;   // il rimbombo cresce tardi: da vicino resta uno sparo
+    if (this.shotSample(spec, tone, x, y, fromPlayer, far, boom)) return;
     const tailDur = tone.tail + boom * FAR_TAIL;
     const out = this._at(x, y, tone.gain * (fromPlayer ? 1 : 0.85), tone.dec + tailDur + 0.2);
     if (!out) return;
@@ -1132,8 +1597,49 @@ export class AudioSystem {
     }
   }
 
+  /**
+   * A3: lo sparo registrato. Da vicino il colpo, che con la distanza perde gli acuti
+   * (lo stesso passa-basso che il sintetico fa sullo schiocco); da lontano entra
+   * `gun_far`, un colpo già sentito fra i palazzi, che è la coda che prima si
+   * faceva col rumore rosa. Torna `false` se il file non c'è.
+   */
+  shotSample(spec, tone, x, y, fromPlayer, far, boom) {
+    if (spec.id === 'minigun') {
+      if (!this.samples.get('gun_minigun')) return false;
+      // Il volume con la distanza come in `_at`, senza aprire una voce a colpo.
+      const d = fromPlayer ? 0 : Math.hypot(x - this.lx, y - this.ly);
+      const f = clamp(1 - d / HEAR, 0, 1);
+      this._miniG = tone.gain * f * f;
+      this._miniT = this.ctx.currentTime;
+      return true;
+    }
+    const buf = this.samples.get(`gun_${spec.id}`);
+    if (!buf) return false;
+    const farBuf = this.samples.get('gun_far');
+    const vol = tone.gain * (GUN_SMP[spec.id] ?? 1) * (fromPlayer ? 1 : 0.85);
+    const out = this._at(x, y, vol, buf.duration + (farBuf ? farBuf.duration : 0) + 0.1);
+    if (!out) return true;
+    const rate = 0.95 + Math.random() * 0.1;
+    if (far > 0) {
+      const lp = this._filter(out, 'lowpass', 14000 - 12500 * Math.sqrt(far), 0.7);
+      this._play(lp, buf, { rate, gain: 1 - 0.7 * boom });
+    } else {
+      this._play(out, buf, { rate });
+    }
+    if (farBuf && boom > 0.05) {
+      this._play(out, farBuf, { rate: rate * (1.05 - 0.15 * far), gain: boom * 1.1, t: 0.02 + far * 0.06 });
+    }
+    return true;
+  }
+
   /** Grilletto a vuoto: il click è l'unico modo di dire "è finito" senza un toast. */
   dryFire(x, y) {
+    const smp = this.samples.get('dry_fire');
+    if (smp) {
+      const o = this._at(x, y, 0.18, smp.duration);
+      if (o) this._play(o, smp, { rate: 0.95 + Math.random() * 0.1 });
+      return;
+    }
     const out = this._at(x, y, 0.3, 0.08);
     if (!out) return;
     this._noise(this._filter(out, 'bandpass', 2600, 6), { dur: 0.035, peak: 0.6, attack: 0.001 });
@@ -1142,8 +1648,17 @@ export class AudioSystem {
 
   /** Mischia: il fendente si sente sempre, il tonfo solo se ha preso qualcosa. */
   melee(spec, x, y, hit) {
-    const out = this._at(x, y, 0.45, 0.4);
+    const out = this._at(x, y, 0.45, 0.6);
     if (!out) return;
+    const whoosh = this.samples.get('swing');
+    const hb = this.samples.get(MELEE_HIT[spec.id] || 'hit_punch');
+    if (whoosh && hb) {
+      // La katana fende più svelta di una mazza: stesso fruscio, più acuto.
+      const r = (spec.id === 'katana' ? 1.15 : spec.id === 'fists' ? 1.3 : 1) * (0.94 + Math.random() * 0.12);
+      this._play(out, whoosh, { rate: r, gain: spec.id === 'fists' ? 0.25 : 0.4 });
+      if (hit) this._play(out, hb, { rate: 0.93 + Math.random() * 0.14, t: 0.05 });
+      return;
+    }
     const sw = this._filter(out, 'bandpass', 900, 1.6, { f1: 320, sweep: 0.18 });
     this._noise(sw, { dur: 0.18, peak: 0.5, attack: 0.03, pink: true });
     if (!hit) return;
@@ -1154,8 +1669,13 @@ export class AudioSystem {
 
   /** Lancio di una granata o di una molotov: solo il fruscio del braccio. */
   throwItem(x, y) {
-    const out = this._at(x, y, 0.3, 0.25);
+    const smp = this.samples.get('throw');
+    const out = this._at(x, y, smp ? 0.24 : 0.3, smp ? smp.duration : 0.25);
     if (!out) return;
+    if (smp) {
+      this._play(out, smp, { rate: 0.95 + Math.random() * 0.1 });
+      return;
+    }
     const bp = this._filter(out, 'bandpass', 620, 1.2, { f1: 1500, sweep: 0.2 });
     this._noise(bp, { dur: 0.2, peak: 0.5, attack: 0.04, pink: true });
   }
@@ -1167,6 +1687,16 @@ export class AudioSystem {
    */
   explosion(x, y, size = 1) {
     const s = clamp(size, 0.35, 1.4);
+    // Una mina o una granata sono lo scoppio corto, un'auto o un serbatoio il
+    // botto lungo coi detriti; dentro ogni famiglia la taglia la fa il `rate`.
+    const smp = this.samples.get(s < 0.85 ? 'explosion_small' : 'explosion');
+    if (smp) {
+      const rate = (s < 0.85 ? 1.15 - s * 0.25 : 1.2 - s * 0.25) * (0.96 + Math.random() * 0.08);
+      // Il registrato è denso fino in fondo: a pari picco pesa il doppio del sintetico.
+      const o = this._at(x, y, (s < 0.85 ? 1.1 : 0.85) * s, smp.duration / rate);
+      if (o) this._play(o, smp, { rate });
+      return;
+    }
     const out = this._at(x, y, 1.1 * s, 1.6 * s);
     if (!out) return;
     this._tone(out, { type: 'sine', f0: 120 * s, f1: 26, dur: 0.7 * s, sweep: 0.5 * s, peak: 1, attack: 0.005 });
@@ -1179,8 +1709,16 @@ export class AudioSystem {
 
   /** Vetro che si rompe e vampata: la molotov non esplode, si spacca. */
   firebomb(x, y) {
-    const out = this._at(x, y, 0.75, 1.1);
+    const smp = this.samples.get('molotov');
+    const out = this._at(x, y, 0.75, smp ? smp.duration : 1.1);
     if (!out) return;
+    if (smp) {
+      // Il file è quasi tutto vampata: il vetro che si spacca lo mette quello degli urti.
+      const gl = this.samples.get('glass');
+      if (gl) this._play(out, gl, { rate: 1.1 + Math.random() * 0.1, gain: 0.45 });
+      this._play(out, smp, { rate: 0.95 + Math.random() * 0.1, t: 0.03, gain: 0.7 });
+      return;
+    }
     const glass = this._filter(out, 'highpass', 2200, 0.7);
     this._noise(glass, { dur: 0.25, peak: 0.6, attack: 0.001 });
     const woof = this._filter(out, 'lowpass', 1200, 0.7, { f1: 300, sweep: 0.6 });
@@ -1193,6 +1731,22 @@ export class AudioSystem {
   /** Urto. `force` è l'impatto in px/s: sotto i 90 è una toccata, sopra è lamiera. */
   impact(x, y, force) {
     const f = clamp(force / 320, 0.12, 1.2);
+    const light = this.samples.get('crash_light');
+    const heavy = this.samples.get('crash_heavy');
+    if (light && heavy) {
+      // Sotto mezza botta il paraurti, sopra la lamiera; il vetro sopra le due.
+      // Il `rate` a caso è la ragione per cui dieci urti di fila non sono lo stesso urto.
+      const big = f > 0.45;
+      const buf = big ? heavy : light;
+      // Il registrato dura più del sintetico (la lamiera si assesta): i colpetti fra
+      // auto in coda, che sono la maggioranza, vanno tenuti molto sotto.
+      const out = this._at(x, y, 0.55 * Math.pow(f, 0.9), buf.duration + 0.2);
+      if (!out) return;
+      this._play(out, buf, { rate: 0.9 + Math.random() * 0.2 });
+      const glass = this.samples.get('glass');
+      if (f > 0.7 && glass) this._play(out, glass, { rate: 0.95 + Math.random() * 0.1, gain: 0.5, t: 0.02 });
+      return;
+    }
     const out = this._at(x, y, 0.5 + f * 0.7, 0.5);
     if (!out) return;
     const crunch = this._filter(out, 'bandpass', 1200 + Math.random() * 600, 1.1, { f1: 400, sweep: 0.2 });
@@ -1209,12 +1763,30 @@ export class AudioSystem {
   honk(v) {
     const x = v ? v.x : null;
     const y = v ? v.y : null;
+    const heavy = v && (v.kind === 'bus' || v.kind === 'truck' || v.kind === 'swat' || v.kind === 'ferry');
+    const smp = this.samples.get(heavy ? 'horn_heavy' : 'horn_car');
+    if (smp) {
+      const out = this._at(x, y, heavy ? 0.3 : 0.22, smp.duration + 0.1);
+      if (!out) return;
+      // Ogni mezzo il suo clacson, sempre lo stesso: l'altezza viene dall'id.
+      const rate = v ? 0.9 + ((v.id * 53) % 21) / 100 : 1;
+      this._play(out, smp, { rate });
+      return;
+    }
     const out = this._at(x, y, 0.4, 0.6);
     if (!out) return;
     const bp = this._filter(out, 'bandpass', 1300, 0.9);
     const f = 380 * (v && v.kind === 'bus' ? 0.6 : 1);
     this._tone(bp, { type: 'square', f0: f, dur: 0.42, peak: 0.5, attack: 0.012 });
     this._tone(bp, { type: 'square', f0: f * 1.5, dur: 0.42, peak: 0.3, attack: 0.012 });
+  }
+
+  /** Portiera d'auto: salire, scendere, la volante che ti carica. */
+  carDoor(x = null, y = null) {
+    const smp = this.samples.get('car_door');
+    if (!smp) return this.doorClose(x, y);
+    const out = this._at(x, y, 0.34, smp.duration + 0.1);
+    if (out) this._play(out, smp, { rate: 0.95 + Math.random() * 0.1 });
   }
 
   doorClose(x = null, y = null) {
@@ -1397,6 +1969,14 @@ export class AudioSystem {
   /** Tuono. `far` 0..1: vicino è uno schianto, lontano è solo rimbombo che arriva dopo. */
   thunder(far = 0.5) {
     const delay = 0.15 + far * 2.2;
+    // I tre file sono normalizzati allo stesso picco: la distanza la rifà il livello.
+    const [name, lv] = far < 0.3 ? ['thunder_near', 0.5] : far < 0.65 ? ['thunder_mid', 0.4] : ['thunder_far', 0.24];
+    const smp = this.samples.get(name);
+    if (smp) {
+      const out = this._at(null, null, lv, delay + smp.duration);
+      if (out) this._play(out, smp, { t: delay, rate: 0.92 + Math.random() * 0.12 });
+      return;
+    }
     const out = this._at(null, null, 0.55 * (1 - far * 0.45), delay + 3);
     if (!out) return;
     if (far < 0.35) {
@@ -1514,8 +2094,13 @@ export class AudioSystem {
 
   /** Cambio d'arma: lo scatto metallico della barra. */
   weaponSwitch() {
-    const out = this._at(null, null, 0.24, 0.15, this.uiBus);
+    const smp = this.samples.get('weapon_switch');
+    const out = this._at(null, null, 0.24, smp ? smp.duration : 0.15, this.uiBus);
     if (!out) return;
+    if (smp) {
+      this._play(out, smp, { rate: 0.97 + Math.random() * 0.06 });
+      return;
+    }
     this._noise(this._filter(out, 'bandpass', 2800, 6), { dur: 0.05, peak: 0.5, attack: 0.001 });
     this._noise(this._filter(out, 'bandpass', 1500, 5), { dur: 0.06, peak: 0.3, attack: 0.001, t: 0.04 });
   }

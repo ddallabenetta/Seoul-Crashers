@@ -28,7 +28,11 @@ process.stdin.on('end', () => {
   if (!file.endsWith('.js') && !file.endsWith('.mjs')) process.exit(0);
 
   try {
-    execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
+    // Da stdin come modulo, non `--check file`: senza package.json un `.js` viene letto
+    // come script, e il controllo salta gli errori che solo un modulo dà — una `const`
+    // dichiarata due volte nello stesso metodo passava, e il gioco non partiva più.
+    const src = file.endsWith('.js') ? ['--check', '--input-type=module'] : ['--check', file];
+    execFileSync(process.execPath, src, { stdio: 'pipe', input: file.endsWith('.js') ? readFileSync(file) : undefined });
   } catch (err) {
     const msg = (err.stderr || Buffer.from('')).toString().split('\n').slice(0, 12).join('\n');
     console.error(`Errore di sintassi in ${file} — il gioco non partirebbe:\n${msg}`);

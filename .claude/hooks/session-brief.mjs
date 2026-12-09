@@ -26,8 +26,9 @@ const brief = `Seoul Crashers — briefing di sessione
   Leggilo prima di toccare src/, poi apri da docs/ **solo** il documento che ti serve —
   verifica, architettura, trappole, parametri, backlog, strumenti, storico. Non caricarli
   tutti: sono ~2400 righe. I rimandi §N si risolvono con la tabella dentro HANDOFF.md.
-- Vincoli non negoziabili: zero dipendenze, nessun build step, nessun asset esterno (tutta la
-  grafica è generata da codice), commenti in italiano e solo dove spiegano un *perché*.
+- Vincoli non negoziabili: zero dipendenze, nessun build step, nessun URL remoto a runtime (PNG e mp3
+  versionati in assets/, sempre col procedurale sotto come ripiego), commenti in italiano e solo dove
+  spiegano un *perché*.
 - **Verifica nel browser, non nel sorgente.** Diversi bug di questo progetto erano invisibili
   nel codice e ovvi a schermo:
     node .claude/tools/probe.mjs --seconds 5 --eval "game.city.stats" --shot /tmp/a.png

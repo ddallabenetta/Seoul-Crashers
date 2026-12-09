@@ -596,3 +596,27 @@ portato **a tappe** (`m8`, fase `fuori`) (§5.46).
 **La morte di un attore se ne va con `undefine`.** `actors.snapshot` salva solo le definizioni che esistono,
 quindi un'occasione che toglie il suo personaggio a scena finita perde anche il fatto che sia morto. Quello che
 deve sopravvivere va in un flag della storia (`story/dulchae.js`) (§5.46).
+
+**Il generatore di effetti non tiene un suono costante.** ElevenLabs con `loop: true` dà un anello che chiude
+pulito, ma *dentro* può fare quello che vuole: il V8 al minimo aveva una sgasata a 1,6 s (picco 0,5 su un fondo
+0,04), la sgommata 1,6 s di silenzio in mezzo. All'orecchio di chi non ascolta, cioè nostro, non si vede: si
+guarda l'inviluppo prima di tenerlo (rework audio).
+
+```bash
+python3 -c "import subprocess,numpy as n,sys; x=n.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ac','1','-f','f32le','-'],capture_output=True).stdout,'f4'); w=4410; e=n.sqrt((x[:len(x)//w*w].reshape(-1,w)**2).mean(1)); print(' '.join(f'{v:.3f}' for v in e))" file.mp3
+```
+
+**Il piano free di ElevenLabs ha un tetto al minuto.** Lanciare ventuno nodi da due take ciascuno ne fa partire
+dodici e rifiuta gli altri (`free_user`, nulla addebitato): si lancia a gruppi di 5-7 e si aspetta il giro prima
+del successivo (rework audio).
+
+**Un campione registrato pesa più del sintetico allo stesso rms.** Un urto di lamiera vero dura 1,6 s contro i
+0,3 del rumore filtrato, e un tamponamento fra due auto in coda accanto alla telecamera bastava a raddoppiare il
+fondo misurato in strada. I colpi frequenti e piccoli (paraurti, clacson del traffico) vanno tenuti molto sotto i
+grandi: `impact` scala con `forza^0.9`, non in modo lineare (rework audio).
+
+**`node --check file.js` non vede tutti gli errori di un modulo.** Senza `package.json` un `.js` viene letto
+come script, e gli errori che esistono solo nei moduli passano: una `const` dichiarata due volte nello stesso
+metodo dava `0` al controllo e una pagina ferma al caricamento (il probe va in timeout al boot, senza dire
+perché). L'hook `check-js.mjs` ora passa il file da stdin con `--input-type=module`; a mano,
+`node --check --input-type=module < file.js` (rework audio A3).

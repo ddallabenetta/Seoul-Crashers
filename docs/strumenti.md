@@ -105,7 +105,8 @@ davvero. È la procedura con cui il protagonista è stato rifatto tre volte, aut
 
 ### Hook (`.claude/settings.json` + `hooks/`)
 
-- **PostToolUse su Write/Edit** → `check-js.mjs`: `node --check` sul file toccato (un errore
+- **PostToolUse su Write/Edit** → `check-js.mjs`: `node --check` sul file toccato, passato come
+  modulo (`--input-type=module`, vedi `trappole.md`) (un errore
   di sintassi qui si presenta come "schermata di caricamento ferma", che è il sintomo più
   costoso da diagnosticare), e un promemoria automatico quando si tocca la generazione della
   città (determinismo dell'rng, cache dei tile, `Math.random()` fuori posto).
@@ -130,3 +131,16 @@ Cinque, invocabili anche a mano con `/nome`:
 `asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
 `--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).
+
+### `tools/sfx-prep.py` e i censimenti `veicoli`, `ambiente`, `armi` — il rework audio
+
+`sfx-prep.py` porta un effetto generato con ElevenLabs alla forma di `assets/audio/`: mono, loop a rms
+0.1 (con `--start/--len` per richiudere ad anello un tratto buono, `--flatten` per spianarne il
+volume), colpi a picco 0.9 (con `--len` tagliati corti, per le armi automatiche). `veicoli-census.scene` misura ogni letto dei veicoli da solo, con un
+analizzatore sul suo nodo; `--procedurale` su `probe.mjs` spegne anche i suoni, e le due corse vanno
+lette affiancate. `ambiente-census.scene` fa lo stesso coi fondi (città, pioggia, vento, mare,
+stanza) in centro e campagna, di giorno e di notte, col temporale, sulla battigia e dentro un locale
+per famiglia, salendo le scale per 노래방 e 피시방; più il picco dei tre tuoni. `armi-census.scene`
+misura picco e rms di ogni colpo da vicino e a 700 px, le raffiche, mischia ed esplosioni, e i letti di
+fuoco e canne; i colpi piccoli (a vuoto, cambio arma) ballano fra due corse per quello che succede in strada. Le stanze con
+`duck` sotto 1 sono sotto un pannello della prima visita: non contano. Il flusso sta in [`rework-audio.md`](rework-audio.md).

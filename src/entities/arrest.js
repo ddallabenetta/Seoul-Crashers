@@ -318,12 +318,12 @@ export class ArrestSequence {
         this.freeze(pl);
         if (this.t >= 0.25 && !this.hidden) {
           this.hidden = true;
-          game.audio?.doorClose(car.x, car.y);
+          game.audio?.carDoor(car.x, car.y);
         }
         if (this.t >= 0.6 && !this.copIn) {
           this.copIn = true;
           game.police.boardCop(cop, car, game);
-          game.audio?.doorClose(car.x, car.y);
+          game.audio?.carDoor(car.x, car.y);
         }
         if (this.t >= BOARD_T) {
           car.copAi.edge = null;

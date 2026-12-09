@@ -5,9 +5,13 @@ description: Aggiungere, correggere o bilanciare un suono di Seoul Crashers — 
 
 # Toccare l'audio
 
-Tutto l'audio nasce da `src/core/audio.js`: **nessun file sonoro**, oscillatori e rumore
-generato al boot. Vale lo stesso vincolo della grafica (§7 dell'HANDOFF), e il resto del
-gioco parla con una riga sola: `game.audio?.qualcosa(...)`.
+Tutto l'audio passa da `src/core/audio.js`: oscillatori e rumore generato al boot, e dal
+**rework audio** ([`docs/rework-audio.md`](../../../docs/rework-audio.md)) campioni ElevenLabs in
+`assets/audio/` posati sopra, col sintetizzato come ripiego. Un suono registrato nuovo segue la
+procedura di quel documento (generare, `sfx-prep.py`, manifesto, ramo `smp`, censimento con e senza
+`--procedurale`); `veicoli-census.scene` misura i letti uno per uno.
+
+Il resto del gioco parla con una riga sola: `game.audio?.qualcosa(...)`.
 
 ## Le due famiglie, e come si sceglie
 

@@ -155,6 +155,11 @@
 | Timbro delle armi | `audio.GUN_TONE` · `gunTone(spec)` | 6 righe a mano; le altre armi lo ricavano da danno e cadenza |
 | Fondo urbano · pioggia · vento · mare | `audio.updateBeds` | `0.014 + urbanAt × 0.042` · `rain × 0.085` (0.028 dentro) · `0.008 + wind × 0.038` · 0.05 sulla battigia |
 | Motore | `audio.updateVehicles` | base `64/√massa`, 3,4 marce finte, `0.028 + rpm × 0.036` |
+| Campioni dei veicoli (rework audio) | `audio.ENGINE` · `audio.SMP` | famiglia e `pitch` per mezzo · livelli per ramo: motore 0.36 (`× 0.55 + rpm × 0.55`, +0.15 col gas), traffico 1.6, sirena 2.5, rotore 2, gomme 1 |
+| Incrocio dei due giri del motore | `audio.engineSamples` | giro basso `0.92 + (rpm−0.3) × 1.15`, alto `0.78 + (rpm−0.3) × 0.5`, incrocio fra rpm 0.42 e 0.78 a potenza costante |
+| Campioni d'ambiente (rework audio A2) | `audio.SMP` · `ROOM_TONE` | città 2.8 (campagna ×1.6), pioggia 7.5 (dentro ×0.8), vento 1.2, mare 3 · tono di stanza 0.025-0.07 per tipo di locale, 0.02 la stanza vuota, ×0.55 con la radio · tuoni 0.5 / 0.4 / 0.24 |
+| Campioni delle armi (rework audio A3) | `audio.GUN_SMP` · `SMP` · `MELEE_HIT` | per arma sopra `GUN_TONE.gain`: pistola 0.85, pompa 1, SMG 1, fucile 0.9, precisione 0.8 · `gun_far` × rimbombo² × 1.1 · minigun a letto 1.5, canne 2.6, fuoco 5 · esplosione lunga da `size` 0.85 (×0.85) |
+| Voci di passaggio | `audio.PASS_VOICES` / `PASS_R` / `SMP.pass` | 3 auto entro 560 px, ognuna fino a 0.5 · Doppler ±8% |
 | Sirena · rotore | `audio.updatePolice` | `0.022 + 0.04 × vicinanza`, ×1.6 max col numero · 0.06 (polizia) / 0.09 (il tuo) |
 | Attenuazione in pausa | `audio.updateBeds` (`duck`) | 22% sui letti, interfaccia a volume pieno |
 | Passo del giocatore | `audio.updateWalk` | uno ogni 34 px percorsi, sopra 18 px/s |
