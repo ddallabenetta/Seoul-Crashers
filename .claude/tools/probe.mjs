@@ -49,6 +49,7 @@ function parseArgs(argv) {
       case '--port': opts.port = parseInt(next(), 10); break;
       case '--boot-timeout': opts.boot = parseFloat(next()); break;
       case '--menu': opts.menu = true; break;
+      case '--procedurale': opts.procedurale = true; break;
       case '--quiet': case '-q': opts.quiet = true; break;
       case '--help': case '-h': opts.help = true; break;
       default: throw new Error(`opzione sconosciuta: ${a}`);
@@ -72,6 +73,7 @@ const HELP = `probe.mjs — avvia il gioco headless e lo interroga
   --port N           porta del server statico (default: una libera)
   --boot-timeout N   secondi massimi di attesa del boot (default 45)
   --menu             lascia il menu iniziale a schermo (default: si parte in strada)
+  --procedurale      ignora gli asset in assets/ (confronto con il disegno da codice)
   --quiet            stampa solo i risultati degli --eval
 `;
 
@@ -142,7 +144,9 @@ async function main() {
     // `?autostart` salta il menu iniziale: una scena di prova deve trovare il
     // gioco in strada, con il giocatore che risponde ai comandi. Con `--menu` si
     // resta sul titolo, che è l'unico modo di fotografarlo.
-    const qs = opts.menu ? '' : '?autostart=1';
+    // `--procedurale` spegne gli asset di assets/: è il confronto prima/dopo del rework.
+    const params = [opts.menu ? '' : 'autostart=1', opts.procedurale ? 'procedurale' : ''].filter(Boolean);
+    const qs = params.length ? `?${params.join('&')}` : '';
     await page.goto(`http://127.0.0.1:${port}/index.html${qs}`, { waitUntil: 'load' });
 
     // Scatti a richiesta della scena: lo script gira *dentro* la pagina e da lì

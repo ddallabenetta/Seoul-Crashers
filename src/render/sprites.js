@@ -1,5 +1,7 @@
 // Sprite illustrati generati da codice su canvas offscreen e messi in cache.
 // Ogni sprite è disegnato con il "davanti" verso +x (angolo 0 = est).
+import { assetFor } from './assets.js';
+
 const SS = 2; // supersampling: disegno a 2x, uso a 1x -> bordi puliti
 const cache = new Map();
 
@@ -39,7 +41,12 @@ export function rgba(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
-function sprite(key, w, h, draw) {
+/**
+ * `box` è il riquadro, in coordinate logiche, dove va un asset disegnato fuori dal
+ * gioco (assets.js): i veicoli hanno un margine attorno alla carrozzeria che il
+ * PNG non deve riempire. Senza `box` l'asset prende tutto il canvas.
+ */
+function sprite(key, w, h, draw, box = null) {
   let s = cache.get(key);
   if (s) return s;
   const c = document.createElement('canvas');
@@ -49,7 +56,12 @@ function sprite(key, w, h, draw) {
   g.scale(SS, SS);
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  draw(g, w, h);
+  const asset = assetFor(key);
+  if (asset) {
+    const [bx, by, bw, bh] = box || [0, 0, w, h];
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(asset.img, bx, by, bw, bh);
+  } else draw(g, w, h);
   s = { canvas: c, w, h };
   cache.set(key, s);
   return s;
@@ -593,7 +605,7 @@ export function getVehicleSprite(kind, colorIndex = 0) {
       if (kind === 'taxi') drawTaxiExtras(g, iw, ih);
       if (kind === 'police') drawPoliceExtras(g, iw, ih);
     }
-  });
+  }, [pad / 2, pad * 0.8, spec.len, spec.wid]);
 }
 
 /** Sprite del relitto: usato quando il veicolo è distrutto. */

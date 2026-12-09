@@ -20,6 +20,7 @@ import { Camera } from './render/camera.js';
 import { Scene } from './render/scene.js';
 import { Fx } from './render/fx.js';
 import { preloadSprites, VEHICLE_TYPES } from './render/sprites.js';
+import { loadAssets } from './render/assets.js';
 import { Player } from './entities/player.js';
 import { TrafficSystem } from './entities/traffic.js';
 import { PedestrianSystem } from './entities/pedestrians.js';
@@ -191,6 +192,7 @@ class Game {
     this.city = createRegion();
 
     await onProgress('Verniciano le carrozzerie…', 0.45);
+    await loadAssets();
     preloadSprites();
 
     await onProgress('Stampo le mappe turistiche…', 0.72);
