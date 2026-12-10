@@ -835,9 +835,10 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
     // 32 celle è testa e petto, e il PNG va ingrandito finché mostra testa e petto.
     const seen = crop <= NECK ? ART_HEAD * crop / NECK
       : ART_HEAD + (1 - ART_HEAD) * Math.min(1, (crop - NECK) / (FIGURE_UNITS - NECK));
-    const fh = (crop * k) / seen;
+    const scale = ART_SCALE[id] || 1;
+    const fh = (crop * k * scale) / seen;
     const fw = fh * art.width / art.height;
-    const top = Math.round(groundY - crop * k);
+    const top = Math.round(groundY - crop * k * scale);
     const ctx = P.ctx;
     ctx.save();
     ctx.beginPath();
@@ -955,6 +956,9 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
 // tutto da lì: niente testa a pixel su un corpo illustrato. Senza foglio, o con
 // `?procedurale`, resta la pixel art di sopra.
 const ART_HEAD = 0.2;   // dove finisce il mento nei PNG di cast-cut.py, in frazione dell'altezza
+// Il neonato a pixel ha il corpo di un adulto e la testa tonda; illustrato è un neonato vero,
+// e alla scala di un adulto seduto diventerebbe un gigante accanto al frigorifero.
+const ART_SCALE = { bambino: 0.5 };
 
 function castArt(id, name) {
   return assetFor(`cast:${id}:${name}`)?.img || null;

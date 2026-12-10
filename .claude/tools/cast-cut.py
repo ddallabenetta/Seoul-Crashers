@@ -39,6 +39,18 @@ def mask_of(im, tol, holes=()):
         for x in (0, w - 1):
             if work.getpixel((x, y)) != key and sum(work.getpixel((x, y))) > 3 * (255 - tol):
                 ImageDraw.floodfill(work, (x, y), key, thresh=tol)
+    # Il bianco chiuso grande nella metà bassa è il fondo fra le gambe di una sedia, non
+    # una camicia: si toglie da solo. I piccoli si segnano a 254 per non riprovarli.
+    import numpy as np
+    for y in range(int(h * 0.55), h, 12):
+        for x in range(0, w, 12):
+            px = work.getpixel((x, y))
+            if px == key or min(px) < 250:
+                continue
+            tmp = work.copy()
+            ImageDraw.floodfill(tmp, (x, y), (0, 255, 0), thresh=tol)
+            area = int(np.all(np.asarray(tmp) == (0, 255, 0), axis=2).sum())
+            ImageDraw.floodfill(work, (x, y), key if area > 1500 else (254, 254, 254), thresh=tol)
     a = Image.new('L', im.size, 0)
     wp, ap = work.load(), a.load()
     for y in range(h):
@@ -90,6 +102,7 @@ def main():
     ap.add_argument('--id', required=True)
     ap.add_argument('--poses', required=True)
     ap.add_argument('--height', type=int, default=480, help='altezza della figura in piedi, px')
+    ap.add_argument('--head', type=float, default=0.2, help='lato della testa in frazione della figura in piedi')
     ap.add_argument('--tol', type=int, default=40)
     ap.add_argument('--gap', type=int, default=6)
     ap.add_argument('--holes', default='', help='x,y;x,y in px del foglio: fondo chiuso da togliere')
@@ -133,7 +146,7 @@ def main():
         save(fig, os.path.join(o.out, f'{o.id}.{name}.png'))
         if pose in MOODS:
             # La testa: un quadrato dalla cima dei capelli, centrato sulla riga più alta.
-            side = round(stand_h * 0.2)
+            side = round(stand_h * o.head)
             top_row = a.crop((x0, y0, x1, y0 + side // 3)).point(lambda v: 255 if v > 128 else 0).getbbox()
             cx = x0 + (top_row[0] + top_row[2]) / 2
             hb = (round(cx - side / 2), y0 - side // 12, round(cx + side / 2), y0 - side // 12 + side)

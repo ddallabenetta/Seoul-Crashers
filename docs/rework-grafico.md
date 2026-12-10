@@ -17,7 +17,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | --- | --- | --- |
 | **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
-| **R2** | personaggi dei pannelli e ritratti delle chiamate da PNG (gli sfondi restano procedurali) | pilota: Jae-min e Chun-sik |
+| **R2** | personaggi dei pannelli e ritratti delle chiamate da PNG (gli sfondi restano procedurali) | fatta: i 16 personaggi (PR #34) |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
 | **R3b** | pickup, icone armi, HUD, menu e titolo | fatto (PR #34) |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
@@ -275,7 +275,7 @@ Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
 Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
 metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
 
-Ancora da fare: il resto del cast di R2.
+Il rework grafico è completo: R0-R5.
 
 ## R5 — pedoni e protagonista
 
@@ -383,15 +383,28 @@ scritte, che restano come ripiego con `?procedurale`; dietro c'è sempre la citt
 ## R2 — personaggi dei pannelli
 
 Scelte dell'utente: solo i personaggi (sfondi, pioggia, insegne e testi restano da codice e
-animati), stile a fumetto come il resto del gioco, ritratti anche nelle chiamate.
+animati), ritratti anche nelle chiamate, e lo **stile della sua illustrazione di riferimento**:
+noir coreano a fumetto, inchiostro pesante, tratteggio nelle ombre, retino leggero, colori
+spenti. Un primo pilota a fumetto pulito (contorni e tinte piatte, come i pedoni) è stato
+scartato: per i pannelli voleva qualcosa di più adulto.
+
+**Prompt.** Due riferimenti: la sua illustrazione «solo per lo stile», e il foglio di Jae-min
+«per impaginazione, scala, inquadratura e finitura». Senza il secondo ogni foglio esce con una
+scala diversa. Dulchae ha il foglio di Jae-min come soggetto («lo stesso uomo, gli stessi
+vestiti») e la mano destra in tasca in tutte e tre le pose. Dong-hyeok ha la cicatrice sulla
+guancia sinistra, quindi a destra di chi guarda: è la foto specchiata del funerale, come nella
+pixel art (l'indizio di M4 è il `flip`). Il modello l'ha messa comunque dall'altra parte,
+quindi i PNG di `donghyeok` sono specchiati dopo il ritaglio: va ricontrollato su `m4-7` a ogni
+rigenerazione, la didascalia dice da che parte deve stare. Jo Ok-bun ha gli occhi chiusi in ogni figura.
 
 **Un foglio per personaggio**, Nano Banana 3 a 2K in 21:9: una fila di figure intere di fronte,
 stessa scala, piedi sulla stessa linea — in piedi con quattro facce (ferma, parla, ride, occhi
 bassi), seduto, di spalle, più le pose sue (Chun-sik: `lean`, `hug`). Le facce sono figure intere
 a parte e non teste incollate: una testa generata a parte non torna mai alla stessa scala.
 
-**Ritaglio**: `.claude/tools/cast-cut.py` (fondo tolto dal bordo, `--holes` per il bianco chiuso
-fra le gambe di uno sgabello, figure divise sulle colonne vuote o nella colonna più vuota se si
+**Ritaglio**: `.claude/tools/cast-cut.py` (fondo tolto dal bordo, il bianco chiuso grande nella
+metà bassa del foglio tolto da solo — è il fondo fra le gambe di uno sgabello —, `--holes` per
+i casi che sfuggono, `--head` per la testa del neonato, figure divise sulle colonne vuote o nella colonna più vuota se si
 toccano). Ogni figura esce alta quanto il personaggio in piedi con i piedi sul fondo; le teste
 sono quadrati tagliati dalle quattro figure in piedi. Palette a 256 colori: un sesto del peso.
 
