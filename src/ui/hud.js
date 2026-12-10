@@ -58,33 +58,33 @@ export class Hud {
       : MINIMAP;
     // La mappa resta a sinistra: in landscape la griglia azioni vive a destra,
     // mentre in portrait la misura più stretta la tiene fuori da entrambi gli stick.
+    // Stile R3b: niente pannelli pieni, testo con l'ombra direttamente sulla città.
+    // La vita sta in una riga sottile sotto la minimappa, arma, soldi e stelle in alto
+    // a destra, ora e missione in alto a sinistra.
+    const vitH = L.compact ? 24 : 30;
     const mapX = L.safeX;
-    const mapY = h - L.safeBottom - mini;
+    const mapY = h - L.safeBottom - mini - vitH;
     ctx.save();
     ctx.textBaseline = 'alphabetic';
 
     if (game.indoors) this.drawFloorPlan(ctx, game, mapX, mapY, mini, L);
     else this.drawMinimap(ctx, game, mapX, mapY, mini, L);
+    this.drawVitals(ctx, game, mapX, mapY + mini + 6, { w: mini, h: vitH - 6 });
     if (!game.player.onFoot) {
       const speedScale = L.compact ? 0.72 : 1;
       this.drawSpeedo(ctx, game, w - (L.compact ? 104 : 132), L.compact ? h - L.safeBottom - 86 : h - 112, speedScale);
       this.drawRadio(ctx, game, w - L.safeX, L.compact ? h - L.safeBottom - 132 : h - 154, L);
     }
-    // Sui controlli touch l'arma corrente è già nel pannello vitale e l'icona
-    // dedicata la cambia: la fila desktop da sei slot coprirebbe leve e pulsanti.
+    // La fila delle armi compare quando si cambia arma e poi si spegne: quella in mano
+    // sta sempre in alto a destra. Sui controlli touch la cambia l'icona dedicata.
     if (!L.controls) this.drawWeaponBar(ctx, game, w, h, L, mapY);
-    const vitW = L.compact ? Math.min(238, Math.max(168, w * (L.portrait ? 0.55 : 0.38))) : 262;
-    this.drawVitals(ctx, game, L.safeX, L.safeTop, { w: vitW, h: L.compact ? 56 : 62 });
-    const vitBottom = L.safeTop + (L.compact ? 56 : 62);
-    this.drawMoney(ctx, game, L.safeX, vitBottom + (L.compact ? 6 : 4), L.compact ? Math.min(142, vitW - 10) : 150);
-    if (game.wanted) this.drawWanted(ctx, game, L.safeX, vitBottom + (L.compact ? 38 : 40), L);
+    let ry = this.drawLoadout(ctx, game, w - L.safeX, L.safeTop, L);
+    ry = this.drawMoney(ctx, game, w - L.safeX, ry, L);
+    if (game.wanted) this.drawWanted(ctx, game, w - L.safeX, ry, L);
     const clockW = L.compact ? Math.min(190, Math.max(150, w * 0.43)) : CLOCK_W;
-    const clockX = L.compact && L.portrait ? L.safeX : w - clockW - L.safeX;
-    const clockY = L.compact && L.portrait
-      ? vitBottom + (game.wanted?.level ? 66 : 38)
-      : L.safeTop;
-    this.drawClock(ctx, game, clockX, clockY, { w: clockW, h: L.compact ? 42 : CLOCK_H });
-    this.drawMission(ctx, game, clockX, clockY + (L.compact ? 54 : CLOCK_H + 12), { w: clockW, L });
+    const clockH = L.compact ? 38 : 44;
+    this.drawClock(ctx, game, L.safeX, L.safeTop, { w: clockW, h: clockH });
+    this.drawMission(ctx, game, L.safeX, L.safeTop + clockH + 6, { w: clockW + 20, L });
     if (!game.indoors) this.drawDistrictToast(ctx, game, w, h, L);
     this.drawVenueToast(ctx, game, w, h, L);
     this.drawHints(ctx, game, w, h, L);
@@ -100,112 +100,108 @@ export class Hud {
     ctx.restore();
   }
 
-  /** Ritratto, salute e arma in mano: la colonna di sinistra, sopra la minimappa. */
+  /** Ritratto e salute: una riga sottile sotto la minimappa, larga quanto lei. */
   drawVitals(ctx, game, x, y, opts = {}) {
     const p = game.player;
-    const w = opts.w || 262;
-    const ph = opts.h || 62;
-    const portraitSize = Math.min(46, Math.max(36, ph - 16));
-    const bx = x + portraitSize + 14; // colonna di barre e testo
+    const w = opts.w || MINIMAP;
+    const d = opts.h || 24;
     ctx.save();
-    ctx.fillStyle = 'rgba(10,12,15,0.72)';
-    roundPath(ctx, x, y, w, ph, 10);
-    ctx.fill();
-
-    // Ritratto di Jae-min: sotto tiro pulsa di rosso.
+    // Ritratto rotondo di Jae-min: sotto tiro pulsa di rosso.
     const portrait = getHeroPortrait();
-    ctx.drawImage(portrait.canvas, x + 8, y + 8, portraitSize, portraitSize);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, 6.2832);
+    ctx.fillStyle = 'rgba(10,12,15,0.8)'; ctx.fill();
+    ctx.clip();
+    ctx.drawImage(portrait.canvas, x, y, d, d);
     if (p.hurtT > 0 || p.hp < p.maxHp * 0.3) {
-      ctx.save();
       ctx.globalAlpha = Math.max(clamp(p.hurtT / 0.4, 0, 1) * 0.5,
         p.hp < p.maxHp * 0.3 ? 0.18 + 0.14 * Math.sin(game.time * 5) : 0);
       ctx.fillStyle = '#c62f2a';
-      roundPath(ctx, x + 8, y + 8, portraitSize, portraitSize, 7);
-      ctx.fill();
-      ctx.restore();
+      ctx.fillRect(x, y, d, d);
     }
-
-    // Barra della salute
-    const t = clamp(p.hp / p.maxHp, 0, 1);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    const barW = Math.max(58, w - 12 - (bx - x));
-    const barH = ph < 60 ? 11 : 12;
-    roundPath(ctx, bx, y + (ph < 60 ? 11 : 13), barW, barH, 6);
-    ctx.fill();
-    ctx.fillStyle = t > 0.5 ? '#4ad98a' : t > 0.22 ? '#e8c33a' : '#e04a3a';
-    if (t > 0.01) {
-      roundPath(ctx, bx, y + (ph < 60 ? 11 : 13), barW * t, barH, 6);
-      ctx.fill();
-    }
-    ctx.font = '700 10px system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(12,14,18,0.85)';
-    ctx.fillText(String(Math.max(0, Math.ceil(p.hp))), x + w - 17, y + (ph < 60 ? 21 : 23));
-
-    // Arma corrente e colpi
-    const spec = WEAPONS[p.weapon];
-    ctx.textAlign = 'left';
-    ctx.font = `${ph < 60 ? '700 11px' : '700 13px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillStyle = '#eef1f6';
-    const weapon = ellipsisText(ctx, `${spec.hangul}  ${spec.label}`, Math.max(38, barW - 26));
-    ctx.fillText(weapon, bx, y + (ph < 60 ? 43 : 47), Math.max(38, barW - 26));
-    ctx.textAlign = 'right';
-    ctx.font = '700 15px ui-monospace, monospace';
-    ctx.fillStyle = spec.infinite ? 'rgba(230,235,245,0.45)' : p.shots > 0 ? '#ffd23f' : '#e04a3a';
-    ctx.fillText(spec.infinite ? '∞' : String(p.shots), x + w - 12, y + (ph < 60 ? 44 : 48));
     ctx.restore();
-  }
+    ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
 
-  /** Contanti. Sta sotto il pannello vitale perché è un numero che cambia di rado. */
-  drawMoney(ctx, game, x, y, width = 150) {
-    const p = game.player;
-    ctx.save();
-    ctx.fillStyle = 'rgba(10,12,15,0.66)';
-    roundPath(ctx, x, y, width, 26, 8);
-    ctx.fill();
-    ctx.textAlign = 'left';
-    ctx.font = '700 15px ui-monospace, monospace';
-    ctx.fillStyle = '#ffd23f';
-    ctx.fillText(won(p.money), x + 10, y + 18);
+    const t = clamp(p.hp / p.maxHp, 0, 1);
+    const bx = x + d + 8, bw = w - d - 8, bh = 6, by = y + d / 2 - bh / 2;
+    ctx.fillStyle = 'rgba(10,12,15,0.55)';
+    roundPath(ctx, bx - 1, by - 1, bw + 2, bh + 2, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    roundPath(ctx, bx, by, bw, bh, 3); ctx.fill();
+    if (t > 0.01) {
+      ctx.fillStyle = t > 0.5 ? '#4ad98a' : t > 0.22 ? '#e8c33a' : '#e04a3a';
+      roundPath(ctx, bx, by, Math.max(bh, bw * t), bh, 3); ctx.fill();
+    }
     ctx.restore();
   }
 
   /**
-   * Orologio, fase e meteo. Va in alto a destra perché è l'unico angolo libero:
-   * a sinistra c'è la colonna vitale, in basso tachimetro, barra armi e
-   * suggerimenti.
+   * Arma in mano, in alto a destra: l'icona a colori e i colpi, il nome sotto.
+   * Torna la y dove continua la colonna.
+   */
+  drawLoadout(ctx, game, right, top, L) {
+    const p = game.player;
+    const spec = WEAPONS[p.weapon];
+    const k = L.compact ? 1.4 : 2;
+    const icon = getWeaponIcon(p.weapon);
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = `700 ${L.compact ? 18 : 24}px ui-monospace, monospace`;
+    const ammo = spec.infinite ? '' : String(p.shots);
+    const aw = ammo ? ctx.measureText(ammo).width + 10 : 0;
+    const iw = icon.w * k, ih = icon.h * k;
+    ctx.drawImage(icon.canvas, right - aw - iw, top, iw, ih);
+    if (ammo) {
+      ctx.fillStyle = p.shots > 0 ? '#f4f6fa' : '#e04a3a';
+      shadowText(ctx, ammo, right, top + ih * 0.5 + (L.compact ? 6 : 8));
+    }
+    ctx.font = `700 ${L.compact ? 10 : 11}px system-ui, "Apple SD Gothic Neo", sans-serif`;
+    ctx.fillStyle = 'rgba(238,242,248,0.85)';
+    shadowText(ctx, `${spec.hangul}  ${spec.label}`, right, top + ih + (L.compact ? 9 : 11));
+    ctx.restore();
+    return top + ih + (L.compact ? 14 : 18);
+  }
+
+  /** Contanti, sotto l'arma. Torna la y dove continua la colonna. */
+  drawMoney(ctx, game, right, y, L) {
+    const p = game.player;
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = `800 ${L.compact ? 16 : 21}px ui-monospace, monospace`;
+    ctx.fillStyle = '#ffd23f';
+    shadowText(ctx, won(p.money), right, y + (L.compact ? 16 : 20));
+    ctx.restore();
+    return y + (L.compact ? 22 : 28);
+  }
+
+  /**
+   * Orologio, fase e meteo, in alto a sinistra: senza pannello, come il resto.
    */
   drawClock(ctx, game, x, y, opts = {}) {
     const dc = game.dayCycle;
     if (!dc) return;
     const cw = opts.w || CLOCK_W;
-    const ch = opts.h || CLOCK_H;
+    const ch = opts.h || 44;
+    const small = ch < 44;
     ctx.save();
-    ctx.fillStyle = 'rgba(10,12,15,0.72)';
-    roundPath(ctx, x, y, cw, ch, 10);
-    ctx.fill();
-
-    drawWeatherIcon(ctx, dc, x + (ch < 48 ? 23 : 27), y + ch / 2, ch < 48 ? 7 : 8, game.time);
-
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    drawWeatherIcon(ctx, dc, x + (small ? 9 : 11), y + ch / 2 - 1, small ? 7 : 8, game.time);
+    ctx.restore();
+    const tx = x + (small ? 24 : 28);
     ctx.textAlign = 'left';
-    ctx.font = `${ch < 48 ? '700 15px' : '700 18px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillStyle = '#eef1f6';
-    ctx.fillText(dc.clock, x + (ch < 48 ? 42 : 50), y + (ch < 48 ? 21 : 24));
-
-    ctx.font = `${ch < 48 ? '600 9px' : '600 11px'} system-ui, sans-serif`;
-    ctx.fillStyle = 'rgba(230,235,245,0.62)';
+    ctx.font = `${small ? '800 16px' : '800 20px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
+    ctx.fillStyle = '#f4f6fa';
+    shadowText(ctx, dc.clock, tx, y + (small ? 18 : 21));
+    ctx.font = `${small ? '600 9px' : '600 11px'} system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(235,240,250,0.8)';
     // 'giorno' da solo si confonde col contatore dei giorni, a due centimetri.
     const ph = dc.phase;
     const phase = ph === 'giorno' ? 'Pieno giorno' : ph[0].toUpperCase() + ph.slice(1);
-    const phaseText = ellipsisText(ctx, `${phase} · ${dc.weather.label}`, Math.max(60, cw - (ch < 48 ? 48 : 58)));
-    ctx.fillText(phaseText, x + (ch < 48 ? 42 : 50), y + (ch < 48 ? 35 : 39), Math.max(60, cw - (ch < 48 ? 48 : 58)));
-
-    if (dc.day > 1) {
-      ctx.textAlign = 'right';
-      ctx.font = '700 9px ui-monospace, monospace';
-      ctx.fillStyle = 'rgba(255,214,80,0.8)';
-      ctx.fillText(`GIORNO ${dc.day}`, x + cw - 12, y + (ch < 48 ? 17 : 23));
-    }
+    const day = dc.day > 1 ? `  ·  GIORNO ${dc.day}` : '';
+    const phaseText = ellipsisText(ctx, `${phase} · ${dc.weather.label}${day}`, Math.max(60, cw - 30));
+    shadowText(ctx, phaseText, tx, y + (small ? 32 : 37));
     ctx.restore();
   }
 
@@ -371,12 +367,13 @@ export class Hud {
     const held = game.carry?.item ? `◆ in mano: ${game.carry.item.label}` : null;
     const h = (L.short ? 22 : 26) + hintLines.length * lineH + (hintLines.length ? 6 : 0)
       + (held ? lineH + 4 : 0);
-    ctx.fillStyle = 'rgba(12,14,18,0.72)';
-    roundPath(ctx, x, y, w, h, 8);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,210,63,0.28)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    const fade = ctx.createLinearGradient(x, 0, x + w, 0);
+    fade.addColorStop(0, 'rgba(12,14,18,0.62)');
+    fade.addColorStop(1, 'rgba(12,14,18,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(x, y, 3, h);
     // Quanto manca alla meta, in cima al riquadro: è la stessa cifra che porta la
     // punta sul bordo della minimappa, e da sola dice se conviene cercare un'auto.
     // Dentro un edificio non si scrive: quelle coordinate non sono di questa mappa.
@@ -414,24 +411,24 @@ export class Hud {
    * mentre stai riuscendo a seminarli, ed è l'unico modo che ha il giocatore di
    * sapere che nascondersi sta funzionando.
    */
-  drawWanted(ctx, game, x, y) {
+  drawWanted(ctx, game, right, y) {
     const wanted = game.wanted;
     if (wanted.level === 0) return;
     const cooling = wanted.cooling;
     ctx.save();
-    ctx.textAlign = 'left';
-    ctx.font = '700 11px system-ui, "Apple SD Gothic Neo", sans-serif';
-    ctx.fillStyle = 'rgba(235,240,250,0.5)';
-    ctx.fillText('수배', x + 2, y - 6);
     for (let i = 0; i < 5; i++) {
+      // Le stelle si leggono da destra: la quinta è la più a destra.
       const active = i < wanted.level;
       // La stella più alta sfarfalla quando il cronometro della fuga corre.
       const fading = active && i === wanted.level - 1 && cooling > 0.05;
       const alpha = fading ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(game.time * 9)) * (1 - cooling) : 1;
-      ctx.globalAlpha = active ? alpha : 0.22;
-      star(ctx, x + 12 + i * 26, y + 10, 10);
-      ctx.fillStyle = active ? '#ffd23f' : 'rgba(230,235,245,0.35)';
+      ctx.globalAlpha = active ? alpha : 0.3;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+      star(ctx, right - 10 - (4 - i) * 24, y + 11, 10);
+      ctx.fillStyle = active ? '#ffd23f' : 'rgba(230,235,245,0.4)';
       ctx.fill();
+      ctx.restore();
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = 'rgba(10,12,16,0.85)';
       ctx.stroke();
@@ -458,6 +455,7 @@ export class Hud {
       ? Math.max(L.safeTop + 64, mapY - CH - 8)
       : h - CH - 76;
     const wake = clamp(p.weaponT / 1.8, 0, 1);
+    if (wake <= 0) return;
 
     ctx.save();
     ctx.textBaseline = 'alphabetic';
@@ -470,7 +468,7 @@ export class Hud {
       const active = id === p.weapon;
       const x = x0 + i * (CW + GAP);
 
-      ctx.globalAlpha = active ? 1 : 0.55 + wake * 0.3;
+      ctx.globalAlpha = wake * (active ? 1 : 0.8);
       ctx.fillStyle = active ? 'rgba(24,18,20,0.9)' : 'rgba(10,12,15,0.78)';
       roundPath(ctx, x, y0, CW, CH, 8);
       ctx.fill();
@@ -499,7 +497,7 @@ export class Hud {
       const iw = Math.min(icon.w, CW - 12);
       const ih = icon.h * (iw / icon.w);
       ctx.drawImage(icon.canvas, x + (CW - iw) / 2, y0 + (L.compact ? 8 : 10), iw, ih);
-      ctx.globalAlpha = active ? 1 : 0.55 + wake * 0.3;
+      ctx.globalAlpha = wake * (active ? 1 : 0.8);
 
       ctx.textAlign = 'center';
       ctx.font = '700 10px ui-monospace, monospace';
@@ -1392,6 +1390,16 @@ function cloudGlyph(ctx, r, dark) {
 }
 
 /** Stella a cinque punte centrata in (cx,cy). */
+/** Testo con l'ombra morbida: senza pannello sotto deve leggersi su asfalto e neon. */
+function shadowText(ctx, text, x, y) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 function star(ctx, cx, cy, r) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {

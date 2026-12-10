@@ -6,6 +6,7 @@
 // occupare lo stesso posto senza accavallarsi.
 import { drawParagraph, measureParagraph } from './text.js';
 import { uiLayout } from './layout.js';
+import { portrait } from '../render/pixelkit.js';
 
 const MAX_W = 560;
 const AMBER = '#ffb163';
@@ -38,6 +39,11 @@ export function drawPassengerCall(ctx, game) {
 
   const alpha = p.line ? Math.min(1, p.shown / 0.2) : Math.min(1, p.tail / 0.4);
   ctx.globalAlpha = alpha;
+  // Il volto di chi parla, fuori dal riquadro a sinistra: solo dove c'è posto, perché
+  // stringere la battuta per fargli spazio costerebbe una riga in più a ogni frase.
+  const pr = compact ? 0 : 26;
+  if (pr && line?.who && x - pr * 2 - 10 >= L.safeX) portrait(ctx, line.who, x - pr - 10, y + pr + 4, pr);
+
   ctx.fillStyle = 'rgba(14,11,8,0.88)';
   ctx.beginPath();
   const r = 9;

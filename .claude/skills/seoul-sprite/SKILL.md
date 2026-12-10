@@ -5,8 +5,10 @@ description: Disegnare o correggere uno sprite generato da codice in Seoul Crash
 
 # Lavorare sugli sprite
 
-In questo progetto **non esistono asset**: ogni pixel nasce da path su canvas offscreen in
-`src/render/sprites.js`, disegnati a 2× (`SS`) e messi in cache per chiave. Regola pratica:
+Ogni sprite nasce da path su canvas offscreen in `src/render/sprites.js`, disegnati a 2× (`SS`)
+e messi in cache per chiave. Dal rework grafico molti hanno sopra un PNG di `assets/`, e il
+disegno da codice resta come ripiego (`?procedurale`): per generare o sostituire un PNG, e per
+lo stile da tenere, vale la skill `seoul-grafica`. Regola pratica:
 a schermo un personaggio è alto venti pixel, quindi non conta il dettaglio, conta la
 **silhouette** — e la silhouette si giudica solo ingrandendola.
 

@@ -17,13 +17,13 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | --- | --- | --- |
 | **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
-| **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
+| **R2** | personaggi dei pannelli e ritratti delle chiamate da PNG (gli sfondi restano procedurali) | fatta: i 16 personaggi (PR #34) |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
-| **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
+| **R3b** | pickup, icone armi, HUD, menu e titolo | fatto (PR #34) |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
-| **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | **prossima** (vedi in fondo) |
+| **R5** | protagonista e pedoni interamente da PNG: due pose del passo per foglio, il resto con lo specchio | fatta: tutti gli otto tipi e il protagonista (vedi in fondo) |
 
 ## Come funziona
 
@@ -275,39 +275,141 @@ Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
 Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
 metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
 
-Ancora da fare oltre a R5: R2 (cutscene e ritratti con Nano Banana 2), R3b (pickup, icone
-armi, HUD, menu e titolo).
+Il rework grafico è completo: R0-R5.
 
-## R5 — scheda di partenza: i pedoni
+## R5 — pedoni e protagonista
 
-Prossimo passo concordato con l'utente. Com'è fatto oggi, per non doverlo riscoprire:
+Scelta dell'utente: **niente ibrido**. Un personaggio è tutto PNG o tutto procedurale, mai
+busto generato su gambe disegnate da codice.
 
-- **`getPedSprite(kind, colorIndex, frame)`** in `sprites.js`: sprite 34×30 logici,
-  chiave `ped:<kind>:<colore>:<frame>`, **8 frame** di camminata (`PED_FRAMES`) in cui gambe e
-  braccia oscillano lungo l'asse di marcia (fronte verso +x, come i veicoli). Torso a ellisse
-  con gradiente, testa con capelli, eventuale borsa (`bag`).
-- **Otto tipi** in `PED_KINDS`: `civil`, `office`, `student`, `tourist`, `worker`,
-  `gangster`, `cop`, `swat`, ognuno con 1-5 colori di giacca (`coats`), pantaloni e capelli.
-  Poliziotto e SWAT hanno segni distintivi voluti (berretto, bretelle catarifrangenti): dall'alto
-  un agente e un teppista sarebbero due macchie scure uguali.
-- **Protagonista**: `getHeroSprite(frame, pose, outfit)`, pose `walk`, `aim`, `cuffed`,
-  `pocket` (quest'ultima anche per i pedoni con `look === 'hero'`), più vestiti.
-- Punti di disegno: `scene.js` ~r. 994 (pedoni) e ~r. 1170 (giocatore); negli interni e in
-  metro passano dalle stesse funzioni di `scene.js`.
+**Il ciclo.** Otto frame generati uno per uno non restano coerenti; tre generati insieme sì.
+Ogni foglio ha lo stesso personaggio in fila: fermo, mezzo passo, falcata. `WALK_CYCLE` in
+`sprites.js` ne fa gli 8 frame di `PED_FRAMES` con le prime due pose (fermo, passo, passo,
+passo, e poi gli stessi specchiati sull'asse di marcia, che scambia il piede avanti). La
+falcata piena resta nel prompt perché aiuta Flux a fare un mezzo passo pulito, ma non si usa:
+a schermo era il doppio del passo procedurale (riscontro dell'utente). `walkSprite()` disegna il frame dal PNG
+con la giacca tinta dalla vernice, come le carrozzerie: un foglio copre tutti i colori di
+`coats` e tutti i bomber di `HERO_OUTFITS`. Manca il PNG → `getPedSprite`/`getHeroSprite`
+tornano al disegno da codice, intero.
 
-Cosa rende R5 diversa dalle tappe precedenti: **l'animazione**. Un PNG fermo non cammina, e
-otto frame generati per ogni tipo e colore non resterebbero coerenti fra loro. Strade
-possibili, da decidere **con l'utente** all'inizio della sessione:
+**Chiavi.** `pedframe:<tipo>:<0|1|2>` per i pedoni (`assets/pedoni/<tipo><n>.png`),
+`pedframe:hero-<posa>:<n>` per il protagonista. Il protagonista ha un foglio per posa (`walk`,
+`aim`, `cuffed`, `pocket`); `pocket` **non si specchia**, perché la mano in tasca passerebbe dall'altra parte a
+ogni mezzo passo, e quindi avanza sempre lo stesso piede.
 
-1. **Ibrido** (l'idea di partenza): testa e spalle da PNG, gambe e braccia ancora da codice
-   sotto. Le giacche con la vernice verde e `--paint`, come le carrozzerie: un PNG per tipo
-   copre tutti i colori. Costo: ~8-10 crediti.
-2. **Solo il protagonista** da PNG (è quello che si guarda di più), pedoni procedurali.
-3. **Foglio di frame** generato per tipo: più ricco, ma rischio alto di frame incoerenti e
-   costo maggiore. Da provare su un tipo solo prima di decidere.
+**Misure.** Pedone 40×30 logici (era 34×30: la falcata ha bisogno di posto), protagonista
+44×34 (era 40×34). Le spalle restano quelle del procedurale, ~20 px il pedone, ~21 il
+protagonista: `asset-cut.py --walk` mette le spalle al centro del riquadro con una scala unica
+per tutto il foglio, e `--shoulders N` fissa quella scala sulla larghezza delle spalle, così
+fogli diversi dello stesso personaggio combaciano.
 
-Da verificare in ogni caso: la leggibilità a 34×30 (a quella misura il PNG ridotto può
-diventare una macchia, peggio del vettoriale), la distinzione agente/teppista, e il frame
-rate con ~90 pedoni attivi (gli sprite sono in cache, quindi il costo dovrebbe restare
-quello di oggi).
+**Prompt che funziona** (Flux 3.1, inquadratura zenitale):
+`Bird's eye view from directly above the head, like a security camera on the ceiling pointing
+straight down, 90 degrees, no perspective, nothing seen from the side or from behind. Video
+game sprite sheet: the same walking man drawn three times in a single row, evenly spaced,
+same scale, all three walking straight toward the top edge of the image, nose pointing up,
+perfectly vertical, not rotated.` + la persona descritta come geometria vista dall'alto
+(testa tonda al centro, spalle che fanno un ovale largo con la giacca *solid bright lime
+green*, solo le scarpe che sbucano sopra e sotto) + le tre pose + lo stile solito. Poi
+`asset-cut.py --rotate 270 --walk --paint`. Senza "security camera" e "toward the top edge"
+Flux disegna persone viste da dietro o di tre quarti, ognuna girata a modo suo.
 
+**Gambe a larghezza d'anca.** Nei fogli di Flux il piede avanti e quello dietro stavano
+sulla stessa linea, al centro del corpo (misurato: entro 1 px): dall'alto si legge come una
+gamba sola che passa sotto il busto, e lo specchio non cambia niente. Riscontro dell'utente.
+Ogni foglio è stato ridisegnato da **Nano Banana 3** (`gemini-nano-banana-3`,
+`thinkingLevel: high`, 2 crediti) con l'originale come `imageUrls` e il prompt "Redraw this
+sprite sheet keeping everything identical… Fix only the legs and shoes so the walk reads from
+above: the two legs are side by side at hip width, one under the left half of the body and
+one under the right half, never both on the centre line. Pose 2: the left shoe a short step
+ahead on the left side, the right shoe a short step behind on the right side…". Dopo, il piede
+arretrato sta 2-3 px di lato, e lo specchio lo porta dall'altra parte a ogni mezzo passo.
+
+**Protagonista.** La prima versione (Flux + Nano Banana 2) era da rifare: inquadratura di tre
+quarti, passo che zoppicava, e un filo di luce attorno alla sagoma che di notte faceva da
+alone (tolto). Flux rifiutava quattro fogli su sei (`content_policy_violation`, senza motivo).
+Rifatto con Nano Banana 3 dandogli come riferimento un foglio dei pedoni (`office`) "only for
+the camera, the layout and the drawing style": esce con la stessa inquadratura e la stessa
+scala dei pedoni, in tutte e quattro le pose, poi passato dalla stessa correzione delle gambe.
+La fascia rossa, dall'alto, si legge come le due code annodate sulla nuca.
+
+**Fatto:** tutti gli otto tipi di `PED_KINDS` e il protagonista (`walk`, `aim`, `cuffed`,
+`pocket`). I segni di ciascun tipo sono nel foglio: valigetta (`office`), zaino (`student`),
+cappellino rosso e tracolla (`tourist`), casco giallo (`worker`), cappotto lungo
+(`gangster`), berretto blu e bretelle chiare (`cop`), casco nero e corazza grigia (`swat`).
+Tutti ritagliati con `--size 40x30 --shoulders 20`, il protagonista con `--size 44x34
+--shoulders 21` (mira 19,2: lì la colonna più alta prende le braccia tese).
+
+## R3b — armi e raccoglibili
+
+Un PNG per oggetto (`item:<id>` nel manifesto, `assets/oggetti/`), e lo stesso disegno serve
+ovunque l'oggetto compare: raccoglibile a terra (`getPickupSprite`, con l'ombra), icona della
+barra armi (`getWeaponIcon`, con un bordo chiaro, perché le armi sono quasi nere e sul pannello
+scuro sparirebbero), arma in volo (`getThrownSprite`) e arma in mano (`drawHeldWeapon` in
+`scene.js` via `getItemSprite`). Niente più arma disegnata da codice sopra una sprite.
+
+**Di profilo, non dall'alto.** Flux disegna le armi di fianco anche col prompt zenitale, ed è
+giusto così: un'arma appoggiata a terra mostra il fianco, e un'icona si legge di profilo. In mano
+il PNG si schiaccia di traverso (`squash` 0,55): dall'alto un fucile è una striscia.
+
+**Misure.** A terra le proporzioni sono quelle vere ma la scala no (`ITEM_GROUND`: pistola 15 px,
+fucile di precisione 34): a 9 px una pistola sull'asfalto non si vedrebbe. In mano `HELD_LEN`.
+In mira l'arma parte dai pugni del protagonista, davanti al petto (x 10, al centro); altrimenti
+pende di lato dalla mano destra (agenti armati, mazza, katana).
+
+**Ritaglio.** Due fogli, oggetti in colonna: le armi di lunghezze diverse si sovrappongono sia in
+riga sia in colonna, quindi `asset-cut.py --blobs` (macchie separate, dall'alto in basso; `--gap`
+regola quanto vicine si fondono: 4 per le armi, 12 per il foglio con la fiamma della molotov).
+
+**Resta procedurale** solo la rotazione delle canne della minigun in mano (il PNG è fermo).
+L'icona dei pugni è `oggetti/fists.png` (Nano Banana 3, un pugno fasciato di profilo).
+
+## R3b — HUD, menu e titolo
+
+Scelte dell'utente: HUD ispirato a quello di GTA VI ma nella palette attuale, logo disegnato,
+città viva dietro al menu.
+
+**HUD senza pannelli.** Testo con ombra direttamente sulla scena, come in GTA VI: in alto a
+destra arma (icona ingrandita, munizioni grandi, nome sotto), soldi in giallo e stelle; in alto a
+sinistra ora e meteo, sotto la missione su un fondo che sfuma con la riga gialla; in basso a
+sinistra la minimappa con sotto ritratto tondo e barra della salute sottile (pulsa di rosso
+quando si è feriti). La barra delle armi compare solo per 1,8 s dopo un cambio (`weaponT`):
+l'arma in uso sta già in alto a destra. Su touch la barra resta ai controlli mobili.
+
+**Logo.** `ui/logo.png` (chiave `ui:logo`), Nano Banana 3, ritagliato riempiendo il bianco dal
+bordo (il contorno nero chiude le lettere bianche di SEOUL). Il menu lo disegna al posto delle
+scritte, che restano come ripiego con `?procedurale`; dietro c'è sempre la città che gira.
+
+## R2 — personaggi dei pannelli
+
+Scelte dell'utente: solo i personaggi (sfondi, pioggia, insegne e testi restano da codice e
+animati), ritratti anche nelle chiamate, e lo **stile della sua illustrazione di riferimento**:
+noir coreano a fumetto, inchiostro pesante, tratteggio nelle ombre, retino leggero, colori
+spenti. Un primo pilota a fumetto pulito (contorni e tinte piatte, come i pedoni) è stato
+scartato: per i pannelli voleva qualcosa di più adulto.
+
+**Prompt.** Due riferimenti: la sua illustrazione «solo per lo stile», e il foglio di Jae-min
+«per impaginazione, scala, inquadratura e finitura». Senza il secondo ogni foglio esce con una
+scala diversa. Dulchae ha il foglio di Jae-min come soggetto («lo stesso uomo, gli stessi
+vestiti») e la mano destra in tasca in tutte e tre le pose. Dong-hyeok ha la cicatrice sulla
+guancia sinistra, quindi a destra di chi guarda: è la foto specchiata del funerale, come nella
+pixel art (l'indizio di M4 è il `flip`). Il modello l'ha messa comunque dall'altra parte,
+quindi i PNG di `donghyeok` sono specchiati dopo il ritaglio: va ricontrollato su `m4-7` a ogni
+rigenerazione, la didascalia dice da che parte deve stare. Jo Ok-bun ha gli occhi chiusi in ogni figura.
+
+**Un foglio per personaggio**, Nano Banana 3 a 2K in 21:9: una fila di figure intere di fronte,
+stessa scala, piedi sulla stessa linea — in piedi con quattro facce (ferma, parla, ride, occhi
+bassi), seduto, di spalle, più le pose sue (Chun-sik: `lean`, `hug`). Le facce sono figure intere
+a parte e non teste incollate: una testa generata a parte non torna mai alla stessa scala.
+
+**Ritaglio**: `.claude/tools/cast-cut.py` (fondo tolto dal bordo, il bianco chiuso grande nella
+metà bassa del foglio tolto da solo — è il fondo fra le gambe di uno sgabello —, `--holes` per
+i casi che sfuggono, `--head` per la testa del neonato, figure divise sulle colonne vuote o nella colonna più vuota se si
+toccano). Ogni figura esce alta quanto il personaggio in piedi con i piedi sul fondo; le teste
+sono quadrati tagliati dalle quattro figure in piedi. Palette a 256 colori: un sesto del peso.
+
+**In gioco** (`pixelkit.js`): `figure()` e `head()` usano `cast:<id>:<posa>` se c'è, tutto
+o niente per personaggio. Un mezzo busto taglia la stessa *parte di corpo* dei pixel (testa e
+petto), non la stessa altezza: a pixel la testa è mezza figura, nel PNG un quinto (`ART_HEAD`).
+`portrait()` disegna il volto tondo accanto ai riquadri delle chiamate (`passengercall.js`,
+`radiocall.js`) per i nomi del cast; Kkachi e le voci senza nome restano senza volto.

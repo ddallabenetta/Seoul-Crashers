@@ -41,6 +41,8 @@
 //   riga    17           bocca          → MOUTH = 9-14
 //   righe   19-22        mascella
 //   riga    23           collo
+import { assetFor } from './assets.js';
+
 const EYE_L = { x: 5, w: 4 };
 const EYE_R = { x: 15, w: 4 };
 const MOUTH = { x: 9, w: 6 };
@@ -741,6 +743,14 @@ function cell(P, ox, oy, k, x, y, w, h, color) {
  */
 export function head(P, id, cx, topY, k, opts = {}) {
   const { mood = 'fermo', flip = false, dim = 0, rim = true } = opts;
+  const art = castArt(id, `head-${mood}`) || castArt(id, 'head-fermo');
+  if (art) {
+    const side = HEAD_UNITS * k;
+    const ox = Math.round(cx - side / 2);
+    const oy = Math.round(topY);
+    drawArt(P, art, ox, oy, side, side, { flip, dim, rim });
+    return { x: ox, y: oy, w: side, h: side, k };
+  }
   const s = bake(id);
   const ctx = P.ctx;
   const w = s.w * k;
@@ -818,6 +828,26 @@ export const FIGURE_UNITS = 50;  // testa + corpo in piedi
  */
 export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
   const { mood = 'fermo', flip = false, coat = null, crop = FIGURE_UNITS, dim = 0, rim = true, pocket = 0 } = opts;
+  const art = figureArt(id, pose, mood);
+  if (art) {
+    // `crop` taglia la stessa *parte di corpo* dei pixel, non la stessa altezza: a pixel
+    // la testa è mezza figura (24 celle su 50), nel PNG un quinto. Un mezzo busto a
+    // 32 celle è testa e petto, e il PNG va ingrandito finché mostra testa e petto.
+    const seen = crop <= NECK ? ART_HEAD * crop / NECK
+      : ART_HEAD + (1 - ART_HEAD) * Math.min(1, (crop - NECK) / (FIGURE_UNITS - NECK));
+    const scale = ART_SCALE[id] || 1;
+    const fh = (crop * k * scale) / seen;
+    const fw = fh * art.width / art.height;
+    const top = Math.round(groundY - crop * k * scale);
+    const ctx = P.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(cx - fw, top - fh, fw * 2, crop * k + fh);
+    ctx.clip();
+    drawArt(P, art, Math.round(cx - fw / 2), top, fw, fh, { flip, dim, rim });
+    ctx.restore();
+    return { x: Math.round(cx - fw / 2), y: top, k };
+  }
   // `accent` ridipinge la cravatta e la banda sulla schiena: per Dong-hyeok è il colore
   // della cicatrice, e su un bomber diventa una striscia chiara di mezzo pannello.
   const spec = opts.accent ? { ...CAST[id], accent: opts.accent } : CAST[id];
@@ -918,6 +948,83 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
     P.ctx.fillRect(ox, oy, HEAD_UNITS * k, crop * k);
   }
   return { x: ox, y: oy, k };
+}
+
+// --- i PNG del cast (rework grafico R2) ----------------------------------------
+//
+// Un personaggio con il suo foglio PNG (`cast:<id>:<posa>` nel manifesto) si disegna
+// tutto da lì: niente testa a pixel su un corpo illustrato. Senza foglio, o con
+// `?procedurale`, resta la pixel art di sopra.
+const ART_HEAD = 0.2;   // dove finisce il mento nei PNG di cast-cut.py, in frazione dell'altezza
+// Il neonato a pixel ha il corpo di un adulto e la testa tonda; illustrato è un neonato vero,
+// e alla scala di un adulto seduto diventerebbe un gigante accanto al frigorifero.
+const ART_SCALE = { bambino: 0.5 };
+
+function castArt(id, name) {
+  return assetFor(`cast:${id}:${name}`)?.img || null;
+}
+
+function figureArt(id, pose, mood) {
+  if (!castArt(id, 'stand')) return null;
+  const name = pose === 'curb' ? 'seat' : pose;
+  if (name !== 'stand' && name !== 'walk') return castArt(id, name) || castArt(id, 'stand');
+  // Le facce in piedi sono figure intere a parte: una testa incollata su un corpo
+  // generato a parte non torna mai alla stessa scala.
+  return (mood !== 'fermo' && castArt(id, `stand-${mood}`)) || castArt(id, 'stand');
+}
+
+/**
+ * Il contorno chiaro sottile è lo stesso `RIM` dei pixel, per la stessa ragione: un
+ * bomber nero su un vicolo di notte sparisce. `dim` scurisce come il velo dei pixel.
+ */
+function drawArt(P, img, x, y, w, h, { flip = false, dim = 0, rim = true } = {}) {
+  const ctx = P.ctx;
+  ctx.save();
+  if (flip) {
+    ctx.translate(x * 2 + w, 0);
+    ctx.scale(-1, 1);
+  }
+  const f = [];
+  if (rim) f.push(`drop-shadow(0 0 ${Math.max(1, w / 90).toFixed(1)}px ${RIM})`);
+  if (dim > 0) f.push(`brightness(${(1 - dim).toFixed(2)})`);
+  if (f.length) ctx.filter = f.join(' ');
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
+// Il nome che le battute mettono in `who` → il personaggio del cast.
+const WHO = {
+  'Jae-min': 'jaemin', 'Chun-sik': 'chunsik', 'Zio': 'chunsik', 'Lo zio Chun-sik': 'chunsik',
+  Jo: 'jo', Dulchae: 'dulchae', 'Mi-rae': 'mirae', Jeong: 'jeong', 'Ha-eun': 'haeun',
+  Pyo: 'pyo', Nam: 'nam', Ko: 'ko', Oh: 'sejung', Commesso: 'commesso', Tassista: 'tassista',
+};
+
+/**
+ * Il ritratto tondo di chi parla, per i riquadri delle chiamate. Falso se `who` non è
+ * del cast (Kkachi, un numero sconosciuto): lì un volto inventato direbbe troppo.
+ */
+export function portrait(ctx, who, cx, cy, r, mood = 'parla') {
+  const id = WHO[who];
+  if (!id) return false;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a2130';
+  ctx.fill();
+  ctx.clip();
+  const side = r * 2.3;
+  const k = castArt(id, 'head-fermo') ? side / HEAD_UNITS : Math.max(1, Math.floor(side / HEAD_UNITS));
+  head({ ctx, h: side }, id, cx, cy - r * 1.05, k, { mood, rim: false });
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(235,240,250,0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+  return true;
 }
 
 /** `#rrggbb` schiarito di `amt`. Serve solo alle lumeggiature passate a mano. */

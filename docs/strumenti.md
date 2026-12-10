@@ -115,19 +115,24 @@ davvero. È la procedura con cui il protagonista è stato rifatto tre volte, aut
 
 ### Skill
 
-Cinque, invocabili anche a mano con `/nome`:
+Sei, invocabili anche a mano con `/nome`:
 
 | Skill | Quando |
 | --- | --- |
 | `/seoul-verifica` | dopo aver toccato `src/`, e prima di dire che qualcosa funziona |
 | `/seoul-arma` | aggiungere o bilanciare un'arma: i sette punti che devono combaciare |
 | `/seoul-sprite` | disegnare o correggere uno sprite generato |
+| `/seoul-grafica` | qualunque lavoro sull'aspetto: i due stili, i prompt Picsart, il ritaglio, le verifiche |
 | `/seoul-citta` | toccare la generazione senza rompere il determinismo o il traffico |
 | `/seoul-suono` | aggiungere o bilanciare un suono: colpo secco o letto continuo, e come si misura |
 
 ### `tools/asset-cut.py` e `--procedurale` — il rework grafico
 
-`asset-cut.py` ritaglia un foglio generato con Picsart in PNG alla misura degli sprite;
+`asset-cut.py` ritaglia un foglio generato con Picsart in PNG alla misura degli sprite (con
+`--walk` i frame di un ciclo di camminata: scala unica e spalle al centro, `--shoulders` per
+allineare fogli diversi; `--blobs` per soggetti che si sovrappongono sia in riga sia in colonna);
+`cast-cut.py` fa lo stesso con il foglio di un personaggio dei pannelli (figure alla stessa scala
+coi piedi sul fondo, più le teste quadrate per i ritratti);
 `asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
 `--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).
