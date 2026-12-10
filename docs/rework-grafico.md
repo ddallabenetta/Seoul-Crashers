@@ -294,9 +294,8 @@ con la giacca tinta dalla vernice, come le carrozzerie: un foglio copre tutti i 
 tornano al disegno da codice, intero.
 
 **Chiavi.** `pedframe:<tipo>:<0|1|2>` per i pedoni (`assets/pedoni/<tipo><n>.png`),
-`pedframe:hero-<posa>:<n>` per il protagonista. Le pose del protagonista hanno ciascuna il
-suo ciclo: `aim` non ha la posa da fermo (nel foglio ha le braccia giù) e parte dal mezzo
-passo; `pocket` **non si specchia**, perché la mano in tasca passerebbe dall'altra parte a
+`pedframe:hero-<posa>:<n>` per il protagonista. Il protagonista ha un foglio per posa (`walk`,
+`aim`, `cuffed`, `pocket`); `pocket` **non si specchia**, perché la mano in tasca passerebbe dall'altra parte a
 ogni mezzo passo, e quindi avanza sempre lo stesso piede.
 
 **Misure.** Pedone 40×30 logici (era 34×30: la falcata ha bisogno di posto), protagonista
@@ -316,22 +315,28 @@ green*, solo le scarpe che sbucano sopra e sotto) + le tre pose + lo stile solit
 `asset-cut.py --rotate 270 --walk --paint`. Senza "security camera" e "toward the top edge"
 Flux disegna persone viste da dietro o di tre quarti, ognuna girata a modo suo.
 
-**Protagonista: il filtro di Flux.** Quattro fogli su sei del protagonista sono stati
-rifiutati (`content_policy_violation`, senza motivo), anche togliendo le parole sospette:
-passavano solo le pose con le mani ferme (dietro la schiena, in tasca). La strada che ha
-funzionato: il foglio `pocket` di Flux come **riferimento** a Nano Banana 2 (`imageUrls`),
-con "redraw this exact sprite sheet… change only the arms". Ne escono camminata e mira con
-lo stesso personaggio e la stessa scala. Attenzione: nei fogli da cinque pose il lato del
-piede avanti non è affidabile (misurato: la camminata zoppicava), per questo anche lì si
-usano tre pose e lo specchio.
+**Gambe a larghezza d'anca.** Nei fogli di Flux il piede avanti e quello dietro stavano
+sulla stessa linea, al centro del corpo (misurato: entro 1 px): dall'alto si legge come una
+gamba sola che passa sotto il busto, e lo specchio non cambia niente. Riscontro dell'utente.
+Ogni foglio è stato ridisegnato da **Nano Banana 3** (`gemini-nano-banana-3`,
+`thinkingLevel: high`, 2 crediti) con l'originale come `imageUrls` e il prompt "Redraw this
+sprite sheet keeping everything identical… Fix only the legs and shoes so the walk reads from
+above: the two legs are side by side at hip width, one under the left half of the body and
+one under the right half, never both on the centre line. Pose 2: the left shoe a short step
+ahead on the left side, the right shoe a short step behind on the right side…". Dopo, il piede
+arretrato sta 2-3 px di lato, e lo specchio lo porta dall'altra parte a ogni mezzo passo.
 
-**Protagonista sull'asfalto.** Il bomber nero da PNG si staccava dalla strada meno del
-procedurale: `walkSprite` gli disegna sotto la sagoma un filo di luce (`rim`), la stessa
-idea del filo sul bordo del disegno da codice.
+**Protagonista.** La prima versione (Flux + Nano Banana 2) era da rifare: inquadratura di tre
+quarti, passo che zoppicava, e un filo di luce attorno alla sagoma che di notte faceva da
+alone (tolto). Flux rifiutava quattro fogli su sei (`content_policy_violation`, senza motivo).
+Rifatto con Nano Banana 3 dandogli come riferimento un foglio dei pedoni (`office`) "only for
+the camera, the layout and the drawing style": esce con la stessa inquadratura e la stessa
+scala dei pedoni, in tutte e quattro le pose, poi passato dalla stessa correzione delle gambe.
+La fascia rossa, dall'alto, si legge come le due code annodate sulla nuca.
 
 **Fatto:** tutti gli otto tipi di `PED_KINDS` e il protagonista (`walk`, `aim`, `cuffed`,
 `pocket`). I segni di ciascun tipo sono nel foglio: valigetta (`office`), zaino (`student`),
 cappellino rosso e tracolla (`tourist`), casco giallo (`worker`), cappotto lungo
 (`gangster`), berretto blu e bretelle chiare (`cop`), casco nero e corazza grigia (`swat`).
 Tutti ritagliati con `--size 40x30 --shoulders 20`, il protagonista con `--size 44x34
---shoulders 21` (manette 19, mira 18,1: lì la colonna più alta prende le braccia).
+--shoulders 21` (mira 19,2: lì la colonna più alta prende le braccia tese).
