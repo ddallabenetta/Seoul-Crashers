@@ -19,7 +19,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
 | **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
-| **R3b** | pickup, icone armi, HUD, menu e titolo | armi e raccoglibili fatti; HUD, menu e titolo da fare |
+| **R3b** | pickup, icone armi, HUD, menu e titolo | fatto (PR #34) |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
@@ -275,8 +275,7 @@ Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
 Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
 metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
 
-Ancora da fare oltre a R5: R2 (cutscene e ritratti con Nano Banana 2), R3b (pickup, icone
-armi, HUD, menu e titolo).
+Ancora da fare: R2 (cutscene e ritratti con Nano Banana 2).
 
 ## R5 — pedoni e protagonista
 
@@ -362,5 +361,21 @@ pende di lato dalla mano destra (agenti armati, mazza, katana).
 riga sia in colonna, quindi `asset-cut.py --blobs` (macchie separate, dall'alto in basso; `--gap`
 regola quanto vicine si fondono: 4 per le armi, 12 per il foglio con la fiamma della molotov).
 
-**Restano procedurali:** l'icona dei pugni (nessun PNG) e le canne che girano della minigun in
-mano (il PNG è fermo). Da fare in R3b: HUD, menu e titolo.
+**Resta procedurale** solo la rotazione delle canne della minigun in mano (il PNG è fermo).
+L'icona dei pugni è `oggetti/fists.png` (Nano Banana 3, un pugno fasciato di profilo).
+
+## R3b — HUD, menu e titolo
+
+Scelte dell'utente: HUD ispirato a quello di GTA VI ma nella palette attuale, logo disegnato,
+città viva dietro al menu.
+
+**HUD senza pannelli.** Testo con ombra direttamente sulla scena, come in GTA VI: in alto a
+destra arma (icona ingrandita, munizioni grandi, nome sotto), soldi in giallo e stelle; in alto a
+sinistra ora e meteo, sotto la missione su un fondo che sfuma con la riga gialla; in basso a
+sinistra la minimappa con sotto ritratto tondo e barra della salute sottile (pulsa di rosso
+quando si è feriti). La barra delle armi compare solo per 1,8 s dopo un cambio (`weaponT`):
+l'arma in uso sta già in alto a destra. Su touch la barra resta ai controlli mobili.
+
+**Logo.** `ui/logo.png` (chiave `ui:logo`), Nano Banana 3, ritagliato riempiendo il bianco dal
+bordo (il contorno nero chiude le lettere bianche di SEOUL). Il menu lo disegna al posto delle
+scritte, che restano come ripiego con `?procedurale`; dietro c'è sempre la città che gira.

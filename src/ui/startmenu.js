@@ -10,6 +10,7 @@
 // L'unica cosa che non risponde è il giocatore, e sta lì fermo in mezzo alla
 // strada finché non si preme Invio.
 import { roundPath } from './hud.js';
+import { assetFor } from '../render/assets.js';
 import { panelCard, drawControlsList } from './menu.js';
 import { SaveSlots } from './saveslots.js';
 import { Mixer } from './mixer.js';
@@ -158,14 +159,20 @@ export class StartMenu {
     }
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f2f5fa';
-    ctx.font = '900 58px system-ui, sans-serif';
-    ctx.fillText('SEOUL', 64, bar + 100);
-    ctx.fillStyle = '#ff5fa2';
-    ctx.fillText('CRASHERS', 64, bar + 158);
-    ctx.fillStyle = 'rgba(56,214,255,0.85)';
-    ctx.font = '700 15px system-ui, "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('서울  크래셔스', 66, bar + 186);
+    const logo = assetFor('ui:logo')?.img;
+    if (logo) {
+      const lw = 350, lh = lw * logo.height / logo.width;
+      ctx.drawImage(logo, 44, bar + 186 - lh, lw, lh);
+    } else {
+      ctx.fillStyle = '#f2f5fa';
+      ctx.font = '900 58px system-ui, sans-serif';
+      ctx.fillText('SEOUL', 64, bar + 100);
+      ctx.fillStyle = '#ff5fa2';
+      ctx.fillText('CRASHERS', 64, bar + 158);
+      ctx.fillStyle = 'rgba(56,214,255,0.85)';
+      ctx.font = '700 15px system-ui, "Apple SD Gothic Neo", sans-serif';
+      ctx.fillText('서울  크래셔스', 66, bar + 186);
+    }
     ctx.fillStyle = 'rgba(235,240,250,0.42)';
     ctx.font = '500 13px system-ui, sans-serif';
     ctx.fillText('Dodici anni fuori. Un funerale. Una città che ha già venduto il nome di tuo padre.', 66, bar + 212);
@@ -243,11 +250,17 @@ export class StartMenu {
     ctx.strokeStyle = 'rgba(235,240,250,0.15)';
     ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f2f5fa';
-    ctx.font = '900 27px system-ui, sans-serif';
-    ctx.fillText('SEOUL', x + 18, safeTop + 38);
-    ctx.fillStyle = '#ff5fa2';
-    ctx.fillText('CRASHERS', x + 18, safeTop + 67);
+    const logo = assetFor('ui:logo')?.img;
+    if (logo) {
+      const lh = 60, lw = Math.min(panelW - 24, lh * logo.width / logo.height);
+      ctx.drawImage(logo, x + 10, safeTop + 6, lw, lw * logo.height / logo.width);
+    } else {
+      ctx.fillStyle = '#f2f5fa';
+      ctx.font = '900 27px system-ui, sans-serif';
+      ctx.fillText('SEOUL', x + 18, safeTop + 38);
+      ctx.fillStyle = '#ff5fa2';
+      ctx.fillText('CRASHERS', x + 18, safeTop + 67);
+    }
 
     if (this.tab) {
       const title = this.tab === 'controls' ? 'Comandi' : this.tab === 'audio' ? 'Audio' : 'Salvataggi';

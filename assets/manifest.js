@@ -132,6 +132,7 @@ export const ASSETS = [
   { key: 'pedframe:hero-pocket:1', src: 'pedoni/hero-pocket1.png', paint: 'pedoni/hero-pocket1.paint.png' },
   // R3b — armi e raccoglibili (Flux 3.1), di profilo come stanno appoggiate a terra.
   // Lo stesso PNG fa il raccoglibile, l'icona della barra armi, l'arma in mano e quella in volo.
+  { key: 'item:fists', src: 'oggetti/fists.png' },
   { key: 'item:pistol', src: 'oggetti/pistol.png' },
   { key: 'item:smg', src: 'oggetti/smg.png' },
   { key: 'item:shotgun', src: 'oggetti/shotgun.png' },
@@ -145,4 +146,6 @@ export const ASSETS = [
   { key: 'item:mine', src: 'oggetti/mine.png' },
   { key: 'item:ammo', src: 'oggetti/ammo.png' },
   { key: 'item:health', src: 'oggetti/health.png' },
+  // R3b: il logo del menu iniziale.
+  { key: 'ui:logo', src: 'ui/logo.png' },
 ];
