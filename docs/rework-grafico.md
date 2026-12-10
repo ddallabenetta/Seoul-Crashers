@@ -23,7 +23,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
-| **R5** | protagonista e pedoni: ibrido (busto e testa da PNG, arti animati da codice) o niente | **prossima** (vedi in fondo) |
+| **R5** | protagonista e pedoni interamente da PNG: tre pose del passo per foglio, il resto con lo specchio | **in corso**: civile e protagonista (vedi in fondo) |
 
 ## Come funziona
 
@@ -278,36 +278,51 @@ metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
 Ancora da fare oltre a R5: R2 (cutscene e ritratti con Nano Banana 2), R3b (pickup, icone
 armi, HUD, menu e titolo).
 
-## R5 — scheda di partenza: i pedoni
+## R5 — pedoni e protagonista
 
-Prossimo passo concordato con l'utente. Com'è fatto oggi, per non doverlo riscoprire:
+Scelta dell'utente: **niente ibrido**. Un personaggio è tutto PNG o tutto procedurale, mai
+busto generato su gambe disegnate da codice.
 
-- **`getPedSprite(kind, colorIndex, frame)`** in `sprites.js`: sprite 34×30 logici,
-  chiave `ped:<kind>:<colore>:<frame>`, **8 frame** di camminata (`PED_FRAMES`) in cui gambe e
-  braccia oscillano lungo l'asse di marcia (fronte verso +x, come i veicoli). Torso a ellisse
-  con gradiente, testa con capelli, eventuale borsa (`bag`).
-- **Otto tipi** in `PED_KINDS`: `civil`, `office`, `student`, `tourist`, `worker`,
-  `gangster`, `cop`, `swat`, ognuno con 1-5 colori di giacca (`coats`), pantaloni e capelli.
-  Poliziotto e SWAT hanno segni distintivi voluti (berretto, bretelle catarifrangenti): dall'alto
-  un agente e un teppista sarebbero due macchie scure uguali.
-- **Protagonista**: `getHeroSprite(frame, pose, outfit)`, pose `walk`, `aim`, `cuffed`,
-  `pocket` (quest'ultima anche per i pedoni con `look === 'hero'`), più vestiti.
-- Punti di disegno: `scene.js` ~r. 994 (pedoni) e ~r. 1170 (giocatore); negli interni e in
-  metro passano dalle stesse funzioni di `scene.js`.
+**Il ciclo.** Otto frame generati uno per uno non restano coerenti; tre generati insieme sì.
+Ogni foglio ha lo stesso personaggio in fila: fermo, mezzo passo, falcata. `WALK_CYCLE` in
+`sprites.js` ne fa gli 8 frame di `PED_FRAMES` (0 1 2 1 e poi gli stessi specchiati
+sull'asse di marcia, che scambia il piede avanti). `walkSprite()` disegna il frame dal PNG
+con la giacca tinta dalla vernice, come le carrozzerie: un foglio copre tutti i colori di
+`coats` e tutti i bomber di `HERO_OUTFITS`. Manca il PNG → `getPedSprite`/`getHeroSprite`
+tornano al disegno da codice, intero.
 
-Cosa rende R5 diversa dalle tappe precedenti: **l'animazione**. Un PNG fermo non cammina, e
-otto frame generati per ogni tipo e colore non resterebbero coerenti fra loro. Strade
-possibili, da decidere **con l'utente** all'inizio della sessione:
+**Chiavi.** `pedframe:<tipo>:<0|1|2>` per i pedoni (`assets/pedoni/<tipo><n>.png`),
+`pedframe:hero-<posa>:<n>` per il protagonista. Le pose del protagonista hanno ciascuna il
+suo ciclo: `aim` non ha la posa da fermo (nel foglio ha le braccia giù) e parte dal mezzo
+passo; `pocket` **non si specchia**, perché la mano in tasca passerebbe dall'altra parte a
+ogni mezzo passo, e quindi avanza sempre lo stesso piede.
 
-1. **Ibrido** (l'idea di partenza): testa e spalle da PNG, gambe e braccia ancora da codice
-   sotto. Le giacche con la vernice verde e `--paint`, come le carrozzerie: un PNG per tipo
-   copre tutti i colori. Costo: ~8-10 crediti.
-2. **Solo il protagonista** da PNG (è quello che si guarda di più), pedoni procedurali.
-3. **Foglio di frame** generato per tipo: più ricco, ma rischio alto di frame incoerenti e
-   costo maggiore. Da provare su un tipo solo prima di decidere.
+**Misure.** Pedone 40×30 logici (era 34×30: la falcata ha bisogno di posto), protagonista
+44×34 (era 40×34). Le spalle restano quelle del procedurale, ~20 px il pedone, ~21 il
+protagonista: `asset-cut.py --walk` mette le spalle al centro del riquadro con una scala unica
+per tutto il foglio, e `--shoulders N` fissa quella scala sulla larghezza delle spalle, così
+fogli diversi dello stesso personaggio combaciano.
 
-Da verificare in ogni caso: la leggibilità a 34×30 (a quella misura il PNG ridotto può
-diventare una macchia, peggio del vettoriale), la distinzione agente/teppista, e il frame
-rate con ~90 pedoni attivi (gli sprite sono in cache, quindi il costo dovrebbe restare
-quello di oggi).
+**Prompt che funziona** (Flux 3.1, inquadratura zenitale):
+`Bird's eye view from directly above the head, like a security camera on the ceiling pointing
+straight down, 90 degrees, no perspective, nothing seen from the side or from behind. Video
+game sprite sheet: the same walking man drawn three times in a single row, evenly spaced,
+same scale, all three walking straight toward the top edge of the image, nose pointing up,
+perfectly vertical, not rotated.` + la persona descritta come geometria vista dall'alto
+(testa tonda al centro, spalle che fanno un ovale largo con la giacca *solid bright lime
+green*, solo le scarpe che sbucano sopra e sotto) + le tre pose + lo stile solito. Poi
+`asset-cut.py --rotate 270 --walk --paint`. Senza "security camera" e "toward the top edge"
+Flux disegna persone viste da dietro o di tre quarti, ognuna girata a modo suo.
 
+**Protagonista: il filtro di Flux.** Quattro fogli su sei del protagonista sono stati
+rifiutati (`content_policy_violation`, senza motivo), anche togliendo le parole sospette:
+passavano solo le pose con le mani ferme (dietro la schiena, in tasca). La strada che ha
+funzionato: il foglio `pocket` di Flux come **riferimento** a Nano Banana 2 (`imageUrls`),
+con "redraw this exact sprite sheet… change only the arms". Ne escono camminata e mira con
+lo stesso personaggio e la stessa scala. Attenzione: nei fogli da cinque pose il lato del
+piede avanti non è affidabile (misurato: la camminata zoppicava), per questo anche lì si
+usano tre pose e lo specchio.
+
+**Fatto:** `civil`, protagonista (`walk`, `aim`, `cuffed`, `pocket`). **Da fare:** gli
+altri sette tipi, ognuno col suo foglio (casco, berretto, valigetta, zaino, divisa e
+bretelle, corazza), e verificare la distinzione agente/teppista.

@@ -103,4 +103,21 @@ export const ASSETS = [
   { key: 'furni:chair', src: 'interni/mobili/chair.png' },
   { key: 'furni:stool', src: 'interni/mobili/stool.png' },
   { key: 'furni:tv', src: 'interni/mobili/tv.png' },
+  // R5 — pedoni (Flux 3.1): tre pose del passo per tipo, giacca verde lime tinta col
+  // colore del cappotto. Vedi WALK_CYCLE in sprites.js.
+  { key: 'pedframe:civil:0', src: 'pedoni/civil0.png', paint: 'pedoni/civil0.paint.png' },
+  { key: 'pedframe:civil:1', src: 'pedoni/civil1.png', paint: 'pedoni/civil1.paint.png' },
+  { key: 'pedframe:civil:2', src: 'pedoni/civil2.png', paint: 'pedoni/civil2.paint.png' },
+  // Protagonista: il bomber verde è la vernice, tinta col colore di HERO_OUTFITS.
+  { key: 'pedframe:hero-walk:0', src: 'pedoni/hero-walk0.png', paint: 'pedoni/hero-walk0.paint.png' },
+  { key: 'pedframe:hero-walk:1', src: 'pedoni/hero-walk1.png', paint: 'pedoni/hero-walk1.paint.png' },
+  { key: 'pedframe:hero-walk:2', src: 'pedoni/hero-walk2.png', paint: 'pedoni/hero-walk2.paint.png' },
+  { key: 'pedframe:hero-aim:1', src: 'pedoni/hero-aim1.png', paint: 'pedoni/hero-aim1.paint.png' },
+  { key: 'pedframe:hero-aim:2', src: 'pedoni/hero-aim2.png', paint: 'pedoni/hero-aim2.paint.png' },
+  { key: 'pedframe:hero-cuffed:0', src: 'pedoni/hero-cuffed0.png', paint: 'pedoni/hero-cuffed0.paint.png' },
+  { key: 'pedframe:hero-cuffed:1', src: 'pedoni/hero-cuffed1.png', paint: 'pedoni/hero-cuffed1.paint.png' },
+  { key: 'pedframe:hero-cuffed:2', src: 'pedoni/hero-cuffed2.png', paint: 'pedoni/hero-cuffed2.paint.png' },
+  { key: 'pedframe:hero-pocket:0', src: 'pedoni/hero-pocket0.png', paint: 'pedoni/hero-pocket0.paint.png' },
+  { key: 'pedframe:hero-pocket:1', src: 'pedoni/hero-pocket1.png', paint: 'pedoni/hero-pocket1.paint.png' },
+  { key: 'pedframe:hero-pocket:2', src: 'pedoni/hero-pocket2.png', paint: 'pedoni/hero-pocket2.paint.png' },
 ];

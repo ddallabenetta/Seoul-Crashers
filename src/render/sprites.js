@@ -710,10 +710,33 @@ export const PED_KINDS = {
 
 export const PED_FRAMES = 8;
 
+// Dai PNG arrivano tre pose del passo (fermo, mezzo passo, falcata) col piede sinistro
+// avanti; l'altra metà del ciclo è la stessa immagine specchiata sull'asse di marcia.
+// Tre immagini generate insieme restano coerenti fra loro, otto no.
+const WALK_CYCLE = [[0, 1], [1, 1], [2, 1], [1, 1], [0, -1], [1, -1], [2, -1], [1, -1]];
+// In mira la posa da fermo del foglio ha le braccia giù: si parte dal mezzo passo.
+const AIM_CYCLE = WALK_CYCLE.map(([i, s]) => [Math.max(1, i), s]);
+// La mano in tasca è la destra: lo specchio la sposterebbe a ogni mezzo passo, quindi
+// il piede avanti resta sempre lo stesso. A quella scala si nota meno della mano.
+const POCKET_CYCLE = WALK_CYCLE.map(([i]) => [i, 1]);
+
+/** Il personaggio intero dal PNG del frame, o null se manca: allora resta il procedurale. */
+function walkSprite(key, prefix, frame, w, h, tint, cycle = WALK_CYCLE) {
+  const [i, side] = cycle[frame % PED_FRAMES];
+  const asset = assetFor(`${prefix}:${i}`);
+  if (!asset) return null;
+  return sprite(key, w, h, (g) => {
+    if (side < 0) { g.translate(0, h); g.scale(1, -1); }
+    drawAsset(g, asset, [0, 0, w, h], tint);
+  });
+}
+
 export function getPedSprite(kind, colorIndex = 0, frame = 0) {
   const k = PED_KINDS[kind] || PED_KINDS.civil;
   const coat = k.coats[colorIndex % k.coats.length];
   const key = `ped:${kind}:${colorIndex}:${frame}`;
+  const png = walkSprite(key, `pedframe:${kind}`, frame, 40, 30, coat);
+  if (png) return png;
   const W = 34, H = 30;
   return sprite(key, W, H, (g, w, h) => {
     const cx = w / 2, cy = h / 2;
@@ -849,7 +872,11 @@ export const HERO_OUTFITS = [
 export function getHeroSprite(frame = 0, pose = 'walk', outfit = 0) {
   const W = 40, H = 34;
   const jacket = (HERO_OUTFITS[outfit] || HERO_OUTFITS[0]).jacket;
-  return sprite(`hero:${pose}:${frame}:${outfit}`, W, H, (g, w, h) => {
+  const key = `hero:${pose}:${frame}:${outfit}`;
+  const cycle = pose === 'aim' ? AIM_CYCLE : pose === 'pocket' ? POCKET_CYCLE : WALK_CYCLE;
+  const png = walkSprite(key, `pedframe:hero-${pose}`, frame, 44, 34, jacket, cycle);
+  if (png) return png;
+  return sprite(key, W, H, (g, w, h) => {
     const cx = w / 2, cy = h / 2;
     const ph = Math.sin((frame / PED_FRAMES) * Math.PI * 2);
     const aiming = pose === 'aim';

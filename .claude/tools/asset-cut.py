@@ -17,6 +17,11 @@ gioco lo riduce nel suo canvas, che è più nitido che ingrandire.
 al 20% di deformazione prima di lasciare margine: i modelli disegnano le auto più tozze
 del gioco, e un'auto corta quanto tre quarti della sua scatola si vede a ogni urto.
 
+`--walk` è per i cicli di camminata (pedoni, protagonista): tutti i frame del foglio
+escono alla **stessa scala** e con le **spalle** (la colonna più alta della sagoma, una
+volta girata verso +x) nello stesso punto, al centro. Con il ritaglio normale il frame
+col passo lungo, più grande, uscirebbe rimpicciolito e il personaggio pulserebbe.
+
 `--paint` separa la vernice: il foglio va generato con la carrozzeria verde lime, e
 accanto a `nome.png` esce `nome.paint.png`, la sola vernice in scala di grigi, che il
 gioco moltiplica per il colore della carrozzeria. Il verde è la chiave perché nessun
@@ -122,6 +127,8 @@ def main():
     ap.add_argument('--stretch-max', type=float, default=1.0)
     ap.add_argument('--paint', action='store_true')
     ap.add_argument('--rows', action='store_true', help='soggetti uno sopra l\'altro invece che in fila')
+    ap.add_argument('--walk', action='store_true', help='frame di un ciclo: scala unica, spalle al centro')
+    ap.add_argument('--shoulders', type=float, help='con --walk: larghezza delle spalle in px logici, uguale fra fogli diversi')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -134,10 +141,13 @@ def main():
     if len(parts) != len(names):
         sys.exit(f'trovati {len(parts)} soggetti, attesi {len(names)}: alza --gap o controlla il fondo')
     os.makedirs(a.out, exist_ok=True)
+    if a.rotate:
+        parts = [p.rotate(a.rotate, expand=True, resample=Image.BICUBIC) for p in parts]
+        parts = [p.crop(p.getbbox()) for p in parts]
+    if a.walk:
+        walk(parts, names, sizes, a)
+        return
     for name, (w, h), part in zip(names, sizes, parts):
-        if a.rotate:
-            part = part.rotate(a.rotate, expand=True, resample=Image.BICUBIC)
-            part = part.crop(part.getbbox())
         W, H = w * a.scale, h * a.scale
         if a.fit == 'stretch':
             res = part.resize((W, H), Image.LANCZOS)
@@ -150,12 +160,50 @@ def main():
             sub = part.resize((max(1, round(part.width * sx)), max(1, round(part.height * sy))), Image.LANCZOS)
             res = Image.new('RGBA', (W, H))
             res.paste(sub, ((W - sub.width) // 2, (H - sub.height) // 2))
-        path = os.path.join(a.out, f'{name}.png')
-        if a.paint:
-            res, paint = split_paint(res)
-            paint.save(os.path.join(a.out, f'{name}.paint.png'), optimize=True)
-        res.save(path, optimize=True)
-        print(f'{path}  {W}x{H}  (sorgente {part.width}x{part.height}, rapporto {part.width / part.height:.2f})')
+        save(res, name, a, f'(sorgente {part.width}x{part.height}, rapporto {part.width / part.height:.2f})')
+
+
+def save(res, name, a, note=''):
+    path = os.path.join(a.out, f'{name}.png')
+    if a.paint:
+        res, paint = split_paint(res)
+        paint.save(os.path.join(a.out, f'{name}.paint.png'), optimize=True)
+    res.save(path, optimize=True)
+    print(f'{path}  {res.width}x{res.height}  {note}')
+
+
+def shoulders(part):
+    """Colonna delle spalle e centro della sagoma su quella colonna."""
+    import numpy as np
+    al = np.asarray(part.getchannel('A')) > 16
+    cols = al.sum(axis=0).astype(float)
+    # Media mobile: una mano che sporge non deve vincere sulle spalle.
+    k = max(3, part.width // 12)
+    smooth = np.convolve(cols, np.ones(k) / k, mode='same')
+    sx = int(smooth.argmax())
+    ys = np.nonzero(al[:, sx])[0]
+    return sx, (ys.min() + ys.max()) / 2, ys.max() - ys.min()
+
+
+def walk(parts, names, sizes, a):
+    W, H = sizes[0][0] * a.scale, sizes[0][1] * a.scale
+    anchors = [shoulders(p) for p in parts]
+    # La scala più piccola fra quelle che fanno stare ogni frame nel riquadro con le
+    # spalle al centro: il passo lungo comanda, gli altri frame ci stanno larghi.
+    if a.shoulders:
+        # Pose diverse dello stesso personaggio vengono da fogli diversi, ognuno alla sua
+        # scala: si allineano sulla mediana delle spalle, che non cambiano col passo.
+        # Quel che esce dal riquadro (un piede in falcata) viene tagliato.
+        spans = sorted(span for _, _, span in anchors)
+        k = a.shoulders * a.scale / spans[len(spans) // 2]
+    else:
+        k = min(min((W / 2) / max(sx, p.width - sx), (H / 2) / max(cy, p.height - cy))
+                for p, (sx, cy, _) in zip(parts, anchors))
+    for name, part, (sx, cy, _) in zip(names, parts, anchors):
+        sub = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS)
+        res = Image.new('RGBA', (W, H))
+        res.paste(sub, (round(W / 2 - sx * k), round(H / 2 - cy * k)), sub)
+        save(res, name, a, f'(scala {k:.3f}, spalle a {sx}/{part.width})')
 
 
 if __name__ == '__main__':
