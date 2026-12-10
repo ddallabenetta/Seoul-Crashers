@@ -95,6 +95,40 @@ def split_rows(img, min_gap):
     return [p.transpose(Image.Transpose.TRANSPOSE) for p in split_columns(t, min_gap)]
 
 
+def split_blobs(img, min_gap):
+    """Soggetti come macchie separate, dall'alto in basso: per i fogli dove gli oggetti
+    si sovrappongono sia in riga sia in colonna (armi di lunghezze diverse in pila)."""
+    from PIL import ImageFilter
+    k = 4
+    small = img.getchannel('A').point(lambda v: 255 if v > 16 else 0).resize(
+        (img.width // k, img.height // k), Image.BOX).point(lambda v: 255 if v else 0)
+    r = max(1, (min_gap // k) | 1)
+    grown = small.filter(ImageFilter.MaxFilter(r))
+    w, h = grown.size
+    px = grown.load()
+    seen, boxes = set(), []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] and (x, y) not in seen:
+                stack, x0, y0, x1, y1 = [(x, y)], x, y, x, y
+                seen.add((x, y))
+                while stack:
+                    cx, cy = stack.pop()
+                    x0, y0, x1, y1 = min(x0, cx), min(y0, cy), max(x1, cx), max(y1, cy)
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny] and (nx, ny) not in seen:
+                            seen.add((nx, ny))
+                            stack.append((nx, ny))
+                if (x1 - x0) * (y1 - y0) > 4:
+                    boxes.append((x0 * k, y0 * k, (x1 + 1) * k, (y1 + 1) * k))
+    boxes.sort(key=lambda b: ((b[1] + b[3]) / 2, b[0]))
+    parts = []
+    for b in boxes:
+        part = img.crop(b)
+        parts.append(part.crop(part.getbbox()))
+    return parts
+
+
 def split_columns(img, min_gap):
     a = img.getchannel('A')
     w, h = img.size
@@ -127,6 +161,7 @@ def main():
     ap.add_argument('--stretch-max', type=float, default=1.0)
     ap.add_argument('--paint', action='store_true')
     ap.add_argument('--rows', action='store_true', help='soggetti uno sopra l\'altro invece che in fila')
+    ap.add_argument('--blobs', action='store_true', help='soggetti come macchie separate, dall\'alto in basso')
     ap.add_argument('--walk', action='store_true', help='frame di un ciclo: scala unica, spalle al centro')
     ap.add_argument('--shoulders', type=float, help='con --walk: larghezza delle spalle in px logici, uguale fra fogli diversi')
     ap.add_argument('--out', required=True)
@@ -136,7 +171,7 @@ def main():
     sizes = [tuple(int(v) for v in s.split('x')) for s in a.size.split(',')]
     if len(sizes) == 1:
         sizes *= len(names)
-    split = split_rows if a.rows else split_columns
+    split = split_blobs if a.blobs else split_rows if a.rows else split_columns
     parts = split(strip_background(Image.open(a.sheet), a.tol), a.gap)
     if len(parts) != len(names):
         sys.exit(f'trovati {len(parts)} soggetti, attesi {len(names)}: alza --gap o controlla il fondo')

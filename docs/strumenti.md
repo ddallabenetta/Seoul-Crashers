@@ -129,7 +129,7 @@ Cinque, invocabili anche a mano con `/nome`:
 
 `asset-cut.py` ritaglia un foglio generato con Picsart in PNG alla misura degli sprite (con
 `--walk` i frame di un ciclo di camminata: scala unica e spalle al centro, `--shoulders` per
-allineare fogli diversi);
+allineare fogli diversi; `--blobs` per soggetti che si sovrappongono sia in riga sia in colonna);
 `asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
 `--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
 prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).

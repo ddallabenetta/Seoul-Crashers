@@ -19,7 +19,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
 | **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
-| **R3b** | pickup, icone armi, HUD, menu e titolo | da fare |
+| **R3b** | pickup, icone armi, HUD, menu e titolo | armi e raccoglibili fatti; HUD, menu e titolo da fare |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
@@ -340,3 +340,27 @@ cappellino rosso e tracolla (`tourist`), casco giallo (`worker`), cappotto lungo
 (`gangster`), berretto blu e bretelle chiare (`cop`), casco nero e corazza grigia (`swat`).
 Tutti ritagliati con `--size 40x30 --shoulders 20`, il protagonista con `--size 44x34
 --shoulders 21` (mira 19,2: lì la colonna più alta prende le braccia tese).
+
+## R3b — armi e raccoglibili
+
+Un PNG per oggetto (`item:<id>` nel manifesto, `assets/oggetti/`), e lo stesso disegno serve
+ovunque l'oggetto compare: raccoglibile a terra (`getPickupSprite`, con l'ombra), icona della
+barra armi (`getWeaponIcon`, con un bordo chiaro, perché le armi sono quasi nere e sul pannello
+scuro sparirebbero), arma in volo (`getThrownSprite`) e arma in mano (`drawHeldWeapon` in
+`scene.js` via `getItemSprite`). Niente più arma disegnata da codice sopra una sprite.
+
+**Di profilo, non dall'alto.** Flux disegna le armi di fianco anche col prompt zenitale, ed è
+giusto così: un'arma appoggiata a terra mostra il fianco, e un'icona si legge di profilo. In mano
+il PNG si schiaccia di traverso (`squash` 0,55): dall'alto un fucile è una striscia.
+
+**Misure.** A terra le proporzioni sono quelle vere ma la scala no (`ITEM_GROUND`: pistola 15 px,
+fucile di precisione 34): a 9 px una pistola sull'asfalto non si vedrebbe. In mano `HELD_LEN`.
+In mira l'arma parte dai pugni del protagonista, davanti al petto (x 10, al centro); altrimenti
+pende di lato dalla mano destra (agenti armati, mazza, katana).
+
+**Ritaglio.** Due fogli, oggetti in colonna: le armi di lunghezze diverse si sovrappongono sia in
+riga sia in colonna, quindi `asset-cut.py --blobs` (macchie separate, dall'alto in basso; `--gap`
+regola quanto vicine si fondono: 4 per le armi, 12 per il foglio con la fiamma della molotov).
+
+**Restano procedurali:** l'icona dei pugni (nessun PNG) e le canne che girano della minigun in
+mano (il PNG è fermo). Da fare in R3b: HUD, menu e titolo.

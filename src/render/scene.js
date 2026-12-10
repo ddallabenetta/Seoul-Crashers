@@ -8,7 +8,7 @@ import {
 } from './facades.js';
 import {
   getVehicleSprite, getPedSprite, getPropSprite, getWreckSprite, getPickupSprite,
-  getHeroSprite, getChopperSprite, getSpikeSprite, getThrownSprite, VEHICLE_TYPES, PED_FRAMES,
+  getHeroSprite, getChopperSprite, getSpikeSprite, getThrownSprite, getItemSprite, VEHICLE_TYPES, PED_FRAMES,
 } from './sprites.js';
 import { WEAPONS } from '../entities/weapons.js';
 import { airborne } from '../entities/vehicle.js';
@@ -1177,7 +1177,7 @@ export class Scene {
     }
     ctx.drawImage(spr.canvas, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
     // L'arma va sopra la sagoma, non sotto: è quello che si deve leggere per primo.
-    if (!pl.dying && !cuffed) drawHeldWeapon(ctx, pl.weapon, game ? game.time * 34 * pl.spin : 0);
+    if (!pl.dying && !cuffed) drawHeldWeapon(ctx, pl.weapon, game ? game.time * 34 * pl.spin : 0, aiming);
     ctx.restore();
   }
 
@@ -1406,8 +1406,23 @@ export class Scene {
  * Vent'anni di pixel dicono che da sopra di un'arma si legge solo la **lunghezza**:
  * pistola corta, fucile lungo, minigun larga. Il resto è decorazione.
  */
-function drawHeldWeapon(ctx, id, phase = 0) {
+// Lunghezza in mano: vista dall'alto un'arma è sottile, per questo il PNG (di profilo)
+// si schiaccia di traverso.
+const HELD_LEN = {
+  pistol: 10, smg: 14, shotgun: 20, rifle: 22, sniper: 27, minigun: 23,
+  bat: 18, katana: 22, molotov: 9, grenade: 6, mine: 8,
+};
+
+function drawHeldWeapon(ctx, id, phase = 0, aiming = false) {
   if (!id || id === 'fists') return;
+  const item = getItemSprite(id, HELD_LEN[id] || 12, 0.55);
+  if (item) {
+    // In mira i pugni del protagonista sono davanti al petto, al centro; altrimenti
+    // l'arma pende dalla mano destra, di lato (agenti armati, mazza, katana).
+    const x = aiming ? 10 : 2, y = aiming ? 0 : 4.6;
+    ctx.drawImage(item.canvas, x, y - item.h / 2, item.w, item.h);
+    return;
+  }
   ctx.fillStyle = '#14161a';
   switch (id) {
     case 'bat':

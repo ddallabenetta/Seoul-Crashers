@@ -1835,6 +1835,10 @@ function drawGun(g, w, h, kind) {
  * acceso, la granata è verde scuro e tozza, la mina è un disco nero col led rosso.
  */
 export function getThrownSprite(kind) {
+  const asset = assetFor(`item:${kind}`);
+  if (asset) {
+    return sprite(`thrown:${kind}`, 16, 16, (g, w, h) => drawAsset(g, asset, containBox(asset.img, w, h, w, h)));
+  }
   return sprite(`thrown:${kind}`, 16, 16, (g, w, h) => {
     const cx = w / 2, cy = h / 2;
     if (kind === 'molotov') {
@@ -1876,6 +1880,25 @@ export function getThrownSprite(kind) {
  * silhouette e basta, che è tutto quello che serve a 30 px.
  */
 export function getWeaponIcon(id) {
+  const asset = assetFor(`item:${id}`);
+  if (asset) {
+    // Il PNG a colori, con un bordo chiaro attorno: le armi sono quasi nere e sul
+    // pannello scuro dell'HUD senza bordo sparirebbero.
+    return sprite(`wicon:${id}`, 30, 20, (g, w, h) => {
+      const box = containBox(asset.img, w - 3, h - 3, w, h);
+      const t = document.createElement('canvas');
+      t.width = Math.ceil(box[2] * SS); t.height = Math.ceil(box[3] * SS);
+      const tg = t.getContext('2d');
+      tg.drawImage(asset.img, 0, 0, t.width, t.height);
+      tg.globalCompositeOperation = 'source-in';
+      tg.fillStyle = 'rgba(214,226,242,0.85)';
+      tg.fillRect(0, 0, t.width, t.height);
+      for (let a = 0; a < 8; a++) {
+        g.drawImage(t, box[0] + Math.cos(a * Math.PI / 4) * 0.9, box[1] + Math.sin(a * Math.PI / 4) * 0.9, box[2], box[3]);
+      }
+      drawAsset(g, asset, box);
+    });
+  }
   return sprite(`wicon:${id}`, 30, 20, (g, w, h) => {
     drawIconShape(g, w, h, id);
     g.globalCompositeOperation = 'source-atop';
@@ -1900,7 +1923,40 @@ function drawIconShape(g, w, h, id) {
   drawGun(g, w, h, id);
 }
 
+/** Il riquadro, centrato in w×h, dove `img` sta intero dentro mw×mh senza deformarsi. */
+function containBox(img, mw, mh, w, h) {
+  const k = Math.min(mw / img.width, mh / img.height);
+  const bw = img.width * k, bh = img.height * k;
+  return [(w - bw) / 2, (h - bh) / 2, bw, bh];
+}
+
+/**
+ * Un oggetto (arma, cassa, kit) dal PNG `item:<id>`, lungo `len` px; `squash` lo schiaccia
+ * di traverso. Null se il PNG manca. È lo stesso disegno a terra, in mano e in volo.
+ */
+export function getItemSprite(id, len, squash = 1) {
+  const asset = assetFor(`item:${id}`);
+  if (!asset) return null;
+  const h = Math.max(1, len * asset.img.height / asset.img.width * squash);
+  return sprite(`item:${id}:${len}:${squash}`, len, h, () => {});
+}
+
+// Lunghezza a terra in px: le proporzioni fra le armi sono quelle vere, la scala no —
+// una pistola lunga 9 px sull'asfalto non si vedrebbe.
+const ITEM_GROUND = {
+  pistol: 15, smg: 19, shotgun: 30, rifle: 30, sniper: 34, minigun: 28,
+  bat: 26, katana: 28, molotov: 17, grenade: 10, mine: 13, ammo: 17, health: 17,
+};
+
 export function getPickupSprite(kind) {
+  const asset = assetFor(`item:${kind}`);
+  if (asset) {
+    const len = ITEM_GROUND[kind] || 20;
+    const ih = len * asset.img.height / asset.img.width;
+    return sprite(`pick:${kind}`, len + 2, ih + 2, (g) => {
+      drawAsset(g, { ...asset, entry: { ...asset.entry, shadow: true } }, [0, 0, len + 2, ih + 2]);
+    });
+  }
   return sprite(`pick:${kind}`, 30, 26, (g, w, h) => {
     if (kind === 'health') {
       g.fillStyle = '#e8ecf0';
