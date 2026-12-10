@@ -41,6 +41,7 @@ delle occasioni su Dulchae, le chiamate 17 e 18. Prima, il rework della PR #30 (
 | toccare la corsia, il cambio corsia o il car-following del traffico | `docs/storico/23-sorpasso.md` (§5.34) |
 | toccare le **sirene sul traffico**, il clacson, come i pedoni attraversano o perché finiscono nelle lamiere | `docs/storico/25-la-strada-reagisce.md` (§5.36) |
 | toccare l'**arresto**: manette, agente che accompagna, volante che parte, `ESC` | `docs/storico/24-arresto-in-volante.md` (§5.35) |
+| **cambiare la forma degli isolati di Seoul** (strisce lunghe, disassamenti, isolati a L con piazza, parcheggio o giardino) | `docs/storico/36-isolati-vari.md` (§5.47) |
 | **rifare la geografia** di Busan o Jeju, aggiungere un luogo nominato, una strada, un ponte | `docs/storico/30-busan-e-jeju.md` (§5.41) |
 | **arredare** un parco, un campo, un molo o un marciapiede; aggiungere insegne o un tipo di prop | `docs/storico/28-vita-negli-isolati.md` (§5.39) |
 | **pedinare qualcuno**, far portare un oggetto, mandare un'auto in un posto | `docs/storico/22-atto-i-completo.md` (§5.33) |
@@ -104,6 +105,7 @@ commenti resta valido: si risolve qui.
 | §5.44 Polizia e guardie: volanti con A*, guardie del cortile tuo che ti scortano | `docs/storico/33-polizia-e-guardie.md` |
 | §5.45 Engine e prestazioni: `costo.scene`, quattro risparmi, modalità che si prendono il frame | `docs/storico/34-engine-e-prestazioni.md` |
 | §5.46 Le sedie arancioni, Chun-sik dopo M9, il conto su Dulchae, le chiamate 17 e 18 | `docs/storico/35-sedie-arancioni.md` |
+| §5.47 Isolati vari: campate larghe, grana dei quartieri, disassamenti, isolati composti | `docs/storico/36-isolati-vari.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |

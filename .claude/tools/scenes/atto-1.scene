@@ -24,6 +24,7 @@ const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const S = await import('/src/core/save.js');
 const MOD3 = await import('/src/story/m3.js');
 const MOD4 = await import('/src/story/m4.js');
+const { createVehicle } = await import('/src/entities/vehicle.js');
 const out = {};
 const log = [];
 const M = game.missions;
@@ -81,7 +82,14 @@ function salaSuUnAutoVuota() {
   const v = game.vehicles
     .filter((q) => !q.driver && !q.dead && !q.moored)
     .sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y))[0];
-  if (!v) return false;
+  if (!v) {
+    // Lo streaming mette le auto in sosta solo negli stalli entro un chilometro: se
+    // attorno non ce n'è uno, se ne mette una accanto, ferma (come in atto-2).
+    const nuova = createVehicle('sedan', pl.x + 30, pl.y + 30, 0, 4);
+    game.vehicles.push(nuova);
+    pl.enterVehicle(nuova, game);
+    return true;
+  }
   pl.enterVehicle(v, game);
   return true;
 }

@@ -293,7 +293,9 @@ export function anelloMarciapiede(game, shop) {
   const blocks = game.city.blockGrid.queryRect(shop.x - 2, shop.y - 2, 4, 4);
   const block = blocks.find((b) => shop.x >= b.x && shop.x <= b.x + b.w && shop.y >= b.y && shop.y <= b.y + b.h);
   if (!block) return null;
-  const m = SIDEWALK * 0.78;
+  // Sugli isolati stretti il marciapiede si assottiglia (`citygen.fillUrbanBlock`): con la
+  // fascia piena l'anello passerebbe dentro le facciate e chi cammina ci resterebbe incastrato.
+  const m = Math.min(SIDEWALK, Math.max(7, (Math.min(block.w, block.h) - 46) / 2)) * 0.78;
   const x0 = block.x + m;
   const y0 = block.y + m;
   const x1 = block.x + block.w - m;

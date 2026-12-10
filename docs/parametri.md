@@ -29,6 +29,10 @@
 | Passo della maglia | `districts.DISTRICTS[].grid.step` | 126–196 (Hongdae) … 330–480 (moli) |
 | Superblocchi / disassamenti | `districts.DISTRICTS[].grid` | `superblock` 0.20→0.60, `jog` 0.08→0.62 |
 | Isolato minimo ai lati di un dogleg | `citygen.planDoglegs` | `MIN_BLOCK` 62 |
+| Campata larga fra due vie secondarie (§5.47) | `citygen.WIDE_SPAN` | 0.24, passo ×1.55–1.9 |
+| Grana del quartiere: superblocchi su un asse solo (§5.47) | `citygen.GRAIN` | 0.85, rumore a 1700 px |
+| Moltiplicatore dei disassamenti (§5.47) | `citygen.JOG_BOOST` | 1.9 (tetto 0.85): 9 disassamenti invece di 1 |
+| Isolato composto: giardino, parcheggio o piazza (§5.47) | `citygen.COMPOSITE` | 0.36 sugli isolati urbani ≥ 230×230 |
 | Ritaglio che diventa parco | `citygen.generateCity` | lato < 64 px (sopra: fila di negozi) |
 | Vicolo passante | `citygen.fillUrbanBlock` | isolati > 320 px, fessura 38–54 |
 | Quota: pianura / rilievi | `citygen.makeElevation` | 34 + rumore ±31 / Namsan +110, Bukhansan +150 |
