@@ -49,3 +49,6 @@ revisione del traffico.
 **Scene**: `atto-1` cercava un'auto ferma qualunque e qui attorno allo spawn non ci sono più stalli; ora ne
 mette una accanto, come già faceva `atto-2`. `itinerario` entrava nel negozio più vicino, che con la mappa
 nuova è un'armeria chiusa alle 8:30: ora sceglie il più vicino aperto.
+`guardie` si avvicinava al cortile da 520 px più a nord, che per il piazzale dei moli scelto adesso è il Han
+(a piedi si annega), e lo attraversava tutto da un lato all'altro: ora arriva dal lato asciutto, parte dal
+punto libero più vicino al centro e cammina al massimo 220 px per parte.
