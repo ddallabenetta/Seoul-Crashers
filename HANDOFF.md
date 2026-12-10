@@ -119,7 +119,7 @@ Canvas 2D puro, moduli ES nativi, **zero dipendenze, nessun build step**. Tutta 
 Picsart in `assets/`, con il procedurale sempre sotto come ripiego. In parallelo il **rework audio**
 ([`docs/rework-audio.md`](docs/rework-audio.md)) fa lo stesso con suoni generati da ElevenLabs: fatte A1
 (veicoli), A2 (ambiente) e A3 (armi), **la prossima è A4, le persone**. Fatte R0, R1, R3, R4, R4b, R4c
-(PR #32); R5 (pedoni e protagonista interamente da PNG) e R3b (armi, raccoglibili, HUD alla GTA VI, logo), PR #34: metodo in fondo a quel documento.
+(PR #32); R5 (pedoni e protagonista interamente da PNG) e R3b (armi, raccoglibili, HUD alla GTA VI, logo) e R2 in corso (cast dei pannelli), PR #34: metodo in fondo a quel documento.
 
 Stato: Fasi 1, 1.5 e 2 complete; della Fase 3 sono fatti negozi e interni, mappa, giorno-notte,
 audio, radio, salvataggio, menu e musica, le tre regioni nella mappa unica della Corea, la vita degli

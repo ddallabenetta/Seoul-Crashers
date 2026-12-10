@@ -17,7 +17,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | --- | --- | --- |
 | **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
 | **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
-| **R2** | cutscene e ritratti: scheda bloccata per ogni personaggio, poi i pannelli | da fare |
+| **R2** | personaggi dei pannelli e ritratti delle chiamate da PNG (gli sfondi restano procedurali) | pilota: Jae-min e Chun-sik |
 | **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
 | **R3b** | pickup, icone armi, HUD, menu e titolo | fatto (PR #34) |
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
@@ -275,7 +275,7 @@ Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
 Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
 metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
 
-Ancora da fare: R2 (cutscene e ritratti con Nano Banana 2).
+Ancora da fare: il resto del cast di R2.
 
 ## R5 — pedoni e protagonista
 
@@ -379,3 +379,24 @@ l'arma in uso sta già in alto a destra. Su touch la barra resta ai controlli mo
 **Logo.** `ui/logo.png` (chiave `ui:logo`), Nano Banana 3, ritagliato riempiendo il bianco dal
 bordo (il contorno nero chiude le lettere bianche di SEOUL). Il menu lo disegna al posto delle
 scritte, che restano come ripiego con `?procedurale`; dietro c'è sempre la città che gira.
+
+## R2 — personaggi dei pannelli
+
+Scelte dell'utente: solo i personaggi (sfondi, pioggia, insegne e testi restano da codice e
+animati), stile a fumetto come il resto del gioco, ritratti anche nelle chiamate.
+
+**Un foglio per personaggio**, Nano Banana 3 a 2K in 21:9: una fila di figure intere di fronte,
+stessa scala, piedi sulla stessa linea — in piedi con quattro facce (ferma, parla, ride, occhi
+bassi), seduto, di spalle, più le pose sue (Chun-sik: `lean`, `hug`). Le facce sono figure intere
+a parte e non teste incollate: una testa generata a parte non torna mai alla stessa scala.
+
+**Ritaglio**: `.claude/tools/cast-cut.py` (fondo tolto dal bordo, `--holes` per il bianco chiuso
+fra le gambe di uno sgabello, figure divise sulle colonne vuote o nella colonna più vuota se si
+toccano). Ogni figura esce alta quanto il personaggio in piedi con i piedi sul fondo; le teste
+sono quadrati tagliati dalle quattro figure in piedi. Palette a 256 colori: un sesto del peso.
+
+**In gioco** (`pixelkit.js`): `figure()` e `head()` usano `cast:<id>:<posa>` se c'è, tutto
+o niente per personaggio. Un mezzo busto taglia la stessa *parte di corpo* dei pixel (testa e
+petto), non la stessa altezza: a pixel la testa è mezza figura, nel PNG un quinto (`ART_HEAD`).
+`portrait()` disegna il volto tondo accanto ai riquadri delle chiamate (`passengercall.js`,
+`radiocall.js`) per i nomi del cast; Kkachi e le voci senza nome restano senza volto.

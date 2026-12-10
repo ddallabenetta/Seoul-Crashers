@@ -14,6 +14,7 @@
 import { FREQ } from '../core/kkachi.js';
 import { drawParagraph, measureParagraph } from './text.js';
 import { uiLayout } from './layout.js';
+import { portrait } from '../render/pixelkit.js';
 
 const MAX_W = 560;
 const CYAN = '#38d6ff';
@@ -63,6 +64,11 @@ export function drawRadioCall(ctx, game) {
   // che dura due secondi sembra un errore di disegno.
   const alpha = Math.min(1, k.shown / 0.25) * (k.call ? 1 : Math.min(1, k.tail / 0.5));
   ctx.globalAlpha = alpha;
+  // Il volto di chi parla, fuori dal riquadro a sinistra: solo dove c'è posto, perché
+  // stringere la battuta per fargli spazio costerebbe una riga in più a ogni frase.
+  const pr = compact ? 0 : 26;
+  if (pr && line?.who && x - pr * 2 - 10 >= L.safeX) portrait(ctx, line.who, x - pr - 10, y + pr + 4, pr);
+
 
   ctx.fillStyle = 'rgba(8,11,16,0.86)';
   box(ctx, x, y, bw, bh, 9);
