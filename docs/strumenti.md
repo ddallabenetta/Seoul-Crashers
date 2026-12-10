@@ -115,13 +115,14 @@ davvero. È la procedura con cui il protagonista è stato rifatto tre volte, aut
 
 ### Skill
 
-Cinque, invocabili anche a mano con `/nome`:
+Sei, invocabili anche a mano con `/nome`:
 
 | Skill | Quando |
 | --- | --- |
 | `/seoul-verifica` | dopo aver toccato `src/`, e prima di dire che qualcosa funziona |
 | `/seoul-arma` | aggiungere o bilanciare un'arma: i sette punti che devono combaciare |
 | `/seoul-sprite` | disegnare o correggere uno sprite generato |
+| `/seoul-grafica` | qualunque lavoro sull'aspetto: i due stili, i prompt Picsart, il ritaglio, le verifiche |
 | `/seoul-citta` | toccare la generazione senza rompere il determinismo o il traffico |
 | `/seoul-suono` | aggiungere o bilanciare un suono: colpo secco o letto continuo, e come si misura |
 
