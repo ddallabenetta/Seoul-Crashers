@@ -23,7 +23,7 @@ Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
 | **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
 | **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
 | **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
-| **R5** | protagonista e pedoni interamente da PNG: tre pose del passo per foglio, il resto con lo specchio | **in corso**: civile e protagonista (vedi in fondo) |
+| **R5** | protagonista e pedoni interamente da PNG: due pose del passo per foglio, il resto con lo specchio | fatta: tutti gli otto tipi e il protagonista (vedi in fondo) |
 
 ## Come funziona
 
@@ -285,8 +285,10 @@ busto generato su gambe disegnate da codice.
 
 **Il ciclo.** Otto frame generati uno per uno non restano coerenti; tre generati insieme sì.
 Ogni foglio ha lo stesso personaggio in fila: fermo, mezzo passo, falcata. `WALK_CYCLE` in
-`sprites.js` ne fa gli 8 frame di `PED_FRAMES` (0 1 2 1 e poi gli stessi specchiati
-sull'asse di marcia, che scambia il piede avanti). `walkSprite()` disegna il frame dal PNG
+`sprites.js` ne fa gli 8 frame di `PED_FRAMES` con le prime due pose (fermo, passo, passo,
+passo, e poi gli stessi specchiati sull'asse di marcia, che scambia il piede avanti). La
+falcata piena resta nel prompt perché aiuta Flux a fare un mezzo passo pulito, ma non si usa:
+a schermo era il doppio del passo procedurale (riscontro dell'utente). `walkSprite()` disegna il frame dal PNG
 con la giacca tinta dalla vernice, come le carrozzerie: un foglio copre tutti i colori di
 `coats` e tutti i bomber di `HERO_OUTFITS`. Manca il PNG → `getPedSprite`/`getHeroSprite`
 tornano al disegno da codice, intero.
@@ -323,6 +325,13 @@ lo stesso personaggio e la stessa scala. Attenzione: nei fogli da cinque pose il
 piede avanti non è affidabile (misurato: la camminata zoppicava), per questo anche lì si
 usano tre pose e lo specchio.
 
-**Fatto:** `civil`, protagonista (`walk`, `aim`, `cuffed`, `pocket`). **Da fare:** gli
-altri sette tipi, ognuno col suo foglio (casco, berretto, valigetta, zaino, divisa e
-bretelle, corazza), e verificare la distinzione agente/teppista.
+**Protagonista sull'asfalto.** Il bomber nero da PNG si staccava dalla strada meno del
+procedurale: `walkSprite` gli disegna sotto la sagoma un filo di luce (`rim`), la stessa
+idea del filo sul bordo del disegno da codice.
+
+**Fatto:** tutti gli otto tipi di `PED_KINDS` e il protagonista (`walk`, `aim`, `cuffed`,
+`pocket`). I segni di ciascun tipo sono nel foglio: valigetta (`office`), zaino (`student`),
+cappellino rosso e tracolla (`tourist`), casco giallo (`worker`), cappotto lungo
+(`gangster`), berretto blu e bretelle chiare (`cop`), casco nero e corazza grigia (`swat`).
+Tutti ritagliati con `--size 40x30 --shoulders 20`, il protagonista con `--size 44x34
+--shoulders 21` (manette 19, mira 18,1: lì la colonna più alta prende le braccia).

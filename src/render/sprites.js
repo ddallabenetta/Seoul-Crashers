@@ -710,23 +710,40 @@ export const PED_KINDS = {
 
 export const PED_FRAMES = 8;
 
-// Dai PNG arrivano tre pose del passo (fermo, mezzo passo, falcata) col piede sinistro
-// avanti; l'altra metà del ciclo è la stessa immagine specchiata sull'asse di marcia.
-// Tre immagini generate insieme restano coerenti fra loro, otto no.
-const WALK_CYCLE = [[0, 1], [1, 1], [2, 1], [1, 1], [0, -1], [1, -1], [2, -1], [1, -1]];
-// In mira la posa da fermo del foglio ha le braccia giù: si parte dal mezzo passo.
-const AIM_CYCLE = WALK_CYCLE.map(([i, s]) => [Math.max(1, i), s]);
+// Dai PNG arrivano due pose del passo col piede sinistro avanti: fermo e passo. L'altra
+// metà del ciclo è la stessa immagine specchiata sull'asse di marcia. Due immagini generate
+// insieme restano coerenti fra loro, otto no. Il foglio ha anche la falcata piena, ma a
+// schermo era il doppio del passo procedurale: non si usa.
+const WALK_CYCLE = [[0, 1], [1, 1], [1, 1], [1, 1], [0, -1], [1, -1], [1, -1], [1, -1]];
+// In mira la posa da fermo del foglio ha le braccia giù: resta il passo.
+const AIM_CYCLE = WALK_CYCLE.map(([, s]) => [1, s]);
 // La mano in tasca è la destra: lo specchio la sposterebbe a ogni mezzo passo, quindi
 // il piede avanti resta sempre lo stesso. A quella scala si nota meno della mano.
 const POCKET_CYCLE = WALK_CYCLE.map(([i]) => [i, 1]);
 
-/** Il personaggio intero dal PNG del frame, o null se manca: allora resta il procedurale. */
-function walkSprite(key, prefix, frame, w, h, tint, cycle = WALK_CYCLE) {
+/**
+ * Il personaggio intero dal PNG del frame, o null se manca: allora resta il procedurale.
+ * `rim` è il colore di un filo di luce attorno alla sagoma: il bomber nero del protagonista,
+ * senza, sparisce sull'asfalto.
+ */
+function walkSprite(key, prefix, frame, w, h, tint, cycle = WALK_CYCLE, rim = null) {
   const [i, side] = cycle[frame % PED_FRAMES];
   const asset = assetFor(`${prefix}:${i}`);
   if (!asset) return null;
   return sprite(key, w, h, (g) => {
     if (side < 0) { g.translate(0, h); g.scale(1, -1); }
+    if (rim) {
+      const t = document.createElement('canvas');
+      t.width = w * SS; t.height = h * SS;
+      const tg = t.getContext('2d');
+      tg.drawImage(asset.img, 0, 0, t.width, t.height);
+      tg.globalCompositeOperation = 'source-in';
+      tg.fillStyle = rim;
+      tg.fillRect(0, 0, t.width, t.height);
+      for (let a = 0; a < 8; a++) {
+        g.drawImage(t, Math.cos(a * Math.PI / 4) * 0.7, Math.sin(a * Math.PI / 4) * 0.7, w, h);
+      }
+    }
     drawAsset(g, asset, [0, 0, w, h], tint);
   });
 }
@@ -874,7 +891,7 @@ export function getHeroSprite(frame = 0, pose = 'walk', outfit = 0) {
   const jacket = (HERO_OUTFITS[outfit] || HERO_OUTFITS[0]).jacket;
   const key = `hero:${pose}:${frame}:${outfit}`;
   const cycle = pose === 'aim' ? AIM_CYCLE : pose === 'pocket' ? POCKET_CYCLE : WALK_CYCLE;
-  const png = walkSprite(key, `pedframe:hero-${pose}`, frame, 44, 34, jacket, cycle);
+  const png = walkSprite(key, `pedframe:hero-${pose}`, frame, 44, 34, jacket, cycle, 'rgba(230,236,244,0.4)');
   if (png) return png;
   return sprite(key, W, H, (g, w, h) => {
     const cx = w / 2, cy = h / 2;
