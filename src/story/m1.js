@@ -1,22 +1,22 @@
-// M1 · «Il cappotto di un altro» — 남의 옷
+// M1 · “Another Man's Coat” — 남의 옷
 //
-// Il copione sta in `docs/storia/03-atto-1.md` e comanda lui. Hongdae →
-// Myeongdong, mattina dell'11 agosto, `08:24`. È la missione che insegna: nessun
-// timer, nessuna pressione, e **nessun fallimento** — morire o farsi arrestare
-// rimette il giocatore all'inizio della fase in cui era, che è quello che fa
-// l'impianto per tutte (`core/missions.js`).
+// The script is in `docs/storia/03-atto-1.md` and it is in charge. Hongdae →
+// Myeongdong, the morning of 11 August, `08:24`. It is the mission that teaches: no
+// timer, no pressure, and **no failure** — dying or getting arrested
+// puts the player back at the start of the phase they were in, which is what the
+// system does for all of them (`core/missions.js`).
 //
-// Tre cose di questa missione non sono decorazione:
+// Three things in this mission are not decoration:
 //
-//   · **il secondo punto** dice la riga che vale tutta la missione — qualcuno con
-//     quel giubbotto ha riscosso a Myeongdong *ieri sera*, mentre Jae-min era al
-//     funerale. È il primo indizio dei due Jae-min e torna in M3 e M8;
-//   · **il terzo punto non paga**, e non è una punizione: è il primo muro della
-//     storia. La serranda col sigillo di perizia resta sigillata per il resto
-//     della partita (`shops.seal`, e sta nel salvataggio);
-//   · **il 당구장 apre alle 15** e qui sono le otto e mezza. Non è una svista del
-//     copione: la sala è aperta perché è martedì e si conta, e il gioco lo dice
-//     con `shops.hold` — l'indirizzo è aperto perché lo dice la storia.
+//   · **the second stop** gives the line the whole mission is worth — someone in
+//     that jacket collected in Myeongdong *last night*, while Jae-min was at the
+//     funeral. It is the first clue to the two Jae-mins and it comes back in M3 and M8;
+//   · **the third stop doesn't pay**, and it isn't a punishment: it is the story's
+//     first wall. The shutter with the survey seal stays sealed for the rest
+//     of the game (`shops.seal`, and it's in the save);
+//   · **the 당구장 opens at 15:00** and here it is half past eight. It isn't an oversight in the
+//     script: the hall is open because it's Tuesday and the takings are counted, and the game says so
+//     with `shops.hold` — the address is open because the story says so.
 import { panelPhase } from '../core/missions.js';
 import { findShop, tillPoint } from './places.js';
 import { won } from '../entities/shops.js';
@@ -32,20 +32,20 @@ const PIZZO_BAR = 260000;
 const SIGILLO = '한성개발 · 감정 중 — appraisal in progress';
 
 /**
- * I tre indirizzi, cercati una volta per sessione.
+ * The three addresses, searched for once per session.
  *
- * Non stanno nel salvataggio: la città nasce da una seed fissa e la ricerca è
- * deterministica, quindi ricavarli è più sicuro che ricordarseli — un indirizzo
- * salvato sopravviverebbe a una modifica della generazione e punterebbe a un
- * palazzo che nel frattempo è diventato un altro (§4).
+ * They aren't in the save: the city is born from a fixed seed and the search is
+ * deterministic, so deriving them is safer than remembering them — a saved
+ * address would survive a change to the generation and point to a
+ * building that has meanwhile become another one (§4).
  */
 function sites(game) {
   if (M1._sites) return M1._sites;
   const from = game.city.spawn;
   const pool = findShop(game, 'billiards', { district: 'hongdae', near: from });
   const bar = findShop(game, 'bar', { district: 'myeongdong', near: from, avoid: [pool?.id] });
-  // Il banco del mercato: una tavola calda di quartiere, abbastanza lontana dalla
-  // sala da essere un terzo viaggio e non un secondo passo.
+  // The market stall: a neighbourhood diner, far enough from the
+  // hall to be a third trip and not a second step.
   const stall = findShop(game, 'bunsik', {
     district: 'hongdae', near: from, minDist: 700, avoid: [pool?.id, bar?.id],
   });
@@ -53,7 +53,7 @@ function sites(game) {
   return M1._sites;
 }
 
-/** Chun-sik al suo sgabello del 당구장. Lo rimette anche `story/visite.js` dopo un caricamento. */
+/** Chun-sik on his stool at the 당구장. `story/visite.js` also puts him back after loading. */
 export function defineChunsik(game) {
   const s = sites(game);
   if (!s.pool) return null;
@@ -74,25 +74,25 @@ function pay(ctx, amount, reason) {
   ctx.game.audio?.ui('ok');
 }
 
-// --- i pannelli -------------------------------------------------------------------
+// --- the panels -------------------------------------------------------------------
 
 export const APERTURA = [
   {
-    // Il vicolo di Hongdae di giorno, che è la stessa inquadratura della fine
-    // dell'apertura vista con la luce: le insegne spente sono la differenza.
+    // The Hongdae alley by day, which is the same framing as the end
+    // of the opening seen in daylight: the unlit signs are the difference.
     id: 'm1-1',
     draw(P) {
       const ctx = P.ctx;
-      // Cielo di mattina fra due muri: è **la stessa inquadratura** dell'ultimo
-      // pannello dell'apertura, e l'unica differenza è che adesso si vede. Il
-      // cielo va lasciato scoperto in mezzo, o il vicolo torna la notte di ieri.
+      // Morning sky between two walls: it is **the same framing** as the opening's last
+      // panel, and the only difference is that now you can see. The
+      // sky must be left open in the middle, or the alley turns back into last night.
       wash(P, '#b9c4d2', '#7d8794', 0.5);
       block(P, P.x, py(P, -0.02), P.w * 0.27, P.h * 0.82, '#3c424e');
       block(P, px(P, 0.75), py(P, -0.06), P.w * 0.25, P.h * 0.86, '#454b58');
       block(P, px(P, 0.27), py(P, 0.1), P.w * 0.2, P.h * 0.58, '#4d5461');
       block(P, px(P, 0.55), py(P, 0.16), P.w * 0.2, P.h * 0.52, '#565d6b');
-      // Le insegne ci sono e non sono accese: nessun alone, tinta smorta. È il
-      // solo modo in cui un neon dice «giorno» senza spegnerlo.
+      // The signs are there and aren't lit: no glow, a dull tint. It's the
+      // only way a neon says “day” without being switched off.
       sign(P, '노래방', px(P, 0.13), py(P, 0.26), { size: P.h * 0.075, color: '#b08aa8', glowR: 0 });
       sign(P, '분식', px(P, 0.87), py(P, 0.22), { size: P.h * 0.07, color: '#b3a68e', glowR: 0 });
       poster(P, px(P, 0.3), py(P, 0.3), P.w * 0.13, P.h * 0.26, [
@@ -101,8 +101,8 @@ export const APERTURA = [
       poster(P, px(P, 0.58), py(P, 0.34), P.w * 0.12, P.h * 0.24, [
         { text: '철거예정' }, { text: '한성개발' },
       ], { tilt: -0.09, paper: '#cfc8b8' });
-      // L'asfalto, e sopra l'auto del padre: ha piovuto tutta la notte e i
-      // riflessi delle insegne spente sono l'unica cosa rimasta di quella scena.
+      // The tarmac, and on it the father's car: it rained all night and the
+      // reflections of the unlit signs are the only thing left of that scene.
       ctx.fillStyle = '#3a4049';
       ctx.fillRect(P.x, py(P, 0.68), P.w, P.h * 0.32);
       wetFloor(P, py(P, 0.68), ['#b9c4d2', '#7b6478'], { alpha: 0.3 });
@@ -112,8 +112,8 @@ export const APERTURA = [
     },
   },
   {
-    // Il quadrante. Kkachi non ha una voce (i pannelli sono solo testo): ha una
-    // frequenza, ed è per questo che il pannello è la radio e non una faccia.
+    // The dial. Kkachi has no voice (the panels are text only): they have a
+    // frequency, which is why the panel is the radio and not a face.
     id: 'm1-2',
     draw(P) {
       flat(P, '#0b0e14');
@@ -129,13 +129,13 @@ export const APERTURA = [
     },
   },
   {
-    // La mappa a mano. È l'unico pannello del gioco disegnato da un personaggio e
-    // non dalla camera: righe storte, cerchi ripassati due volte, niente scala.
+    // The hand-drawn map. It is the only panel in the game drawn by a character and
+    // not by the camera: crooked lines, circles gone over twice, no scale.
     id: 'm1-3',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#d9d2c0');
-      // La grana della carta.
+      // The paper grain.
       for (let i = 0; i < 200; i++) {
         ctx.fillStyle = `rgba(90,78,60,${hash(i * 3.7) * 0.12})`;
         ctx.fillRect(px(P, hash(i * 1.9)), py(P, hash(i * 5.1)), 2, 2);
@@ -152,15 +152,15 @@ export const APERTURA = [
       road(0.1, 0.62, 0.9, 0.66);
       road(0.24, 0.12, 0.3, 0.8);
       road(0.66, 0.1, 0.6, 0.82);
-      // Il fiume, tratteggiato: chi ha disegnato questo foglio non ci passa sopra.
+      // The river, dashed: whoever drew this sheet doesn't cross it.
       ctx.setLineDash([P.w * 0.02, P.w * 0.015]);
       ctx.strokeStyle = '#4a5f6b';
       road(0.04, 0.88, 0.96, 0.8);
       ctx.setLineDash([]);
 
-      // I tre punti, cerchiati due volte a mano. L'etichetta sta **sotto** il
-      // cerchio e non dentro: dentro, alla scala del pannello, il nome del posto
-      // e il segno rosso diventano una macchia sola.
+      // The three stops, circled twice by hand. The label sits **under** the
+      // circle and not inside it: inside, at the panel's scale, the place name
+      // and the red mark become a single blot.
       const spot = (u, v, label) => {
         ctx.strokeStyle = BLOOD;
         ctx.lineWidth = Math.max(2, P.h * 0.009);
@@ -171,7 +171,7 @@ export const APERTURA = [
         }
         ctx.font = `700 ${Math.round(P.h * 0.062)}px system-ui, "Apple SD Gothic Neo", sans-serif`;
         ctx.textAlign = 'center';
-        // Un velo di carta sotto la scritta: sopra una strada nera non si legge.
+        // A paper veil under the writing: on top of a black road it can't be read.
         const tw = ctx.measureText(label).width;
         ctx.fillStyle = 'rgba(217,210,192,0.85)';
         ctx.fillRect(px(P, u) - tw / 2 - 4, py(P, v + 0.1), tw + 8, P.h * 0.08);
@@ -197,20 +197,20 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // Il panno, i soldi, e quanto sono pochi. Nessuno in questo pannello: è la
-    // somma a parlare, e va vista da sola.
+    // The cloth, the money, and how little of it there is. Nobody in this panel: it's the
+    // sum that speaks, and it must be seen on its own.
     id: 'm1-4',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#141a17');
-      // Il tavolo, di tre quarti: sponda di legno e panno.
+      // The table, in three-quarter view: wooden cushion and cloth.
       ctx.fillStyle = '#4a3524';
       ctx.fillRect(px(P, 0.06), py(P, 0.2), P.w * 0.88, P.h * 0.66);
       ctx.fillStyle = '#2f6b4d';
       ctx.fillRect(px(P, 0.1), py(P, 0.26), P.w * 0.8, P.h * 0.54);
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.fillRect(px(P, 0.1), py(P, 0.26), P.w * 0.8, P.h * 0.08);
-      // Tre bilie: due bianche e una rossa, che è il gioco coreano.
+      // Three balls: two white and one red, which is the Korean game.
       const ball = (u, v, c) => {
         glow(P, px(P, u), py(P, v), P.h * 0.05, '#000000', 0.3);
         ctx.fillStyle = c;
@@ -221,8 +221,8 @@ export const CHIUSURA = [
       ball(0.22, 0.66, '#e9e3d4');
       ball(0.3, 0.72, '#d8d2c2');
       ball(0.78, 0.4, BLOOD);
-      // Le mazzette. Poche e contate, ma **grandi**: sono il soggetto del
-      // pannello, e su un panno verde tre pile basse spariscono.
+      // The bundles of notes. Few and counted, but **big**: they are the panel's
+      // subject, and on a green cloth three low piles disappear.
       for (let i = 0; i < 3; i++) {
         const u = 0.36 + i * 0.14;
         const alte = 3 + i;
@@ -242,26 +242,26 @@ export const CHIUSURA = [
     },
   },
   {
-    // Chun-sik e il telefono. La luce viene dallo schermo, dal basso: è l'unica
-    // fonte del pannello, e serve a far vedere che sta guardando una fotografia.
+    // Chun-sik and the phone. The light comes from the screen, from below: it's the panel's only
+    // source, and it is there to show that he is looking at a photograph.
     id: 'm1-5',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#1d2420', '#0d110f');
       block(P, px(P, 0.02), py(P, 0.3), P.w * 0.24, P.h * 0.5, '#182220');
       block(P, px(P, 0.78), py(P, 0.24), P.w * 0.22, P.h * 0.56, '#16201e');
-      // La luce viene dal telefono, dal basso e da destra: è l'unica fonte del
-      // pannello, ed è quello che dice che sta guardando una fotografia.
+      // The light comes from the phone, from below and from the right: it's the panel's only
+      // source, and it's what says he is looking at a photograph.
       glow(P, px(P, 0.66), py(P, 0.5), P.h * 0.38, CYAN, 0.34);
       figure(P, 'chunsik', px(P, 0.38), py(P, 0.66), unitScale(P, 0.56, 32), 'lean', {
         crop: 32, mood: 'parla',
       });
-      // Il telefono, di taglio, fuori dalla sagoma: dentro sparisce.
+      // The phone, edge-on, outside the silhouette: inside it vanishes.
       ctx.fillStyle = '#1b2228';
       ctx.fillRect(px(P, 0.6), py(P, 0.32), P.w * 0.12, P.h * 0.3);
       ctx.fillStyle = '#9fd8ef';
       ctx.fillRect(px(P, 0.612), py(P, 0.335), P.w * 0.096, P.h * 0.27);
-      // Il sigillo fotografato: la serranda e la carta bianca sopra.
+      // The photographed seal: the shutter and the white paper on it.
       ctx.fillStyle = 'rgba(20,26,30,0.55)';
       ctx.fillRect(px(P, 0.612), py(P, 0.42), P.w * 0.096, P.h * 0.185);
       ctx.fillStyle = '#e8e2d4';
@@ -278,7 +278,7 @@ export const CHIUSURA = [
   },
 ];
 
-// --- la missione --------------------------------------------------------------------
+// --- the mission --------------------------------------------------------------------
 
 export const M1 = {
   id: 'm1',
@@ -287,9 +287,9 @@ export const M1 = {
   act: 1,
 
   /**
-   * Quello che deve essere vero **prima** di ogni fase, e che va rifatto anche
-   * quando si riprende da un salvataggio: i due indirizzi tenuti aperti fuori
-   * orario e la serranda del mercato, che da qui in poi non riapre più.
+   * What must be true **before** each phase, and must be redone also
+   * when resuming from a save: the two addresses held open outside
+   * their hours and the market's shutter, which from here on never reopens.
    */
   prepare(game) {
     const s = sites(game);
@@ -300,9 +300,9 @@ export const M1 = {
 
   phases: [
     {
-      // L'innesco è lo stesso della riga di Kkachi in fondo all'apertura: il
-      // motore acceso. Chi scende e va a piedi non comincia niente, ed è il modo
-      // in cui il gioco insegna che quella voce sta nel cruscotto.
+      // The trigger is the same as Kkachi's line at the end of the opening: the
+      // engine running. Whoever gets out and walks starts nothing, and that's how
+      // the game teaches that the voice lives in the dashboard.
       id: 'motore',
       hint: 'Your father\'s car is right out front',
       enter(ctx) {
@@ -324,9 +324,9 @@ export const M1 = {
         ctx.on('shopEnter', (shop) => { if (shop.id === s.pool.id) ctx.next(); });
       },
       tick(dt, ctx) {
-        // La riga dei ponti arriva dopo un pezzo di strada, non subito: è un
-        // commento a quello che il giocatore sta guardando, e se parte a motore
-        // appena acceso commenta un vicolo fermo.
+        // The bridges line arrives after a stretch of road, not straight away: it is a
+        // comment on what the player is looking at, and if it starts as soon as the engine
+        // is on it comments on a motionless alley.
         ctx.state.t += dt;
         if (ctx.state.t < 14 || ctx.state.said) return;
         ctx.state.said = 1;
@@ -415,8 +415,8 @@ export const M1 = {
         const game = ctx.game;
         const s = sites(game);
         ctx.mark(s.pool.x, s.pool.y, { label: '당구장' });
-        // Adesso, e non a inizio missione: la prima volta la sala era di chi
-        // gioca, e Chun-sik seduto lì dentro sarebbe stato uno dei quattro.
+        // Now, and not at the start of the mission: the first time the hall belonged to whoever
+        // was playing, and Chun-sik sitting in there would have been one of the four.
         defineChunsik(game);
         ctx.on('shopEnter', (shop) => { if (shop.id === s.pool.id) ctx.next(); });
       },
@@ -425,7 +425,7 @@ export const M1 = {
     panelPhase('m1-chiusura', CHIUSURA),
   ],
 
-  /** Fine. Il pizzo è in tasca, il mercato resta sigillato, e M2 parte da sé. */
+  /** The end. The protection money is in your pocket, the market stays sealed, and M2 starts by itself. */
   finish(game) {
     game.hud.toast('남의 옷 — complete', 3.2);
   },

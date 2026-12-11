@@ -1,52 +1,52 @@
-// I personaggi che devono **essere lì**.
+// The characters who must **be there**.
 //
-// Tutto quello che cammina per Seoul è streaming puro: compare fuori inquadratura,
-// sparisce oltre l'anello, e se torni indietro non è la stessa persona — è un altro
-// pedone generato uguale. Va benissimo per una folla, e non funziona per nessuno che
-// abbia un nome: un personaggio che ti aspetta dietro un banco non può svanire perché
-// sei andato a prendere l'auto, né essere ricreato vivo dopo che l'hai ammazzato.
+// Everything that walks around Seoul is pure streaming: it appears off camera,
+// vanishes beyond the ring, and if you go back it isn't the same person — it's another
+// pedestrian generated the same way. That's perfectly fine for a crowd, and it doesn't work for anyone who
+// has a name: a character waiting for you behind a counter can't vanish because
+// you went to fetch the car, nor be recreated alive after you killed them.
 //
-// L'unico precedente erano i mezzi `moored` (nascono al boot e non passano dallo
-// streaming) e le guardie di un territorio, che restano comunque streaming.
+// The only precedents were the `moored` vehicles (born at boot and never going through
+// streaming) and a territory's guards, which are still streaming anyway.
 //
-// **Un attore non è un'entità nuova**, per la stessa ragione per cui non lo sono la
-// polizia e la vita degli NPC: è un pedone di `game.peds` con `p.actor` scritto sopra.
-// Quello che questo file possiede non è il pedone — è la sua **definizione**, che
-// sopravvive a tutto: allo streaming, a `clearWorld`, a un caricamento.
+// **An actor isn't a new entity**, for the same reason the police
+// and NPC life aren't: it's a pedestrian from `game.peds` with `p.actor` written on it.
+// What this file owns isn't the pedestrian — it's its **definition**, which
+// survives everything: streaming, `clearWorld`, a load.
 //
-// Da qui tre conseguenze da conoscere prima di toccarlo.
+// Three consequences follow, worth knowing before touching it.
 //
-// **Il pedone si può perdere, la definizione no.** Un attore lontano viene despawnato
-// come tutti (con un anello più largo, come chi è dentro un fatto di `life.js`) e
-// ricreato quando il giocatore torna. È voluto: la sua posizione sta nella
-// definizione, quindi torna **al suo posto** — che è esattamente quello che deve fare
-// uno che ti aspetta dietro un banco.
+// **The pedestrian can be lost, the definition can't.** A distant actor is despawned
+// like everyone else (with a wider ring, like those involved in a `life.js` event) and
+// recreated when the player comes back. That's intended: its position lives in the
+// definition, so it comes back **to its place** — which is exactly what someone
+// waiting for you behind a counter should do.
 //
-// **Quello che non si ricrea è la morte.** `dead` sta sulla definizione, non sul
-// pedone, e ci arriva dal bus (`pedKilled`). Un attore morto non ricompare mai più, e
-// quel fatto entra nel salvataggio.
+// **What isn't recreated is death.** `dead` lives on the definition, not on the
+// pedestrian, and gets there from the bus (`pedKilled`). A dead actor never reappears, and
+// that fact goes into the save.
 //
-// **Un attore di strada non gira dentro un edificio.** Lì `game.peds` è scambiato
-// con la gente del piano (§3): aggiungercelo lo farebbe comparire dentro un 노래방.
-// Chi invece *sta* dentro un edificio si dichiara tale (`indoor`), e allora non è
-// lo streaming a occuparsene ma il piano: vedi `populate`.
+// **A street actor doesn't run inside a building.** There `game.peds` is swapped
+// for the floor's people (§3): adding it there would make it appear inside a 노래방.
+// Whoever instead *is* inside a building declares it (`indoor`), and then it isn't
+// streaming that handles them but the floor: see `populate`.
 import { createPed } from './pedestrians.js';
 
-// Oltre questo raggio non si crea; l'anello di despawn dello streaming è più largo,
-// e la differenza fra i due è quello che impedisce a un attore di lampeggiare a chi
-// gli cammina attorno al bordo.
+// Beyond this radius nothing is created; streaming's despawn ring is wider,
+// and the difference between the two is what stops an actor flickering for someone
+// walking around the edge.
 const SPAWN_R = 1400;
 
 export class ActorSystem {
-  /** @param rng generatore suo: un attore non deve spostare lo streaming di nessuno. */
+  /** @param rng its own generator: an actor must not shift anyone's streaming. */
   constructor(rng) {
     this.rng = rng;
     this.defs = new Map();
   }
 
   /**
-   * Registra un personaggio. `def` è quello che il pedone non sa rifare da sé:
-   * dove sta, che aspetto ha, come si chiama e in che stato lo si trova.
+   * Registers a character. `def` is what the pedestrian can't rebuild by itself:
+   * where it is, what it looks like, what it's called and what state it's found in.
    *
    *   game.actors.define('chunsik', {
    *     x, y, kind: 'gangster', name: 'Chun-sik', hangul: '춘식',
@@ -58,8 +58,8 @@ export class ActorSystem {
     this.defs.set(id, {
       id,
       kind: 'civil',
-      // `post` e non `idle`: `idle` è una **sosta** e scade da sola, quindi un
-      // personaggio nato così se ne andava a spasso dopo un secondo (già pagato).
+      // `post` and not `idle`: `idle` is a **pause** and expires on its own, so a
+      // character born like that wandered off after a second (already paid for).
       state: 'post',
       angle: 0,
       name: null,
@@ -71,7 +71,7 @@ export class ActorSystem {
     return this.defs.get(id);
   }
 
-  /** Il pedone vivo di un attore, oppure `null` (morto, o non ancora comparso). */
+  /** An actor's living pedestrian, or `null` (dead, or not yet appeared). */
   get(id) {
     const d = this.defs.get(id);
     if (!d || d.dead) return null;
@@ -84,14 +84,14 @@ export class ActorSystem {
   }
 
   /**
-   * Lo ammazza il copione, non un proiettile. Oh Se-jung cade a metà della
-   * sparatoria di M4 e **deve cadere anche se in quel momento non è a schermo**:
-   * il suo pedone può essere stato despawnato mentre il giocatore era dall'altra
-   * parte del piazzale, e una morte che dipende da dove guardi non è una morte.
+   * Killed by the script, not by a bullet. Oh Se-jung falls halfway through the
+   * M4 shootout and **must fall even if he isn't on screen at that moment**:
+   * his pedestrian may have been despawned while the player was on the other
+   * side of the yard, and a death that depends on where you look isn't a death.
    *
-   * Se il pedone c'è muore davvero — sangue, tonfo, `pedKilled` sul bus, quindi
-   * anche la definizione si segna morta da sé; se non c'è, si segna la definizione
-   * e basta, che è l'unica cosa che sopravvive comunque (§5.27).
+   * If the pedestrian is there it really dies — blood, thud, `pedKilled` on the bus, so
+   * the definition marks itself dead too; if it isn't, only the definition is marked,
+   * which is the only thing that survives anyway (§5.27).
    */
   die(id, game, dx = 0, dy = 1) {
     const d = this.defs.get(id);
@@ -102,15 +102,15 @@ export class ActorSystem {
     return true;
   }
 
-  /** Toglie del tutto un personaggio: se n'è andato dalla storia, non è morto. */
+  /** Removes a character entirely: they have left the story, they aren't dead. */
   undefine(id) {
     this.defs.delete(id);
   }
 
   /**
-   * Si iscrive al bus una volta sola. La morte di un attore arriva da lì e non da
-   * un controllo per frame: è il primo cliente vero del bus, ed è anche il motivo
-   * per cui il bus è stato scritto prima di questo file.
+   * Subscribes to the bus once only. An actor's death comes from there and not from
+   * a per-frame check: it is the bus's first real client, and also the reason
+   * the bus was written before this file.
    */
   attach(game) {
     game.on('pedKilled', (p) => {
@@ -121,25 +121,25 @@ export class ActorSystem {
   }
 
   /**
-   * I personaggi che stanno **su questo piano**, da aggiungere alla sua gente.
+   * The characters who are **on this floor**, to add to its people.
    *
-   * Un attore d'interno non passa da `update`: lo streaming non arriva dentro un
-   * edificio, e il piano si ricostruisce a ogni visita (`shops.refreshCrowd`).
-   * Quello che *non* si ricostruisce è il pedone di un attore — lo si tiene, e
-   * quindi ci si ritrova le stesse ferite, la stessa posizione e lo stesso morto
-   * a terra della visita prima, che è tutto il punto di avere un nome.
+   * An interior actor doesn't go through `update`: streaming doesn't reach inside a
+   * building, and the floor is rebuilt on every visit (`shops.refreshCrowd`).
+   * What *isn't* rebuilt is an actor's pedestrian — it is kept, and
+   * so you find the same wounds, the same position and the same body
+   * on the floor as on the previous visit, which is the whole point of having a name.
    *
-   * `x`/`y` sono in coordinate della **pianta**, non della città (§3). Chi non le
-   * sa in anticipo — ed è il caso normale, perché le piante sono generate — passa
-   * `place(floor)` e le riceve la prima volta che quel piano viene aperto: da lì
-   * restano scritte nella definizione, o il personaggio si sposterebbe a ogni visita.
+   * `x`/`y` are in **floor-plan** coordinates, not city ones (§3). Whoever doesn't
+   * know them in advance — the normal case, since floor plans are generated — passes
+   * `place(floor)` and receives them the first time that floor is opened: from then on
+   * they stay written in the definition, or the character would move on every visit.
    */
   populate(shopId, level, floor, game) {
     const out = [];
     for (const d of this.defs.values()) {
       if (!d.indoor || d.shop !== shopId || (d.level || 0) !== level) continue;
-      // Un attore morto resta per terra come i clienti stesi (`floor.kept`): a
-      // sparire è chi non c'è mai stato, non chi ci hai lasciato.
+      // A dead actor stays on the floor like the downed customers (`floor.kept`): it's
+      // those who were never there who vanish, not those you left there.
       if (d.dead) { if (d.ped) out.push(d.ped); continue; }
       let p = d.ped;
       if (!p || p.gone) {
@@ -151,8 +151,8 @@ export class ActorSystem {
         p.state = d.state;
         if (d.look) p.look = d.look;
         p.indoor = true;
-        // `staff` tiene un personaggio fuori dalla folla di passaggio: non se ne
-        // va alla chiusura e non lo si ritrova diverso alla visita dopo.
+        // `staff` keeps a character out of the passing crowd: they don't
+        // leave at closing time and aren't found changed on the next visit.
         p.staff = true;
         p.role = d.role || 'keeper';
         p.home = { x: d.x, y: d.y };
@@ -164,8 +164,8 @@ export class ActorSystem {
   }
 
   update(dt, game) {
-    // Dentro un edificio `game.peds` è la gente del piano: un attore di strada
-    // aggiunto lì comparirebbe dentro il negozio.
+    // Inside a building `game.peds` is the floor's people: a street actor
+    // added there would appear inside the shop.
     if (game.indoors || !this.defs.size) return;
     const pl = game.player;
     for (const d of this.defs.values()) {
@@ -180,15 +180,15 @@ export class ActorSystem {
       p.faceA = d.angle;
       p.state = d.state;
       if (d.look) p.look = d.look;
-      // Un attore non vaga: sta dove la storia lo ha messo. `home` è il posto suo,
-      // e ci torna da solo se lo spostano — è quello che legge lo stato `post`.
+      // An actor doesn't wander: it stays where the story put it. `home` is its place,
+      // and it goes back there by itself if moved — that's what the `post` state reads.
       p.home = { x: d.x, y: d.y };
       d.ped = p;
       game.peds.push(p);
     }
   }
 
-  /** Solo quello che una partita ha cambiato: chi è morto. Il resto si rifà. */
+  /** Only what a game has changed: who is dead. The rest is rebuilt. */
   snapshot() {
     const out = {};
     for (const [id, d] of this.defs) if (d.dead) out[id] = 1;
@@ -203,12 +203,12 @@ export class ActorSystem {
     }
   }
 
-  /** Partita nuova: tutti vivi, e nessuno in strada finché non li si rimette. */
+  /** New game: everyone alive, and nobody in the street until they are put back. */
   reset() {
     for (const d of this.defs.values()) { d.dead = false; d.ped = null; }
   }
 
-  /** Il mondo è stato svuotato: i pedoni non ci sono più, le definizioni sì. */
+  /** The world has been emptied: the pedestrians are gone, the definitions aren't. */
   clearPeds() {
     for (const d of this.defs.values()) d.ped = null;
   }
