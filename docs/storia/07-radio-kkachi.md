@@ -1,164 +1,167 @@
-# 까치 — le chiamate radio
+# 까치 — the radio calls
 
-> Indice: [`README.md`](README.md). Chi (o cosa) sia Kkachi: [`01-personaggi.md`](01-personaggi.md).
+> Index: [`README.md`](README.md). Who (or what) Kkachi is: [`01-personaggi.md`](01-personaggi.md).
 >
-> **Implementato dalla tappa D** (§5.32, [`../storico/21-kkachi.md`](../storico/21-kkachi.md)):
-> la stazione, le sei regole, le **otto chiamate dell'Atto I** e tutte le righe di servizio.
-> **Dalla T7 (§5.40)** ci sono tre delle otto chiamate dell'Atto II (11, 12 e 14) e la prima delle
-> «visite che cambiano» (Jo dopo M6); **dalla T8 (§5.42) le otto dell'Atto II sono tutte** (le altre cinque:
-> 9, 10, 13, 15, 16) e c'è anche il commesso dopo M8. **Dalla G1b (§5.46)** ci sono la 17 e la 18 e la visita di
-> Chun-sik; restano le altre sei dell'Atto III, che vanno con le missioni a cui appartengono. **Due origini non sono quelle del copione**:
-> la 9 è di Byeon (M7) e non di Ryu, la 16 è del narratore della camera ardente e non di Chun-sik — le
-> righe che il copione indicava non esistono nelle scene come sono scritte, e la regola 3 vuole che
-> l'originale esista. Chi ne aggiunge una: una riga in
-> `src/story/kkachi.js`, con la sua `// origine:` — la colonna qui sotto **è** quel commento.
+> **Implemented in stage D** (§5.32, [`../storico/21-kkachi.md`](../storico/21-kkachi.md)):
+> the station, the six rules, the **eight Act I calls** and all the service lines.
+> **Since T7 (§5.40)** three of the eight Act II calls are in (11, 12 and 14), plus the first of
+> the “visits that change” (Jo after M6); **since T8 (§5.42) all eight Act II calls are in** (the
+> other five: 9, 10, 13, 15, 16), along with the clerk after M8. **Since G1b (§5.46)** calls 17
+> and 18 are in, plus Chun-sik's visit; the other six of Act III remain, and they go in with the
+> missions they belong to. **Two origins are not the ones in the script**: 9 is Byeon's (M7) and
+> not Ryu's, 16 belongs to the narrator of the funeral hall and not to Chun-sik — the lines the
+> script pointed to don't exist in the scenes as written, and rule 3 requires the original to
+> exist. Whoever adds one: a line in `src/story/kkachi.js`, with its `// origine:` comment — the
+> column below **is** that comment.
 
-Il «codec» di Seoul Crashers. Ventiquattro conversazioni facoltative, più una manciata di
-righe di servizio. Non sono missioni: sono il posto dove il gioco respira, fa ridere e
-semina. **Venti su ventiquattro sono una delle tre condizioni del finale nascosto**
+Seoul Crashers' “codec”. Twenty-four optional conversations, plus a handful of service lines.
+They aren't missions: they're the place where the game breathes, makes you laugh and plants
+seeds. **Twenty out of twenty-four is one of the three conditions of the hidden ending**
 ([`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md)).
 
-## Le sei regole
+## The six rules
 
-1. **Kkachi esiste solo in macchina, col motore acceso, sulla frequenza `91.45`.** A piedi,
-   in barca a motore spento, in metro, dentro un negozio o in cella: niente. Non è un limite
-   tecnico da aggirare, è il personaggio.
-2. **Chi non accende la radio non sente mai una parola.** È legittimo finire il gioco senza
-   sapere che Kkachi esiste, e chi lo fa gioca a un gioco più solo — che è esattamente il
-   tema. Nessun avviso, nessun punto esclamativo.
-3. **Ogni battuta di Kkachi deve essere copiata da qualcosa che qualcun altro dice nel gioco.**
-   La colonna «origine» qui sotto esiste per tenere l'onestà: se una riga non ha un'origine,
-   va riscritta. È il meccanismo con cui il colpo di scena finale si dimostra da solo.
-4. **Kkachi non dice mai «non lo so».** Se non sa, ripete la domanda con una parola cambiata,
-   o inventa con sicurezza. Le invenzioni sono **sempre plausibili e sempre sbagliate**, e
-   almeno tre volte nel gioco il giocatore può verificarle e scoprire che erano false.
-5. **Chiamata interrotta = chiamata persa.** Se il giocatore scende dall'auto o spegne la
-   radio, la conversazione non riparte. Non c'è un registro delle chiamate perse fino ai
-   titoli di coda, dove ne compare il conto (`Chiamate a cui non ha risposto: 4`).
-6. **La radio vera vince sempre** (§5.14). Se il giocatore sta ascoltando una stazione
-   coreana, Kkachi aspetta. Non si sovrappone e non abbassa nessuno.
+1. **Kkachi exists only in a car, with the engine running, on the `91.45` frequency.** On foot, on
+   a boat with the engine off, in the metro, inside a shop or in a cell: nothing. It isn't a
+   technical limit to work around, it's the character.
+2. **Whoever doesn't switch the radio on never hears a word.** It's legitimate to finish the game
+   without knowing Kkachi exists, and whoever does plays a lonelier game — which is exactly the
+   theme. No warning, no exclamation mark.
+3. **Every Kkachi line must be copied from something someone else says in the game.** The
+   “origin” column below exists to keep it honest: if a line has no origin, it gets rewritten.
+   It's the mechanism by which the final twist proves itself.
+4. **Kkachi never says “I don't know”.** If it doesn't know, it repeats the question with one word
+   changed, or makes something up with confidence. The inventions are **always plausible and
+   always wrong**, and at least three times in the game the player can check them and find out
+   they were false.
+5. **Interrupted call = lost call.** If the player gets out of the car or switches the radio off,
+   the conversation doesn't resume. There's no record of missed calls until the end credits,
+   where their count appears (`Calls he didn't answer: 4`).
+6. **The real radio always wins** (§5.14). If the player is listening to a Korean station, Kkachi
+   waits. It doesn't talk over it and doesn't turn anyone down.
 
-**Nelle tabelle qui sotto `K:` e `J:` sono abbreviazioni, e solo qui.** Nel pannello le righe
-di Kkachi non portano un nome davanti ma **la frequenza** — `91.45:` — come nella cutscene
-iniziale e in tutto il copione: è l'indizio principale del settimo colpo di scena e senza voce
-doveva diventare un fatto tipografico ([`08-domande-aperte.md`](08-domande-aperte.md), punto 1).
+**In the tables below `K:` and `J:` are abbreviations, and only here.** In the panel Kkachi's
+lines don't carry a name in front but **the frequency** — `91.45:` — as in the opening cutscene
+and throughout the script: it's the main clue to the seventh twist, and without a voice it had to
+become a typographical fact ([`08-domande-aperte.md`](08-domande-aperte.md), point 1).
 
 ---
 
-## Atto I — otto chiamate
+## Act I — eight calls
 
-| # | Si innesca quando… | Scambio | Origine della copia |
+| # | Triggered when… | Exchange | Origin of the copy |
 | --- | --- | --- | --- |
-| 1 | prima volta sul ponte del 한강 | K: «Tre ponti per ventitré milioni di persone. Quando ne chiudono uno, per due giorni la città è un'altra città.» / J: «E chi li chiude?» / K: «Quelli che hanno bisogno che tu passi da dove dicono loro.» | narratore, pannello 4 della cutscene |
-| 2 | prima volta che piove guidando | K: «Con l'acqua la gente compra di più e ruba di meno. È l'unica statistica del quartiere che non ha mai sbagliato.» / J: «Chi la teneva?» / K: «Uno che stava sempre alla finestra.» | — *(prima invenzione: nessuno teneva quella statistica)* |
-| 3 | primo acquisto in armeria | K: «Non ti serve. Ti serve che si veda che ce l'hai. Sono due mestieri diversi e li paghi allo stesso prezzo.» | Chun-sik, M1 |
-| 4 | terza morte, uscendo dal 병원 | K: «Ti hanno rimesso insieme in fretta. Ci sono posti dove non ti rimettono insieme per niente.» / J: «Chi paga?» / K: «Chi ha bisogno che tu cammini.» | Ryu, M12 — **detta prima** |
-| 5 | prima volta a Gangnam col bomber | K: «Non metterlo qui.» / J: «Me l'hanno già detto.» / K: «Allora ero io.» | Chun-sik, pannello 17 |
-| 6 | prima notte fonda in giro (dopo le 03:00) | K: «A quest'ora in strada ci sono tre categorie: chi torna, chi non è mai andato a casa e chi lavora. Tu di quale sei?» / J: «Della quarta.» / K: «Non esiste una quarta.» / J: «Appunto.» | — |
-| 7 | primo furto d'auto con testimoni | K: «Adesso quella signora racconterà di un uomo alto un metro e ottantatré.» / J: «Sono un metro e settantotto.» / K: «Sì. Ma è l'altezza che dicono sempre.» | referto di M4, `171 cm` — **rovesciata** |
-| 8 | dopo M3, guidando a Itaewon | K: «I martedì e i venerdì. Dodici anni. Se moltiplichi, fa una cifra che in una busta non ci sta.» / J: «E dove va a finire?» / K: «Nelle perizie. Le paga qualcuno, e quel qualcuno siete voi.» | — |
+| 1 | first time on a 한강 bridge | K: “Three bridges for twenty-three million people. When they close one, for two days the city is a different city.” / J: “And who closes them?” / K: “The people who need you to go the way they tell you.” | narrator, panel 4 of the cutscene |
+| 2 | first time it rains while driving | K: “When it rains people buy more and steal less. It's the only statistic in the neighbourhood that has never been wrong.” / J: “Who kept it?” / K: “Someone who was always at the window.” | — *(first invention: nobody kept that statistic)* |
+| 3 | first purchase at the gun shop | K: “You don't need it. You need people to see you have it. Those are two different jobs and you pay the same price for both.” | Chun-sik, M1 |
+| 4 | third death, leaving the 병원 | K: “They put you back together in a hurry. There are places that wouldn't put you back together at all.” / J: “Who's paying?” / K: “Whoever needs you walking.” | Ryu, M12 — **said before** |
+| 5 | first time in Gangnam wearing the bomber jacket | K: “Don't wear it here.” / J: “I've been told.” / K: “Then it was me.” | Chun-sik, panel 17 |
+| 6 | first time out in the dead of night (after 03:00) | K: “At this hour there are three kinds of people on the street: those heading home, those who never went home, and those working. Which are you?” / J: “The fourth.” / K: “There is no fourth.” / J: “Exactly.” | — |
+| 7 | first car theft with witnesses | K: “Now that lady will tell everyone about a man one metre eighty-three tall.” / J: “I'm one metre seventy-eight.” / K: “Yes. But that's the height they always give.” | M4 report, `171 cm` — **reversed** |
+| 8 | after M3, driving in Itaewon | K: “Tuesdays and Fridays. Twelve years. Multiply it out and you get a sum that won't fit in an envelope.” / J: “And where does it end up?” / K: “In the appraisals. Somebody pays for them, and that somebody is you.” | — |
 
 ---
 
-## Atto II — otto chiamate
+## Act II — eight calls
 
-| # | Si innesca quando… | Scambio | Origine |
+| # | Triggered when… | Exchange | Origin |
 | --- | --- | --- | --- |
-| 9 | prima volta in campagna (경기도) | K: «Qui si demolisce senza gru. Basta smettere di riparare le strade e aspettare sei anni.» | Ryu, M6 |
-| 10 | primo volo (aereo o elicottero) | K: «Da lassù non si vede chi deve cosa a chi. È per questo che a loro piace guardare da lassù.» / J: «Chi, loro?» / K: «…Quelli che guardano da lassù.» *(la risposta è vuota: prima volta che si sente)* | — |
-| 11 | dopo M5, passando davanti al 황소파 | K: «Il vecchio Pyo ti ha chiamato con un altro nome.» / J: «Come lo sai?» / K: «Perché l'ha detto ad alta voce.» | Kkachi, M6 — **anticipata** |
-| 12 | portando addosso il completo comprato al 옷가게 | K: «Ti sta male.» / J: «È della mia taglia.» / K: «Non ho detto che è piccolo. Ho detto che ti sta male.» | Ha-eun, M3 («le sta grande») |
-| 13 | prima volta che si prende la metro | K: «Sotto non ti sento. È l'unico posto della città dove sei solo.» / *(sette secondi dopo, in banchina, nessuna risposta)* | Kkachi, M7 |
-| 14 | dopo aver letto la riga del 1992 (M6) | J: «Cos'è un'acquisizione?» / K: «Una voce di bilancio.» / J: «E un bambino?» / K: «Una voce di bilancio.» | — |
-| 15 | guidando dopo mezzanotte con zero stelle per dieci minuti | K: «Adesso non ti cerca nessuno. Goditelo, dura poco e non torna.» / J: *(niente)* / K: «Bravo.» | Jo, M2 (il silenzio come risposta) |
-| 16 | passando davanti al 장례식장 di Hongdae | K: «Le buste bianche si contano il giorno dopo. Chi ha messo di più, di solito, è chi ha più da farsi perdonare.» | Chun-sik, R1 |
+| 9 | first time in the countryside (경기도) | K: “Here you demolish without a crane. You just stop repairing the streets and wait six years.” | Ryu, M6 |
+| 10 | first flight (plane or helicopter) | K: “From up there you can't see who owes what to whom. That's why they like looking down from up there.” / J: “Who's they?” / K: “…The ones looking down from up there.” *(the answer is empty: the first time it shows)* | — |
+| 11 | after M5, driving past the 황소파 | K: “Old Pyo called you by another name.” / J: “How do you know?” / K: “Because he said it out loud.” | Kkachi, M6 — **brought forward** |
+| 12 | wearing the suit bought at the 옷가게 | K: “It doesn't suit you.” / J: “It's my size.” / K: “I didn't say it's too small. I said it doesn't suit you.” | Ha-eun, M3 (“It's too big for you”) |
+| 13 | first time taking the metro | K: “I can't hear you down there. It's the only place in the city where you're alone.” / *(seven seconds later, on the platform, no answer)* | Kkachi, M7 |
+| 14 | after reading the 1992 line (M6) | J: “What's an acquisition?” / K: “A line on a balance sheet.” / J: “And a child?” / K: “A line on a balance sheet.” | — |
+| 15 | driving after midnight with zero stars for ten minutes | K: “Nobody is looking for you now. Enjoy it, it won't last and it won't come back.” / J: *(nothing)* / K: “Well done.” | Jo, M2 (silence as an answer) |
+| 16 | driving past the Hongdae 장례식장 | K: “White envelopes get counted the next day. Whoever put in the most usually has the most to be forgiven for.” | Chun-sik, R1 |
 
 ---
 
-## Atto III — otto chiamate
+## Act III — eight calls
 
-| # | Si innesca quando… | Scambio | Origine |
+| # | Triggered when… | Exchange | Origin |
 | --- | --- | --- | --- |
-| 17 | primo tratto della Gyeongbu da solo | K: «Quattrocento chilometri e non cambia niente. È tutto lo stesso paese, e questo è il problema: non c'è un posto dove non arrivano.» | Ko Eun-bi, M10 — la riga **è stata aggiunta a M10** dalla G1b, perché Ko non la diceva; quindi la chiamata aspetta M10 |
-| 18 | prima volta a Busan | K: «Qui parlano diverso. Tuo padre diceva che a Busan si mente più forte ma meno spesso.» / J: «Diceva.» / K: «Dice.» | Chun-sik, tutto l'Atto I — **e Kkachi si corregge al contrario** |
-| 19 | in barca, motore acceso, al largo | K: «…perdo… la banda…» *(fruscio)* «…c'è troppa acqua fra noi.» | M11 |
-| 20 | tornati a Seoul dopo Jeju | J: «Ti ricordi la cucina?» / K: «Quale cucina.» / J: «Quella con la radio sul frigo.» / K: *(quattro secondi)* «C'era la radio accesa.» | R2 — **parola per parola** |
-| 21 | passando davanti al 피시방 di notte | K: «Lì dentro c'è una ragazza che non dorme mai.» / J: «La conosci?» / K: «Mi conosce lei.» | Mi-rae, R3 |
-| 22 | dopo aver visto il quarto salvataggio nel menu | J: «Che partita è ancora in corso?» / K: «Non ho detto niente di sbagliato, quindi non è quella la domanda.» / J: «È la quarta volta.» / K: «È la prima.» | cutscene, pannello 26 |
-| 23 | guidando in un distretto già periziato (retino grigio) | K: «Questa strada me la ricordo con più insegne.» / J: «Sei una radio. Non ti ricordi niente.» / K: «No.» *(pausa)* «No.» | — *(unica volta in cui ammette qualcosa)* |
-| 24 | ultimo viaggio verso la torre, M12 | K: «Se stanotte non torni, io continuo a parlare lo stesso. Volevo che lo sapessi da me.» / J: «Perché me lo dici?» / K: «Perché è quello che si dice, prima.» | Dong-hyeok, cassetta di M11 |
+| 17 | first stretch of the Gyeongbu alone | K: “Four hundred kilometres and nothing changes. It's all the same country, and that's the problem: there's nowhere they don't reach.” | Ko Eun-bi, M10 — the line **was added to M10** in G1b, because Ko didn't say it; so the call waits for M10 |
+| 18 | first time in Busan | K: “They talk differently here. Your father used to say that in Busan people lie louder but less often.” / J: “Used to say.” / K: “Says.” | Chun-sik, all of Act I — **and Kkachi corrects itself the wrong way round** |
+| 19 | on a boat, engine running, out at sea | K: “…losing… the band…” *(static)* “…there's too much water between us.” | M11 |
+| 20 | back in Seoul after Jeju | J: “Do you remember the kitchen?” / K: “What kitchen.” / J: “The one with the radio on the fridge.” / K: *(four seconds)* “The radio was on.” | R2 — **word for word** |
+| 21 | driving past the 피시방 at night | K: “There's a girl in there who never sleeps.” / J: “Do you know her?” / K: “She knows me.” | Mi-rae, R3 |
+| 22 | after seeing the fourth save in the menu | J: “What game is still in progress?” / K: “I didn't say anything wrong, so that's not the question.” / J: “That's the fourth time.” / K: “It's the first.” | cutscene, panel 26 |
+| 23 | driving in an already appraised district (grey hatching) | K: “I remember this street with more signs.” / J: “You're a radio. You don't remember anything.” / K: “No.” *(pause)* “No.” | — *(the only time it admits anything)* |
+| 24 | last drive to the tower, M12 | K: “If you don't come back tonight, I'll keep talking anyway. I wanted you to hear it from me.” / J: “Why are you telling me?” / K: “Because it's what you say, before.” | Dong-hyeok, M11 cassette |
 
 ---
 
-## Le righe di servizio
+## The service lines
 
-Non contano per il finale nascosto, ma vanno scritte perché sono quelle che il giocatore sente
-**cento volte** e sono il tono del gioco.
+They don't count towards the hidden ending, but they must be written because they're the ones
+the player hears **a hundred times**, and they set the tone of the game.
 
-**Quando sale in auto**, una riga fra dodici, scelta dalla prima condizione che è vera. Cento
-ripetizioni perdonano una battuta piatta e non perdonano una battuta che commenta il giocatore:
-quindi ognuna dice **un fatto**, e le condizioni sono tutte roba che il motore già sa.
+**When getting into a car**, one line out of twelve, chosen by the first condition that's true. A
+hundred repetitions forgive a flat line but not a line that comments on the player: so each one
+states **a fact**, and the conditions are all things the engine already knows.
 
-| # | Quando | Riga |
+| # | When | Line |
 | --- | --- | --- |
-| S1 | fra le 05:00 e le 08:00 | «Le sei e dieci. Il traffico va da sud: a quest'ora chi entra a Seoul ci viene a lavorare.» |
-| S2 | ora di punta | «Adesso non si guida, si sta in fila. Se prendi i vicoli fai prima e sbagli lo stesso.» |
-| S3 | pomeriggio sereno | «Bella giornata. Si vede tutto il quartiere, e tutto il quartiere vede te.» |
-| S4 | sera, insegne accese | «Le insegne si accendono a scaglioni: prima i 편의점, poi i 술집, per ultimo chi è indietro con la corrente.» |
-| S5 | dopo le 02:00 | «Tre auto in tutta la strada, e due sono ferme.» |
-| S6 | pioggia | «Piove da tre ore. Frena prima.» |
-| S7 | temporale | «Con questo tempo le volanti stanno sotto i cavalcavia. Tu sai dove sono, loro sanno dove sei.» |
-| S8 | volante ferma nel raggio | «C'è una volante ferma due strade più in là. Da venti minuti.» |
-| S9 | veicolo malandato | «Questa macchina fa un rumore che due giorni fa non faceva. Non è un problema finché non ti fermi.» |
-| S10 | veicolo appena rubato | «Il proprietario sta già telefonando. Gli servono nove minuti per farsi credere.» |
-| S11 | contanti sotto la soglia | «Hai in tasca meno di quanto costa un pieno. Non è un giudizio, è un'informazione.» |
-| S12 | distretto mai visitato | «Qui non ci sei mai stato. Si capisce da come guardi i numeri civici.» |
+| S1 | between 05:00 and 08:00 | “Ten past six. Traffic is coming in from the south: at this hour, whoever drives into Seoul is coming to work.” |
+| S2 | rush hour | “Right now nobody drives, they queue. Take the alleys and you'll get there faster and still go wrong.” |
+| S3 | clear afternoon | “Nice day. You can see the whole neighbourhood, and the whole neighbourhood can see you.” |
+| S4 | evening, signs lit | “The signs come on in waves: first the 편의점, then the 술집, and last whoever is behind on the electricity bill.” |
+| S5 | after 02:00 | “Three cars on the whole street, and two are parked.” |
+| S6 | rain | “It's been raining for three hours. Brake earlier.” |
+| S7 | thunderstorm | “In this weather the squad cars wait under the overpasses. You know where they are, they know where you are.” |
+| S8 | squad car parked within range | “There's a squad car parked two streets over. Has been for twenty minutes.” |
+| S9 | battered vehicle | “This car is making a noise it wasn't making two days ago. It's not a problem until you stop.” |
+| S10 | freshly stolen vehicle | “The owner is already on the phone. He needs nine minutes to be believed.” |
+| S11 | cash below the threshold | “You have less in your pocket than a full tank costs. That's not a judgement, it's information.” |
+| S12 | district never visited | “You've never been here. It shows in the way you look at the house numbers.” |
 
-*(Nessuna delle dodici ha una «origine» come le ventiquattro chiamate, e va bene: sono le righe
-in cui Kkachi fa **la radio**, non il personaggio. La regola 3 vale per le conversazioni, dove
-il colpo di scena si deve poter dimostrare, non per l'ora e il meteo.)*
+*(None of the twelve has an “origin” like the twenty-four calls, and that's fine: they're the
+lines in which Kkachi is being **the radio**, not the character. Rule 3 applies to the
+conversations, where the twist has to be provable, not to the time and the weather.)*
 
-Le altre righe di servizio:
+The other service lines:
 
-- **Quando ha cinque stelle:** Kkachi **tace**. Non commenta mai gli inseguimenti — parla solo
-  prima e dopo. È una scelta di regia: la caccia ha già la sua musica (§5.19).
-- **Quando esce di prigione:** «Sei ore. Ti hanno preso l'arsenale e un quinto dei contanti.
-  Il quartiere l'ha saputo prima di te.»
-- **Quando il giocatore resta fermo col motore acceso per più di due minuti:** «Se ti sei
-  addormentato, va bene. Se stai pensando, dimmelo che sto zitto.»
-- **Rete assente** (§5.14: la radio è l'unica cosa che parla con la rete; le battute di Kkachi
-  no, ma il pretesto è comodo e va usato): «Stanotte la città è muta. Torna domani.»
+- **When at five stars:** Kkachi **stays quiet**. It never comments on chases — it only talks
+  before and after. It's a directing choice: the hunt already has its own music (§5.19).
+- **When getting out of prison:** “Six hours. They took your weapons and a fifth of your cash.
+  The neighbourhood knew before you did.”
+- **When the player stays still with the engine running for more than two minutes:** “If you've
+  fallen asleep, that's fine. If you're thinking, tell me and I'll keep quiet.”
+- **No network** (§5.14: the radio is the only thing that talks to the network; Kkachi's lines
+  don't, but the excuse is handy and should be used): “The city is silent tonight. Come back
+  tomorrow.”
 
 ---
 
-## Le visite che cambiano
+## The visits that change
 
-Non sono chiamate radio, ma stanno qui perché seguono la stessa regola: **sono facoltative e
-non le segnala nessuno.** Tre personaggi rispondono in modo diverso a seconda di quanto la
-storia è avanzata; chi ci torna trova qualcosa.
+They aren't radio calls, but they belong here because they follow the same rule: **they're
+optional and nobody points them out.** Three characters answer differently depending on how far
+the story has gone; whoever goes back finds something.
 
-| Chi | Prima di… | Dopo… |
+| Who | Before… | After… |
 | --- | --- | --- |
-| **Jo Ok-bun** (전당포 di Hongdae) | M6: «Torna quando sai fare la domanda giusta.» | M6: la domanda giusta è dirle che 구만기 è inciso sul proprio orologio. Allora gli mette in mano l'accendino inciso: «Tuo padre lo ha impegnato il giorno che ti ha preso. Non è mai tornato a riprenderlo.» **È una delle tre condizioni del finale C**, ed è l'accendino con cui si brucia il registro nel finale A. |
-| **Chun-sik** (당구장) | M9: ordina cibo per due e parla di Dong-hyeok al presente | M9: ordina per uno e parla al passato. Una riga sola: «Adesso lo posso dire.» *(Dopo M9 resta a Busan: al suo sgabello torna a M10 finita, §5.46.)* |
-| **Il commesso del 편의점 di Itaewon** | M8: «…di nuovo?» | M8: «Ah, lei è l'altro.» *(e non aggiunge niente, mai, per tutto il resto del gioco)* |
+| **Jo Ok-bun** (Hongdae 전당포) | M6: “Come back when you know the right question.” | M6: the right question is telling her that 구만기 is engraved on his own watch. Then she puts the engraved lighter in his hand: “Your father pawned it the day he took you in. He never came back for it.” **It's one of the three conditions of ending C**, and it's the lighter used to burn the ledger in ending A. |
+| **Chun-sik** (당구장) | M9: orders food for two and talks about Dong-hyeok in the present tense | M9: orders for one and talks in the past tense. A single line: “I can say that now.” *(After M9 he stays in Busan: he returns to his stool once M10 is done, §5.46.)* |
+| **The Itaewon 편의점 clerk** | M8: “…again?” | M8: “Oh, you're the other one.” *(and adds nothing, ever, for the rest of the game)* |
 
 ---
 
-## Poggia su / Chiederebbe
+## Relies on / Would need
 
-**Poggia su** — radio in auto e manopola `R` (§5.14) · audio interamente sintetizzato (§5.13) ·
-stato del motore e dell'auto (§5.4) · orologio e meteo (§5.11) · ricercato (§5.5) · metro e
-interni come «zone senza segnale» (§5.23, §5.8).
+**Relies on** — car radio and the `R` dial (§5.14) · fully synthesized audio (§5.13) · engine and
+car state (§5.4) · clock and weather (§5.11) · wanted level (§5.5) · metro and interiors as
+“no-signal zones” (§5.23, §5.8).
 
-**Chiederebbe** — una stazione fittizia a `91.45` fuori dalla lista delle stazioni vere · **una
-tabella di righe con predicato** (luogo, ora, meteo, prima volta di un evento, avanzamento),
-nello stile di `WEAPONS` e `BUSINESSES`: è la forma decisa, e regge anche le righe di servizio
-e, un giorno, le attività secondarie · un conto delle chiamate ascoltate nel salvataggio,
-perché venti su ventiquattro sono una delle condizioni del finale C.
+**Would need** — a fictional station at `91.45` outside the list of real stations · **a table of
+lines with predicates** (place, time, weather, first occurrence of an event, progress), in the
+style of `WEAPONS` and `BUSINESSES`: it's the chosen form, and it also holds the service lines
+and, one day, the side activities · a count of calls listened to in the save, because twenty out
+of twenty-four is one of the conditions of ending C.
 
-**Non chiede una voce.** I pannelli sono muti (§ [`08-domande-aperte.md`](08-domande-aperte.md)):
-Kkachi è testo, e quello che lo rende riconoscibile è che le sue righe non hanno un nome
-davanti ma il quadrante della frequenza, stanno sempre da sole nel pannello, e sotto c'è il
-fruscio — che l'audio del gioco già sa fare (§5.13). **Queste chiamate non sono più
-facoltative per chi sviluppa**: senza, il finale C non esiste.
+**It doesn't need a voice.** The panels are silent (§ [`08-domande-aperte.md`](08-domande-aperte.md)):
+Kkachi is text, and what makes it recognisable is that its lines don't carry a name in front but
+the frequency dial, they always stand alone in the panel, and underneath there's static — which
+the game's audio can already do (§5.13). **These calls are no longer optional for whoever
+develops the game**: without them, ending C doesn't exist.
