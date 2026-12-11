@@ -35,3 +35,11 @@ Precedenze del tasto: i punti di missione e i cortili vincono (`game.encounters.
 `turfs` e non offre niente se loro hanno un'azione), e `enterCooldown` evita il doppio uso.
 
 Verifica: `.claude/tools/scenes/incontri.scene` (20 voci, tutte vere).
+
+**Ritocchi scoperti nel giro finale delle scene** (dopo i ridisegni della mappa):
+- M8: dal §5.47 un isolato grande può avere la porta del 분식 su un cortile interno, o un'uscita della
+  metro piantata davanti; Dulchae ci correva contro e restava fermo. `findShop` accetta un requisito
+  `accept`, e M8 chiede `places.portaSulBordo` (porta sul bordo dell'isolato, marciapiede libero davanti).
+- I pedoni con una fila di punti (`goto`, M8) si scansano di lato quando sono incastrati, come `errand`,
+  e scelgono il lato libero: un muro è peggio della carreggiata, la carreggiata del marciapiede.
+- `atto-2.scene` sale fino al piano della torre (`torre.level`), che dopo il ridisegno è il secondo.

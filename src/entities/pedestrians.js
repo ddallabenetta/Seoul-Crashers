@@ -818,6 +818,12 @@ export class PedestrianSystem {
         tx = wp.x;
         ty = wp.y;
         targetSpeed = g.speed;
+        // Come `errand`: un chiosco o un'auto sulla fila di punti si aggira di lato.
+        if (p.detourT > 0) {
+          p.detourT -= dt;
+          tx = p.x + p.detX * 60;
+          ty = p.y + p.detY * 60;
+        }
         if (Math.hypot(wp.x - p.x, wp.y - p.y) < 14) {
           g.i++;
           if (g.i >= g.path.length) {
@@ -1204,6 +1210,7 @@ export class PedestrianSystem {
         p.postX = 0;    // si sceglie un altro posto dove ciondolare (o da zappare)
         p.idleT = 0;
         break;
+      case 'goto':
       case 'errand': {
         // Di lato per 1,2 s, un lato diverso a ogni volta. Dove si va lo sceglie l'ordine
         // di `life`, che non sa di muri: qui si può solo cambiare strada.
@@ -1211,6 +1218,15 @@ export class PedestrianSystem {
         p.dirSign *= -1;
         p.detX = -Math.sin(a) * p.dirSign;
         p.detY = Math.cos(a) * p.dirSign;
+        // Di lato, dalla parte libera: un muro è peggio della carreggiata, e la carreggiata
+        // è peggio del marciapiede (lì il giro finisce sotto un'auto).
+        const cost = (sx, sy) => {
+          const x = p.x + sx * 30, y = p.y + sy * 30;
+          if (game.city.solidGrid.queryRect(x - 8, y - 8, 16, 16).some((o) => !o.vehicleOnly
+            && x > o.x - 6 && x < o.x + o.w + 6 && y > o.y - 6 && y < o.y + o.h + 6)) return 2;
+          return game.city.isOnRoad?.(x, y) ? 1 : 0;
+        };
+        if (cost(-p.detX, -p.detY) < cost(p.detX, p.detY)) { p.detX *= -1; p.detY *= -1; }
         p.detourT = 1.2;
         break;
       }

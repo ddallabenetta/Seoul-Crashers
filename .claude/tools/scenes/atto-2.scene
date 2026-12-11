@@ -451,7 +451,7 @@ teleport(torre.x + torre.shop.nx * 18, torre.y + torre.shop.ny * 18);
 out.m6EntraDallaPorta = game.shops.enter(torre.shop, game);
 await wait(0.3);
 out.m6RestaDentro = game.indoors && fase() === 'm6/ingresso';
-game.shops.useStairs(1, game);
+while (game.shops.active && game.shops.active.cur < torre.level) { game.shops.useStairs(1, game); await wait(0.25); }
 await wait(0.4);
 out.m6ArrivaAllArchivio = fase() === 'm6/archivio';
 nota('archivio');
@@ -496,7 +496,7 @@ out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
   teleport(t.x + t.shop.nx * 18, t.y + t.shop.ny * 18);
   game.shops.enter(t.shop, game);
   await wait(0.3);
-  game.shops.useStairs(1, game);
+  while (game.shops.active && game.shops.active.cur < t.level) { game.shops.useStairs(1, game); await wait(0.25); }
   await wait(0.4);
   out.faldoniNonTornanoDopoIlSalvataggio = DOCS_COUNT() === 1 && puntiQui().some((p) => p.id === doc('pagina'));
 }
@@ -534,7 +534,7 @@ out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
   game.shops.enter(t.shop, game);
   await wait(0.4);
   out.m6IlCompletoApreLaPorta = game.indoors && !game.dialogue.active;
-  game.shops.useStairs(1, game);
+  while (game.shops.active && game.shops.active.cur < t.level) { game.shops.useStairs(1, game); await wait(0.25); }
   await wait(0.4);
   out.m6RientraNellArchivio = fase() === 'm6/archivio';
 }
@@ -565,7 +565,7 @@ nota('ripresa dopo arresto');
   teleport(t.x + t.shop.nx * 18, t.y + t.shop.ny * 18);
   game.shops.enter(t.shop, game);
   await wait(0.3);
-  game.shops.useStairs(1, game);
+  while (game.shops.active && game.shops.active.cur < t.level) { game.shops.useStairs(1, game); await wait(0.25); }
   await wait(0.4);
   out.m6LaPaginaEIlRestoDopoLaRipresa = puntiQui().some((p) => p.id === doc('pagina'));
   await usaPunto(doc('pagina'), 'm6-3-pagina-1992');

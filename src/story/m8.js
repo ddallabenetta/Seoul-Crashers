@@ -39,7 +39,7 @@
 //     numero non in rubrica). Il 피시방 sta aperto **per la missione** (`shops.hold`): alle
 //     undici del mattino non apre mai, e l'orario si aspetta come quello di M6.
 import { panelPhase } from '../core/missions.js';
-import { findShop, findTurf, anelloMarciapiede } from './places.js';
+import { findShop, findTurf, anelloMarciapiede, portaSulBordo } from './places.js';
 import { createPed } from '../entities/pedestrians.js';
 import { dist } from '../core/math.js';
 import {
@@ -84,7 +84,7 @@ function sites(game) {
   // `visible`: quello che dice l'HUD. A Myeongdong i bordi fra i distretti non coincidono con le
   // etichette di generazione. Si parte dal cortile del 황소파, che sta lì per costruzione.
   const centro = findTurf(game, 'hwangso') || game.city.spawn;
-  const porta = findShop(game, 'bunsik', { district: 'myeongdong', near: centro, visible: true });
+  const porta = findShop(game, 'bunsik', { district: 'myeongdong', near: centro, visible: true, accept: (q) => portaSulBordo(game, q) });
   const giro = porta ? anelloMarciapiede(game, porta.shop) : null;
   M8._sites = { pc, porta, giro };
   return M8._sites;

@@ -37,7 +37,7 @@ function seoul(game, s, area = 'seoul') {
  */
 export function findShop(game, biz, opts = {}) {
   // `area` cambia la città in cui si cerca (Atto III: 'busan'); di default Seoul.
-  const { district = null, near = game.city.spawn, avoid = [], minDist = 0, level: wantLevel = null, visible = false, area = 'seoul' } = opts;
+  const { district = null, near = game.city.spawn, avoid = [], minDist = 0, level: wantLevel = null, visible = false, area = 'seoul', accept = null } = opts;
   const skip = new Set(avoid);
   // `district` è l'etichetta con cui la generazione ha marcato la vetrina; `visible` chiede il
   // quartiere **che il giocatore legge a schermo** (`districtAt`), che sui bordi fra due
@@ -49,6 +49,7 @@ export function findShop(game, biz, opts = {}) {
     for (const s of game.city.shops) {
       if (skip.has(s.id) || !seoul(game, s, area)) continue;
       if (wantDistrict && where(s) !== wantDistrict) continue;
+      if (accept && !accept(s)) continue;
       const level = s.biz.indexOf(biz);
       if (level < 0) continue;
       if (lv !== null && level !== lv) continue;
@@ -62,9 +63,35 @@ export function findShop(game, biz, opts = {}) {
   // Il piano (`level`) è una **preferenza**: il copione dice «terzo piano», e se in quel quartiere non
   // c'è, meglio un altro piano **nel quartiere giusto** che il piano giusto in un altro quartiere.
   const nel = (lv) => pick(district, minDist, lv) || pick(district, 0, lv);
-  return nel(wantLevel) || nel(null)
+  const found = nel(wantLevel) || nel(null)
     || pick(null, minDist, wantLevel) || pick(null, 0, wantLevel)
     || pick(null, minDist, null) || pick(null, 0, null);
+  // `accept` è un requisito in più (M8: una porta sul bordo dell'isolato); se nessuno lo
+  // soddisfa vale la ricerca senza, come per il piano.
+  return found || (accept ? findShop(game, biz, { ...opts, accept: null }) : null);
+}
+
+/**
+ * Vera se la porta sta sul **bordo** del suo isolato, dal lato verso cui guarda. Dal §5.47 gli
+ * isolati grandi hanno palazzi anche dentro, con la porta su un cortile interno: chi ci arriva
+ * camminando sul marciapiede dovrebbe passare attraverso i muri.
+ */
+export function portaSulBordo(game, s, tol = 44) {
+  const b = game.city.blockGrid.queryRect(s.x - 2, s.y - 2, 4, 4)
+    .find((q) => s.x >= q.x && s.x <= q.x + q.w && s.y >= q.y && s.y <= q.y + q.h);
+  if (!b) return false;
+  const d = { top: s.y - b.y, bottom: b.y + b.h - s.y, left: s.x - b.x, right: b.x + b.w - s.x }[s.edge];
+  if (d === undefined || d >= tol) return false;
+  // E davanti alla porta il marciapiede è libero: un'uscita della metro o un chiosco
+  // piantati lì sbarrano la strada a chi ci arriva di corsa. Si guarda una fascia di
+  // 60 px lungo la facciata, fuori dal palazzo della porta.
+  const nx = s.nx || 0, ny = s.ny || 0;
+  const cx = s.x + nx * 18, cy = s.y + ny * 18;
+  const hx = nx ? 10 : 30, hy = nx ? 30 : 10;
+  const bx = s.x - nx * 8, by = s.y - ny * 8;
+  return !game.city.solidGrid.queryRect(cx - hx, cy - hy, hx * 2, hy * 2)
+    .some((o) => !o.vehicleOnly && !(bx >= o.x && bx <= o.x + o.w && by >= o.y && by <= o.y + o.h)
+      && o.x < cx + hx && o.x + o.w > cx - hx && o.y < cy + hy && o.y + o.h > cy - hy);
 }
 
 /**
