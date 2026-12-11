@@ -1,15 +1,15 @@
-// Asset disegnati fuori dal gioco (rework grafico, tappa R0). Sono un'aggiunta al
-// procedurale, non un ricambio: una chiave senza PNG resta allo sprite generato, e
-// un PNG che non arriva (rete, file mancante) fa lo stesso. Così il gioco non si
-// rompe mai a metà rework, e `?procedurale` riporta tutto com'era per confrontare.
+// Assets drawn outside the game (graphics rework, stage R0). They are an addition to the
+// procedural graphics, not a replacement: a key without a PNG stays with the generated sprite, and
+// a PNG that doesn't arrive (network, missing file) does the same. So the game never
+// breaks halfway through the rework, and `?procedurale` puts everything back as it was for comparison.
 import { ASSETS } from '../../assets/manifest.js';
 
-const images = new Map(); // prefisso → { img, entry }
+const images = new Map(); // prefix → { img, entry }
 let disabled = false;
 
 /**
- * Carica tutto il manifesto prima di `preloadSprites`: la cache degli sprite si
- * riempie una volta sola, quindi un'immagine arrivata dopo non verrebbe mai usata.
+ * Loads the whole manifest before `preloadSprites`: the sprite cache is
+ * filled only once, so an image that arrived later would never be used.
  */
 export async function loadAssets(timeoutMs = 8000) {
   disabled = new URLSearchParams(globalThis.location?.search || '').has('procedurale');
@@ -21,8 +21,8 @@ export async function loadAssets(timeoutMs = 8000) {
     img.onerror = () => { console.warn(`missing asset: ${src}`); resolve(null); };
     img.src = new URL(`../../assets/${src}`, import.meta.url).href;
   });
-  // `paint` è la vernice in scala di grigi che il gioco tinge (veicoli): senza,
-  // l'asset esce nel colore in cui è stato generato.
+  // `paint` is the greyscale paint the game tints (vehicles): without it,
+  // the asset comes out in the colour it was generated in.
   const one = async (entry) => {
     const [img, paint] = await Promise.all([fetchImg(entry.src), entry.paint ? fetchImg(entry.paint) : null]);
     if (!img) { failed++; return; }
@@ -37,8 +37,8 @@ export async function loadAssets(timeoutMs = 8000) {
 }
 
 /**
- * L'asset che sostituisce lo sprite `key`. Le voci del manifesto sono prefissi
- * (`veh:sedan:` copre tutti i colori della berlina): vince il più lungo.
+ * The asset that replaces sprite `key`. Manifest entries are prefixes
+ * (`veh:sedan:` covers every colour of the saloon): the longest one wins.
  */
 export function assetFor(key) {
   if (disabled || images.size === 0) return null;
@@ -53,18 +53,18 @@ export function assetStats() {
   return { disabled, loaded: images.size, keys: [...images.keys()] };
 }
 
-/** Mappa di dettaglio del terreno (`tex:<nome>` nel manifesto), o null. */
+/** Terrain detail map (`tex:<name>` in the manifest), or null. */
 export function textureFor(name) {
   if (disabled) return null;
   return images.get(`tex:${name}`)?.img || null;
 }
 
 /**
- * Rework grafico (R4): una texture grigia di assets/ fusa in overlay sopra il colore
- * già steso. Il grigio medio in overlay non cambia niente, quindi le palette dei
- * distretti, la notte e il bagnato restano quelle di prima; senza texture è un no-op.
- * Il pattern è ancorato all'origine del contesto: in coordinate di mondo due tile
- * o due tetti vicini proseguono la stessa trama senza cuciture.
+ * Graphics rework (R4): a grey texture from assets/ blended in overlay on top of the colour
+ * already laid down. Mid grey in overlay changes nothing, so the district
+ * palettes, night and wet surfaces stay as before; without a texture it is a no-op.
+ * The pattern is anchored to the context origin: in world coordinates two adjacent tiles
+ * or two adjacent roofs continue the same grain without seams.
  */
 const PATTERNS = new WeakMap();
 export function detail(g, name, x, y, w, h, alpha = 1) {
@@ -84,10 +84,10 @@ export function detail(g, name, x, y, w, h, alpha = 1) {
 }
 
 /**
- * La stessa mappa di dettaglio come strato nero/bianco con alfa, da stendere in
- * `source-over`. È un'approssimazione dell'overlay su un fondo di tono medio, e
- * serve dove si disegna a ogni frame (facciate, tetti): l'overlay a ogni muro
- * di ogni palazzo costava una decina di fps.
+ * The same detail map as a black/white layer with alpha, to lay down in
+ * `source-over`. It approximates overlay on a mid-tone base, and
+ * is used where things are drawn every frame (façades, roofs): overlay on every wall
+ * of every building cost about ten fps.
  */
 const FLAT = new Map();
 export function flatDetail(name, k = 0.5) {
@@ -105,8 +105,8 @@ export function flatDetail(name, k = 0.5) {
     const px = d.data;
     for (let i = 0; i < px.length; i += 4) {
       const t = (px[i] - 128) / 128;
-      // Lo schiarire pesa meno dello scurire: in overlay il bianco su un muro
-      // di tono medio si nota il doppio del nero.
+      // Lightening weighs less than darkening: in overlay, white on a
+      // mid-tone wall shows twice as much as black.
       const v = t < 0 ? 0 : 255;
       px[i] = px[i + 1] = px[i + 2] = v;
       px[i + 3] = Math.min(255, Math.abs(t) * (t < 0 ? 1 : 0.6) * k * 255);
@@ -117,20 +117,20 @@ export function flatDetail(name, k = 0.5) {
   return out;
 }
 
-/** Piano di un mobile visto dall'alto (`furni:<tipo>` nel manifesto), o null. */
+/** Top-down plan of a piece of furniture (`furni:<type>` in the manifest), or null. */
 export function topFor(type) {
   if (disabled) return null;
   return images.get(`furni:${type}`)?.img || null;
 }
 
 /**
- * Stende il mobile `img` sul rettangolo dato. L'immagine ha il lato lungo in
- * orizzontale (o in verticale, per tornelli e biglietterie): se il mobile è girato
- * dall'altra parte la si ruota di 90°. Con `tile` i mobili lunghi (scaffali,
- * banconi, cucine) ripetono il tratto lungo il lato lungo invece di stirarlo, e
- * se il mobile è più corto di un tratto se ne prende il centro: uno scaffale da
- * 200 px stirato da un disegno da 95 avrebbe le lattine larghe il doppio.
- * `flip` lo specchia; `shadow` disegna al suo posto la sagoma nera, per l'ombra.
+ * Lays furniture `img` over the given rectangle. The image has its long side
+ * horizontal (or vertical, for ticket gates and ticket offices): if the piece is turned
+ * the other way it is rotated by 90°. With `tile`, long pieces (shelves,
+ * counters, kitchens) repeat the stretch along the long side instead of stretching it, and
+ * if the piece is shorter than one stretch its centre is taken: a 200 px shelf
+ * stretched from a 95 px drawing would have cans twice as wide.
+ * `flip` mirrors it; `shadow` draws the black silhouette in its place, for the shadow.
  */
 export function drawTop(g, img, x, y, w, h, tile = false, { flip = false, shadow = false } = {}) {
   const src = shadow ? silhouette(img) : img;

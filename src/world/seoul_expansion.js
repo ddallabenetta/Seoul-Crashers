@@ -1,19 +1,19 @@
-// Contenuti fissi per la Seoul allargata. Il modulo non importa il generatore:
-// può quindi essere applicato subito dopo `generateCity` senza creare cicli e
-// senza consumare lo stato del generatore pseudo-casuale.
+// Fixed content for the enlarged Seoul. The module doesn't import the generator:
+// so it can be applied right after `generateCity` without creating cycles and
+// without consuming the pseudo-random generator's state.
 import { rectIntersectsRoad } from './roadclearance.js';
 
 const DEFAULT_WORLD_W = 7200;
 const DEFAULT_WORLD_H = 7200;
 
-// I punti sono frazioni della mappa (ovest -> est, nord -> sud). Le coordinate
-// sono intenzionalmente lontane dal Han e dalla costa: i palazzi sono volumi
-// solidi, mentre i marker regionali possono stare ai margini della mappa.
+// Points are fractions of the map (west -> east, north -> south). The coordinates
+// are deliberately far from the Han and the coast: buildings are solid
+// volumes, while regional markers can sit at the edges of the map.
 const LANDMARK_BUILDINGS = [
   {
-    // Il generatore storico prova ad assegnarla a un isolato del Namsan, ma con
-    // alcune maglie nessun isolato cade abbastanza vicino al centro: l'espansione
-    // la rende un landmark garantito, senza duplicarla quando è già presente.
+    // The original generator tries to assign it to a Namsan block, but with
+    // some grids no block falls close enough to the centre: the expansion
+    // makes it a guaranteed landmark, without duplicating it when it's already there.
     name: 'N Seoul Tower',
     model: 'nseoultower',
     hangul: 'N서울타워',
@@ -56,8 +56,8 @@ const LANDMARK_BUILDINGS = [
     districtHint: 'myeongdong',
   },
   {
-    // Un mall riconoscibile a sud del Han: il riferimento commerciale di
-    // Gangnam è COEX Mall (코엑스몰), non un nome inventato per la mappa.
+    // A recognisable mall south of the Han: Gangnam's commercial landmark
+    // is COEX Mall (코엑스몰), not a name invented for the map.
     name: 'COEX Mall',
     model: 'coex',
     hangul: '코엑스몰',
@@ -101,8 +101,8 @@ const LANDMARK_BUILDINGS = [
   },
 ];
 
-// Marker senza volume: oltre ai monumenti in città, rendono leggibili i luoghi
-// che circondano Seoul (인천, 수원, 경기도) sulla mappa a tutto schermo.
+// Markers without volume: besides the monuments in the city, they make the places
+// surrounding Seoul (인천, 수원, 경기도) readable on the full-screen map.
 const LANDMARK_MARKERS = [
   { name: 'Bukchon Hanok Village', hangul: '북촌한옥마을', x: 0.67, y: 0.22 },
   { name: 'Gwanghwamun Gate', hangul: '광화문', x: 0.625, y: 0.245 },
@@ -122,9 +122,9 @@ const REGIONAL_MARKERS = [
   { name: 'Namyangju', hangul: '남양주', x: 0.95, y: 0.20 },
 ];
 
-// Le fermate sono volutamente una rete piccola ma con interscambi reali. Le
-// linee sono stringhe, così l'integrazione può associare a piacere colori o
-// grafo senza dover reinterpretare numeri magici.
+// The stops are deliberately a small network, but with real interchanges. The
+// lines are strings, so the integration can attach colours or a
+// graph freely without having to reinterpret magic numbers.
 const TRANSIT_STATIONS = [
   { id: 'gimpo-airport', name: 'Gimpo Airport', hangul: '김포공항', x: 0.37, y: 0.28, lines: ['5', '9', 'AREX'] },
   { id: 'hongik-univ', name: 'Hongik University', hangul: '홍대입구', x: 0.45, y: 0.22, lines: ['2', 'AREX', 'Gyeongui-Jungang'] },
@@ -230,9 +230,9 @@ function rectIsSafe(city, x, y, w, h) {
     if (stair && rectsOverlap(rect, stair, 4)) return false;
   }
 
-  // Il renderer dipinge tutta la larghezza della strada. Il grafo ne descrive
-  // soltanto l'asse, quindi il suo controllo da solo non impedisce a un tetto di
-  // sporgere visivamente e fisicamente sulla corsia.
+  // The renderer paints the full width of the road. The graph only describes
+  // its centre line, so checking against it alone doesn't stop a roof from
+  // overhanging the lane, visually and physically.
   if (rectIntersectsRoad(city, rect, 12)) return false;
 
   // Keep a small clearance from each navigable graph segment. The generated
@@ -247,10 +247,10 @@ function rectIsSafe(city, x, y, w, h) {
 }
 
 /**
- * Restituisce un rettangolo vicino all'ancora. Le alternative sono fisse, non
- * casuali: si preferisce il punto più vicino che non tocchi acqua, edifici,
- * props solidi o il corridoio di un arco navigabile. Così le ancore restano
- * riconoscibili senza lasciare volumi che tappano il grafo stradale.
+ * Returns a rectangle near the anchor. The alternatives are fixed, not
+ * random: the nearest spot that touches no water, buildings,
+ * solid props or the corridor of a navigable edge is preferred. That way the anchors stay
+ * recognisable without leaving volumes that block the road graph.
  */
 function placeBuilding(city, def) {
   const w = finiteDimension(city.w, DEFAULT_WORLD_W);
@@ -360,9 +360,9 @@ function appendMarker(city, marker, extra = {}) {
 }
 
 /**
- * Estende una città appena generata con riferimenti reali di Seoul e della sua
- * cintura. La funzione è idempotente per nome/id e non ricostruisce alcuna
- * SpatialGrid: il chiamante può reindicizzare una sola volta a fine bootstrap.
+ * Extends a freshly generated city with real landmarks of Seoul and its
+ * belt. The function is idempotent by name/id and rebuilds no
+ * SpatialGrid: the caller can reindex once at the end of bootstrap.
  */
 export function expandSeoul(city) {
   if (!city || typeof city !== 'object') throw new TypeError('expandSeoul needs a generated city');
@@ -373,7 +373,7 @@ export function expandSeoul(city) {
   for (let i = 0; i < LANDMARK_BUILDINGS.length; i++) {
     const def = LANDMARK_BUILDINGS[i];
     if (buildingNames.has(def.name)) {
-      // Il volume l'ha già messo il generatore (la torre sul Namsan): gli si dà solo il modello.
+      // The generator has already placed the volume (the tower on Namsan): it only gets the model.
       for (const b of city.buildings) if (b && b.name === def.name) b.model = def.model;
       continue;
     }
@@ -392,8 +392,8 @@ export function expandSeoul(city) {
     });
   }
 
-  // Dentro la pianta di un monumento non cresce niente: un albero del parco sopra
-  // il tetto del palazzo reale si disegnerebbe davanti ai padiglioni.
+  // Nothing grows inside a monument's footprint: a park tree on top of
+  // the palace roof would be drawn in front of the pavilions.
   const sites = city.buildings.filter((b) => b && b.model);
   if (sites.length && Array.isArray(city.props)) {
     city.props = city.props.filter((p) => p.metroEntrance || p.stationId
@@ -417,7 +417,7 @@ export function expandSeoul(city) {
     }
     appendMarker(city, marker, { kind: 'regional', region: true });
   }
-  // Alias leggibile per sistemi UI che usano il singolare "region".
+  // Readable alias for UI systems that use the singular "region".
   city.regionLandmarks = city.regionalLandmarks;
 
   if (!Array.isArray(city.transitStations)) city.transitStations = [];
@@ -439,9 +439,9 @@ export function expandSeoul(city) {
     stationIds.add(station.id);
   }
 
-  // Un piccolo elemento di arredo rende visibile l'accesso in strada senza
-  // introdurre una seconda collisione: il parent può reindicizzare i props e
-  // associare l'entrata al nodo metro attraverso `stationId`.
+  // A small piece of street furniture makes the street entrance visible without
+  // introducing a second collision: the parent can reindex the props and
+  // link the entrance to the metro node through `stationId`.
   if (!Array.isArray(city.metroEntrances)) city.metroEntrances = [];
   if (!Array.isArray(city.props)) city.props = [];
   const entranceIds = new Set(city.metroEntrances.map((entry) => entry && entry.stationId).filter(Boolean));

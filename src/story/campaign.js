@@ -46,7 +46,7 @@ export function registerCampaign(game) {
   // The 병원 thread is not a mission and is not in the chain: it accumulates on
   // its own with every death, from the first to the last (`09-ospedale.md`).
   attachHospital(game);
-  // Nor is 까치: its twenty-four calls are not missions and have no
+  // Nor is 까치: the twenty-four radio calls are not missions and have no
   // order: they are a table of predicates watching the world (`07-radio-kkachi.md`).
   attachKkachi(game);
   // The “visits that change” are not missions and have no order: a character

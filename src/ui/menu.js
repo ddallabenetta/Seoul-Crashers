@@ -1,12 +1,12 @@
-// Menu di pausa: voci a sinistra, mappa con la posizione del giocatore a destra.
+// Pause menu: items on the left, map with the player's position on the right.
 import { roundPath } from './hud.js';
 import { KMH } from '../core/math.js';
 import { SaveSlots } from './saveslots.js';
 import { Mixer } from './mixer.js';
 import { uiLayout, insideRect, ellipsisText } from './layout.js';
 
-// Esportata perché la usa anche il menu iniziale (§5.18): i comandi sono uno solo,
-// e una seconda copia sarebbe una copia che invecchia.
+// Exported because the start menu uses it too (§5.18): there is only one set of controls,
+// and a second copy would be a copy that goes stale.
 export const CONTROLS = [
   ['W A S D / Arrows', 'move · drive'],
   ['Shift', 'run (on foot)'],
@@ -56,12 +56,12 @@ export class PauseMenu {
     ];
     this.hover = -1;
     this.hitRects = [];
-    // Uscire al titolo butta via la partita: la seconda pressione è l'unica cosa
-    // che sta fra un dito scivolato sull'ultima voce e mezz'ora di gioco.
+    // Quitting to the title throws the game away: the second press is the only thing
+    // standing between a finger slipping onto the last item and half an hour of play.
     this.quitConfirm = false;
-    // Audio e salvataggi sono i due pannelli che si *usano* invece di leggersi:
-    // quando sono attivi i tasti di navigazione passano a loro, e ESC torna alle
-    // voci invece di chiudere il menu.
+    // Audio and saves are the two panels that are *used* rather than read:
+    // when they are active the navigation keys pass to them, and ESC returns to the
+    // items instead of closing the menu.
     this.focus = 'items';
     this.mixer = new Mixer();
     this.saves = new SaveSlots({ canSave: true });
@@ -75,10 +75,10 @@ export class PauseMenu {
     this.quitConfirm = false;
   }
 
-  /** ESC dentro un pannello che si usa torna alle voci invece di chiudere il menu. */
+  /** ESC inside a panel that is in use returns to the items instead of closing the menu. */
   backOut() {
     if (!this.open) return false;
-    // La conferma d'uscita si annulla per prima: ESC lì sopra vuol dire «no».
+    // The quit confirmation is cancelled first: ESC on top of it means “no”.
     if (this.quitConfirm) { this.quitConfirm = false; return true; }
     if (this.focus === 'items') return false;
     this.focus = 'items';
@@ -93,8 +93,8 @@ export class PauseMenu {
       return;
     }
     if (this.focus === 'saves') {
-      // Caricare una partita chiude il menu: restare aperti sopra una Seoul che
-      // non è più quella di prima non ha nessun senso.
+      // Loading a game closes the menu: staying open over a Seoul that
+      // is no longer the one from before makes no sense at all.
       if (this.saves.update(game) === 'loaded') {
         this.open = false;
         this.focus = 'items';
@@ -114,8 +114,8 @@ export class PauseMenu {
     }
     if (tapped) this.index = tapped.index;
     else if (this.hover >= 0 && input.mouse.pressed) this.index = this.hover;
-    // Spostarsi altrove è già una risposta: la conferma d'uscita non resta armata
-    // alle spalle di chi è andato a guardare le statistiche.
+    // Moving elsewhere is already an answer: the quit confirmation doesn't stay armed
+    // behind the back of someone who went to look at the statistics.
     if (this.index !== was) { game.audio?.ui('move'); this.quitConfirm = false; }
     if (input.wasPressed('Space') || input.wasPressed('Enter') || !!tapped
       || (this.hover >= 0 && input.mouse.pressed)) {
@@ -151,8 +151,8 @@ export class PauseMenu {
         this.tab = 'stats';
         break;
       case 'title':
-        // La scheda dei salvataggi resta a fianco mentre si chiede conferma: chi
-        // si accorge adesso di non aver salvato ha il posto dove farlo sott'occhio.
+        // The saves panel stays alongside while confirmation is asked: whoever
+        // realises only now that they haven't saved has the place to do it in plain sight.
         if (!this.quitConfirm) {
           this.quitConfirm = true;
           this.tab = 'saves';
@@ -181,7 +181,7 @@ export class PauseMenu {
       return;
     }
 
-    // Titolo
+    // Title
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f2f5fa';
     ctx.font = '900 42px system-ui, sans-serif';
@@ -192,7 +192,7 @@ export class PauseMenu {
     ctx.font = '600 13px system-ui, "Apple SD Gothic Neo", sans-serif';
     ctx.fillText('서울 크래셔스  ·  PAUSED', 64, 158);
 
-    // Voci
+    // Items
     const mx = game.input.mouse.x;
     const my = game.input.mouse.y;
     this.hover = -1;
@@ -204,8 +204,8 @@ export class PauseMenu {
       this.hitRects.push({ x: boxX, y: boxY, w: boxW, h: boxH, index: i });
       if (inside) this.hover = i;
       const active = i === this.index;
-      // La voce armata si tinge d'ambra: la conferma si deve vedere prima di
-      // premere, non leggere in fondo allo schermo.
+      // The armed item turns amber: the confirmation must be seen before
+      // pressing, not read at the bottom of the screen.
       const arming = active && item.id === 'title' && this.quitConfirm;
       if (active) {
         ctx.fillStyle = arming ? 'rgba(255,210,63,0.16)' : 'rgba(255,95,162,0.14)';
@@ -220,8 +220,8 @@ export class PauseMenu {
       y += 54;
     });
 
-    // Descrizione della voce selezionata, su una riga sua: dentro il box si
-    // sovrapponeva all'etichetta.
+    // Description of the selected item, on a line of its own: inside the box it
+    // overlapped the label.
     ctx.fillStyle = this.quitConfirm ? 'rgba(255,210,63,0.7)' : 'rgba(235,240,250,0.45)';
     ctx.font = '500 13px system-ui, sans-serif';
     ctx.fillText(
@@ -238,7 +238,7 @@ export class PauseMenu {
     };
     ctx.fillText(legend[this.focus] || legend.items, 60, h - 42);
 
-    // Pannello di destra
+    // Right-hand panel
     const size = Math.min(h - 140, w * 0.44);
     const px = w - size - 64;
     const py = (h - size) / 2;
@@ -270,8 +270,8 @@ export class PauseMenu {
     ctx.fillText('CRASHERS', x + 18, safeTop + 61);
 
     if (detail) {
-      // Nei pannelli stretti il dettaglio prende tutta la scheda: comandi e
-      // salvataggi non possono dividere la colonna con sette voci senza tagliarsi.
+      // In narrow panels the detail takes the whole card: controls and
+      // saves cannot share the column with seven items without getting cut off.
       const title = this.tab === 'controls' ? 'Controls'
         : this.tab === 'stats' ? 'Stats'
           : this.tab === 'audio' ? 'Audio' : 'Saves';
@@ -291,8 +291,8 @@ export class PauseMenu {
       return;
     }
 
-    // Con la mappa le voci restano visibili: il dock virtuale le attraversa con
-    // su/giù e Invio, mentre la carta usa soltanto lo spazio che resta davvero.
+    // With the map the items stay visible: the virtual dock moves through them with
+    // up/down and Enter, while the map uses only the space that is really left.
     const mx = game.input.mouse.x;
     const my = game.input.mouse.y;
     this.hover = -1;
@@ -357,7 +357,7 @@ export class PauseMenu {
     this.mixer.draw(ctx, game, x + 28, y + (L?.short ? 62 : 92), L?.compact ? Math.max(90, size - 56) : size, this.focus === 'audio', L);
   }
 
-  /** Quattro schede: i tre slot manuali e quello dell'autosave. */
+  /** Four cards: the three manual slots and the autosave one. */
   drawSaves(ctx, game, x, y, size, h = size, L = null) {
     panelCard(ctx, x, y, size, h, 'Saves');
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
@@ -389,8 +389,8 @@ export class PauseMenu {
       ['Venues visited', String(s.visits || 0)],
       ['Tills robbed', String(s.robberies || 0)],
     ];
-    // Due colonne: in una sola il pannello (quadrato, largo quanto 0.44 dello
-    // schermo) non ci sta già a sei voci.
+    // Two columns: in a single one the panel (square, 0.44 of the screen
+    // wide) can't fit even six items.
     const perCol = L?.compact ? Math.ceil(rows.length / 2) : (h < 380 ? rows.length : Math.ceil(rows.length / 2));
     const statY = L?.compact ? y + 64 : y + 90;
     rows.forEach(([label, value], i) => {
@@ -412,7 +412,7 @@ function formatTime(t) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** La cornice dei pannelli di destra: quattro schede, la stessa scatola. */
+/** The frame of the right-hand panels: four cards, the same box. */
 export function panelCard(ctx, x, y, w, h, title) {
   ctx.fillStyle = 'rgba(10,12,16,0.92)';
   roundPath(ctx, x, y, w, h, 10);
@@ -427,9 +427,9 @@ export function panelCard(ctx, x, y, w, h, title) {
 }
 
 /**
- * L'elenco dei comandi. Passo e corpo stretti: il pannello è quadrato e largo
- * 0.44 dello schermo, su una finestra alta e stretta sedici righe da 30 px
- * uscirebbero dal fondo.
+ * The list of controls. Tight spacing and size: the panel is square and
+ * 0.44 of the screen wide, so on a tall, narrow window sixteen 30 px rows
+ * would spill out of the bottom.
  */
 export function drawControlsList(ctx, x, y, opts = {}) {
   const controls = opts.touch ? TOUCH_CONTROLS : CONTROLS;
@@ -444,7 +444,7 @@ export function drawControlsList(ctx, x, y, opts = {}) {
     const [key, desc] = controls[i];
     const col = Math.floor(i / perCol);
     const row = i % perCol;
-    // Senza maxW la colonna è larga Infinity, e 0 · Infinity fa NaN: niente testo.
+    // Without maxW the column is Infinity wide, and 0 · Infinity gives NaN: no text.
     const ox = x + (Number.isFinite(colW) ? col * colW : 0);
     const ly = y + row * lineHeight;
     ctx.fillStyle = 'rgba(56,214,255,0.92)';

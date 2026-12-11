@@ -1,12 +1,12 @@
-// Texture della mappa cittadina, generata una volta. Dal §5.55 minimappa e mappa piena
-// usano i tasselli di `maptiles.js`: questa resta sotto come ripiego finché non sono pronti.
+// City map texture, generated once. Since §5.55 the minimap and the full map
+// use the tiles from `maptiles.js`: this one stays underneath as a fallback until they are ready.
 import { DISTRICT_BY_ID } from './districts.js';
 import { SUN } from '../render/camera.js';
 import { BIOMI } from './campagna.js';
 
-// La carta non è più quadrata: il mondo unificato è alto una volta e mezzo la
-// sua larghezza, e una scala unica schiaccerebbe la penisola. Le due dimensioni
-// restano quindi separate, come `kx`/`ky` erano già separate al loro interno.
+// The map is no longer square: the unified world is one and a half times as tall as
+// it is wide, and a single scale would squash the peninsula. So the two dimensions
+// stay separate, just as `kx`/`ky` were already separate inside them.
 export const MAP_W = 1200;
 export const MAP_H = 1714;
 
@@ -18,11 +18,11 @@ export function buildMapTexture(city) {
   const kx = MAP_W / city.w;
   const ky = MAP_H / city.h;
 
-  // Terra
+  // Land
   g.fillStyle = '#191c21';
   g.fillRect(0, 0, MAP_W, MAP_H);
 
-  // Tinta dei distretti (macchie morbide attorno ai centri)
+  // District tint (soft patches around the centres)
   for (const d of city.districts || Object.values(DISTRICT_BY_ID)) {
     const cx = d.seed.x * MAP_W;
     const cy = d.seed.y * MAP_H;
@@ -33,10 +33,10 @@ export function buildMapTexture(city) {
     g.fillRect(0, 0, MAP_W, MAP_H);
   }
 
-  // Campagna: si dipinge *prima* degli isolati, campionando lo stesso campo che
-  // decide dove finisce la maglia fitta. Senza questo strato la mappa resta un
-  // reticolo uniforme da bordo a bordo e la città non si distingue da quello che
-  // la circonda — che è esattamente l'informazione che una mappa deve dare.
+  // Countryside: painted *before* the blocks, sampling the same field that
+  // decides where the dense grid ends. Without this layer the map stays a
+  // uniform lattice from edge to edge and the city can't be told apart from what
+  // surrounds it — which is exactly the information a map must give.
   if (city.urbanAt) {
     const NX = 150;
     const NY = Math.round(NX * MAP_H / MAP_W);
@@ -55,7 +55,7 @@ export function buildMapTexture(city) {
     }
   }
 
-  // Isolati
+  // Blocks
   const BLOCK_FILL = {
     park: '#22381f', dock: '#23272a', port: '#20262a',
     rural: '#2f3a1f', airport: '#31353b',
@@ -63,8 +63,8 @@ export function buildMapTexture(city) {
   for (const b of city.blocks) {
     g.fillStyle = BLOCK_FILL[b.type] || '#272b31';
     g.fillRect(b.x * kx, b.y * ky, b.w * kx, b.h * ky);
-    // I campi: le risaie a scacchiera sono il modo in cui la campagna si riconosce
-    // su una mappa, esattamente come gli isolati riconoscono la città.
+    // The fields: chequerboard paddies are how the countryside is recognised
+    // on a map, just as blocks make the city recognisable.
     if (!b.fields) continue;
     for (const f of b.fields) {
       g.fillStyle = f.wet ? '#35492c' : '#3d4426';
@@ -72,14 +72,14 @@ export function buildMapTexture(city) {
     }
   }
 
-  // Una maschera sola per tutta l'acqua del mondo: Han, mare occidentale, baia
-  // di Busan, Mar dell'Est e il canale che stacca Jeju vengono tutti da
-  // `city.isWater`, che è l'unica autorità sulla geografia (§3).
+  // A single mask for all the water in the world: the Han, the western sea, the bay
+  // of Busan, the East Sea and the strait that cuts Jeju off all come from
+  // `city.isWater`, which is the only authority on geography (§3).
   const r = city.river;
   if (city.isWater) drawWaterMask(g, city);
 
-  // Il Han però resta riconoscibile: un nastro con la sua sfumatura, dentro il
-  // solo rettangolo di Seoul.
+  // The Han stays recognisable, though: a ribbon with its own shading, inside
+  // Seoul's rectangle only.
   const seoul = city.seoulArea;
   if (seoul) {
     const rg = g.createLinearGradient(0, r.y0 * ky, 0, r.y1 * ky);
@@ -94,8 +94,8 @@ export function buildMapTexture(city) {
     g.fillRect(p.x * kx, p.y * ky, p.w * kx, p.h * ky);
   }
 
-  // Strade. Fuori città la carreggiata si scurisce: una provinciale in mezzo alle
-  // risaie non deve pesare sulla mappa quanto un boulevard di Gangnam.
+  // Roads. Outside the city the carriageway gets darker: a provincial road among the
+  // paddies must not weigh on the map as much as a Gangnam boulevard.
   const urban = city.urbanAt || (() => 1);
   const road = (l, a, b, vertical) => {
     const mid = (a + b) / 2;
@@ -117,14 +117,14 @@ export function buildMapTexture(city) {
     g.stroke();
   }
 
-  // Ponti evidenziati
+  // Highlighted bridges
   g.strokeStyle = 'rgba(230,220,190,0.5)';
   g.lineWidth = 1.5;
   for (const br of city.river.bridges) {
     g.strokeRect((br.x - br.w / 2) * kx, r.y0 * ky, br.w * kx, (r.y1 - r.y0) * ky);
   }
 
-  // Piste e piazzali: sulla mappa una pista è la cosa più riconoscibile che c'è.
+  // Runways and aprons: on a map a runway is the most recognisable thing there is.
   for (const a of city.aprons) {
     g.fillStyle = '#3a3f46';
     g.fillRect(a.x * kx, a.y * ky, a.w * kx, a.h * ky);
@@ -151,19 +151,19 @@ export function buildMapTexture(city) {
     g.setLineDash([]);
   }
 
-  // Edifici alti: leggero rilievo per riconoscere gli skyline
+  // Tall buildings: a slight relief to recognise the skylines
   g.fillStyle = 'rgba(255,255,255,0.05)';
   for (const b of city.buildings) {
     if (b.isBelt || b.h3d < 110) continue;
     g.fillRect(b.x * kx, b.y * ky, Math.max(1, b.w * kx), Math.max(1, b.h * ky));
   }
 
-  // Ombreggiatura del rilievo: è quella che dà carattere geografico alla mappa
-  // (Namsan al centro, il terreno che degrada verso il Han).
+  // Relief shading: it is what gives the map its geographic character
+  // (Namsan in the centre, the ground sloping down towards the Han).
   drawRelief(g, city);
 
-  // Bordo cartografico: doppia cornice e tacche. Adesso la carta è una sola per
-  // tutto il paese, quindi la tinta non dipende più da dove ci si trova.
+  // Cartographic border: double frame and ticks. Now there is a single map for
+  // the whole country, so the tint no longer depends on where you are.
   g.strokeStyle = 'rgba(6,10,13,0.92)';
   g.lineWidth = 18;
   g.strokeRect(9, 9, MAP_W - 18, MAP_H - 18);
@@ -190,7 +190,7 @@ export function buildMapTexture(city) {
   return c;
 }
 
-/** Maschera geografica comune: rende baie, estuari e l'intero profilo di Jeju. */
+/** Shared geographic mask: renders bays, estuaries and the whole outline of Jeju. */
 function drawWaterMask(g, city) {
   const nx = 300;
   const ny = Math.round(nx * MAP_H / MAP_W);
@@ -210,7 +210,7 @@ function drawWaterMask(g, city) {
       }
     }
   }
-  // Riflessi sottili: spezzano la massa blu senza cambiare la silhouette.
+  // Subtle highlights: they break up the blue mass without changing the silhouette.
   g.fillStyle = 'rgba(145,200,226,0.07)';
   for (let j = 5; j < ny; j += 11) {
     for (let i = (j * 7) % 17; i < nx; i += 29) {
@@ -219,7 +219,7 @@ function drawWaterMask(g, city) {
   }
 }
 
-/** Hillshade dell'intera mappa: stessa quota e stessa luce del terreno di gioco. */
+/** Hillshade of the whole map: same height and same light as the game terrain. */
 function drawRelief(g, city) {
   const el = city.elevationAt;
   if (!el) return;
