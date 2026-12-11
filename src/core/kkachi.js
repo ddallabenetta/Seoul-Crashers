@@ -1,67 +1,67 @@
-// 까치 — la stazione `91.45`.
+// 까치 — station `91.45`.
 //
-// Il «codec» di Seoul Crashers, e l'unica voce del gioco che non sta nella
-// stanza. Questo file **non sa niente di quello che Kkachi dice**: come
-// `core/missions.js` non conosce nessuna missione, qui non c'è una battuta.
-// Le righe stanno in `story/kkachi.js`, che è l'unico posto in cui devono stare.
+// Seoul Crashers' “codec”, and the only voice in the game that isn't in the
+// room. This file **knows nothing of what Kkachi says**: just as
+// `core/missions.js` knows no mission, there isn't a single line here.
+// The lines are in `story/kkachi.js`, which is the only place they belong.
 //
-// Le sei regole del copione (`docs/storia/07-radio-kkachi.md`) sono cablate qui,
-// perché valgono per tutte le ventiquattro chiamate e per tutte le righe di
-// servizio:
+// The six rules of the script (`docs/storia/07-radio-kkachi.md`) are wired in here,
+// because they hold for all twenty-four calls and for all the service
+// lines:
 //
-//   1. **esiste solo in macchina, sulla frequenza `91.45`.** A piedi, dentro un
-//      negozio, in metro o in cella non parla, e non è un limite tecnico da
-//      aggirare: è il personaggio (`canSpeak`);
-//   2. **chi non accende la radio non sente mai una parola.** Nessun avviso,
-//      nessun punto esclamativo: se la stazione non è sintonizzata, quello che
-//      Kkachi avrebbe detto scade e nessuno lo dice;
-//   5. **chiamata interrotta = chiamata persa.** Scendere dall'auto o cambiare
-//      stazione la chiude e non la rimette in fila mai più — `done` si scrive
-//      all'inizio, non alla fine, ed è l'unico modo di renderlo vero anche per
-//      chi ricarica;
-//   6. **la radio vera vince sempre.** Kkachi non si sovrappone e non abbassa
-//      nessuno: aspetta che la manopola torni su `91.45`.
+//   1. **they exist only in a car, on frequency `91.45`.** On foot, inside a
+//      shop, on the metro or in a cell they don't speak, and it isn't a technical limit to
+//      work around: it's the character (`canSpeak`);
+//   2. **whoever doesn't switch on the radio never hears a word.** No warning,
+//      no exclamation mark: if the station isn't tuned in, what
+//      Kkachi would have said expires and nobody says it;
+//   5. **interrupted call = lost call.** Getting out of the car or changing
+//      station closes it and never queues it again — `done` is written
+//      at the start, not at the end, and it's the only way to make that true even for
+//      whoever reloads;
+//   6. **the real radio always wins.** Kkachi doesn't talk over anyone and doesn't lower
+//      anyone: they wait for the dial to come back to `91.45`.
 //
-// **Una riga è una funzione che dice di sì, non un `if` sparso nel motore.** Il
-// gioco emette già tutti i fatti che servono (`core/events.js`); una chiamata è
-// un predicato che li legge, e la tabella si guarda a ogni mezzo secondo mentre
-// si guida. Aggiungerne una è una riga in `story/kkachi.js` e nient'altro.
+// **A line is a function that says yes, not an `if` scattered through the engine.** The
+// game already emits every fact needed (`core/events.js`); a call is
+// a predicate that reads them, and the table is checked every half second while
+// driving. Adding one is a line in `story/kkachi.js` and nothing else.
 //
-// **Il mondo non si ferma per una battuta.** Kkachi parla mentre guidi: niente
-// modalità in `core/modes.js`, niente tasto per avanzare, le righe scorrono da
-// sole a velocità di lettura. È la differenza fra una radio e una cutscene, ed è
-// il motivo per cui questo sistema non assomiglia a `ui/dialogue.js`.
+// **The world doesn't stop for a line.** Kkachi speaks while you drive: no
+// mode in `core/modes.js`, no key to advance, the lines scroll by
+// themselves at reading speed. It's the difference between a radio and a cutscene, and it's
+// the reason this system looks nothing like `ui/dialogue.js`.
 
-/** La frequenza. È anche il nome con cui la stazione compare nella manopola. */
+/** The frequency. It's also the name the station has on the dial. */
 export const FREQ = '91.45';
 
-// Ogni quanto si guardano i predicati della tabella. Mezzo secondo: una
-// chiamata che si innesca «quando entri sul ponte» non deve arrivare quando sei
-// già dall'altra parte, e cento predicati due volte al secondo non si misurano.
+// How often the table's predicates are checked. Half a second: a
+// call that triggers “when you get onto the bridge” must not arrive when you're
+// already on the other side, and a hundred predicates twice a second don't register.
 const POLL = 0.5;
-// Quanto resta a schermo una battuta: una base più il tempo di leggerla. Sono i
-// numeri di `ui/text.js` guardati a occhio su una riga lunga — chi li ritocca lo
-// faccia sulla battuta più lunga del copione, non sulla più corta.
+// How long a line stays on screen: a base plus the time to read it. These are
+// `ui/text.js`'s numbers eyeballed on a long line — whoever retouches them should
+// do it on the longest line in the script, not the shortest.
 const READ_BASE = 1.9;
 const READ_PER_CHAR = 0.042;
 const READ_MIN = 2.4;
 const READ_MAX = 9;
-// Il fruscio fra due battute. Senza, due righe di seguito sembrano un pannello.
+// The hiss between two lines. Without it, two lines in a row look like a panel.
 const GAP = 0.45;
-// La coda di fruscio dopo l'ultima battuta: è quello che fa sentire che la
-// stazione resta accesa anche quando nessuno parla.
+// The tail of hiss after the last line: it's what makes you feel the
+// station stays on even when nobody is speaking.
 const TAIL = 1.1;
-// Quanto vale una salita in macchina per le righe di servizio. Oltre questi
-// secondi non è più «è appena salito», ed è meglio tacere.
+// How long getting into a car counts for the service lines. Beyond these
+// seconds it's no longer “just got in”, and silence is better.
 const BOARD_WINDOW = 12;
-// Quanto sta zitto fra due righe di servizio qualunque. Cento ripetizioni
-// perdonano una battuta piatta e non perdonano una radio che non smette mai.
+// How long they stay quiet between any two service lines. A hundred repetitions
+// forgive a flat line and don't forgive a radio that never stops.
 const SERVICE_REST = 75;
-// Quanto vive una battuta diretta della storia se la radio è spenta. Scaduta,
-// non la dice nessuno: è la regola 2, e vale anche per la trama.
+// How long a direct story line lives if the radio is off. Once expired,
+// nobody says it: it's rule 2, and it holds for the plot too.
 const DIRECT_LIFE = 240;
 
-/** Quanto dura a schermo una battuta. Un silenzio dichiara la sua durata. */
+/** How long a line lasts on screen. A silence declares its own duration. */
 function lineTime(line) {
   if (!line) return 0;
   if (line.hold) return line.hold;
@@ -70,8 +70,8 @@ function lineTime(line) {
 }
 
 /**
- * Un predicato non deve poter spegnere il gioco. Una riga scritta male fa
- * tacere sé stessa e si vede in console, come per gli iscritti del bus.
+ * A predicate must not be able to switch the game off. A badly written line
+ * silences itself and shows up in the console, as for the bus subscribers.
  */
 function truthy(fn, game, k) {
   if (!fn) return true;
@@ -89,32 +89,32 @@ function resolve(v, game, k) {
 
 export class KkachiSystem {
   constructor() {
-    /** Le ventiquattro conversazioni. Ognuna va una volta sola in tutta la partita. */
+    /** The twenty-four conversations. Each one plays only once in the whole game. */
     this.calls = [];
-    /** Le righe di servizio: una battuta, e si ripetono. */
+    /** The service lines: a single line each, and they repeat. */
     this.service = [];
-    /** Chiamate già andate — **ascoltate o perse**: la regola 5 non distingue. */
+    /** Calls already played — **heard or lost**: rule 5 doesn't distinguish. */
     this.done = new Set();
-    /** Quante ne ha sentite per intero. Venti su ventiquattro sono il finale C. */
+    /** How many were heard in full. Twenty out of twenty-four is ending C. */
     this.heard = 0;
-    /** Quante ne ha perse a metà. Compare nei titoli di coda e in nessun altro posto. */
+    /** How many were lost halfway. It appears in the end credits and nowhere else. */
     this.missed = 0;
 
-    this.marks = new Map();   // fatti recenti del mondo: tag -> { t, v }
-    this.call = null;         // la conversazione in corso
-    this.line = null;         // la battuta a schermo, o `null` (fruscio)
-    this.direct = [];         // battute della storia in attesa del momento
-    this.shown = 0;           // da quanto è a schermo il riquadro: serve alla dissolvenza
-    this.tail = 0;            // coda di fruscio dopo l'ultima battuta
-    this.idleT = 0;           // da quanto sta fermo col motore acceso
-    this.boardT = 0;          // da quanto Kkachi può parlare: è «da quanto è salito»
+    this.marks = new Map();   // recent facts about the world: tag -> { t, v }
+    this.call = null;         // the conversation in progress
+    this.line = null;         // the line on screen, or `null` (hiss)
+    this.direct = [];         // story lines waiting for their moment
+    this.shown = 0;           // how long the box has been on screen: needed for the fade
+    this.tail = 0;            // tail of hiss after the last line
+    this.idleT = 0;           // how long they've been stationary with the engine running
+    this.boardT = 0;          // how long Kkachi has been able to speak: it's “how long since getting in”
     this.serviceT = SERVICE_REST;
     this._poll = 0;
-    this._last = null;        // l'ultima riga di servizio: non si dice due volte di fila
-    this._cool = new Map();   // id di servizio -> quando è stato detto
+    this._last = null;        // the last service line: not said twice in a row
+    this._cool = new Map();   // service id -> when it was said
   }
 
-  // --- registrazione -----------------------------------------------------------
+  // --- registration ------------------------------------------------------------
 
   register(rows) {
     for (const r of rows) this.calls.push(r);
@@ -125,15 +125,15 @@ export class KkachiSystem {
   }
 
   /**
-   * Quello che il mondo ha appena fatto. Lo scrive `story/kkachi.js` dal bus, e i
-   * predicati lo leggono con `since`: è il modo in cui «primo furto d'auto con
-   * testimoni» resta un predicato invece di diventare un innesco a parte.
+   * What the world has just done. `story/kkachi.js` writes it from the bus, and the
+   * predicates read it with `since`: it's how “first car theft with
+   * witnesses” stays a predicate instead of becoming a separate trigger.
    */
   mark(tag, game, value = null) {
     this.marks.set(tag, { t: game.time, v: value });
   }
 
-  /** Quanti secondi da quel fatto. `Infinity` se non è mai successo. */
+  /** How many seconds since that fact. `Infinity` if it never happened. */
   since(tag, game) {
     const m = this.marks.get(tag);
     return m ? game.time - m.t : Infinity;
@@ -143,13 +143,13 @@ export class KkachiSystem {
     return this.marks.get(tag)?.v ?? null;
   }
 
-  // --- stato --------------------------------------------------------------------
+  // --- state --------------------------------------------------------------------
 
   get talking() {
     return !!this.call;
   }
 
-  /** Il riquadro è a schermo: c'è una battuta, oppure la coda di fruscio. */
+  /** The box is on screen: there's a line, or the tail of hiss. */
   get visible() {
     return !!this.call || this.tail > 0;
   }
@@ -164,31 +164,31 @@ export class KkachiSystem {
   }
 
   /**
-   * Regola 1 e regola 6 in una funzione sola. **Se questa diventa falsa mentre
-   * una chiamata è in corso, la chiamata è persa** (regola 5): è per questo che
-   * qui dentro non c'è niente che dipenda da un menu aperto o dal mondo fermo —
-   * quelle cose mettono in pausa, non interrompono.
+   * Rule 1 and rule 6 in a single function. **If this turns false while
+   * a call is in progress, the call is lost** (rule 5): that's why
+   * there's nothing in here that depends on an open menu or the world being paused —
+   * those things pause, they don't interrupt.
    */
   canSpeak(game) {
     if (!game.started || game.indoors) return false;
     const pl = game.player;
     if (pl.dying || pl.onFoot || !pl.vehicle || pl.vehicle.dead) return false;
-    // Con qualcuno a bordo la radio non parla (`core/passenger.js`): 까치 sta con chi è solo.
+    // With someone on board the radio doesn't talk (`core/passenger.js`): 까치 keeps company with whoever is alone.
     if (game.passenger?.aboard) return false;
     return !!game.radio?.isKkachi;
   }
 
-  /** Il riquadro scorre solo se il mondo scorre: un menu aperto lo mette in pausa. */
+  /** The box scrolls only if the world runs: an open menu pauses it. */
   canRun(game) {
     return game.mode.worldRuns && !game.dialogue?.active && !game.cutscene?.active;
   }
 
-  // --- battute della storia -------------------------------------------------------
+  // --- story lines -----------------------------------------------------------------
 
   /**
-   * Una battuta scritta da una missione. Non conta per il finale nascosto — le
-   * ventiquattro sono altre — e scade se la radio resta spenta: chi non l'accende
-   * non sente niente, nemmeno la trama (regola 2).
+   * A line written by a mission. It doesn't count towards the hidden ending — the
+   * twenty-four are others — and it expires if the radio stays off: whoever doesn't switch it on
+   * hears nothing, not even the plot (rule 2).
    */
   say(game, lines, opts = {}) {
     this.direct.push({
@@ -199,16 +199,16 @@ export class KkachiSystem {
     });
   }
 
-  // --- ciclo -----------------------------------------------------------------------
+  // --- loop ------------------------------------------------------------------------
 
   update(dt, game) {
     const speak = this.canSpeak(game);
-    // Sceso dall'auto o cambiata stazione: la conversazione non riparte.
+    // Got out of the car or changed station: the conversation doesn't resume.
     if (this.call && !speak) this.lose(game);
     if (!speak) {
-      // «Appena salito» è il momento in cui Kkachi torna a poter parlare, e sono
-      // due: la portiera e la manopola. Contarli separatamente vorrebbe dire due
-      // iscrizioni al bus per sapere una cosa che questa riga sa già.
+      // “Just got in” is the moment Kkachi can speak again, and there are
+      // two: the car door and the dial. Counting them separately would mean two
+      // bus subscriptions to learn something this line already knows.
       this.boardT = 0;
       this.idleT = 0;
       this.tail = 0;
@@ -222,8 +222,8 @@ export class KkachiSystem {
     this.serviceT += dt;
     if (this.tail > 0) this.tail = Math.max(0, this.tail - dt);
     const v = game.player.vehicle;
-    // Fermo col motore acceso: è una delle righe di servizio, ed è l'unica che
-    // ha bisogno di un cronometro invece che di un fatto.
+    // Stationary with the engine running: it's one of the service lines, and the only one that
+    // needs a stopwatch instead of a fact.
     if (Math.abs(v.speed) < 8) this.idleT += dt;
     else this.idleT = 0;
 
@@ -233,15 +233,15 @@ export class KkachiSystem {
     if (this._poll > 0) return;
     this._poll = POLL;
     if (this.pickDirect(game)) return;
-    // Con le stelle addosso Kkachi tace: la caccia ha già la sua musica (§5.19),
-    // e commentarla sarebbe l'unica cosa che il personaggio non fa mai. Una
-    // conversazione già cominciata invece continua — non stava commentando niente.
+    // With stars on you Kkachi keeps quiet: the chase already has its music (§5.19),
+    // and commenting on it would be the one thing the character never does. A
+    // conversation already started, however, carries on — it wasn't commenting on anything.
     if (game.wanted?.level > 0) return;
     if (this.pickCall(game)) return;
     this.pickService(game);
   }
 
-  /** Le battute della storia vengono prima di tutto, e scadono da sole. */
+  /** Story lines come before everything, and expire by themselves. */
   pickDirect(game) {
     while (this.direct.length) {
       const d = this.direct.shift();
@@ -263,17 +263,17 @@ export class KkachiSystem {
   }
 
   /**
-   * Una riga fra dodici, **scelta dalla prima condizione che è vera**. L'ordine
-   * della tabella *è* la priorità, e la stessa non si dice mai due volte di fila:
-   * sono righe che il giocatore sente cento volte, e la seconda identica alla
-   * prima è quella che gli fa spegnere la radio.
+   * One line out of twelve, **chosen by the first condition that is true**. The order
+   * of the table *is* the priority, and the same one is never said twice in a row:
+   * these are lines the player hears a hundred times, and the second identical to the
+   * first is the one that makes them switch the radio off.
    */
   pickService(game) {
     if (this.serviceT < SERVICE_REST) return false;
     let fallback = null;
     for (const r of this.service) {
-      // Le dodici di salita valgono solo appena saliti; le altre (la cella, il
-      // motore acceso da due minuti, la rete che non c'è) hanno la loro attesa.
+      // The twelve for getting in apply only right after getting in; the others (the cell, the
+      // engine running for two minutes, the network not being there) have their own wait.
       if (r.boarding && this.boardT > BOARD_WINDOW) continue;
       const cool = this._cool.get(r.id);
       if (cool !== undefined && game.time - cool < (r.rest ?? SERVICE_REST)) continue;
@@ -290,8 +290,8 @@ export class KkachiSystem {
     this._last = row.id;
     this._cool.set(row.id, game.time);
     this.serviceT = 0;
-    // La salita è stata spesa: senza questa riga, restare fermi dodici secondi
-    // col motore acceso farebbe uscire una seconda riga di salita.
+    // The getting-in has been spent: without this line, staying stationary twelve seconds
+    // with the engine running would bring out a second getting-in line.
     this.boardT = BOARD_WINDOW + 1;
     this.begin({ id: null, lines: [{ kkachi: true, text }], counts: false }, game);
     return true;
@@ -299,9 +299,9 @@ export class KkachiSystem {
 
   begin(spec, game) {
     this.call = { id: spec.id, lines: spec.lines.filter(Boolean), i: 0, t: 0, gap: 0, counts: !!spec.counts };
-    // **Si segna subito, non alla fine.** Una chiamata interrotta è una chiamata
-    // persa (regola 5), e segnarla dopo vorrebbe dire rimetterla in fila al primo
-    // semaforo — cioè il contrario di quello che il copione chiede.
+    // **It's marked at once, not at the end.** An interrupted call is a lost
+    // call (rule 5), and marking it afterwards would mean queuing it again at the first
+    // traffic light — that is, the opposite of what the script asks.
     if (spec.id) this.done.add(spec.id);
     this.line = this.call.lines[0] || null;
     this.call.t = 0;
@@ -350,13 +350,13 @@ export class KkachiSystem {
     game.emit('kkachiEnd', c.id, true);
   }
 
-  // --- salvataggio -------------------------------------------------------------------
+  // --- saving ------------------------------------------------------------------------
 
   /**
-   * Nel salvataggio vanno **le chiamate andate e i due conti**, non i predicati:
-   * quali fossero vere è roba di un istante, e i fatti recenti (`marks`) non
-   * sopravvivono a un caricamento apposta — riprendere una partita non deve far
-   * partire la battuta del furto d'auto di tre giorni fa.
+   * The save holds **the calls played and the two counts**, not the predicates:
+   * which were true is a matter of an instant, and the recent facts (`marks`) deliberately
+   * don't survive a load — resuming a game must not trigger
+   * the car-theft line from three days ago.
    */
   snapshot() {
     return { done: [...this.done], heard: this.heard, missed: this.missed };

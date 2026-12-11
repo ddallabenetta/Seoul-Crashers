@@ -1,24 +1,24 @@
-// Dove succedono le cose.
+// Where things happen.
 //
-// Il copione dice «un 당구장 a Hongdae, un 술집 a Myeongdong, un banco al mercato»
-// e non può dire di più: la città nasce da una seed e nessuno ha scelto a mano
-// quale palazzo. La regola del progetto è che **la storia non inventa una Seoul
-// nuova** (`docs/storia/README.md`, regola 3), quindi una missione non piazza
-// niente — cerca.
+// The script says “a 당구장 in Hongdae, a 술집 in Myeongdong, a stall at the market”
+// and can't say more: the city is born from a seed and nobody chose by hand
+// which building. The project's rule is that **the story doesn't invent a new
+// Seoul** (`docs/storia/README.md`, rule 3), so a mission doesn't place
+// anything — it searches.
 //
-// **Si cerca in modo deterministico, e non si tira nessun dado.** La stessa seed
-// dà gli stessi indirizzi a ogni partita, il che è l'unica cosa che rende
-// riproducibile una segnalazione su una missione. Il rischio vero non è trovare
-// l'indirizzo sbagliato: è **non trovarne nessuno** e lasciare una fase senza
-// obiettivo, quindi ogni ricerca ha un ripiego che allarga il criterio invece di
-// restituire `null`.
+// **The search is deterministic, and no dice are rolled.** The same seed
+// gives the same addresses in every game, which is the only thing that makes
+// a report about a mission reproducible. The real risk isn't finding
+// the wrong address: it's **finding none** and leaving a phase without a
+// target, so every search has a fallback that widens the criterion instead of
+// returning `null`.
 import { dist } from '../core/math.js';
 import { SIDEWALK } from '../world/citygen.js';
 
 /**
- * Un indirizzo di missione: la vetrina e **a che piano** sta l'attività cercata.
- * Sono due cose diverse e vanno tenute insieme — il 당구장 è al primo piano di un
- * palazzo la cui insegna al pianterreno è un'altra.
+ * A mission address: the shopfront and **which floor** the business sought is on.
+ * They are two different things and must be kept together — the 당구장 is on the first floor of a
+ * building whose ground-floor sign is a different one.
  */
 function addr(shop, level) {
   return { shop, id: shop.id, level, x: shop.x, y: shop.y };
@@ -29,19 +29,19 @@ function seoul(game, s, area = 'seoul') {
 }
 
 /**
- * La vetrina più vicina a `near` che abbia `biz` a un piano qualunque.
+ * The shopfront nearest `near` that has `biz` on any floor.
  *
- * `district` restringe al quartiere e **non è un vincolo duro**: se in quel
- * quartiere non c'è (succede, la maglia cambia con la seed), si riprova su tutta
- * Seoul. Meglio un 당구장 due strade più in là che una fase senza blip.
+ * `district` narrows it to the neighbourhood and **isn't a hard constraint**: if there isn't one in that
+ * neighbourhood (it happens, the grid changes with the seed), it tries again across the whole of
+ * Seoul. Better a 당구장 two streets further on than a phase without a blip.
  */
 export function findShop(game, biz, opts = {}) {
-  // `area` cambia la città in cui si cerca (Atto III: 'busan'); di default Seoul.
+  // `area` changes the city searched in (Act III: 'busan'); Seoul by default.
   const { district = null, near = game.city.spawn, avoid = [], minDist = 0, level: wantLevel = null, visible = false, area = 'seoul', accept = null } = opts;
   const skip = new Set(avoid);
-  // `district` è l'etichetta con cui la generazione ha marcato la vetrina; `visible` chiede il
-  // quartiere **che il giocatore legge a schermo** (`districtAt`), che sui bordi fra due
-  // distretti non è lo stesso. Chi manda in un posto e lo scrive nell'HUD vuole il secondo.
+  // `district` is the label generation stamped on the shopfront; `visible` asks for the
+  // neighbourhood **the player reads on screen** (`districtAt`), which on the borders between two
+  // districts isn't the same. Whoever sends you somewhere and writes it in the HUD wants the second.
   const where = (s) => (visible ? game.city.districtAt(s.x, s.y)?.id : s.district);
   const pick = (wantDistrict, wantMin, lv) => {
     let best = null;
@@ -60,21 +60,21 @@ export function findShop(game, biz, opts = {}) {
     }
     return best;
   };
-  // Il piano (`level`) è una **preferenza**: il copione dice «terzo piano», e se in quel quartiere non
-  // c'è, meglio un altro piano **nel quartiere giusto** che il piano giusto in un altro quartiere.
+  // The floor (`level`) is a **preference**: the script says “third floor”, and if there isn't one in that
+  // neighbourhood, another floor **in the right neighbourhood** is better than the right floor in another neighbourhood.
   const nel = (lv) => pick(district, minDist, lv) || pick(district, 0, lv);
   const found = nel(wantLevel) || nel(null)
     || pick(null, minDist, wantLevel) || pick(null, 0, wantLevel)
     || pick(null, minDist, null) || pick(null, 0, null);
-  // `accept` è un requisito in più (M8: una porta sul bordo dell'isolato); se nessuno lo
-  // soddisfa vale la ricerca senza, come per il piano.
+  // `accept` is an extra requirement (M8: a door on the edge of the block); if none
+  // satisfies it the search without it applies, as for the floor.
   return found || (accept ? findShop(game, biz, { ...opts, accept: null }) : null);
 }
 
 /**
- * Vera se la porta sta sul **bordo** del suo isolato, dal lato verso cui guarda. Dal §5.47 gli
- * isolati grandi hanno palazzi anche dentro, con la porta su un cortile interno: chi ci arriva
- * camminando sul marciapiede dovrebbe passare attraverso i muri.
+ * True if the door is on the **edge** of its block, on the side it faces. Since §5.47
+ * large blocks have buildings inside as well, with the door on an inner courtyard: whoever got there
+ * walking along the pavement would have to go through walls.
  */
 export function portaSulBordo(game, s, tol = 44) {
   const b = game.city.blockGrid.queryRect(s.x - 2, s.y - 2, 4, 4)
@@ -82,9 +82,9 @@ export function portaSulBordo(game, s, tol = 44) {
   if (!b) return false;
   const d = { top: s.y - b.y, bottom: b.y + b.h - s.y, left: s.x - b.x, right: b.x + b.w - s.x }[s.edge];
   if (d === undefined || d >= tol) return false;
-  // E davanti alla porta il marciapiede è libero: un'uscita della metro o un chiosco
-  // piantati lì sbarrano la strada a chi ci arriva di corsa. Si guarda una fascia di
-  // 60 px lungo la facciata, fuori dal palazzo della porta.
+  // And in front of the door the pavement is clear: a metro exit or a kiosk
+  // planted there blocks the way of whoever arrives running. A band of
+  // 60 px along the façade is checked, outside the door's building.
   const nx = s.nx || 0, ny = s.ny || 0;
   const cx = s.x + nx * 18, cy = s.y + ny * 18;
   const hx = nx ? 10 : 30, hy = nx ? 30 : 10;
@@ -95,12 +95,12 @@ export function portaSulBordo(game, s, tol = 44) {
 }
 
 /**
- * Il cortile di una banda più vicino a `near`, dentro Seoul.
+ * The gang yard nearest `near`, within Seoul.
  *
- * Dal §5.31 un cortile può aver cambiato padrone, e una missione che cerca «il
- * cortile del 철마파» non deve restare senza obiettivo perché il giocatore se
- * l'era preso il giorno prima: se nessuno è più di quella banda si ripiega sul
- * **padrone di nascita**, che è dove la storia lo colloca comunque.
+ * Since §5.31 a yard may have changed hands, and a mission looking for “the
+ * 철마파 yard” must not be left without a target because the player
+ * took it the day before: if none belongs to that gang any more it falls back on the
+ * **birth owner**, which is where the story places it anyway.
  */
 export function findTurf(game, gangId, near = game.city.spawn, area = 'seoul') {
   const pick = (of) => {
@@ -122,26 +122,26 @@ export function findTurf(game, gangId, near = game.city.spawn, area = 'seoul') {
 }
 
 /**
- * I luoghi di Busan che l'Atto III chiede (`docs/storia/05-atto-3.md`), per nome.
+ * The Busan places Act III asks for (`docs/storia/05-atto-3.md`), by name.
  *
- * A Seoul la storia **cerca** un indirizzo fra le vetrine generate; a Busan la
- * geografia è disegnata (§5.41), quindi i luoghi non si cercano: **esistono**, con un
- * id fisso in `city.landmarks` (li crea `world/busan.js`, sempre negli stessi punti
- * perché la città ha una seed sua). Questa funzione è l'unico posto in cui la storia
- * li nomina. Ogni chiave ha un ripiego che allarga il criterio — una stazione, un nodo
- * di strada, il centro della regione — così una fase non resta mai senza obiettivo.
+ * In Seoul the story **searches** for an address among the generated shopfronts; in Busan the
+ * geography is drawn (§5.41), so places aren't searched for: **they exist**, with a
+ * fixed id in `city.landmarks` (created by `world/busan.js`, always in the same spots
+ * because the city has its own seed). This function is the only place where the story
+ * names them. Every key has a fallback that widens the criterion — a station, a road
+ * node, the centre of the region — so a phase is never left without a target.
  *
- *  - `ingresso`  M9: il posto di blocco dove la Gyeongbu entra in città
- *  - `piazzale`  M9: il piazzale di 서면 dove Chun-sik scende
- *  - `mercato`   M10: il mercato del pesce di 자갈치
- *  - `moli`      M10: i moli di 남포동 (il carico di contrabbando)
- *  - `officina`  M10: l'officina di 철마파 a 사상 (Ko Eun-bi)
- *  - `baia`      M10: l'acqua sotto il ponte, per la corsa con le motovedette
- *  - `ponte`     M10: il ponte 광안대교 (impalcato percorribile; le barche passano sotto)
- *  - `traghetti` M11 e l'incontro facoltativo: il terminal di 부산항
- *  - `container` M10: il porto dei container
- *  - `spiaggia`  la spiaggia di 해운대
- * Restituisce `{ id, x, y, landmark }` oppure `null` se Busan non c'è (un albero senza la mappa unica).
+ *  - `ingresso`  M9: the checkpoint where the Gyeongbu enters the city
+ *  - `piazzale`  M9: the 서면 square where Chun-sik gets out
+ *  - `mercato`   M10: the 자갈치 fish market
+ *  - `moli`      M10: the 남포동 piers (the smuggled cargo)
+ *  - `officina`  M10: the 철마파 workshop in 사상 (Ko Eun-bi)
+ *  - `baia`      M10: the water under the bridge, for the race with the patrol boats
+ *  - `ponte`     M10: the 광안대교 bridge (drivable deck; boats pass underneath)
+ *  - `traghetti` M11 and the optional encounter: the 부산항 terminal
+ *  - `container` M10: the container port
+ *  - `spiaggia`  the 해운대 beach
+ * Returns `{ id, x, y, landmark }` or `null` if Busan isn't there (a tree without the single map).
  */
 export const BUSAN_PLACES = {
   ingresso: 'busan-checkpoint',
@@ -163,7 +163,7 @@ const BUSAN_FALLBACK = {
   mercato: (c) => c.transitStations.find((t) => t.id === 'busan-jagalchi'),
 };
 
-/** Il punto asciutto e libero da solidi più vicino a (x, y), a spirale. */
+/** The dry point, free of solids, nearest (x, y), in a spiral. */
 function freeNear(city, x, y) {
   const ok = (px, py) => !city.isWater(px, py)
     && !city.solidGrid.queryCircle(px, py, 18).some((o) => px > o.x - 16 && px < o.x + o.w + 16 && py > o.y - 16 && py < o.y + o.h + 16);
@@ -184,14 +184,14 @@ export function findBusan(game, key) {
   const id = BUSAN_PLACES[key] || key;
   const lm = city.landmarks.find((l) => l.id === id && l.region === 'busan');
   const out = (x, y, landmark) => {
-    // `approach` è il nodo stradale più vicino: i landmark con un edificio (il mercato, il
-    // terminal) hanno il centro dentro un solido, e il blip va messo sulla strada davanti.
+    // `approach` is the nearest road node: landmarks with a building (the market, the
+    // terminal) have their centre inside a solid, and the blip must go on the road in front.
     const n = city.graph?.nearestNode?.(x, y);
     return { id, x, y, landmark, approach: n ? { x: n.x, y: n.y } : { x, y } };
   };
   if (lm) {
-    // Sul posto può esserci un solido arrivato dopo (l'ingresso del metro nel piazzale,
-    // un albergo sulla spiaggia): per i luoghi all'aperto si cerca il punto libero più vicino.
+    // A solid that arrived later may be on the spot (the metro entrance on the square,
+    // a hotel on the beach): for open-air places the nearest free point is sought.
     const open = ['square', 'beach', 'checkpoint', 'workshop'].includes(lm.kind);
     const f = open ? freeNear(city, lm.x, lm.y) : { x: lm.x, y: lm.y };
     return out(f.x, f.y, lm);
@@ -203,13 +203,13 @@ export function findBusan(game, key) {
 }
 
 /**
- * Il punto davanti al bancone di un piano, apparecchiato appena quel piano viene
- * aperto. Serve a mezza campagna — si riscuote, si compra, si chiede — e sta qui
- * e non in una missione perché l'hanno già chiesto in due: `floorShown` è il
- * varco unico per sapere dove sei (§5.29), e nessuno deve riscriverlo.
+ * The spot in front of a floor's counter, set up as soon as that floor is
+ * opened. Half the campaign needs it — collecting, buying, asking — and it lives here
+ * and not in a mission because two have already asked for it: `floorShown` is the
+ * single gateway for knowing where you are (§5.29), and nobody should rewrite it.
  *
- * Il punto si toglie e si rimette a ogni ingresso (`drop` prima di `point`): una
- * missione ripresa tre volte lascerebbe altrimenti tre punti sullo stesso banco.
+ * The spot is removed and put back on every entry (`drop` before `point`): a
+ * mission resumed three times would otherwise leave three spots on the same counter.
  */
 export function tillPoint(ctx, id, addr, text, run) {
   if (!addr) return;
@@ -226,13 +226,13 @@ export function tillPoint(ctx, id, addr, text, run) {
 }
 
 /**
- * Un punto libero di una pianta, il più vicino possibile a dove lo si vorrebbe.
+ * A free point of a floor plan, as close as possible to where it is wanted.
  *
- * Serve a mettere in piedi un personaggio nominato senza sapere com'è arredata la
- * sala: le piante sono generate e un 당구장 con tre tavoli e uno con uno hanno il
- * bancone in posti diversi. Si campiona a scacchiera e si scarta quello che pesta
- * un muro o un mobile — è la stessa cosa che fa `crowd` in `interiors.js`, con la
- * differenza che qui il posto **deve** uscire, quindi in fondo c'è l'ingresso.
+ * It's for standing up a named character without knowing how the room is
+ * furnished: floor plans are generated, and a 당구장 with three tables and one with one have the
+ * counter in different places. It samples on a chequerboard and discards whatever treads on
+ * a wall or a piece of furniture — it's the same thing `crowd` does in `interiors.js`, with the
+ * difference that here the spot **must** come out, so at the end there's the entrance.
  */
 export function freeSpot(f, prefer) {
   const anchor = prefer || (f.till ? { x: f.till.x, y: f.till.y + 26 } : f.entry);
@@ -251,7 +251,7 @@ export function freeSpot(f, prefer) {
   return best || { x: f.entry.x, y: f.entry.y };
 }
 
-/** Dietro il bancone, guardando la sala: il posto di chi tiene un banco. */
+/** Behind the counter, facing the room: the spot of whoever runs a stall. */
 export function behindTill(f) {
   if (!f.till) return { ...freeSpot(f), angle: Math.PI / 2 };
   const p = freeSpot(f, { x: f.till.x, y: f.till.y - 24 });
@@ -263,10 +263,10 @@ function overlap(a, b) {
 }
 
 /**
- * La torre di 한성개발 a Gangnam. È **una sola per tutta la campagna** — M3 ci scende
- * con la busta, M6 ci sale a leggere i faldoni — e la ricerca vuole gli stessi
- * argomenti in tutti e due i posti, o sarebbero due torri. Per questo sta qui e non in
- * una missione. `near` è il 편의점 di Itaewon da cui M3 la cerca.
+ * The 한성개발 tower in Gangnam. There is **only one for the whole campaign** — M3 goes down there
+ * with the envelope, M6 goes up to read the files — and the search wants the same
+ * arguments in both places, or there would be two towers. That's why it's here and not in
+ * a mission. `near` is the Itaewon 편의점 from which M3 looks for it.
  */
 export function findTower(game, near = null) {
   const from = near || findShop(game, 'conv', { district: 'itaewon', near: game.city.spawn }) || game.city.spawn;
@@ -274,13 +274,13 @@ export function findTower(game, near = null) {
 }
 
 /**
- * Un'auto che arriva in un posto. Nasce fuori vista, sulla corsia più vicina a un
- * punto a un paio di isolati di distanza, e ci va davvero (`traffic.sendTo`).
- * Quando le strade non ci arrivano — non succede a Seoul, ma una missione non può
- * dipendere da questo — si restituisce `null` e la fase si chiude lo stesso.
+ * A car that arrives somewhere. It spawns out of sight, on the lane nearest a
+ * point a couple of blocks away, and really drives there (`traffic.sendTo`).
+ * When the roads don't reach it — it doesn't happen in Seoul, but a mission can't
+ * depend on that — `null` is returned and the phase closes anyway.
  *
- * Sta qui e non in M3 perché la usa anche M6: un'auto della storia che arriva è
- * un fatto di traffico, non di una missione.
+ * It's here and not in M3 because M6 uses it too: a story car arriving is
+ * a traffic matter, not a mission's.
  */
 export function mandaA(game, kind, from, to, opts = {}) {
   const v = game.traffic.spawnScripted(kind, from.x, from.y, game, {
@@ -295,7 +295,7 @@ export function mandaA(game, kind, from, to, opts = {}) {
   return v;
 }
 
-/** Vera quando l'auto mandata è arrivata, o quando non c'era nessuna auto. */
+/** True when the car sent has arrived, or when there was no car. */
 export function arrivata(v, to) {
   if (!v) return true;
   if (v.dead) return true;
@@ -303,15 +303,15 @@ export function arrivata(v, to) {
 }
 
 /**
- * L'isolato che sta attorno a una porta, e **il giro che ci fa un pedone**: i quattro angoli
- * della fascia di marciapiede (`SIDEWALK * 0.78` dal bordo, la stessa di `pedestrians.js`) in
- * senso orario, con la porta proiettata sul suo lato nel posto che le compete. Serve a chi
- * deve far camminare qualcuno **attorno a un palazzo** senza sapere com'è fatta la maglia
- * (M8): i punti sono sulla strada dei passanti, quindi nessuno li trova dentro un muro.
+ * The block around a door, and **the lap a pedestrian walks round it**: the four corners
+ * of the pavement band (`SIDEWALK * 0.78` from the edge, the same as `pedestrians.js`) in
+ * clockwise order, with the door projected onto its side at its proper place. It's for whoever
+ * has to make someone walk **around a building** without knowing what the grid looks like
+ * (M8): the points are on the passers-by's path, so nobody finds them inside a wall.
  *
- * `corners` sono i quattro angoli senza la porta (per spargere la folla); `door` è la porta vera, a
- * due passi dall'anello; `idx` dice a che punto del giro sta la sua proiezione. Torna `null` se la porta non cade in nessun isolato — non succede a Seoul, ma
- * una missione non deve dipendere da questo.
+ * `corners` are the four corners without the door (to scatter the crowd); `door` is the real door,
+ * two steps from the ring; `idx` says where in the lap its projection falls. Returns `null` if the door falls in no block — it doesn't happen in Seoul, but
+ * a mission must not depend on that.
  */
 const LATO = { top: 0, right: 1, bottom: 2, left: 3 };
 
@@ -320,8 +320,8 @@ export function anelloMarciapiede(game, shop) {
   const blocks = game.city.blockGrid.queryRect(shop.x - 2, shop.y - 2, 4, 4);
   const block = blocks.find((b) => shop.x >= b.x && shop.x <= b.x + b.w && shop.y >= b.y && shop.y <= b.y + b.h);
   if (!block) return null;
-  // Sugli isolati stretti il marciapiede si assottiglia (`citygen.fillUrbanBlock`): con la
-  // fascia piena l'anello passerebbe dentro le facciate e chi cammina ci resterebbe incastrato.
+  // On narrow blocks the pavement gets thinner (`citygen.fillUrbanBlock`): with the
+  // full band the ring would pass inside the façades and whoever walks it would get stuck.
   const m = Math.min(SIDEWALK, Math.max(7, (Math.min(block.w, block.h) - 46) / 2)) * 0.78;
   const x0 = block.x + m;
   const y0 = block.y + m;
@@ -329,7 +329,7 @@ export function anelloMarciapiede(game, shop) {
   const y1 = block.y + block.h - m;
   const corners = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
   const side = LATO[shop.edge] ?? 0;
-  // La proiezione della porta sul suo lato, tenuta lontana dagli angoli.
+  // The door's projection onto its side, kept away from the corners.
   const proj = { x: clampTo(shop.x, x0 + 24, x1 - 24), y: clampTo(shop.y, y0 + 24, y1 - 24) };
   const door = side === 0 ? { x: proj.x, y: y0 } : side === 2 ? { x: proj.x, y: y1 }
     : side === 1 ? { x: x1, y: proj.y } : { x: x0, y: proj.y };
