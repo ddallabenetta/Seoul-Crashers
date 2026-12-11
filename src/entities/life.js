@@ -1,26 +1,26 @@
-// La vita della Corea: quello che gli abitanti fanno quando non è il giocatore a
-// farlo succedere. Cinque cose, e vivono tutte qui dentro — traffico aereo e
-// marittimo con qualcuno ai comandi, campagna che lavora e rincasa, capannelli di
-// gente che chiacchiera, rapine e guerre fra bande con la volante che arriva a
-// rovinare la festa a tutti.
+// Korea's life: what the inhabitants do when it isn't the player who
+// makes it happen. Five things, and they all live in here — air and sea
+// traffic with someone at the controls, countryside that works and goes home, knots of
+// people chatting, robberies and gang wars with the squad car arriving to
+// spoil everyone's party.
 //
-// Tre scelte spiegano il file:
+// Three choices explain the file:
 //
-// 1. **Nessuna entità nuova.** Un pilota è un veicolo di `game.vehicles` con un
-//    `ai.mode`; un rapinatore è un pedone di `game.peds` con lo stato `errand`.
-//    Un secondo tipo di abitante avrebbe voluto dire rifare rendering, collisioni,
-//    ordinamento radiale, audio e streaming — e nessuna delle cinque cose qui
-//    sopra ha bisogno di qualcosa che un pedone o un veicolo non sappiano già fare.
-// 2. **Un solo stato per chi ha un compito.** `errand` non sa niente di rapine:
-//    chiede a `LifeSystem.order` dove andare e a che velocità, esattamente come lo
-//    stato `duty` lo chiede a `police.copBehavior`. Le quattro figure di questo
-//    file (rapinatore, incursore, difensore, agente di quartiere) stanno tutte lì
-//    dentro, e `pedestrians.js` non sa che esistono.
-// 3. **La polizia degli eventi non è la polizia del giocatore.** `PoliceSystem`
-//    lavora su un bersaglio solo — te — e allargarla a N bersagli avrebbe rimesso
-//    in gioco ricercato, assedio, arresto, chiodi e sirene. Qui si riusa solo
-//    quello che è già generico (`followRoads`, `snapToRoad`) e si tiene una lista
-//    di unità a parte: la centrale non sa nemmeno che esistono.
+// 1. **No new entities.** A pilot is a vehicle in `game.vehicles` with an
+//    `ai.mode`; a robber is a pedestrian in `game.peds` with the `errand` state.
+//    A second type of inhabitant would have meant redoing rendering, collisions,
+//    radial sorting, audio and streaming — and none of the five things above
+//    needs anything a pedestrian or a vehicle can't already do.
+// 2. **A single state for whoever has a task.** `errand` knows nothing about robberies:
+//    it asks `LifeSystem.order` where to go and how fast, exactly as the
+//    `duty` state asks `police.copBehavior`. This file's four figures
+//    (robber, raider, defender, neighbourhood officer) all live in
+//    there, and `pedestrians.js` doesn't know they exist.
+// 3. **The events' police aren't the player's police.** `PoliceSystem`
+//    works on a single target — you — and widening it to N targets would have brought
+//    wanted level, siege, arrest, spikes and sirens back into play. Here only
+//    what's already generic is reused (`followRoads`, `snapToRoad`) and a separate list
+//    of units is kept: dispatch doesn't even know they exist.
 import { Rng } from '../core/rng.js';
 import { createVehicle } from './vehicle.js';
 import { createPed } from './pedestrians.js';
@@ -30,38 +30,38 @@ import { lanePoint, laneCount } from '../world/roadgraph.js';
 import { WEAPONS, shoot, meleeSwing, hasLineOfSight } from './weapons.js';
 import { circleRectPush, clamp, dist } from '../core/math.js';
 
-// Quanti mezzi con un pilota a bordo. Sono tetti bassi apposta: un aereo che
-// passa è un evento, tre aerei insieme sono un aeroporto militare.
+// How many vehicles with a pilot on board. The caps are deliberately low: a plane
+// passing is an event, three planes together are a military airfield.
 const MAX_AIR = 2;
 const MAX_BOATS = 3;
-// Raduni e fatti di cronaca contemporaneamente in piedi. Due sono già tanti: il
-// giocatore ne può guardare uno solo per volta.
+// Gatherings and news events standing at the same time. Two are already plenty: the
+// player can watch only one at a time.
 const MAX_CROWDS = 2;
 const MAX_EVENTS = 2;
-// Braccianti nei campi, in tutto. La campagna è vuota per mestiere: riempirla
-// come un marciapiede di Myeongdong la trasformerebbe in periferia.
+// Farmhands in the fields, in total. The countryside is empty by trade: filling it
+// like a Myeongdong pavement would turn it into suburbs.
 const MAX_FARMERS = 8;
 
-// Quote di crociera. Il velivolo vive nella proiezione dei palazzi (§3), quindi
-// la quota è anche quanto lo si vede staccato dalla propria ombra: sotto i 260 px
-// un aereo di linea sembra un modellino appoggiato sui tetti.
+// Cruising altitudes. The aircraft lives in the buildings' projection (§3), so
+// the altitude is also how far it's seen detached from its own shadow: below 260 px
+// an airliner looks like a model resting on the rooftops.
 const PLANE_Z = [300, 400];
 const HELI_Z = [165, 235];
 
-// Distanze di regia. Un fatto che succede oltre i 1500 px non lo vede nessuno e
-// costa lo stesso; sotto i 400 px compare in faccia.
+// Staging distances. An event happening beyond 1,500 px is seen by nobody and
+// costs the same; below 400 px it appears in your face.
 const EVENT_MIN = 420;
 const EVENT_MAX = 1200;
 
 const TAU = Math.PI * 2;
 
-/** True se il punto è fuori dal rettangolo inquadrato (con margine). */
+/** True if the point is outside the framed rectangle (with margin). */
 function outsideView(game, x, y, margin = 60) {
   const b = game.camera.bounds(margin);
   return x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h;
 }
 
-/** Vivo, presente e ancora nella parte: chiunque riceva un bersaglio passa di qui. */
+/** Alive, present and still in role: anyone who receives a target goes through here. */
 function alive(p) {
   return !!p && !p.dead && !p.gone;
 }
@@ -69,8 +69,8 @@ function alive(p) {
 export class LifeSystem {
   constructor(city, rng) {
     this.city = city;
-    // Un rng suo: pescare da quello del gioco sposterebbe lo streaming di
-    // traffico e pedoni ogni volta che decolla un aereo.
+    // Its own rng: drawing from the game's would shift traffic and pedestrian
+    // streaming every time a plane takes off.
     this.rng = rng || new Rng(20260808);
     this.air = [];
     this.boats = [];
@@ -78,8 +78,8 @@ export class LifeSystem {
     this.tractors = [];
     this.crowds = [];
     this.events = [];
-    // Le volanti degli eventi. È un elenco piatto di veicoli — e non di unità —
-    // perché `audio.updatePolice` ci passa sopra per farci sentire la sirena.
+    // The events' squad cars. It's a flat list of vehicles — not of units —
+    // because `audio.updatePolice` goes over it to make us hear the siren.
     this.units = [];
     this.airT = 6;
     this.boatT = 3;
@@ -88,11 +88,11 @@ export class LifeSystem {
     this.ruralT = 0;
     this.chatT = 0;
     this.tmp = {};
-    this._foes = [];   // scratch: l'elenco dei nemici, chiesto da ognuno ogni frame
+    this._foes = [];   // scratch: the list of enemies, asked for by each one every frame
     this._pt = { x: 0, y: 0, onFoot: true };
   }
 
-  // --- ciclo -----------------------------------------------------------------
+  // --- loop ------------------------------------------------------------------
   update(dt, game) {
     this.updateAir(dt, game);
     this.updateMarine(dt, game);
@@ -103,9 +103,9 @@ export class LifeSystem {
   }
 
   /**
-   * Comando di guida per un veicolo di questo file. La chiama `traffic.driveAI`
-   * quando trova un `ai.mode`: la fisica resta quella di tutti gli altri, cambia
-   * solo chi scrive gas e sterzo.
+   * Driving command for one of this file's vehicles. `traffic.driveAI` calls it
+   * when it finds an `ai.mode`: the physics stays everyone else's, only
+   * who writes throttle and steering changes.
    */
   drive(v, dt, game) {
     switch (v.ai.mode) {
@@ -118,10 +118,10 @@ export class LifeSystem {
   }
 
   /**
-   * Svuotato il mondo (partita nuova, salvataggio caricato, treno) non resta
-   * niente in piedi: le liste tengono riferimenti a veicoli e pedoni che stanno
-   * per non esistere più, e un evento sopravvissuto continuerebbe a dare ordini
-   * a dei fantasmi.
+   * Once the world is emptied (new game, save loaded, train) nothing is left
+   * standing: the lists hold references to vehicles and pedestrians that are about
+   * to stop existing, and a surviving event would keep giving orders
+   * to ghosts.
    */
   clear(game) {
     for (const v of [...this.air, ...this.boats, ...this.tractors, ...this.units]) {
@@ -153,26 +153,26 @@ export class LifeSystem {
     if (i >= 0) game.vehicles.splice(i, 1);
   }
 
-  /** Uno stallo di sosta lasciato occupato da un fantasma non si libera più (§4). */
+  /** A parking bay left taken by a ghost is never freed again (§4). */
   freeSpot(v) {
     if (!v || !v.spot) return;
     v.spot.taken = false;
     v.spot = null;
   }
 
-  /** Riga per il pannello di debug (F3). */
+  /** Line for the debug panel (F3). */
   get info() {
     return `life ${this.air.length}a ${this.boats.length}b ${this.farmers.length}c`
       + ` · ${this.crowds.length}rad ${this.events.length}ev ${this.units.length}u`;
   }
 
-  // --- volo ------------------------------------------------------------------
+  // --- flight ----------------------------------------------------------------
   /**
-   * Traffico aereo. Due cose diverse con la stessa fisica: un **sorvolo**, che
-   * attraversa il campo visivo a quota di crociera e non tocca terra, e il
-   * **movimento d'aeroporto**, che esiste solo se una pista è a portata. Il primo
-   * serve a dare un cielo alla mappa, il secondo a far vedere che quella striscia
-   * di asfalto in mezzo alle risaie è una pista.
+   * Air traffic. Two different things with the same physics: a **flyover**, which
+   * crosses the field of view at cruising altitude and doesn't touch the ground, and
+   * **airport movement**, which exists only if a runway is within reach. The first
+   * gives the map a sky, the second shows that that strip
+   * of asphalt in the middle of the paddy fields is a runway.
    */
   updateAir(dt, game) {
     const pl = game.player;
@@ -181,8 +181,8 @@ export class LifeSystem {
       const lost = v.dead || v.driver !== 'ai' || dist(v.x, v.y, pl.x, pl.y) > 4200;
       if (lost) {
         this.air.splice(i, 1);
-        // Un velivolo rubato a mezz'aria non si cancella da sotto i piedi del
-        // giocatore: si lascia com'è e se ne perde solo il controllo.
+        // An aircraft stolen in mid-air isn't deleted from under the player's
+        // feet: it's left as it is and only control over it is lost.
         if (v.driver !== 'player') this.removeVehicle(v, game);
       }
     }
@@ -197,7 +197,7 @@ export class LifeSystem {
     }
   }
 
-  /** Pista più vicina, con centro e asse già calcolati. */
+  /** Nearest runway, with centre and axis already computed. */
   nearestRunway(x, y) {
     let best = null;
     let bestD = Infinity;
@@ -217,7 +217,7 @@ export class LifeSystem {
     const v = createVehicle(kind, x, y, angle, this.rng.int(0, 9));
     v.driver = 'ai';
     v.z = z;
-    v.protect = true;   // lo streaming del traffico non tocca chi vola
+    v.protect = true;   // traffic streaming doesn't touch whoever is flying
     v.lightsOn = game.isNight;
     v.ai = { mode: 'air', phase: 'cruise', course: angle, t: 0, apron: null, cruiseZ: z };
     game.vehicles.push(v);
@@ -225,7 +225,7 @@ export class LifeSystem {
     return v;
   }
 
-  /** Un aereo (o un elicottero) che passa e basta: entra da un lato ed esce dall'altro. */
+  /** A plane (or a helicopter) that just passes: it comes in from one side and goes out the other. */
   spawnOverflight(game) {
     const pl = game.player;
     const heli = this.rng.chance(0.4);
@@ -235,8 +235,8 @@ export class LifeSystem {
     const x = pl.x + Math.cos(a) * R;
     const y = pl.y + Math.sin(a) * R;
     if (x < 200 || y < 200 || x > this.city.w - 200 || y > this.city.h - 200) return null;
-    // Rotta che passa *di lato* al giocatore invece che addosso: una traiettoria
-    // che punta la camera si legge come un attacco, non come traffico.
+    // A route that passes *beside* the player instead of at them: a trajectory
+    // aimed at the camera reads as an attack, not as traffic.
     const off = this.rng.range(-700, 700);
     const course = Math.atan2(pl.y - y + Math.cos(a) * off, pl.x - x - Math.sin(a) * off);
     const z = heli ? this.rng.range(HELI_Z[0], HELI_Z[1]) : this.rng.range(PLANE_Z[0], PLANE_Z[1]);
@@ -249,10 +249,10 @@ export class LifeSystem {
   }
 
   /**
-   * Decollo o atterraggio. Sono la stessa retta — l'asse della pista — percorsa
-   * nei due sensi: quello che cambia è chi comanda la quota. In decollo si tiene
-   * il muso dritto finché la velocità di rotazione non arriva; in atterraggio si
-   * scende sull'asse e si frena, poi si rulla al piazzale e si parcheggia.
+   * Take-off or landing. They're the same straight line — the runway's axis — travelled
+   * in the two directions: what changes is who commands the altitude. On take-off the
+   * nose is held straight until rotation speed is reached; on landing you
+   * descend on the axis and brake, then taxi to the apron and park.
    */
   spawnAirportMove(game, rw) {
     const horiz = rw.horiz;
@@ -269,12 +269,12 @@ export class LifeSystem {
       v.ai.phase = 'roll';
       v.ai.course = course;
       v.ai.rw = rw;
-      // Chi decolla non si ferma alla quota a cui ha smesso di cabrare: sale fino
-      // alla crociera come chiunque altro, e solo lì diventa un puntino.
+      // Whoever takes off doesn't stop at the altitude where they stopped climbing: they climb to
+      // cruise like anyone else, and only there do they become a dot.
       v.ai.cruiseZ = this.rng.range(PLANE_Z[0], PLANE_Z[1]);
       return v;
     }
-    // In finale: fuori pista, alto e già allineato. La discesa la fa `driveAir`.
+    // On final: off the runway, high and already aligned. `driveAir` does the descent.
     const v = this.makeAircraft(game, 'plane', rw.cx - ux * (half + 1900), rw.cy - uy * (half + 1900), course, 250);
     v.ai.phase = 'final';
     v.ai.course = course;
@@ -289,7 +289,7 @@ export class LifeSystem {
     const ai = v.ai;
     const spec = VEHICLE_TYPES[v.kind];
     ai.t += dt;
-    // Il muso insegue sempre la rotta: nessuna di queste fasi vira.
+    // The nose always follows the route: none of these phases turns.
     let diff = ai.course - v.angle;
     while (diff > Math.PI) diff -= TAU;
     while (diff < -Math.PI) diff += TAU;
@@ -298,15 +298,15 @@ export class LifeSystem {
 
     switch (ai.phase) {
       case 'roll': {
-        // Corsa di decollo: gas a tavoletta finché non porta, poi cabra.
+        // Take-off run: full throttle until it lifts, then climb.
         v.throttle = 1;
         v.climb = Math.abs(v.speed) > spec.rotate ? 1 : 0;
         if (v.z > 200) { ai.phase = 'cruise'; ai.rw = null; }
         break;
       }
       case 'final': {
-        // Discesa sull'asse: si punta la soglia e si tiene la velocità di
-        // avvicinamento. Sotto i 12 px di quota si è atterrati.
+        // Descent on the axis: aim at the threshold and hold approach
+        // speed. Below 12 px of altitude you've landed.
         const target = spec.rotate * 1.15;
         v.throttle = v.speed < target ? 0.5 : -0.2;
         v.climb = v.z > 4 ? -1 : 0;
@@ -323,9 +323,9 @@ export class LifeSystem {
         break;
       }
       case 'taxi': {
-        // Rullaggio al piazzale: dritto, piano e senza cerimonie. Arrivato, il
-        // velivolo smette di essere di questo file e diventa uno dei mezzi fermi
-        // che chiunque può rubare — esattamente come quelli messi al boot.
+        // Taxiing to the apron: straight, slow and without ceremony. Once there, the
+        // aircraft stops belonging to this file and becomes one of the stationary vehicles
+        // anyone can steal — exactly like those placed at boot.
         const ap = ai.apron;
         if (!ap) { this.park(v, game); break; }
         const d = dist(v.x, v.y, ap.x, ap.y);
@@ -339,8 +339,8 @@ export class LifeSystem {
         break;
       }
       default: {
-        // Crociera: si sale finché non si è arrivati in quota, poi si tiene tutto
-        // e si esce di scena da soli.
+        // Cruise: climb until you reach altitude, then hold everything
+        // and leave the scene by yourself.
         v.throttle = Math.abs(v.speed) < spec.topSpeed * 0.66 ? 0.6 : 0.1;
         v.climb = v.z < ai.cruiseZ - 20 ? 1 : 0;
         break;
@@ -348,7 +348,7 @@ export class LifeSystem {
     }
   }
 
-  /** Centro del piazzale servito da una pista, se ce n'è uno vicino. */
+  /** Centre of the apron served by a runway, if there's one nearby. */
   apronPoint(rw) {
     if (!rw) return null;
     let best = null;
@@ -362,7 +362,7 @@ export class LifeSystem {
     return bestD < 3000 * 3000 ? best : null;
   }
 
-  /** Fine corsa: il velivolo resta lì fermo, come quelli messi al boot. */
+  /** End of the run: the aircraft stays there stationary, like those placed at boot. */
   park(v, game) {
     const i = this.air.indexOf(v);
     if (i >= 0) this.air.splice(i, 1);
@@ -376,13 +376,13 @@ export class LifeSystem {
     v.protect = true;
   }
 
-  // --- acqua -----------------------------------------------------------------
+  // --- water -----------------------------------------------------------------
   /**
-   * Imbarcazioni con qualcuno al timone. Non c'è grafo in acqua, quindi non c'è
-   * niente da seguire: si naviga a vista, tastando l'acqua davanti alla prua e
-   * puntando un waypoint che è stato scelto **perché ci si arriva** — la rotta si
-   * verifica campionando `isWater` lungo il segmento, che è l'unica cartina
-   * nautica che questo gioco abbia.
+   * Boats with someone at the helm. There's no graph on water, so there's
+   * nothing to follow: they navigate by sight, feeling the water ahead of the bow and
+   * aiming at a waypoint chosen **because it can be reached** — the route is
+   * checked by sampling `isWater` along the segment, which is the only nautical
+   * chart this game has.
    */
   updateMarine(dt, game) {
     const pl = game.player;
@@ -417,7 +417,7 @@ export class LifeSystem {
     return v;
   }
 
-  /** Un punto d'acqua a distanza utile da (x,y), o null. */
+  /** A water point at a useful distance from (x,y), or null. */
   waterNear(game, x, y, minD, maxD, tries = 18) {
     const city = this.city;
     for (let i = 0; i < tries; i++) {
@@ -432,7 +432,7 @@ export class LifeSystem {
     return null;
   }
 
-  /** La rotta è navigabile? Otto campioni: una secca larga meno di così non esiste. */
+  /** Is the route navigable? Eight samples: a shoal narrower than that doesn't exist. */
   waterPath(x0, y0, x1, y1) {
     const city = this.city;
     for (let i = 1; i <= 8; i++) {
@@ -445,9 +445,9 @@ export class LifeSystem {
   marineWaypoint(v, game) {
     const ai = v.ai;
     ai.t = 0;
-    // Si preferisce tirare dritto: quattordici candidati ordinati per scarto dalla
-    // prua, e si prende il primo che porta da qualche parte. Scegliere il più
-    // lontano darebbe rotte perfette e virate impossibili.
+    // Going straight is preferred: fourteen candidates sorted by deviation from the
+    // bow, and the first that leads somewhere is taken. Choosing the farthest
+    // would give perfect routes and impossible turns.
     for (let i = 0; i < 14; i++) {
       const spread = i === 0 ? 0 : this.rng.range(-1.5, 1.5);
       const a = v.angle + spread;
@@ -460,7 +460,7 @@ export class LifeSystem {
       ai.wpY = py;
       return;
     }
-    // Nessuna via d'uscita davanti: si vira di bordo e si riprova al giro dopo.
+    // No way out ahead: tack and try again on the next round.
     ai.wpX = v.x - Math.cos(v.angle) * 200;
     ai.wpY = v.y - Math.sin(v.angle) * 200;
   }
@@ -481,13 +481,13 @@ export class LifeSystem {
     const cos = Math.cos(v.angle);
     const sin = Math.sin(v.angle);
     let aim = Math.atan2(ai.wpY - v.y, ai.wpX - v.x);
-    // La riva non sta nel grafo: si tasta. Davanti terra, si vira dal lato che ha
-    // ancora acqua — e se non ce l'ha nessuno dei due si insiste sempre dallo
-    // stesso, o si oscilla in mezzo a un'insenatura senza uscirne mai.
-    // Quanto avanti si tasta la riva. Corto apposta: il Han è largo 300 px, e un
-    // sensore lungo mezzo fiume trova sempre l'altra sponda — la barca passa la
-    // vita a scansare una riva che non stava per toccare, e non arriva mai in
-    // velocità (misurato: 112 px/s contro i 208 di crociera).
+    // The shore isn't in the graph: it's felt for. Land ahead, turn towards the side that still
+    // has water — and if neither does, always insist on the
+    // same one, or you oscillate in the middle of an inlet without ever getting out.
+    // How far ahead the shore is felt for. Deliberately short: the Han is 300 px wide, and a
+    // sensor half a river long always finds the other bank — the boat spends its
+    // life avoiding a shore it wasn't about to touch, and never gets up to
+    // speed (measured: 112 px/s against 208 cruising).
     const nav = (x, y) => (city.isNavigable ? city.isNavigable(x, y) : city.isWater(x, y));
     const look = 130 + Math.abs(v.speed) * 0.35;
     if (!nav(v.x + cos * look, v.y + sin * look)) {
@@ -506,7 +506,7 @@ export class LifeSystem {
     v.throttle = v.speed < target ? 0.8 : 0;
     v.handbrake = false;
 
-    // Incastrata sulla riva: in acqua non passa nessuno a spostarla.
+    // Stuck on the shore: on the water nobody passes by to move it.
     if (Math.abs(v.speed) < 16) {
       ai.jamT += dt;
       if (ai.jamT > 2.2) {
@@ -519,14 +519,14 @@ export class LifeSystem {
     }
   }
 
-  // --- campagna --------------------------------------------------------------
+  // --- countryside -----------------------------------------------------------
   /**
-   * Braccianti. Un campo è un rettangolo dipinto (`block.fields`), non un solido:
-   * ci si può stare dentro, ed è tutto quello che serve a farci lavorare qualcuno.
-   * Il turno lo detta l'orologio — di giorno si sta nel campo, la sera si rincasa
-   * e si sparisce dietro la porta della cascina — e questo è anche l'unico modo di
-   * far sentire il ciclo giorno-notte fuori dalla città, dove non ci sono insegne
-   * che si accendono.
+   * Farmhands. A field is a painted rectangle (`block.fields`), not a solid:
+   * you can stand inside it, and that's all that's needed to have someone work there.
+   * The shift is set by the clock — by day you're in the field, in the evening you go home
+   * and vanish behind the farmhouse door — and this is also the only way to
+   * make the day-night cycle felt outside the city, where there are no signs
+   * lighting up.
    */
   updateRural(dt, game) {
     const pl = game.player;
@@ -538,7 +538,7 @@ export class LifeSystem {
       }
     }
     const working = this.workHours(game);
-    // Fine turno: si rincasa. Chi è già a casa lo toglie `pedestrians.updatePed`.
+    // End of shift: going home. Whoever is already home is removed by `pedestrians.updatePed`.
     if (!working) {
       for (const p of this.farmers) if (p.state === 'work') p.state = 'commute';
     }
@@ -560,8 +560,8 @@ export class LifeSystem {
       const x = f.x + this.rng.range(10, Math.max(11, f.w - 10));
       const y = f.y + this.rng.range(10, Math.max(11, f.h - 10));
       const d = dist(x, y, pl.x, pl.y);
-      // Un campo è grande e sgombro: comparirci dentro a vista si nota. Si accetta
-      // solo fuori inquadratura, oppure abbastanza lontano da non essere un lampo.
+      // A field is large and clear: appearing inside it in view is noticed. It's accepted
+      // only off-frame, or far enough away not to be a flash.
       if (d > R || (!outsideView(game, x, y, 60) && d < 800)) continue;
       const p = createPed(this.rng.chance(0.6) ? 'worker' : 'civil', x, y, this.rng);
       p.job = { block: b, field: f };
@@ -574,16 +574,16 @@ export class LifeSystem {
     }
   }
 
-  /** Ore di lavoro: si comincia col sole e si smonta quando cala. */
+  /** Working hours: you start with the sun and knock off when it sets. */
   workHours(game) {
     const h = game.dayCycle ? game.dayCycle.hour : 12;
     return h >= 6 && h < 19;
   }
 
   /**
-   * Dove torna la sera. Un fabbricato dell'isolato — la cascina o il fienile — e
-   * il punto è **davanti** alla sua sagoma, non dentro: da lì il pedone sparisce,
-   * ed è la porta di casa raccontata senza costruirne una.
+   * Where they go back to in the evening. A building on the block — the farmhouse or the barn — and
+   * the point is **in front of** its outline, not inside: the pedestrian vanishes from there,
+   * and it's the front door told without building one.
    */
   homeOf(block) {
     if (block._home) return block._home;
@@ -604,17 +604,17 @@ export class LifeSystem {
   }
 
   /**
-   * Il trattore nel campo. Non vaga: fa i solchi, avanti e indietro lungo il lato
-   * lungo, spostandosi di una fila a ogni testata. Un trattore che gira a caso in
-   * un campo non si legge come lavoro, si legge come un guasto.
+   * The tractor in the field. It doesn't wander: it ploughs furrows, back and forth along the long
+   * side, moving one row at each headland. A tractor turning at random in
+   * a field doesn't read as work, it reads as a breakdown.
    */
   updateTractors(dt, game, working) {
     const pl = game.player;
     for (let i = this.tractors.length - 1; i >= 0; i--) {
       const v = this.tractors[i];
-      // A fine turno il trattore smonta, ma non davanti a chi lo sta guardando: un
-      // mezzo che si smaterializza in mezzo a un campo è peggio di un mezzo che
-      // lavora un quarto d'ora di troppo.
+      // At the end of the shift the tractor knocks off, but not in front of whoever is watching: a
+      // vehicle that dematerialises in the middle of a field is worse than a vehicle that
+      // works a quarter of an hour too long.
       const lost = v.dead || v.driver !== 'ai'
         || dist(v.x, v.y, pl.x, pl.y) > 2400
         || (!working && outsideView(game, v.x, v.y, 140));
@@ -666,12 +666,12 @@ export class LifeSystem {
     v.handbrake = false;
   }
 
-  // --- raduni ----------------------------------------------------------------
+  // --- gatherings ------------------------------------------------------------
   /**
-   * Capannelli. Nessuno di questi pedoni è nuovo: si prende gente che stava già
-   * passando di lì e le si dà un posto in cerchio (o in fila davanti a una porta)
-   * e qualcosa da dire. È il motivo per cui un raduno costa quanto tre pedoni
-   * fermi e non si vede mai comparire dal nulla.
+   * Knots of people. None of these pedestrians is new: people already
+   * passing by are taken and given a place in a circle (or in a queue in front of a door)
+   * and something to say. That's why a gathering costs as much as three stationary
+   * pedestrians and is never seen appearing out of nowhere.
    */
   updateCrowds(dt, game) {
     const pl = game.player;
@@ -681,9 +681,9 @@ export class LifeSystem {
       for (let k = c.members.length - 1; k >= 0; k--) {
         const p = c.members[k];
         if (alive(p) && p.state === 'gather') continue;
-        // Chi se ne va smette anche di parlare: solo lo stato `gather` scala
-        // `talkT`, e un pedone strappato via da uno spavento resterebbe con la
-        // nuvoletta sopra la testa per il resto della partita.
+        // Whoever leaves also stops talking: only the `gather` state counts down
+        // `talkT`, and a pedestrian torn away by a fright would be left with the
+        // bubble above their head for the rest of the game.
         if (p) p.talkT = 0;
         c.members.splice(k, 1);
       }
@@ -711,9 +711,9 @@ export class LifeSystem {
   }
 
   /**
-   * Chi parla. Uno per volta e mai a lungo: due nuvolette contemporanee dall'alto
-   * si leggono come un errore di disegno, e una conversazione in cui parlano tutti
-   * insieme non è una conversazione.
+   * Who is talking. One at a time and never for long: two simultaneous bubbles from above
+   * read as a drawing error, and a conversation in which everyone talks
+   * at once isn't a conversation.
    */
   chatter(c, dt, game) {
     c.talkT -= dt;
@@ -723,14 +723,14 @@ export class LifeSystem {
     if (!alive(p)) return;
     for (const o of c.members) o.talkT = 0;
     p.talkT = this.rng.range(1.1, 2.2);
-    // Qualche parola si sente, non tutte: una folla che borbotta a ogni battuta
-    // diventa un letto continuo, e questo è un colpo secco.
+    // Some words are heard, not all: a crowd muttering at every line
+    // becomes a continuous bed, and this is a sharp hit.
     this.chatT -= dt;
     if (this.chatT <= 0 && dist(p.x, p.y, game.player.x, game.player.y) < 620) {
       this.chatT = this.rng.range(1.5, 4);
       game.audio?.chatter(p.x, p.y, p.voice);
     }
-    // Piccolo assestamento: in un capannello nessuno resta piantato sul suo pixel.
+    // Small adjustment: in a knot of people nobody stays planted on their pixel.
     for (const o of c.members) {
       if (o.slotA === undefined) continue;
       const r = c.r + this.rng.range(-4, 4);
@@ -745,11 +745,11 @@ export class LifeSystem {
     if (!spot) spot = this.circleSpot(game);
     if (!spot) return null;
 
-    // Si recluta chi sta già passando di lì e non ha di meglio da fare. Il raggio
-    // è corto apposta: da trecento pixel ci si mette sei secondi ad arrivare, e
-    // per sei secondi il capannello è tre persone che camminano verso un punto.
-    // Sotto i 250 però non si trova più nessuno da reclutare e i capannelli non
-    // si formano affatto: 260 è il punto in cui le due cose stanno insieme.
+    // Whoever is already passing by with nothing better to do is recruited. The radius
+    // is deliberately short: from three hundred pixels it takes six seconds to arrive, and
+    // for six seconds the knot is three people walking towards a point.
+    // Below 250, though, nobody can be recruited any more and the knots
+    // don't form at all: 260 is the point where the two things fit together.
     const members = [];
     for (const p of game.pedGrid.queryCircle(spot.x, spot.y, 260)) {
       if (!alive(p) || p.cop || p.turf || p.hostile || p.panic > 0) continue;
@@ -768,8 +768,8 @@ export class LifeSystem {
       p.state = 'gather';
       p.talkT = 0;
       if (spot.kind === 'queue') {
-        // In fila: uno dietro l'altro lungo la normale della vetrina, tutti
-        // rivolti alla porta. La coda è l'unico raduno che ha un davanti.
+        // In a queue: one behind the other along the shopfront's normal, all
+        // facing the door. The queue is the only gathering that has a front.
         p.slotA = undefined;
         p.spotX = spot.x + spot.nx * (i * 26) - spot.ny * this.rng.range(-5, 5);
         p.spotY = spot.y + spot.ny * (i * 26) + spot.nx * this.rng.range(-5, 5);
@@ -785,7 +785,7 @@ export class LifeSystem {
     return c;
   }
 
-  /** Una fila davanti a una vetrina aperta. */
+  /** A queue in front of an open shopfront. */
   queueSpot(game) {
     const pl = game.player;
     let best = null;
@@ -804,7 +804,7 @@ export class LifeSystem {
     };
   }
 
-  /** Un crocchio: un pezzo di marciapiede libero, o il bidone acceso di un cortile. */
+  /** A huddle: a stretch of free pavement, or a courtyard's burning bin. */
   circleSpot(game) {
     const pl = game.player;
     const R = 900;
@@ -824,7 +824,7 @@ export class LifeSystem {
     return null;
   }
 
-  // --- cronaca nera ----------------------------------------------------------
+  // --- crime news ------------------------------------------------------------
   updateEvents(dt, game) {
     for (let i = this.events.length - 1; i >= 0; i--) {
       const ev = this.events[i];
@@ -846,11 +846,11 @@ export class LifeSystem {
   }
 
   /**
-   * Un punto a piedi accanto all'auto della fuga, non sopra. I rapinatori nascevano a
-   * ±26 px dal centro, cioè dentro la carrozzeria (il cerchio solido arriva a 22), e
-   * quando il lato più corto per uscirne dava su un muro restavano incastrati fra
-   * muro e lamiera per tutta la rapina: era la causa di `dentroLamiera` di
-   * `walkers-census` (§5.36). Si prova prima il fianco, poi muso e coda.
+   * A point on foot beside the getaway car, not on top of it. The robbers spawned at
+   * ±26 px from the centre, that is inside the body (the solid circle reaches 22), and
+   * when the shortest side to get out of it faced a wall they stayed stuck between
+   * wall and bodywork for the whole robbery: it was the cause of `dentroLamiera` in
+   * `walkers-census` (§5.36). The side is tried first, then nose and tail.
    */
   besideCar(car, i, game) {
     const spec = VEHICLE_TYPES[car.kind];
@@ -865,8 +865,8 @@ export class LifeSystem {
       for (const o of this.city.solidGrid.queryRect(x - 14, y - 14, 28, 28)) {
         if (!o.vehicleOnly && circleRectPush(x, y, 9, o)) { free = false; break; }
       }
-      // E nemmeno dentro un'altra carrozzeria: due auto ferme che si toccano non si vedono, e il
-      // pedone nato nel punto dove si sovrappongono non ne esce.
+      // Nor inside another body: two stationary cars touching can't be seen, and the
+      // pedestrian born where they overlap doesn't get out.
       for (const o of free ? game.vehicleGrid.queryCircle(x, y, 90) : []) {
         if (o === car) continue;
         const os = VEHICLE_TYPES[o.kind];
@@ -877,7 +877,7 @@ export class LifeSystem {
     return { x: car.x - sin * w * side, y: car.y + cos * w * side };
   }
 
-  /** Chi era dentro un evento e ne è uscito torna a essere un passante qualunque. */
+  /** Whoever was inside an event and has left it goes back to being any passer-by. */
   release(p) {
     p.ev = null;
     p.role = null;
@@ -903,8 +903,8 @@ export class LifeSystem {
     }
     for (const u of ev.units || []) this.dropUnit(u, game, hard);
     if (ev.car && ev.car.driver !== 'player') {
-      // L'auto della fuga resta in strada come qualunque altra lamiera: cancellarla
-      // sotto gli occhi di chi la stava inseguendo sarebbe peggio del contrario.
+      // The getaway car stays in the street like any other piece of bodywork: deleting it
+      // before the eyes of whoever was chasing it would be worse than the opposite.
       ev.car.protect = false;
       if (ev.car.ai && ev.car.ai.mode === 'flee') {
         ev.car.ai = null;
@@ -915,19 +915,19 @@ export class LifeSystem {
     }
   }
 
-  // --- rapina ----------------------------------------------------------------
+  // --- robbery ----------------------------------------------------------------
   /**
-   * 강도. Quattro tempi: si arriva alla vetrina, si spara un colpo in aria (ed è
-   * quel colpo a far scappare la strada, senza una riga di codice apposta), si
-   * torna all'auto e si scappa. La volante arriva mentre sei ancora dentro il
-   * negozio, che è l'unico modo di far vedere al giocatore *tutta* la scena
-   * invece del solo finale.
+   * 강도. Four beats: you reach the shopfront, fire a shot in the air (and it's
+   * that shot that makes the street flee, without a line of code for it), go
+   * back to the car and flee. The squad car arrives while you're still inside the
+   * shop, which is the only way to show the player *the whole* scene
+   * instead of just the ending.
    */
   startRobbery(game) {
     const pl = game.player;
-    // Non basta la vetrina più vicina: se lì attorno non c'è posto dove lasciare
-    // l'auto della fuga non si rapina niente, e il colpo salta per un dettaglio di
-    // urbanistica. Si guardano le prime candidate in ordine di distanza.
+    // The nearest shopfront isn't enough: if there's nowhere around it to leave
+    // the getaway car nothing gets robbed, and the job falls through over a town-planning
+    // detail. The first candidates are checked in order of distance.
     const shops = [];
     for (const s of this.city.shops || []) {
       const d = dist(s.x, s.y, pl.x, pl.y);
@@ -985,16 +985,16 @@ export class LifeSystem {
         if (at || ev.phaseT > 25) {
           ev.phase = 'rob';
           ev.phaseT = 0;
-          // Il colpo in aria: `shoot` chiama già `game.alarm`, quindi la strada si
-          // svuota da sola. È anche il momento in cui il giocatore capisce, da
-          // due isolati, che sta succedendo qualcosa.
+          // The shot in the air: `shoot` already calls `game.alarm`, so the street
+          // empties by itself. It's also the moment the player understands, from
+          // two blocks away, that something is happening.
           const p = live[0];
           const a = Math.atan2(door.ny, door.nx);
           p.angle = a;
           shoot(game, p, WEAPONS.pistol, p.x + Math.cos(a) * 13, p.y + Math.sin(a) * 13, a, { spreadMul: 3 });
-          // Il nome dell'attività si mette dopo i due punti e non dentro la frase:
-          // `BUSINESSES` ha etichette di genere diverso («tavola calda», «banco dei
-          // pegni»), e qualunque articolo scritto qui sarebbe sbagliato per metà.
+          // The business's name goes after the colon and not inside the sentence:
+          // `BUSINESSES` has labels like “diner” or “arcade”, and any article
+          // written here (“a”/“an”) would be wrong half the time.
           this.tell(game, ev, `강도 — robbery in progress: ${ev.shop.hangul} ${ev.shop.name}`);
         }
         break;
@@ -1011,11 +1011,11 @@ export class LifeSystem {
         break;
       }
       case 'escape': {
-        // Se la fuga non parte entro quaranta secondi non partirà più: chi è
-        // rimasto molla il colpo e scappa a piedi come chiunque altro.
+        // If the getaway doesn't start within forty seconds it never will: whoever is
+        // left drops the job and runs off on foot like anyone else.
         if (ev.phaseT > 40) { ev.over = true; break; }
-        // Chi arriva alla portiera sale e sparisce: la scena è l'auto che riparte,
-        // non due sagome che si infilano dentro una carrozzeria.
+        // Whoever reaches the car door gets in and vanishes: the scene is the car pulling away,
+        // not two silhouettes slipping inside a body.
         for (const p of live) {
           if (!ev.car || ev.car.dead || dist(p.x, p.y, ev.car.x, ev.car.y) > 34) continue;
           p.gone = true;
@@ -1026,9 +1026,9 @@ export class LifeSystem {
           if (ev.boarded && ev.car && !ev.car.dead && ev.car.driver === null) {
             ev.car.driver = 'ai';
             ev.car.handbrake = false;
-            // Lo stallo si libera adesso, non quando l'auto sparirà: finché resta
-            // `taken` il traffico non ci parcheggia più nessuno, e `countParked`
-            // conta come in sosta una macchina che sta scappando.
+            // The bay is freed now, not when the car disappears: as long as it stays
+            // `taken` traffic doesn't park there any more, and `countParked`
+            // counts a car that is fleeing as parked.
             this.freeSpot(ev.car);
             ev.car.ai = { mode: 'flee', t: 0 };
             ev.car.copAi = { edge: null, dir: 1, lane: 0, s: 0, jamT: 0, recoverT: 0, recoverSteer: 1, fireT: 0 };
@@ -1042,8 +1042,8 @@ export class LifeSystem {
         break;
       }
       default: {
-        // In fuga con la volante dietro: l'evento vive finché l'auto è viva e a
-        // portata di sguardo. Poi la strada se la riprende.
+        // Fleeing with the squad car behind: the event lives as long as the car is alive and
+        // within sight. Then the street takes it back.
         if (!ev.car || ev.car.dead || ev.car.driver === 'player') ev.over = true;
         break;
       }
@@ -1051,32 +1051,32 @@ export class LifeSystem {
   }
 
   /**
-   * Dove aspetta l'auto della fuga. **Non in mezzo alla corsia**: una lamiera
-   * ferma su una via da 76 px chiude la strada, il traffico civile le frena
-   * dietro (`senseAhead`) e in venti secondi c'è la coda di mezzo quartiere —
-   * visto a schermo, ed è il modo peggiore in cui una scena di regia può
-   * rovinare il gioco che ci sta attorno.
+   * Where the getaway car waits. **Not in the middle of the lane**: a stationary
+   * body on a 76 px street closes the road, civilian traffic brakes
+   * behind it (`senseAhead`) and in twenty seconds there's a queue across half the neighbourhood —
+   * seen on screen, and it's the worst way a staged scene can
+   * spoil the game around it.
    *
-   * Prima gli stalli veri che il traffico usa già (cortili e vicoli): sono fuori
-   * carreggiata per costruzione, e un'auto che aspetta nel vicolo dietro il
-   * negozio è anche la scena giusta. Solo se non ce n'è si ripiega su un
-   * **boulevard**, dove restano tre corsie libere.
+   * First the real bays traffic already uses (courtyards and alleys): they're off the
+   * carriageway by construction, and a car waiting in the alley behind the
+   * shop is also the right scene. Only if there's none does it fall back on a
+   * **boulevard**, where three lanes stay free.
    */
   getawaySpot(game, shop) {
     const spots = game.traffic ? game.traffic.parkingSpots : null;
     if (spots) {
       let best = null;
-      // Corto: da mezzo chilometro la squadra attraversa due carreggiate per
-      // andare e altrettante per tornare, e chi ha un compito **non scansa le
-      // auto** (`p.panic` azzerato) — cioè si fa investire. Il colpo deve stare
-      // nell'isolato del negozio.
+      // Short: from half a kilometre the team crosses two carriageways to
+      // go and as many to come back, and whoever has a task **doesn't avoid
+      // cars** (`p.panic` reset) — that is, they get run over. The job must stay
+      // within the shop's block.
       let bestD = 340 * 340;
       for (const s of spots) {
         if (s.taken) continue;
         const d = (s.x - shop.x) ** 2 + (s.y - shop.y) ** 2;
         if (d >= bestD) continue;
-        // Lo stallo dev'essere anche sgombro da arredo, come in `spawnParkedNear`:
-        // la lista dice dove *ci sta* un'auto, non che lì non ci sia un fusto.
+        // The bay must also be clear of furniture, as in `spawnParkedNear`:
+        // the list says where a car *fits*, not that there's no drum there.
         let blocked = false;
         for (const o of this.city.solidGrid.queryRect(s.x - 40, s.y - 40, 80, 80)) {
           if (circleRectPush(s.x, s.y, 22, o)) { blocked = true; break; }
@@ -1095,8 +1095,8 @@ export class LifeSystem {
       const s = this.rng.range(20, Math.max(24, edge.len - 20));
       const pt = lanePoint(edge, dir, laneCount(edge) - 1, s, this.tmp);
       if (dist(pt.x, pt.y, shop.x, shop.y) > 340) continue;
-      // Non sopra un'altra auto: l'auto della fuga resta ferma per tutta la rapina, e chi le
-      // sta accanto finirebbe dentro quella che c'era già (§5.36).
+      // Not on top of another car: the getaway car stays stationary for the whole robbery, and whoever
+      // is beside it would end up inside the one already there (§5.36).
       if (game.vehicles.some((o) => dist(o.x, o.y, pt.x, pt.y) < 90)) continue;
       return { x: pt.x, y: pt.y, angle: pt.angle, spot: null };
     }
@@ -1108,13 +1108,13 @@ export class LifeSystem {
     return ev.robT;
   }
 
-  /** Ordini per un rapinatore. */
+  /** Orders for a robber. */
   orderRobber(p, dt, game, ev) {
     const running = ev.phase === 'escape' || ev.phase === 'chase';
-    // Chi sta scappando spara solo a chi gli si mette davanti. Con la stessa
-    // portata dell'attesa (380 px) i due si piantavano a duellare con l'agente da
-    // un capo all'altro della strada, e la fuga non partiva più: misurato, un
-    // minuto pieno di colpi e nessuno a terra.
+    // Whoever is fleeing only shoots at whoever gets in the way. With the same
+    // range as while waiting (380 px) the two stood duelling with the officer from
+    // one end of the street to the other, and the getaway never started: measured, a
+    // full minute of shots and nobody down.
     const foe = this.pickFoe(p, game, ev, running ? 190 : 380);
     if (foe) return this.engage(p, foe, game, 150, 340);
     if (running) {
@@ -1132,13 +1132,13 @@ export class LifeSystem {
     return { x: tx, y: ty, speed: p.baseSpeed * (d > 90 ? 1.8 : 1) };
   }
 
-  // --- guerra fra bande ------------------------------------------------------
+  // --- gang war --------------------------------------------------------------
   /**
-   * 전쟁. Un territorio esiste già, con i suoi uomini dentro (`pedestrians.spawnTurf`):
-   * la guerra è quello che succede quando ne arriva una manciata di un'altra
-   * banda. Le guardie non diventano nemiche del giocatore — restano quello che
-   * erano — cambiano solo bersaglio per il tempo della sparatoria, e a cose fatte
-   * chi è rimasto in piedi torna al suo giro di ronda.
+   * 전쟁. A territory already exists, with its men inside (`pedestrians.spawnTurf`):
+   * war is what happens when a handful from another gang
+   * arrives. The guards don't become the player's enemies — they stay what they
+   * were — they only change target for the duration of the shoot-out, and when it's over
+   * whoever is left standing goes back to their patrol.
    */
   startWar(game) {
     const pl = game.player;
@@ -1151,10 +1151,10 @@ export class LifeSystem {
       turf = t;
     }
     if (!turf) return null;
-    // Chiunque sia di quel territorio e non stia già facendo altro. Pretendere
-    // `state === 'guard'` sembrava più sicuro e faceva fallire la guerra a caso:
-    // basta un'auto che accosta a mandare in `flee` mezzo cortile, e da lì il
-    // ritorno alla ronda è di qualche secondo. Chi c'è, c'è.
+    // Anyone belonging to that territory and not already doing something else. Requiring
+    // `state === 'guard'` seemed safer and made the war fail at random:
+    // a car pulling over is enough to send half the courtyard into `flee`, and from there
+    // the return to patrol takes a few seconds. Whoever's there, is there.
     const guards = game.peds.filter((p) => alive(p) && p.turf === turf
       && !p.hostile && p.state !== 'errand');
     if (guards.length < 2) return null;
@@ -1166,8 +1166,8 @@ export class LifeSystem {
       crew: [], guards: [], units: [], t: 0, life: 110, over: false,
       dispatched: false, told: false,
     };
-    // Gli incursori arrivano da un lato solo: due gruppetti che convergono da
-    // punti opposti si leggono come uno spawn, non come un'incursione.
+    // The raiders come from one side only: two small groups converging from
+    // opposite points read as a spawn, not as a raid.
     const a = this.rng.range(0, TAU);
     const rad = Math.max(turf.w, turf.h) * 0.6 + 130;
     for (let i = 0; i < this.rng.int(2, 3); i++) {
@@ -1197,36 +1197,36 @@ export class LifeSystem {
   }
 
   updateWar(ev, dt, game) {
-    // La chiamata parte **prima** di guardare chi è ancora in piedi: una guerra
-    // fra due bande si decide in una decina di secondi, e mettendo il controllo
-    // dopo la volante non partiva mai — quando c'era qualcuno da arrestare era
-    // già tutto finito (misurato: zero volanti su tre prove).
+    // The call goes out **before** looking at who is still standing: a war
+    // between two gangs is decided in about ten seconds, and with the check placed
+    // afterwards the squad car never set off — when there was someone to arrest it was
+    // all already over (measured: zero squad cars in three tests).
     if (!ev.dispatched && ev.t > 4) {
       ev.dispatched = true;
       this.spawnUnit(game, ev);
     }
     const raiders = ev.crew.filter((p) => alive(p) && p.state === 'errand');
     const guards = ev.guards.filter((p) => alive(p) && p.state === 'errand');
-    // **Chi vince si tiene il cortile** (§5.31). Prima di questa riga una guerra
-    // faceva sei morti e non cambiava niente: il tag a terra restava di chi era.
-    // Vale anche al contrario — se il cortile è tuo e non sei lì a difenderlo, la
-    // sera te lo ritrovi di un'altra banda.
+    // **Whoever wins keeps the yard** (§5.31). Before this line a war
+    // made six dead and changed nothing: the tag on the ground stayed whose it was.
+    // It also works the other way round — if the yard is yours and you aren't there to defend it, by
+    // evening you find it belongs to another gang.
     if (!ev.taken && !guards.length && raiders.length) {
       ev.taken = true;
       game.turfs?.claim(ev.turf, ev.gang.id, game, 'war');
     }
     if (!raiders.length || !guards.length) {
-      // Una parte è a terra: chi resta si prende qualche secondo e poi si scioglie.
-      // Se però la volante è già per strada le si lascia il tempo di arrivare: una
-      // sparatoria che si smonta un istante prima che la polizia svolti l'angolo è
-      // una scena buttata.
+      // One side is down: whoever remains takes a few seconds and then disperses.
+      // If, however, the squad car is already on its way it's given time to arrive: a
+      // shoot-out that breaks up a moment before the police turn the corner is
+      // a wasted scene.
       ev.calmT = (ev.calmT || 0) + dt;
       if (ev.calmT > (ev.units.length ? 16 : 5)) ev.over = true;
       return;
     }
   }
 
-  /** Ordini per chi combatte in una guerra: incursore o difensore, stesso mestiere. */
+  /** Orders for whoever fights in a war: raider or defender, same trade. */
   orderFighter(p, dt, game, ev) {
     const foe = this.pickFoe(p, game, ev, 700);
     if (!foe) {
@@ -1238,12 +1238,12 @@ export class LifeSystem {
     return this.engage(p, foe, game, p.role === 'defender' ? 190 : 140, 330);
   }
 
-  // --- volanti degli eventi --------------------------------------------------
+  // --- the events' squad cars ------------------------------------------------
   /**
-   * Un'unità di quartiere: una volante e il suo equipaggio. Non entra in
-   * `police.cars` — quella lista è la caccia al giocatore, e ci finisce dentro
-   * ricercato, assedio e arresto. Qui si riusa solo `followRoads`, che di
-   * bersagli non sa niente: gli si dà un punto e guida.
+   * A neighbourhood unit: a squad car and its crew. It doesn't go into
+   * `police.cars` — that list is the hunt for the player, and wanted level,
+   * siege and arrest end up in it. Here only `followRoads` is reused, which knows nothing about
+   * targets: it's given a point and drives.
    */
   spawnUnit(game, ev) {
     const spot = this.roadPointNear(ev.x, ev.y, 1100, 520);
@@ -1287,8 +1287,8 @@ export class LifeSystem {
     if (!target) { v.throttle = 0; v.steer = 0; v.handbrake = true; return; }
 
     if (u.deployed) {
-      // Sbarcato l'equipaggio la volante resta ferma coi lampeggianti accesi: una
-      // volante vuota che continua a inseguire è la trappola già pagata in §4.
+      // Once the crew is out the squad car stays stationary with its lights flashing: an
+      // empty squad car that keeps chasing is the trap already paid for in §4.
       v.throttle = 0;
       v.steer = 0;
       v.handbrake = true;
@@ -1308,7 +1308,7 @@ export class LifeSystem {
     }
 
     const d = dist(v.x, v.y, target.x, target.y);
-    // Sospetti a piedi e siamo addosso: da qui in poi è un problema dei due agenti.
+    // Suspects on foot and we're on top of them: from here on it's the two officers' problem.
     if (target.onFoot && d < 240) {
       v.throttle = -1;
       v.steer = 0;
@@ -1336,10 +1336,10 @@ export class LifeSystem {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1;
       const p = createPed('cop', v.x - sin * spec.wid * 0.9 * side, v.y + cos * spec.wid * 0.9 * side, this.rng);
-      // `cop` vero: prende l'anello blu, non scappa davanti alle auto e se gli
-      // spari sei tu a finire sul registro della centrale. Quello che *non* fa è
-      // passare da `copBehavior`, perché il suo stato è `errand` e non `duty`: la
-      // caccia al giocatore è un'altra cosa e ha un altro file.
+      // A real `cop`: it gets the blue ring, doesn't flee from cars and if you
+      // shoot it you're the one who ends up on dispatch's log. What it does *not* do is
+      // go through `copBehavior`, because its state is `errand` and not `duty`: the
+      // hunt for the player is something else and has another file.
       p.cop = true;
       p.armed = true;
       p.copWeapon = 'pistol';
@@ -1370,8 +1370,8 @@ export class LifeSystem {
     v.siren = false;
     v.copUnit = false;
     v.protect = false;
-    // Se al volante c'è finito il giocatore la volante non è più roba nostra:
-    // scriverle freno a mano e gas addosso gliela pianterebbe per un frame.
+    // If the player has ended up at the wheel the squad car is no longer ours:
+    // writing handbrake and throttle on it would plant it for a frame.
     if (v.driver === 'player') return;
     if (v.driver === 'cop') v.driver = null;
     v.handbrake = true;
@@ -1379,7 +1379,7 @@ export class LifeSystem {
     if (hard) this.removeVehicle(v, game);
   }
 
-  /** Ordini per un agente di quartiere: chiudere la distanza e, se serve, sparare. */
+  /** Orders for a neighbourhood officer: close the distance and, if needed, shoot. */
   orderLawman(p, dt, game, ev) {
     const foe = this.pickFoe(p, game, ev, 900);
     if (!foe) {
@@ -1387,7 +1387,7 @@ export class LifeSystem {
       if (!t) return { x: p.x, y: p.y, speed: 0 };
       return { x: t.x, y: t.y, speed: p.baseSpeed * 1.8 };
     }
-    // Fermo invece che fuoco: chi è quasi a terra si porta via, non si finisce.
+    // Arrest instead of fire: whoever is almost down gets taken away, not finished off.
     if (foe.hp < foe.maxHp * 0.45) {
       const d = dist(p.x, p.y, foe.x, foe.y);
       if (d < 30) {
@@ -1406,11 +1406,11 @@ export class LifeSystem {
     return this.engage(p, foe, game, 160, 340);
   }
 
-  // --- meccanica comune degli scontri ----------------------------------------
+  // --- shared combat mechanics -----------------------------------------------
   /**
-   * Chiamata da `pedestrians.updatePed` per ogni pedone in stato `errand`:
-   * restituisce dove andare e quanto forte, esattamente come `police.copBehavior`
-   * per la divisa in servizio. Sparare lo fa direttamente qui.
+   * Called by `pedestrians.updatePed` for every pedestrian in the `errand` state:
+   * it returns where to go and how hard, exactly like `police.copBehavior`
+   * for the uniform on duty. Shooting is done directly here.
    */
   order(p, dt, game) {
     const ev = p.ev;
@@ -1426,10 +1426,10 @@ export class LifeSystem {
   }
 
   /**
-   * Chi si ha di fronte. Prima chi ci ha appena sparato (`aggro`, lo scrive
-   * `pedestrians.hurt`): rispondere a chi ti colpisce viene prima di qualunque
-   * piano, ed è anche quello che impedisce a due gruppi di ignorarsi mentre si
-   * fanno fuori a vicenda.
+   * Whoever is facing you. First whoever has just shot at us (`aggro`, written by
+   * `pedestrians.hurt`): answering whoever hits you comes before any
+   * plan, and it's also what stops two groups from ignoring each other while
+   * they wipe each other out.
    */
   pickFoe(p, game, ev, reach) {
     if (alive(p.aggro) && p.aggro.state === 'errand' && dist(p.x, p.y, p.aggro.x, p.aggro.y) < reach) {
@@ -1439,8 +1439,8 @@ export class LifeSystem {
     let best = null;
     let bestD = reach;
     for (const o of this.foes(ev, p.role)) {
-      // Mai se stessi: costa un confronto e chiude la porta al bug più assurdo
-      // che questa parte possa produrre — uno che si spara addosso da fermo.
+      // Never oneself: it costs a comparison and shuts the door on the most absurd bug
+      // this part could produce — someone shooting themselves while standing still.
       if (o === p || !alive(o) || o.state !== 'errand') continue;
       const d = dist(p.x, p.y, o.x, o.y);
       if (d < bestD) { bestD = d; best = o; }
@@ -1449,10 +1449,10 @@ export class LifeSystem {
   }
 
   /**
-   * Chi sta dall'altra parte. La legge è contro tutti, gli altri due solo fra
-   * loro (più la legge). L'elenco si riempie in un array riusato: è una lista
-   * chiesta da ogni combattente a ogni frame, e restituirne una nuova ogni volta
-   * vorrebbe dire allocare per il solo gusto di scrivere `concat`.
+   * Who is on the other side. The law is against everyone, the other two only against
+   * each other (plus the law). The list is filled in a reused array: it's a list
+   * asked for by every fighter every frame, and returning a new one each time
+   * would mean allocating for the sheer pleasure of writing `concat`.
    */
   foes(ev, role) {
     const out = this._foes;
@@ -1462,11 +1462,11 @@ export class LifeSystem {
       for (const p of ev.guards || []) out.push(p);
       return out;
     }
-    // Tutti gli altri hanno contro la legge, e in più: l'incursore le guardie, la
-    // guardia gli incursori, **il rapinatore nessun altro**. La riga che manca è
-    // quella che conta: scritta come «tutti tranne i miei» un rapinatore si
-    // ritrovava fra i nemici il proprio complice — e con un colpo solo in squadra,
-    // se stesso.
+    // Everyone else has the law against them, and in addition: the raider the guards, the
+    // guard the raiders, **the robber nobody else**. The missing line is
+    // the one that counts: written as “everyone except mine” a robber
+    // found his own accomplice among his enemies — and with a single shot in the team,
+    // himself.
     for (const u of ev.units || []) if (u.unit) for (const c of u.unit.cops) out.push(c);
     if (role === 'raider') for (const p of ev.guards || []) out.push(p);
     else if (role === 'defender') for (const p of ev.crew || []) out.push(p);
@@ -1474,10 +1474,10 @@ export class LifeSystem {
   }
 
   /**
-   * Ingaggio: la stessa manovra per tutti e tre i mestieri. Si tiene la distanza
-   * di tiro se il tiro c'è, ci si sbriga a girare l'angolo se in mezzo c'è un
-   * muro. È lo stesso ragionamento dello stato `hostile` dei pedoni, con un
-   * bersaglio che non è per forza il giocatore.
+   * Engagement: the same manoeuvre for all three trades. Firing distance is kept
+   * if there's a shot, you hurry round the corner if there's a wall
+   * in between. It's the same reasoning as the pedestrians' `hostile` state, with a
+   * target that isn't necessarily the player.
    */
   engage(p, foe, game, hold, range) {
     const d = dist(p.x, p.y, foe.x, foe.y);
@@ -1504,9 +1504,9 @@ export class LifeSystem {
   }
 
   /**
-   * Dove sta il fatto adesso: l'auto in fuga, oppure il primo sospetto ancora in
-   * piedi. Scrive in un oggetto riusato — lo chiedono le volanti e gli agenti a
-   * ogni frame, e un punto è tre numeri, non un'allocazione.
+   * Where the event is now: the fleeing car, or the first suspect still
+   * standing. It writes into a reused object — squad cars and officers ask for it
+   * every frame, and a point is three numbers, not an allocation.
    */
   suspectPoint(ev) {
     const out = this._pt;
@@ -1530,7 +1530,7 @@ export class LifeSystem {
     return out;
   }
 
-  /** Un punto di corsia attorno a (x,y): serve alle auto della fuga e alle volanti. */
+  /** A lane point around (x,y): it's for getaway cars and squad cars. */
   roadPointNear(x, y, reach, minD = 0) {
     const near = this.city.graph.edgesNear(x, y, reach);
     if (!near.length) return null;
@@ -1547,7 +1547,7 @@ export class LifeSystem {
     return null;
   }
 
-  /** Il cartello che dice cosa sta succedendo. Una volta per evento, e solo se sei lì. */
+  /** The sign that says what's happening. Once per event, and only if you're there. */
   tell(game, ev, text, secs = 3) {
     if (ev.told && ev.told === text) return;
     ev.told = text;
@@ -1556,10 +1556,10 @@ export class LifeSystem {
   }
 
   /**
-   * Guida dell'auto in fuga. Nessun grafo dedicato: si riusa il segui-strade
-   * greedy della polizia, puntando un punto lontano *davanti* al muso. Su una
-   * maglia ortogonale è quello che produce una fuga vera — dritti finché si può,
-   * svolta dove capita — senza un pathfinding che non esiste in questo gioco.
+   * Driving of the fleeing car. No dedicated graph: the police's greedy road-follower
+   * is reused, aiming at a point far *ahead* of the nose. On an
+   * orthogonal grid that's what produces a real getaway — straight as long as possible,
+   * turning where it happens — without a pathfinding that doesn't exist in this game.
    */
   driveFlee(v, dt, game) {
     const ai = v.ai;
@@ -1576,7 +1576,7 @@ export class LifeSystem {
       if (cAi.recoverT <= 0) game.police.snapToRoad(v);
       return;
     }
-    // Si scappa da chi si ha dietro: se non c'è nessuno, dritti per la propria strada.
+    // You flee from whoever is behind you: if there's nobody, straight along your own road.
     let ax = v.x + Math.cos(v.angle) * 1400;
     let ay = v.y + Math.sin(v.angle) * 1400;
     let chaser = null;
