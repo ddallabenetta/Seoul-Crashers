@@ -1,4 +1,4 @@
-// Seoul Crashers — bootstrap e game loop.
+// Seoul Crashers — bootstrap and game loop.
 import { Loop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { Rng } from './core/rng.js';
@@ -55,8 +55,8 @@ import { INTRO, handoff } from './story/intro.js';
 import { registerCampaign, beginCampaign } from './story/campaign.js';
 
 const MAX_PIXELS = 2_900_000;
-// Dentro un edificio non c'è traffico: la griglia dei veicoli si ricostruisce vuota
-// invece di aggiungere un ramo a ogni query.
+// Inside a building there's no traffic: the vehicle grid is rebuilt empty
+// instead of adding a branch to every query.
 const NO_VEHICLES = [];
 
 class Game {
@@ -65,27 +65,27 @@ class Game {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.camera = new Camera();
     this.input = new Input(canvas);
-    // I controlli touch sono un adattatore DOM: quando non c'è un puntatore
-    // coarse restano invisibili e non cambiano il percorso desktop.
+    // The touch controls are a DOM adapter: when there's no coarse
+    // pointer they stay invisible and don't change the desktop path.
     this.mobileControls = new MobileControls(this);
     this.rng = new Rng(20260730);
-    // Il bus: da qui passano i fatti del mondo, e ci si iscrivono le missioni e la
-    // tabella di Kkachi invece di frugare nello stato del gioco a ogni frame.
+    // The bus: the world's events pass through here, and the missions and
+    // Kkachi's table subscribe to it instead of rummaging through the game state every frame.
     this.events = new Events();
-    // Il lettore di pannelli. Vuoto finché qualcuno non gli passa una sequenza:
-    // la prima è l'apertura, le missioni usano lo stesso oggetto.
+    // The panel player. Empty until someone hands it a sequence:
+    // the first is the opening, and the missions use the same object.
     this.cutscene = new Cutscene();
-    // Il riquadro delle battute: quello che i pannelli non devono fare, cioè le
-    // due righe che si dicono **nel posto in cui succedono** (§5.29).
+    // The dialogue box: what the panels mustn't do, that is the
+    // two lines spoken **in the place where things happen** (§5.29).
     this.dialogue = new Dialogue();
     this.time = 0;
     this.debug = false;
-    // Falso finché il menu iniziale è a schermo: il mondo gira lo stesso, il
-    // giocatore no (§5.18).
+    // False while the start menu is on screen: the world runs anyway, the
+    // player doesn't (§5.18).
     this.started = false;
     this.attractT = 0;
-    // Il meteo ha un rng suo: pescare da `this.rng` sposterebbe tutto quello che
-    // ci pesca dopo (spawn del traffico, dei pedoni) a ogni cambio di tempo.
+    // The weather has its own rng: drawing from `this.rng` would shift everything that
+    // draws from it afterwards (traffic and pedestrian spawns) at every change of weather.
     this.dayCycle = new DayCycle(new Rng(20260731));
     this.trafficScale = 1;
     this.pedScale = 1;
@@ -95,11 +95,11 @@ class Game {
     this.markers = [];
     this.fx = new Fx();
     this.audio = new AudioSystem();
-    // La radio è l'unica cosa del gioco che parla con la rete, e non lo fa
-    // finché il giocatore non la accende (§5.14).
+    // The radio is the only thing in the game that talks to the network, and it doesn't
+    // until the player switches it on (§5.14).
     this.radio = new Radio(this.audio);
-    // 까치, sulla `91.45`. È una stazione della manopola qui sopra e un lettore
-    // di battute a predicato: quello che dice non lo sa (`story/kkachi.js`).
+    // 까치, on `91.45`. It's a station on the dial above and a
+    // predicate-driven line player: it doesn't know what it says (`story/kkachi.js`).
     this.kkachi = new KkachiSystem();
     this.stats = {
       distance: 0,
@@ -139,18 +139,18 @@ class Game {
   }
 
   /**
-   * L'audio non può partire prima che l'utente tocchi qualcosa: è una regola dei
-   * browser, non una scelta. Il contesto si crea al primo tasto o al primo click e
-   * fino a lì `AudioSystem` non fa niente. La scheda nascosta va sospesa a mano:
-   * il loop si ferma con `requestAnimationFrame`, i letti continui no.
+   * Audio can't start before the user touches something: it's a browser
+   * rule, not a choice. The context is created at the first key or the first click and
+   * until then `AudioSystem` does nothing. The hidden tab must be suspended by hand:
+   * the loop stops with `requestAnimationFrame`, the continuous beds don't.
    */
   armAudio() {
     const start = () => {
       this.audio.unlock();
     };
-    // In cattura raggiunge anche i pulsanti touch, che fermano la propagazione
-    // per non trasformarsi in un clic sulla tavola sottostante. Resta installato:
-    // dopo un ritorno dal background iOS può richiedere un altro gesto per il resume.
+    // In the capture phase it also reaches the touch buttons, which stop propagation
+    // so as not to turn into a click on the board underneath. It stays installed:
+    // after returning from the background iOS may require another gesture to resume.
     window.addEventListener('pointerdown', start, { capture: true });
     window.addEventListener('keydown', start);
     document.addEventListener('visibilitychange', () => {
@@ -162,8 +162,8 @@ class Game {
   }
 
   resize() {
-    // visualViewport è affidabile dopo la rotazione o il cambio della barra del
-    // browser mobile. Può riportare zero per un istante: resta il fallback di window.
+    // visualViewport is reliable after rotation or after the mobile browser's bar
+    // changes. It may report zero for an instant: window remains the fallback.
     const viewport = window.visualViewport;
     const w = Math.max(1, Math.round(viewport?.width || window.innerWidth || 1));
     const h = Math.max(1, Math.round(viewport?.height || window.innerHeight || 1));
@@ -171,8 +171,8 @@ class Game {
     if (w * h * s * s > MAX_PIXELS) s = Math.sqrt(MAX_PIXELS / (w * h));
     let pixelW = Math.max(1, Math.round(w * s));
     let pixelH = Math.max(1, Math.round(h * s));
-    // L'arrotondamento può aggiungere pochi pixel oltre il tetto: rifacciamo la
-    // scala una volta, così il prodotto dei due lati non lo supera mai.
+    // Rounding can add a few pixels beyond the cap: we redo the
+    // scale once, so the product of the two sides never exceeds it.
     if (pixelW * pixelH > MAX_PIXELS) {
       s *= Math.sqrt(MAX_PIXELS / (pixelW * pixelH));
       pixelW = Math.max(1, Math.floor(w * s));
@@ -184,8 +184,8 @@ class Game {
     this.canvas.style.height = `${h}px`;
     this.camera.resize(w, h);
     this.camera.dpr = s;
-    // Evita che il mirino resti nella vecchia orientazione. Anche sul desktop il
-    // puntatore torna al centro; il prossimo movimento riprende subito il controllo.
+    // Stops the crosshair from staying in the old orientation. On desktop too the
+    // pointer goes back to the centre; the next movement takes control again immediately.
     this.input.recenterAim(w, h);
   }
 
@@ -211,34 +211,34 @@ class Game {
     this.pedGrid = new DynamicGrid(this.city.w, this.city.h, 120);
     this.traffic = new TrafficSystem(this.city, this.rng, this.vehicles);
     this.pedSystem = new PedestrianSystem(this.city, this.rng, this.peds);
-    // Il clacson si sente (§5.36): chi lo suona lo annuncia sul bus, e la griglia dei
-    // pedoni dice chi è abbastanza vicino da girarsi.
+    // The horn is heard (§5.36): whoever sounds it announces it on the bus, and the
+    // pedestrians' grid says who is close enough to turn round.
     this.on('honk', (v) => this.pedSystem.hearHonk(v, this));
-    // La vita degli altri: voli, navigazione, campagna, raduni e cronaca nera.
-    // Ha un rng suo — pescare da `this.rng` sposterebbe lo streaming di traffico
-    // e pedoni ogni volta che decolla un aereo.
+    // Other people's lives: flights, shipping, countryside, gatherings and crime news.
+    // It has its own rng — drawing from `this.rng` would shift traffic and pedestrian
+    // streaming every time a plane takes off.
     this.life = new LifeSystem(this.city, new Rng(20260808));
-    // I personaggi nominati. Rng suo, come `life`: uno che compare non deve
-    // spostare lo streaming di traffico e pedoni.
+    // The named characters. Their own rng, like `life`: someone appearing mustn't
+    // shift traffic and pedestrian streaming.
     this.actors = new ActorSystem(new Rng(20260809));
     this.actors.attach(this);
-    // Il pedinamento e l'oggetto in mano: due meccaniche che l'Atto I chiede e che
-    // tornano più avanti (M6, M9), quindi stanno nel motore e non in una missione.
+    // Tailing and the object in hand: two mechanics that Act I asks for and that
+    // come back later (M6, M9), so they live in the engine and not in a mission.
     this.tail = new TailSystem();
     this.carry = new CarrySystem();
-    // Chi parla in macchina mentre si guida (M9): non è 까치 e non è un dialogo, vedi `core/passenger.js`.
+    // Who talks in the car while you drive (M9): it isn't 까치 and it isn't a dialogue, see `core/passenger.js`.
     this.passenger = new PassengerSystem();
-    // **Prima delle missioni**, e non è indifferente: quando si muore, quello che
-    // si aveva in mano deve toccare terra prima che la fase si riapparecchi, o la
-    // fase cercherebbe per terra una cosa che è ancora in mano a un cadavere.
+    // **Before the missions**, and it matters: when you die, what
+    // you had in hand must hit the ground before the phase sets itself up again, or the
+    // phase would look on the ground for something that's still in a corpse's hand.
     this.carry.attach(this);
-    // Le missioni. Il motore non sa niente della trama: la trama gliela registra
-    // `story/campaign.js`, che è l'unico file che le conosce tutte e dodici.
+    // The missions. The engine knows nothing about the plot: the plot is registered by
+    // `story/campaign.js`, which is the only file that knows all twelve.
     this.missions = new MissionSystem();
     this.missions.attach(this);
-    // La strada da fare fino al blip. Non è un sistema del mondo: non muove
-    // niente e nessuno lo interroga durante un frame di gioco — lo leggono solo
-    // la minimappa e la carta, che sono le due superfici su cui esiste.
+    // The way to the blip. It isn't a world system: it moves
+    // nothing and nobody queries it during a game frame — it's read only by
+    // the minimap and the map, which are the two surfaces on which it exists.
     this.route = new RouteGuide(this.city);
     this.waypoints = new Waypoints();
     this.pickups = new PickupSystem(this.city, this.rng);
@@ -247,9 +247,9 @@ class Game {
     this.police = new PoliceSystem(this.city, this.rng);
     this.arrest = new ArrestSequence();
     this.shops = new ShopSystem(this.city);
-    // I cortili. È l'unico sistema che riscrive un dato di generazione — il
-    // padrone di un territorio — e l'unico pezzo di mondo che una partita cambia
-    // in modo permanente (§5.31).
+    // The yards. It's the only system that rewrites a piece of generated data — the
+    // owner of a territory — and the only piece of the world a game changes
+    // permanently (§5.31).
     this.turfs = new TurfSystem(this.city);
     this.encounters = new EncounterSystem(this.city);
     this.interiorScene = new InteriorScene(this.scene);
@@ -260,11 +260,11 @@ class Game {
     this.shopMenu = new ShopMenu();
     this.metro = new MetroSystem();
     this.metroScene = new MetroScene(this.scene);
-    // Dopo l'HUD: il filo del 병원 gli parla addosso al primo risveglio, e una
-    // definizione di attore vuole i negozi già in piedi.
+    // After the HUD: the 병원 thread talks over it on the first awakening, and an
+    // actor definition needs the shops already up.
     registerCampaign(this);
 
-    // Riempie subito la scena, così il giocatore non parte in una città deserta.
+    // Fills the scene right away, so the player doesn't start in a deserted city.
     this.traffic.placeSpecialVehicles(this);
     this.traffic.prewarm(this, 72, 32);
     this.pedSystem.prewarm(this, 64);
@@ -274,13 +274,13 @@ class Game {
     await onProgress('Ready.', 1);
     this.loop = new Loop((dt) => this.update(dt), () => this.render());
     this.loop.start();
-    // `?autostart` salta il menu iniziale: è come `probe.mjs` (§9) e le scene di
-    // prova trovano il gioco in strada, esattamente come prima che il menu ci fosse.
+    // `?autostart` skips the start menu: it's like `probe.mjs` (§9), and the test
+    // scenes find the game in the street, exactly as before the menu existed.
     const probe = new URLSearchParams(window.location.search);
     if (probe.has('autostart')) this.start(false);
-    // Hook di prova locale: mette il browser in scene ripetibili senza falsare il
-    // percorso normale ingresso -> atrio -> tornelli. Il controllo automatico
-    // può premere tasti ma non tenerli premuti per attraversare mezza città.
+    // Local test hook: puts the browser into repeatable scenes without distorting the
+    // normal path entrance -> concourse -> ticket gates. Automated control
+    // can press keys but can't hold them down to cross half the city.
     const regionProbe = probe.get('regiontest');
     if (REGION_IDS.includes(regionProbe)) {
       if (!this.started) this.start(false);
@@ -316,10 +316,10 @@ class Game {
   }
 
   /**
-   * Si comincia. `loaded` dice se il mondo è già stato riscritto da un
-   * salvataggio: in quel caso non si dà il benvenuto a chi sta *tornando*, e
-   * soprattutto non si tocca niente di quello che `save.apply` ha appena messo
-   * a posto.
+   * Here we go. `loaded` says whether the world has already been rewritten from a
+   * save: in that case we don't welcome someone who's *coming back*, and
+   * above all we don't touch anything `save.apply` has just put
+   * in place.
    */
   start(loaded) {
     this.started = true;
@@ -338,61 +338,61 @@ class Game {
       this.hud.toast('E to steal a car · M for the map', 5);
       this.hud.toast('Mouse to aim and shoot · 1-6 to pick a weapon', 6.5);
       this.hud.toast('E at a shop door to go in · F robs the till', 8);
-      // Che esista una radio è un comando, non un avviso di Kkachi: la regola 2
-      // del copione vieta di segnalare *lui*, non di dire dov'è la manopola.
+      // That a radio exists is a control hint, not a Kkachi notice: rule 2
+      // of the script forbids pointing *them* out, not saying where the dial is.
       this.hud.toast('R turns on the radio while you drive', 9.5);
     }
   }
 
   /**
-   * Svuota il mondo attorno al giocatore. Lo usano il caricamento di un
-   * salvataggio e la partita nuova, che hanno lo stesso problema: quello che c'è
-   * in strada adesso appartiene a una partita che fra un istante non esiste più.
-   * Velivoli e imbarcazioni restano dove sono — nascono al boot e non passano
-   * dallo streaming (§3), quindi nessuno li rifarebbe.
+   * Empties the world around the player. Used by loading a
+   * save and by the new game, which have the same problem: what's
+   * in the street now belongs to a game that in an instant will no longer exist.
+   * Aircraft and boats stay where they are — they're born at boot and don't go
+   * through streaming (§3), so nobody would recreate them.
    */
   clearWorld() {
-    // Prima `life`: tiene riferimenti a veicoli e pedoni che stanno per sparire, e
-    // un evento sopravvissuto continuerebbe a dare ordini a dei fantasmi.
+    // `life` first: it holds references to vehicles and pedestrians about to vanish, and
+    // a surviving event would keep giving orders to ghosts.
     this.life.clear(this);
     this.encounters.clear(this);
     for (let i = this.vehicles.length - 1; i >= 0; i--) {
       const v = this.vehicles[i];
       if (v.protect && v.moored) continue;
-      // Liberare lo stallo di sosta è obbligatorio, o resta occupato da un
-      // fantasma per il resto della partita (§4).
+      // Freeing the parking bay is mandatory, or it stays taken by a
+      // ghost for the rest of the game (§4).
       if (v.spot) v.spot.taken = false;
       this.vehicles.splice(i, 1);
     }
-    // `gone` serve a chi tiene riferimenti ai pedoni: senza, la polizia
-    // continuerebbe la caccia con degli agenti che non sono più in nessuna lista.
+    // `gone` is for whoever holds references to pedestrians: without it, the police
+    // would continue the hunt with officers who are no longer in any list.
     for (const p of this.peds) p.gone = true;
     this.peds.length = 0;
-    // Gli attori non si perdono: quello che sparisce è il loro pedone, e la
-    // definizione (con la morte, se è morto) resta a `ActorSystem`.
+    // Actors aren't lost: what vanishes is their pedestrian, and the
+    // definition (with the death, if they're dead) stays with `ActorSystem`.
     this.actors.clearPeds();
     this.arrest?.reset();
     this.police.standDown(this, true);
     this.projectiles.clear();
     this.fx.clear();
     this.pickups.reset();
-    // Il mezzo pedinato era uno di quelli appena tolti dalla lista: un pedinamento
-    // che sopravvive al mondo insegue un fantasma.
+    // The tailed vehicle was one of those just removed from the list: a tail
+    // that survives the world chases a ghost.
     this.tail?.stop();
     this.passenger?.reset();
-    // L'itinerario è disegnato fra due punti che stanno per non voler più dire
-    // niente (una partita caricata, un treno per Busan): si rifà al primo frame.
+    // The route is drawn between two points that are about to stop meaning
+    // anything (a loaded game, a train to Busan): it's redone on the first frame.
     this.route?.clear();
     this.waypoints?.clear();
   }
 
   /**
-   * Il treno. Dal §5.25 non c'è più una città da ricostruire — Seoul, Busan e
-   * Jeju stanno nella stessa mappa — quindi restano il salto fra due fermate e
-   * quello che va rimesso a posto attorno al giocatore: mondo svuotato, camera
-   * riagganciata, streaming ripopolato dove si arriva. `regionId` sopravvive
-   * perché i salvataggi e la rete metro lo passano ancora: qui significa
-   * soltanto «la prima fermata di quell'area».
+   * The train. Since §5.25 there's no longer a city to rebuild — Seoul, Busan and
+   * Jeju are on the same map — so what's left is the jump between two stops and
+   * what must be put back in place around the player: world emptied, camera
+   * reattached, streaming repopulated where you arrive. `regionId` survives
+   * because the saves and the metro network still pass it: here it only means
+   * “the first stop in that area”.
    */
   travelTo(regionId, stationId = null, opts = {}) {
     const fromArea = this.areaAt(this.player.x, this.player.y);
@@ -429,23 +429,23 @@ class Game {
     if (opts.silent) return;
     const toArea = this.areaAt(this.player.x, this.player.y);
     if (toArea && toArea.id !== fromArea?.id) {
-      // Un interurbano costa tempo: il treno per Busan non è la metro di due
-      // fermate, e il traghetto per Jeju ancora meno.
+      // An intercity trip costs time: the train to Busan isn't a two-stop
+      // metro ride, and the ferry to Jeju even less so.
       this.dayCycle.advance(toArea.id === 'jeju' || fromArea?.id === 'jeju' ? 2 : 1.25);
       this.hud.toast(`Arriving in ${toArea.hangul} ${toArea.name}`, 3.4);
     }
     if (station) this.hud.toast(`${station.hangul} · ${station.name}`, 2.4);
   }
 
-  /** In quale delle tre città si trova un punto (null = campagna o mare). */
+  /** Which of the three cities a point is in (null = countryside or sea). */
   areaAt(x, y) {
     return this.city.areaAt ? this.city.areaAt(x, y) : null;
   }
 
   /**
-   * Chiave con cui una zona entra nelle statistiche. Gli id dei distretti sono
-   * gli stessi in tutte e tre le città — è quello che tiene in piedi mercati e
-   * salvataggi — quindi da soli conterebbero Gangnam e Haeundae come un posto solo.
+   * The key with which a zone enters the statistics. District ids are
+   * the same in all three cities — that's what keeps markets and
+   * saves standing — so on their own they'd count Gangnam and Haeundae as one place.
    */
   districtKey(d) {
     const area = this.areaAt(this.player.x, this.player.y);
@@ -453,12 +453,12 @@ class Game {
   }
 
   /**
-   * Da capo, senza ricaricare la pagina. La città non c'entra: nasce da una seed
-   * fissa e non è mai cambiata. Quello che va rimesso a posto è tutto il resto —
-   * Jae-min, l'orologio, il ricercato, le statistiche e quel poco che gli interni
-   * ricordano. Senza questo metodo «Nuova partita» dopo aver caricato un
-   * salvataggio proseguiva la partita caricata, e «Esci al titolo» sarebbe stato
-   * un `location.reload()` travestito.
+   * From scratch, without reloading the page. The city has nothing to do with it: it's born from a fixed
+   * seed and has never changed. What must be put back in place is everything else —
+   * Jae-min, the clock, the wanted level, the statistics and the little the interiors
+   * remember. Without this method “New game” after loading a
+   * save carried on the loaded game, and “Quit to title” would have been
+   * a disguised `location.reload()`.
    */
   newGame() {
     if (this.indoors) this.leaveInterior();
@@ -487,18 +487,18 @@ class Game {
     });
     this.traffic.prewarm(this, 40, 18);
     this.pedSystem.prewarm(this, 40);
-    // Le griglie si rifanno a ogni frame, ma il primo dopo la partita nuova
-    // arriva *dopo* le collisioni del giocatore: senza questo si può nascere
-    // dentro un'auto appena immessa (§4).
+    // The grids are redone every frame, but the first one after the new game
+    // arrives *after* the player's collisions: without this you can spawn
+    // inside a car that has just been brought in (§4).
     this.vehicleGrid.rebuild(this.vehicles);
     this.pedGrid.rebuild(this.peds);
     this.camera.snapTo(this.player.x, this.player.y);
   }
 
   /**
-   * Ritorno al titolo. È una partita nuova più il menu iniziale davanti: la
-   * differenza con `newGame` è solo chi sta guardando, e infatti l'attract mode
-   * riparte esattamente come al boot.
+   * Back to the title. It's a new game plus the start menu in front: the
+   * difference from `newGame` is only who's watching, and in fact the attract mode
+   * restarts exactly as at boot.
    */
   toTitle() {
     this.newGame();
@@ -509,60 +509,60 @@ class Game {
     this.startMenu.open = true;
     this.startMenu.focus = 'items';
     this.startMenu.tab = null;
-    // L'elenco delle voci dipende da cosa c'è nel browser, e nel frattempo può
-    // essere cambiato: chi è appena passato dal menu di pausa ha quasi sempre
-    // salvato qualcosa.
+    // The list of entries depends on what's in the browser, and in the meantime it may
+    // have changed: whoever has just come through the pause menu has almost always
+    // saved something.
     this.startMenu.refresh();
-    // Il tema torna da solo: `music.direct` guarda `game.started` a ogni frame.
+    // The theme comes back by itself: `music.direct` looks at `game.started` every frame.
   }
 
-  // --- bus di eventi ----------------------------------------------------------
+  // --- event bus ---------------------------------------------------------------
   on(name, fn) { return this.events.on(name, fn); }
   once(name, fn) { return this.events.once(name, fn); }
   off(name, fn) { this.events.off(name, fn); }
   emit(name, ...args) { this.events.emit(name, ...args); }
 
   /**
-   * In che modalità sta girando il gioco (`core/modes.js`). Si risolve a ogni
-   * lettura ed è una manciata di predicati: chi lo chiede tre volte in un frame
-   * non paga niente, e non c'è uno stato in più da tenere allineato.
+   * Which mode the game is running in (`core/modes.js`). It's resolved on every
+   * read and it's a handful of predicates: whoever asks three times in a frame
+   * pays nothing, and there's no extra state to keep aligned.
    */
   get mode() {
     return resolveMode(this);
   }
 
   /**
-   * Il mondo è fermo. Era una riga di `update` con quattro `or` dentro; adesso è
-   * la modalità a dirlo. Chi legge questo campo non è cambiato, e una modalità in
-   * più (un dialogo di missione, una schermata di fallimento) adesso è una riga in
-   * `core/modes.js` invece di un quinto `or` qui e di un ramo in ognuno di loro.
+   * The world is stopped. It was a line of `update` with four `or`s in it; now it's
+   * the mode that says so. Whoever reads this field hasn't changed, and one more
+   * mode (a mission dialogue, a failure screen) is now one line in
+   * `core/modes.js` instead of a fifth `or` here and a branch in each of them.
    */
   get paused() {
     return !this.mode.worldRuns;
   }
 
   /**
-   * L'apertura, e quello che viene dopo (`story/intro.js`). `start` lo chiama la
-   * cutscene quando finisce — saltata o guardata che sia — così il passaggio di
-   * consegne è uno solo e non due.
+   * The opening, and what comes after (`story/intro.js`). `start` is called by the
+   * cutscene when it ends — skipped or watched — so the handover
+   * is a single one and not two.
    */
   playIntro() {
     this.cutscene.play(this, INTRO, 'intro', (game) => {
       game.start(false);
       handoff(game);
-      // Da qui parte M1 (`02-cutscene-iniziale.md`, «il passaggio di consegne»):
-      // l'innesco è lo stesso di Kkachi — il motore acceso — e sta nella missione.
+      // M1 starts from here (`02-cutscene-iniziale.md`, “the handover”):
+      // the trigger is the same as Kkachi's — the engine switched on — and it lives in the mission.
       beginCampaign(game);
     });
   }
 
 
-  // --- marcatori sulla mappa --------------------------------------------------
+  // --- markers on the map ------------------------------------------------------
   //
-  // `game.markers` esisteva già ed era letto da `hud.drawMinimap` e da
-  // `mapview.drawPanel`; quello che mancava era il modo di **scriverlo**. Un
-  // marcatore ha un `id` perché il caso normale è spostarlo, non accumularlo: la
-  // decisione presa con l'utente è **un blip solo, sulla missione in corso**.
+  // `game.markers` already existed and was read by `hud.drawMinimap` and
+  // `mapview.drawPanel`; what was missing was a way to **write** it. A
+  // marker has an `id` because the normal case is moving it, not piling them up: the
+  // decision taken with the user is **a single blip, on the current mission**.
   setMarker(id, x, y, opts = {}) {
     const mk = { id, x, y, ...opts };
     const i = this.markers.findIndex((m) => m.id === id);
@@ -580,32 +580,32 @@ class Game {
     this.markers.length = 0;
   }
 
-  /** True quando il giocatore è in un interno: negozio oppure stazione metro. */
+  /** True when the player is in an interior: a shop or a metro station. */
   get indoors() {
     return !!((this.shops && this.shops.active) || (this.metro && this.metro.inside));
   }
 
-  /** Pianta attiva condivisa da collisioni, camera e minimappa interna. */
+  /** Active floor plan shared by collisions, camera and the interior minimap. */
   get interiorFloor() {
     if (this.metro?.inside) return this.metro.floor;
     return this.shops?.floor || null;
   }
 
-  /** Chiude in modo sicuro qualunque interno senza lasciare coordinate locali. */
+  /** Safely closes any interior without leaving local coordinates behind. */
   leaveInterior() {
     if (this.metro?.inside) this.metro.forceExit(this);
     if (this.shops?.active) this.shops.forceExit(this);
   }
 
-  /** Notte di gioco: la decide l'orologio, e da lì scendono fari, lampioni e insegne. */
+  /** Game night: decided by the clock, and headlights, street lamps and signs follow from it. */
   get isNight() {
     return this.dayCycle.isNight;
   }
 
   /**
-   * Il rettangolo giocabile e i suoi solidi: la città, oppure la pianta del piano
-   * in cui si è entrati. Collisioni a piedi e raggi delle armi passano di qui e
-   * non hanno bisogno di sapere dove si trova il giocatore.
+   * The playable rectangle and its solids: the city, or the plan of the floor
+   * you've entered. Collisions on foot and weapon rays go through here and
+   * don't need to know where the player is.
    */
   area() {
     if (this.indoors) {
@@ -615,18 +615,18 @@ class Game {
     return { grid: this.city.solidGrid, x0: 40, y0: 40, x1: this.city.w - 40, y1: this.city.h - 40 };
   }
 
-  // --- callback dal mondo ----------------------------------------------------
+  // --- callbacks from the world ------------------------------------------------
   //
-  // Restano metodi, e restano i chiamanti di prima: `vehicle.js`, `player.js`,
-  // `pedestrians.js`, `projectiles.js` e `shops.js` chiamano `game.onQualcosa`
-  // esattamente come facevano. Quello che è cambiato è che ognuno finisce con un
-  // `emit`, così chi vuole *osservare* un fatto — una fase di missione, una riga
-  // di Kkachi — si iscrive invece di farsi aggiungere un `if` qui dentro.
+  // They stay methods, and the callers stay the same as before: `vehicle.js`, `player.js`,
+  // `pedestrians.js`, `projectiles.js` and `shops.js` call `game.onSomething`
+  // exactly as they did. What has changed is that each one ends with an
+  // `emit`, so whoever wants to *observe* an event — a mission phase, a Kkachi
+  // line — subscribes instead of having an `if` added in here.
   onDistrictChange(d) {
     this.hud.showDistrict(d);
-    // **Nuovo prima di segnarlo**, e non è pignoleria: chi ascolta l'evento lo
-    // riceve quando la zona è già in elenco, e una riga di Kkachi che dice «qui
-    // non ci sei mai stato» non avrebbe più modo di saperlo.
+    // **New before marking it**, and it isn't pedantry: whoever listens to the event
+    // receives it when the zone is already on the list, and a Kkachi line saying “you've
+    // never been here” would have no way of knowing any more.
     const key = this.districtKey(d);
     const first = !this.stats.districts.has(key);
     this.stats.districts.add(key);
@@ -637,12 +637,12 @@ class Game {
     this.stats.stolen++;
     v.protect = true;
     this.hud.toast(`${VEHICLE_TYPES[v.kind].label} acquired`, 1.8);
-    // Rubare un'auto vuota in un vicolo non lo denuncia nessuno; strapparla dalle
-    // mani di qualcuno sotto gli occhi di un testimone sì, e a una pattuglia ancora
-    // di più. **È una condizione del ricercato, non dell'evento**: qui c'era un
-    // `return` anticipato, e siccome l'`emit` sta in fondo salire su un'auto vuota
-    // non lo mandava a nessuno. Salire sulla berlina del padre — che è ferma e
-    // vuota da una notte — non faceva partire M1, mentre rubarne una in corsa sì.
+    // Stealing an empty car in an alley gets reported by nobody; snatching it from
+    // someone's hands in front of a witness does, and from a patrol even
+    // more so. **It's a condition of the wanted level, not of the event**: there was an
+    // early `return` here, and since the `emit` is at the bottom, getting into an empty car
+    // didn't send it to anyone. Getting into the father's saloon — which has been stationary and
+    // empty all night — didn't start M1, while stealing one in motion did.
     let witness = false;
     if (v.occupiedTheft) {
       const cop = this.police.cops.some((p) => !p.dead && dist(p.x, p.y, v.x, v.y) < 420);
@@ -650,9 +650,9 @@ class Game {
       if (cop) this.wanted.report('copTheft', this);
       else if (witness) this.wanted.report('theft', this);
     }
-    // `witness` esce insieme all'evento perché **chi l'ha visto lo sa solo qui**:
-    // un istante dopo la griglia dei pedoni è già un'altra, e ricalcolarlo altrove
-    // vorrebbe dire riscrivere questa regola una seconda volta (§4).
+    // `witness` goes out together with the event because **who saw it is only known here**:
+    // an instant later the pedestrians' grid is already a different one, and recomputing it elsewhere
+    // would mean writing this rule a second time (§4).
     this.emit('enterVehicle', v, witness);
   }
 
@@ -663,8 +663,8 @@ class Game {
 
   onVehicleImpact(v, impact) {
     const isPlayer = v.driver === 'player';
-    // Sotto i 30 px/s è lo strisciare di un paraurti in coda: farlo suonare
-    // riempirebbe la strada di lamiere a ogni semaforo.
+    // Below 30 px/s it's a bumper scraping in a queue: making it sound
+    // would fill the street with crunching metal at every traffic light.
     if (impact > 30) this.audio.impact(v.x, v.y, impact);
     if (impact > 90) {
       this.fx.addSparks(v.x, v.y, -v.vx, -v.vy, Math.min(14, impact / 22));
@@ -687,7 +687,7 @@ class Game {
       this.player.exitVehicle(this, true);
       this.player.damage(42, 0, 0, this);
     }
-    // Onda d'urto: chi è troppo vicino non se la racconta.
+    // Shock wave: whoever is too close doesn't live to tell the tale.
     for (const p of this.pedGrid.queryCircle(v.x, v.y, 100)) {
       if (p.dead) continue;
       const d = dist(p.x, p.y, v.x, v.y) || 1;
@@ -699,17 +699,17 @@ class Game {
       this.player.damage(60 - pd * 0.3, (this.player.x - v.x) / (pd || 1), (this.player.y - v.y) / (pd || 1), this);
     }
     this.pedSystem.alarm(v.x, v.y, 700, this, null);
-    // Far saltare una macchina è un reato solo se l'hai fatta saltare tu: le
-    // carambole del traffico non devono mandare la centrale in allarme.
+    // Blowing up a car is a crime only if you blew it up: traffic
+    // pile-ups mustn't put dispatch on alert.
     if (v.lastAttacker === this.player) this.wanted.report('wreck', this);
     v.protect = false;
     this.emit('vehicleDestroyed', v);
   }
 
   /**
-   * Un mezzo di terra finito in acqua. Non è un'esplosione: è uno spruzzo, il
-   * relitto che cala e chi era al volante che annega. La macchina va tolta subito
-   * dalla lista, altrimenti resta a galleggiare in fondo al Han per tutta la partita.
+   * A land vehicle that ended up in the water. It isn't an explosion: it's a splash, the
+   * wreck sinking and whoever was at the wheel drowning. The car must be removed from the list
+   * right away, otherwise it stays floating at the bottom of the Han for the whole game.
    */
   onVehicleSunk(v) {
     this.fx.addSplash(v.x, v.y, 22, 1.6);
@@ -720,10 +720,10 @@ class Game {
       this.player.die(this);
     }
     v.dead = true;
-    v.deadT = 24;      // lo streaming lo raccoglie al prossimo giro
+    v.deadT = 24;      // streaming picks it up on the next round
     v.protect = false;
-    // Togliere il veicolo dalla lista non libera il suo stallo di sosta: senza
-    // questo, il posto resta occupato da un fantasma per il resto della partita.
+    // Removing the vehicle from the list doesn't free its parking bay: without
+    // this, the space stays taken by a ghost for the rest of the game.
     if (v.spot) v.spot.taken = false;
     const i = this.vehicles.indexOf(v);
     if (i >= 0) this.vehicles.splice(i, 1);
@@ -743,8 +743,8 @@ class Game {
     }
     this.fx.addBlood(p.x, p.y, clamp(speed / 220, 0.5, 1.6));
     this.audio.bodyFall(p.x, p.y);
-    // Investito, non colpito: il grido è quello di chi ha visto la macchina
-    // arrivare. Chi muore di piombo cade e basta.
+    // Run over, not shot: the scream is that of someone who saw the car
+    // coming. Whoever dies from lead just falls.
     if (v && Math.random() < 0.6) this.audio.scream(p.x, p.y, p.voice, true);
     if (v) {
       this.fx.addDust(p.x, p.y, v.vx, v.vy, 3);
@@ -754,10 +754,10 @@ class Game {
   }
 
   /**
-   * Manopola della radio. Sta qui e non in `player` perché si usa in due posti —
-   * al volante e dentro un locale — e in nessuno dei due è un'azione del
-   * personaggio. Premerla dove non si sentirebbe niente lo dice, invece di
-   * aprire uno stream muto.
+   * Radio dial. It lives here and not in `player` because it's used in two places —
+   * at the wheel and inside a venue — and in neither is it an action of the
+   * character. Pressing it where nothing would be heard says so, instead of
+   * opening a mute stream.
    */
   updateRadioKeys() {
     if (!this.input.wasPressed('KeyR') || this.paused) return;
@@ -772,7 +772,7 @@ class Game {
       this.radio.off(this);
     } else {
       this.radio.next(this);
-      // `inCar` perché Kkachi sta nel motore: la radio di un 편의점 non è la sua.
+      // `inCar` because Kkachi lives in the engine: a 편의점's radio isn't theirs.
       this.emit('radioOn', !!inCar);
     }
   }
@@ -784,7 +784,7 @@ class Game {
     this.emit('playerDeath');
   }
 
-  // --- combattimento ---------------------------------------------------------
+  // --- combat ------------------------------------------------------------------
   damagePed(p, dmg, dx, dy, source, knock = 0) {
     this.pedSystem.hurt(p, dmg, dx, dy, this, source, knock);
   }
@@ -805,19 +805,19 @@ class Game {
     }
   }
 
-  /** Uno sparo si sente: i pedoni nel raggio reagiscono — quelli del piano, se dentro. */
+  /** A shot is heard: pedestrians within range react — those on the floor, if inside. */
   alarm(x, y, r, source) {
     if (this.shops?.active) this.shops.alarm(x, y, r, this, source);
     else if (this.metro?.inside) return;
     else this.pedSystem.alarm(x, y, r, this, source);
   }
 
-  /** Risveglio all'ospedale del distretto più vicino, senza arsenale. */
+  /** Waking up at the hospital of the nearest district, without an arsenal. */
   respawnPlayer() {
     const pl = this.player;
-    // Se si muore dentro un negozio la barella arriva lo stesso: l'interno si
-    // chiude prima di spostare il giocatore, o resterebbe in un limbo con le
-    // coordinate della pianta.
+    // If you die inside a shop the stretcher arrives anyway: the interior is
+    // closed before moving the player, or they'd stay in limbo with the
+    // floor plan's coordinates.
     if (this.indoors) this.leaveInterior();
     let best = this.city.hospitals[0];
     let bestD = Infinity;
@@ -827,45 +827,45 @@ class Game {
     }
     pl.revive(best.x, best.y);
     pl.angle = Math.PI / 2;
-    // In corsia il ricercato si azzera: è il prezzo già pagato con la morte, e
-    // svegliarsi con quattro stelle addosso sarebbe una condanna senza uscita.
+    // On the ward the wanted level is cleared: it's the price already paid with death, and
+    // waking up with four stars on you would be an inescapable sentence.
     this.wanted.reset();
     this.police.standDown(this, true);
     this.camera.snapTo(pl.x, pl.y);
     this.fx.clear();
-    // Le mine restano armate anche dopo la morte di chi le ha messe: al risveglio
-    // in corsia si troverebbe il quartiere minato e nessun modo di saperlo.
+    // Mines stay armed even after the death of whoever laid them: on waking
+    // on the ward you'd find the neighbourhood mined and no way of knowing.
     this.projectiles.clear();
     pl.district = this.city.districtAt(pl.x, pl.y);
     this.hud.showDistrict(pl.district);
-    // In corsia si paga: un quarto dei contanti. È il costo della morte adesso che
-    // i soldi servono a qualcosa, e non svuota le tasche a chi ha appena cominciato.
+    // On the ward you pay: a quarter of your cash. It's the cost of death now that
+    // money is useful for something, and it doesn't empty the pockets of someone who has just started.
     const bill = Math.round(pl.money * 0.25);
     pl.money -= bill;
     this.hud.toast(`${best.name} hospital: they patched you up, but your weapons are gone`, 4);
     if (bill > 0) this.hud.toast(`Hospital bill: ${won(bill)}`, 4);
     this.emit('respawn', best);
-    // Uscire dall'ospedale è un punto pulito: niente stelle, HP pieni, in piedi
-    // davanti a una porta. Se una sconfitta non si salva qui, l'unico modo di
-    // riavere quello che si aveva prima è non ricaricare mai.
+    // Leaving the hospital is a clean point: no stars, full HP, standing
+    // in front of a door. If a defeat isn't saved here, the only way to
+    // get back what you had before is to never reload.
     autosave(this, 'hospital');
   }
 
   /**
-   * Arrestato. È la seconda sconfitta del gioco, e deve **costare in modo
-   * diverso** dalla prima o tanto varrebbe morire: l'ospedale si prende un
-   * quarto dei contanti e ti rimette in piedi subito, la cella si prende meno
-   * denaro (un quinto, la cauzione) ma **sei ore**. Perdere una notte di Seoul
-   * è un prezzo che il gioco sa già far sentire — cambia la luce, cambia il
-   * tempo, chiudono i locali — e non ne serviva uno nuovo.
+   * Arrested. It's the game's second defeat, and it must **cost
+   * differently** from the first or you might as well die: the hospital takes a
+   * quarter of your cash and puts you back on your feet straight away, the cell takes less
+   * money (a fifth, the bail) but **six hours**. Losing a Seoul night
+   * is a price the game already knows how to make felt — the light changes, the
+   * weather changes, the venues close — and a new one wasn't needed.
    *
-   * L'arsenale è confiscato come in corsia: `revive` fa già esattamente questo.
+   * The arsenal is confiscated as on the ward: `revive` already does exactly that.
    */
   bustPlayer() {
     const pl = this.player;
     if (this.indoors) this.leaveInterior();
-    // In campagna e all'aeroporto non ci sono commissariati: lì ti portano
-    // all'ospedale del distretto, che è l'unico edificio pubblico che c'è.
+    // In the countryside and at the airport there are no police stations: there they take you
+    // to the district hospital, which is the only public building there is.
     const places = this.city.stations.length ? this.city.stations : this.city.hospitals;
     let best = places[0];
     let bestD = Infinity;
@@ -883,8 +883,8 @@ class Game {
     this.camera.snapTo(pl.x, pl.y);
     this.fx.clear();
     this.projectiles.clear();
-    // Sei ore di cella: l'orologio va *fatto girare*, non spostato, o il meteo
-    // all'uscita sarebbe quello di quando sei entrato (§5.11).
+    // Six hours in a cell: the clock must be *run*, not moved, or the weather
+    // on release would be the one from when you went in (§5.11).
     this.dayCycle.advance(6);
     pl.district = this.city.districtAt(pl.x, pl.y);
     this.hud.showDistrict(pl.district);
@@ -897,19 +897,19 @@ class Game {
     autosave(this, 'out of the cell');
   }
 
-  // --- ciclo ----------------------------------------------------------------
+  // --- loop --------------------------------------------------------------------
   update(dt) {
     const input = this.input;
     this.mobileControls?.update(dt);
-    // In background non avanza niente: né mondo, né titolo, né tavole automatiche.
-    // Il primo frame visibile riparte dallo stesso stato e senza input trattenuti.
+    // In the background nothing advances: neither world, nor title, nor automatic boards.
+    // The first visible frame restarts from the same state and with no held inputs.
     if (this.hidden) {
       this.audio.update(dt, this);
       input.endFrame();
       return;
     }
-    // Le modalità che si prendono l'intero frame (i pannelli, il titolo, il dialogo) dicono da sé
-    // cosa fanno in `core/modes.js`: qui non c'è più un ramo per ognuna.
+    // The modes that take the whole frame (panels, title, dialogue) say for themselves
+    // what they do in `core/modes.js`: there's no longer a branch here for each.
     const step = this.mode.step;
     if (step) {
       step(this, dt);
@@ -917,8 +917,8 @@ class Game {
     }
 
     if (input.wasPressed('Escape')) {
-      // `backOut` è il pannello audio del menu: ESC lì dentro torna alle voci
-      // invece di chiudere tutto.
+      // `backOut` is the menu's audio panel: ESC in there goes back to the entries
+      // instead of closing everything.
       if (this.mode.id === 'arrest') this.arrest.skip(this);
       else if (this.metro.open) this.metro.close(this);
       else if (this.shopMenu.open) this.shopMenu.close(this);
@@ -926,8 +926,8 @@ class Game {
       else if (!this.menu.backOut()) { this.menu.toggle(); this.audio.ui(this.menu.open ? 'open' : 'close'); }
       else this.audio.ui('close');
     }
-    // La mappa della città non serve dentro un negozio: le coordinate sono quelle
-    // della pianta, e il puntino finirebbe in un angolo di Seoul a caso.
+    // The city map isn't needed inside a shop: the coordinates are those
+    // of the floor plan, and the dot would end up in a random corner of Seoul.
     if (input.wasPressed('KeyM') && !this.shopMenu.open && !this.metro.open && !this.indoors) {
       if (this.menu.open) this.menu.open = false;
       this.mapView.toggle();
@@ -941,8 +941,8 @@ class Game {
     const canUseMetro = this.metro.open || (!this.menu.open && !this.mapView.open && !this.shopMenu.open && this.mode.playerRuns);
     const metroUsed = canUseMetro ? this.metro.update(dt, this) : false;
     this.updateRadioKeys();
-    // L'audio gira anche in pausa: i letti si abbassano invece di spegnersi (uno
-    // stacco netto suona come un guasto) e i suoni dei menu restano a volume pieno.
+    // Audio runs even when paused: the beds are lowered instead of switched off (a
+    // hard cut sounds like a fault) and menu sounds stay at full volume.
     this.audio.update(dt, this);
     this.radio.update(dt, this);
     const cursor = this.mode.cursor;
@@ -958,9 +958,9 @@ class Game {
     }
 
     this.time += dt;
-    // L'orologio è l'unico sistema che gira anche dentro un negozio. Un orologio
-    // che si ferma è un orologio a cui il giocatore smette di credere, e restare
-    // al riparo aspettando che faccia giorno deve poter funzionare.
+    // The clock is the only system that runs even inside a shop. A clock
+    // that stops is a clock the player stops believing in, and staying
+    // in shelter waiting for daylight must be able to work.
     this.dayCycle.update(dt);
     this.trafficScale = this.dayCycle.trafficScale;
     this.pedScale = this.dayCycle.pedScale;
@@ -972,35 +972,35 @@ class Game {
     const prevX = this.player.x;
     const prevY = this.player.y;
 
-    // **Prima dei negozi**, e non per eleganza: un punto di missione e una porta
-    // possono stare nello stesso metro quadro, e chi consuma il tasto per primo
-    // alza `enterCooldown`, che è quello che fa desistere l'altro. Quando il
-    // giocatore è lì per la missione, la missione vince.
-    // Prima delle missioni: se il pedinamento finisce in questo frame, la fase che
-    // lo ascolta lo sa adesso e non al giro dopo.
-    // Con le manette addosso (`mode.playerRuns` falso) il giocatore non fa niente
-    // di suo: né missioni, né porte, né cortili. La fase riprende da `busted`.
+    // **Before the shops**, and not for elegance: a mission point and a door
+    // can be on the same square metre, and whoever consumes the key first
+    // raises `enterCooldown`, which is what makes the other give up. When the
+    // player is there for the mission, the mission wins.
+    // Before the missions: if the tail ends in this frame, the phase
+    // listening to it knows now and not on the next round.
+    // With handcuffs on (`mode.playerRuns` false) the player does nothing
+    // of their own: no missions, no doors, no yards. The phase resumes from `busted`.
     const live = this.mode.playerRuns;
     if (live) {
       this.tail.update(dt, this);
       this.carry.update(dt, this);
       this.missions.update(dt, this);
     }
-    // Subito dopo, e prima dei negozi: una fase che è appena cambiata ha già
-    // spostato il blip, e l'itinerario che si disegna in questo frame è quello
-    // della meta nuova. Dentro un edificio si ferma da sé (`route.update`).
+    // Right after, and before the shops: a phase that has just changed has already
+    // moved the blip, and the route drawn in this frame is the one
+    // to the new destination. Inside a building it stops by itself (`route.update`).
     this.waypoints.update(this);
     this.route.update(dt, this);
-    // Poi i cortili, e **prima dei negozi** per la stessa ragione delle missioni:
-    // dentro lo stesso recinto stanno il banco della banda e la busta del cortile,
-    // e chi consuma il tasto per primo alza `enterCooldown`. I due tasti sono
-    // diversi apposta (`E` il banco, `F` la busta), ma l'ordine resta quello.
+    // Then the yards, and **before the shops** for the same reason as the missions:
+    // inside the same compound there are the gang's stall and the yard's envelope,
+    // and whoever consumes the key first raises `enterCooldown`. The two keys are
+    // different on purpose (`E` the stall, `F` the envelope), but the order stays the same.
     if (live) this.turfs.update(dt, this);
-    // Gli incontri dopo i cortili e prima dei negozi: `F` è anche il tasto della busta.
+    // Encounters after the yards and before the shops: `F` is also the envelope key.
     if (live) this.encounters.update(dt, this);
     else this.encounters.actions.length = 0;
-    // I negozi girano poi: decidono se il frame si svolge in strada o dentro
-    // un edificio, e il giocatore deve muoversi già nello spazio giusto.
+    // Then the shops run: they decide whether the frame takes place in the street or inside
+    // a building, and the player must already be moving in the right space.
     if (this.metro.inside || !live) {
       this.shops.actions.length = 0;
       this.shops.near = null;
@@ -1008,49 +1008,49 @@ class Game {
       this.shops.update(dt, this);
     }
     if (live) this.player.update(dt, this);
-    // Dentro un edificio la città si ferma — traffico, pedoni, raccolte — e il
-    // ricercato **resta congelato**: se si raffreddasse, la porta diventerebbe il
-    // nascondiglio che §5.8 non vuole. La polizia è l'unica eccezione: continua a
-    // lavorare, ma sulla porta invece che sul giocatore (`police.siege`), perché
-    // uscire dopo un minuto e ritrovare la strada com'era è la scena che manca.
+    // Inside a building the city stops — traffic, pedestrians, pickups — and the
+    // wanted level **stays frozen**: if it cooled down, the door would become the
+    // hiding place §5.8 doesn't want. The police are the only exception: they keep
+    // working, but on the door instead of the player (`police.siege`), because
+    // coming out after a minute and finding the street as it was is the missing scene.
     if (!this.indoors) {
-      // Il ricercato legge l'avvistamento calcolato dalla polizia, la polizia scrive
-      // gas e sterzo delle volanti: la fisica di quei veicoli la integra `traffic`,
-      // che deve girare dopo.
-      // Le stelle si congelano finché dura la scena: niente raffreddamento a metà.
+      // The wanted level reads the sighting computed by the police, the police write
+      // the squad cars' throttle and steering: the physics of those vehicles is integrated by `traffic`,
+      // which must run afterwards.
+      // The stars freeze while the scene lasts: no cooling down halfway through.
       if (live) this.wanted.update(dt, this);
       this.police.update(dt, this);
-      // Come la polizia: `life` scrive gas e sterzo dei mezzi che pilota (aerei,
-      // barche, trattori, l'auto della fuga e le volanti di quartiere), e la
-      // fisica gliela integra `traffic` — che quindi deve girare dopo.
+      // Like the police: `life` writes the throttle and steering of the vehicles it pilots (planes,
+      // boats, tractors, the getaway car and the neighbourhood squad cars), and the
+      // physics is integrated by `traffic` — which therefore must run afterwards.
       this.life.update(dt, this);
       this.traffic.update(dt, this);
       this.pedSystem.update(dt, this);
-      // Dopo lo streaming dei pedoni: `stream` ha appena tolto dalla lista chi era
-      // troppo lontano, e chi ha un nome va rimesso al suo posto subito, non al
-      // frame dopo — o per un frame il banco è vuoto.
+      // After pedestrian streaming: `stream` has just removed from the list whoever was
+      // too far away, and whoever has a name must be put back in place right away, not on the
+      // next frame — or for one frame the counter is empty.
       this.actors.update(dt, this);
       this.pickups.update(dt, this);
     } else if (this.shops.active) {
       this.police.siege(dt, this);
     }
-    // Gli esplosivi girano anche dentro: una granata in un 노래방 rimbalza sui
-    // tramezzi e fa danno a chi c'è. Quello che *non* può fare è sopravvivere alla
-    // porta, e infatti `shops` svuota la lista a ogni passaggio (mine comprese).
+    // Explosives run inside too: a grenade in a 노래방 bounces off the
+    // partitions and damages whoever is there. What it *can't* do is survive the
+    // door, and in fact `shops` empties the list at every passage (mines included).
     this.projectiles.update(dt, this);
     this.fx.update(dt, this);
-    // Kkachi guarda la sua tabella due volte al secondo, e solo mentre il mondo
-    // gira: un menu aperto mette in pausa la battuta, scendere dall'auto la perde
-    // (regola 5). Sta qui in fondo perché non muove niente — legge e basta.
+    // Kkachi looks at their table twice a second, and only while the world
+    // runs: an open menu pauses the line, getting out of the car loses it
+    // (rule 5). It sits down here because it moves nothing — it only reads.
     this.kkachi.update(dt, this);
     this.passenger.update(dt, this);
-    // Dopo la fisica: la volante ha già mosso le ruote e il giocatore ci sta dentro.
+    // After the physics: the squad car has already moved its wheels and the player is inside it.
     this.arrest.update(dt, this);
     this.hud.update(dt);
     tickAutosave(dt, this);
 
-    // Statistiche di guida. Entrare e uscire da una porta è un salto di coordinate,
-    // non un chilometro percorso: durante lo stacco non si conta.
+    // Driving statistics. Going in and out of a door is a jump in coordinates,
+    // not a kilometre travelled: during the cut nothing is counted.
     if (!this.indoors && this.shops.fade < 0.5 && live) {
       this.stats.distance += dist(prevX, prevY, this.player.x, this.player.y);
     }
@@ -1059,23 +1059,23 @@ class Game {
 
     if (!this.indoors) this.emitSkids(dt);
 
-    // Col mirino del fucile di precisione la camera non sta più addosso al
-    // giocatore: se lo decide `player.cameraTarget`.
+    // With the sniper rifle scope the camera no longer stays on the
+    // player: `player.cameraTarget` decides.
     this.camera.follow(this.player.cameraTarget(this), dt, this.player.onFoot ? 0.2 : 0.4);
 
     input.endFrame();
   }
 
   /**
-   * Menu iniziale: Seoul gira dietro al titolo. Girano traffico, pedoni ed
-   * effetti — cioè tutto quello che si vede — e restano fermi il giocatore (non
-   * risponde ai comandi finché non si comincia) e **l'orologio**: dieci minuti
-   * passati a leggere il menu sono dieci ore di gioco, e la partita comincerebbe
-   * a un'ora decisa da quanto ci si è messi a premere Invio.
+   * Start menu: Seoul runs behind the title. Traffic, pedestrians and
+   * effects run — that is, everything you can see — and the player stays still (they don't
+   * respond to controls until the game starts) and so does **the clock**: ten minutes
+   * spent reading the menu are ten hours of game time, and the game would start
+   * at an hour decided by how long it took you to press Enter.
    *
-   * La camera gira piano attorno al punto di partenza e non si allontana: lo
-   * streaming immette il traffico attorno al **giocatore** (§3), e una camera che
-   * scappasse via inquadrerebbe strade vuote con le auto che svaniscono in vista.
+   * The camera turns slowly around the starting point and doesn't move away: streaming
+   * brings traffic in around the **player** (§3), and a camera that
+   * ran off would frame empty streets with cars vanishing in view.
    */
   updateAttract(dt) {
     this.audio.update(dt, this);
@@ -1086,8 +1086,8 @@ class Game {
 
     this.vehicleGrid.rebuild(this.vehicles);
     this.pedGrid.rebuild(this.peds);
-    // Anche dietro al titolo la gente vive: un aereo che passa e un capannello
-    // sull'angolo sono metà di quello che si vede da qui.
+    // Even behind the title people live: a plane passing and a huddle
+    // on the corner are half of what you see from here.
     this.life.update(dt, this);
     this.traffic.update(dt, this);
     this.pedSystem.update(dt, this);
@@ -1106,9 +1106,9 @@ class Game {
   }
 
   /**
-   * Cala la sera: si accendono i fari di quello che è già in strada. Si fa al
-   * cambio di fase e non a ogni frame perché `lightsOn` è anche una scelta del
-   * giocatore (`player.updateDriving`), e riscriverla di continuo gliela toglierebbe.
+   * Evening falls: the headlights of whatever is already in the street come on. It's done at the
+   * change of phase and not every frame because `lightsOn` is also a choice of the
+   * player (`player.updateDriving`), and rewriting it constantly would take it away from them.
    */
   switchLights() {
     this._wasNight = this.dayCycle.isNight;
@@ -1119,7 +1119,7 @@ class Game {
     this.hud.toast(this._wasNight ? `Night falls over ${place}` : `The sun rises over ${place}`, 3);
   }
 
-  /** Tracce di gomma per i veicoli che slittano nei paraggi. */
+  /** Tyre marks for vehicles skidding nearby. */
   emitSkids(dt) {
     this._skidT -= dt;
     if (this._skidT > 0) return;
@@ -1144,7 +1144,7 @@ class Game {
         this.fx.addSmoke(bx, by, 1, 0.5);
       }
     }
-    // Cerchioni sull'asfalto: chi ha preso i chiodi lascia una scia di scintille.
+    // Rims on the asphalt: whoever hit the spikes leaves a trail of sparks.
     for (const v of this.vehicles) {
       if (!v.flatTires || v.dead || Math.abs(v.speed) < 35) continue;
       if (dist(v.x, v.y, this.player.x, this.player.y) > 700) continue;
@@ -1157,7 +1157,7 @@ class Game {
   render() {
     const ctx = this.ctx;
     const mode = this.mode;
-    // I tasselli chiesti dalla carta nel frame scorso, entro il loro tetto di tempo.
+    // The tiles requested by the map in the last frame, within their time cap.
     this.mapTiles?.tick();
     if (mode.frame) {
       this.camera.applyUI(ctx);
@@ -1172,12 +1172,12 @@ class Game {
       mode.overlay(this, ctx);
       return;
     }
-    // La carta aperta copre tutto lo schermo: sotto non serve disegnare l'HUD, che
-    // chiederebbe anche i tasselli della minimappa. Restano solo i suoi avvisi.
+    // The open map covers the whole screen: there's no need to draw the HUD underneath, which
+    // would also request the minimap's tiles. Only its notices remain.
     if (!this.mapView.open) this.hud.draw(ctx, this);
     this.arrest.draw(ctx, this);
-    // Sopra l'HUD e sotto i menu: è una cosa che succede in strada, non un
-    // pannello. Il mondo continua a girare mentre si legge.
+    // Above the HUD and below the menus: it's something that happens in the street, not a
+    // panel. The world keeps running while you read.
     drawRadioCall(ctx, this);
     drawPassengerCall(ctx, this);
     this.mapView.draw(ctx, this);
@@ -1185,19 +1185,19 @@ class Game {
     this.menu.draw(ctx, this);
     this.shopMenu.draw(ctx, this);
     this.metro.draw(ctx, this);
-    // Per ultimo: il riquadro delle battute sta sopra tutto, HUD compreso.
+    // Last: the dialogue box sits above everything, HUD included.
     this.dialogue.draw(ctx, this);
   }
 }
 
-// --- avvio ------------------------------------------------------------------
+// --- startup -----------------------------------------------------------------
 const canvas = document.getElementById('game');
 const loading = document.getElementById('loading');
 const loadingText = document.getElementById('loading-text');
 const loadingBar = document.getElementById('loading-bar');
 
 const game = new Game(canvas);
-window.game = game; // comodo per ispezionare da console
+window.game = game; // handy for inspecting from the console
 
 function progress(text, value) {
   loadingText.textContent = text;
