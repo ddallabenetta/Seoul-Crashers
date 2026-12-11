@@ -1,5 +1,5 @@
-// Pedoni: camminano sull'anello di marciapiede degli isolati, attraversano sulle
-// strisce, entrano in panico se un'auto li sfiora e vengono investiti se non fanno in tempo.
+// Pedestrians: they walk around the blocks' pavement ring, cross at the
+// zebra crossings, panic if a car brushes past them and get run over if they don't make it in time.
 import { PED_KINDS, VEHICLE_TYPES } from '../render/sprites.js';
 import { SIDEWALK } from '../world/citygen.js';
 import { DISTRICT_BY_ID } from '../world/districts.js';
@@ -10,75 +10,75 @@ import { trafficRed } from '../world/roadgraph.js';
 import { WEAPONS, shoot, meleeSwing, hasLineOfSight } from './weapons.js';
 
 const BASE_MAX = 62;
-// Raggio del pedone quando urta una lamiera. Un filo più stretto di quello del
-// giocatore (7): un passante che sfiora uno specchietto non deve rimbalzare.
+// A pedestrian's radius when bumping into bodywork. A touch narrower than the
+// player's (7): a passer-by who brushes a wing mirror mustn't bounce.
 const PED_R = 6;
-// Quanto avanti si guarda per scartare attorno a un'auto ferma. Più in là si
-// comincia a scansare lamiere che non sono sulla strada e il marciapiede
-// diventa uno slalom.
+// How far ahead to look to sidestep a stationary car. Any further and you
+// start dodging bodywork that isn't on the street, and the pavement
+// becomes a slalom.
 const CAR_LOOK = 66;
-// Quanto si passa larghi dalla carrozzeria.
+// How wide a berth to give the bodywork.
 const CAR_CLEAR = 6;
-// Chi vuole camminare e per questo tempo non si muove davvero cambia idea. È la
-// valvola che impedisce a un incastro di durare per sempre — e siccome il
-// traffico frena per i pedoni (`senseAhead`), un pedone piantato in carreggiata
-// non è solo brutto: è una corsia chiusa.
+// Whoever wants to walk and doesn't really move for this long changes their mind. It's the
+// valve that stops a jam from lasting forever — and since
+// traffic brakes for pedestrians (`senseAhead`), a pedestrian stuck in the carriageway
+// isn't just ugly: it's a closed lane.
 const STUCK_TIME = 2.2;
-// Distanza a cui un teppista armato apre il fuoco, e quella a cui uno disarmato
-// smette di correre e comincia a menare.
+// Distance at which an armed thug opens fire, and the one at which an unarmed one
+// stops running and starts hitting.
 const GUN_RANGE = 330;
 const FIST_RANGE = 34;
 
-// Sotto questa pioggia chi non ha l'ombrello smette di vagare e si infila sotto
-// una tettoia. Chi l'ombrello ce l'ha tira dritto: è per quello che se lo porta.
+// In rain this heavy whoever has no umbrella stops wandering and ducks under
+// an awning. Whoever has one keeps going: that's why they carry it.
 const RAIN_SHELTER = 0.35;
-// Quanto lontano si va a cercare un portone. Più in là si arriva zuppi lo stesso
-// e si attraversa mezzo quartiere in mezzo al traffico.
+// How far to go looking for a doorway. Any further and you arrive soaked anyway,
+// having crossed half the neighbourhood through traffic.
 const SHELTER_REACH = 340;
-// Un portone è una sosta, non un parcheggio: scaduto il tempo si riprende la
-// strada. Senza questo tetto i marciapiedi si svuotano una volta sola e restano
-// vuoti per tutto il temporale — e i fermi occupano il tetto dello streaming al
-// posto di chi cammina.
+// A doorway is a stop, not a parking space: when the time is up you take to the
+// street again. Without this cap the pavements empty just once and stay
+// empty for the whole storm — and the people standing still take up the streaming cap
+// instead of those walking.
 const SHELTER_MAX = 40;
-// Quanto si affretta il passo sotto l'acqua. Poco: un marciapiede al piccolo
-// trotto si legge come panico, non come pioggia.
+// How much the pace quickens in the rain. A little: a pavement at a light
+// trot reads as panic, not as rain.
 const RAIN_HURRY = 0.12;
 
-// La strada reagisce (§5.36). Un oggetto e non costanti sciolte: ogni comportamento si
-// spegne da solo (una scena lo cambia a runtime per confrontare con e senza).
+// The street reacts (§5.36). An object and not loose constants: each behaviour
+// switches off on its own (a scene changes it at runtime to compare with and without).
 export const PED_TUNE = {
-  react: true,        // clacson e sirene
-  crossSmart: true,   // attraversamento: meta dalla larghezza vera, semaforo, finestra laterale
-  anchor: true,       // l'anello dei marciapiedi aspetta chi è rimasto indietro (e si riancora se è lontano)
-  hornR: 240,         // quanto lontano un clacson è un richiamo
-  hornNear: 120,      // entro questa distanza chi è sul marciapiede si volta e fa un passo indietro
-  sirenR: 320,        // una volante a sirena entro questo raggio: chi attraversa sgombera
-  greenMargin: 1.0,   // secondi di rosso che devono avanzare oltre la traversata
-  maxWait: 10,        // oltre questa attesa del verde si gira l'angolo invece di aspettare
+  react: true,        // horns and sirens
+  crossSmart: true,   // crossing: destination from the real width, traffic light, side window
+  anchor: true,       // the pavement ring waits for whoever has fallen behind (and re-anchors if far away)
+  hornR: 240,         // how far a horn is a call
+  hornNear: 120,      // within this distance whoever is on the pavement turns round and takes a step back
+  sirenR: 320,        // a squad car with its siren within this radius: whoever is crossing clears the way
+  greenMargin: 1.0,   // seconds of red that must remain beyond the crossing
+  maxWait: 10,        // beyond this wait for the green, turn the corner instead of waiting
 };
 
-// Le guardie del cortile tuo (§5.44). Spegnere `escort` riporta le guardie di prima: stanno nel
-// recinto, non ti seguono e non difendono niente.
+// The guards of your own yard (§5.44). Switching `escort` off restores the old guards: they stay in the
+// compound, don't follow you and defend nothing.
 export const GUARD_TUNE = {
-  escort: true,   // nel cortile tuo ti vengono dietro a distanza e ti guardano le spalle
-  max: 4,         // quante ti seguono (un cortile ne ha comunque 4 al massimo)
-  ringMin: 90,    // distanza minima dal giocatore: la formazione è larga e non lo blocca
-  ringStep: 14,   // di quanto si allarga la corona a ogni guardia in più
-  leave: 70,      // px oltre il recinto prima che smettano di scortare (isteresi sul bordo)
-  foeMargin: 70,  // px oltre il recinto in cui un ostile conta ancora come «nel cortile»
-  copRange: 340,  // un agente è ostile solo se ti ha a tiro (COP_FIRE_RANGE): mai per primi
-  hold: 150,      // distanza di tiro tenuta contro un ostile (come `life.engage`)
+  escort: true,   // in your own yard they follow you at a distance and watch your back
+  max: 4,         // how many follow you (a yard has 4 at most anyway)
+  ringMin: 90,    // minimum distance from the player: the formation is wide and doesn't block them
+  ringStep: 14,   // how much the ring widens with each extra guard
+  leave: 70,      // px beyond the compound before they stop escorting (hysteresis on the edge)
+  foeMargin: 70,  // px beyond the compound in which a hostile still counts as “in the yard”
+  copRange: 340,  // an officer is hostile only if they have you in range (COP_FIRE_RANGE): never first
+  hold: 150,      // firing distance kept against a hostile (like `life.engage`)
   range: 330,
 };
 
-/** Tinte degli ombrelli. La trasparente è quella coreana per eccellenza. */
+/** Umbrella colours. The clear one is the Korean one par excellence. */
 export const UMBRELLAS = ['#1c2029', '#2f4f7a', '#8c2f3c', '#3f6b4a', '#d9dde4', '#b8b0d8'];
 
-// Chi ha che voce (i timbri stanno in `audio.VOICES`). Non è un dato del
-// personaggio e non si vede da nessuna parte: l'unica cosa che il giocatore ne
-// sente è un grido ogni tanto, e basta una probabilità per tipo. Le ripetizioni
-// sono il peso — in un ufficio ci sono più uomini che donne, in un cantiere quasi
-// solo uomini, e i vecchi stanno dove sta la gente qualunque.
+// Who has which voice (the timbres live in `audio.VOICES`). It isn't part of the
+// character and isn't seen anywhere: the only thing the player
+// hears of it is a scream now and then, and one probability per type is enough. The repetitions
+// are the weight — in an office there are more men than women, on a building site almost
+// only men, and the elderly are wherever ordinary people are.
 const VOICE_MIX = {
   civil:    ['uomo', 'donna', 'anziano', 'giovane', 'donna'],
   office:   ['uomo', 'uomo', 'donna'],
@@ -90,14 +90,14 @@ const VOICE_MIX = {
   swat:     ['uomo'],
 };
 
-/** Anello di streaming: i pedoni nascono appena oltre il bordo dello schermo. */
+/** Streaming ring: pedestrians spawn just beyond the edge of the screen. */
 function ringFor(game) {
   const cam = game.camera;
   const viewR = Math.hypot(cam.viewW, cam.viewH) / (2 * cam.zoom);
   return { min: 0, max: Math.max(viewR + 380, viewR * 1.7), despawn: Math.max(viewR + 760, viewR * 2.4) };
 }
 
-/** True se il punto è fuori dal rettangolo inquadrato (con margine). */
+/** True if the point is outside the framed rectangle (with margin). */
 function outsideView(game, x, y, margin = 60) {
   const b = game.camera.bounds(margin);
   return x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h;
@@ -108,8 +108,8 @@ let nextId = 1;
 
 export function createPed(kind, x, y, rng) {
   const k = PED_KINDS[kind] || PED_KINDS.civil;
-  // Solo chi reagisce può essere armato: un impiegato che estrae la pistola in
-  // mezzo alla folla non è il tono che vogliamo, un teppista di Baekho sì.
+  // Only those who react can be armed: an office worker drawing a pistol in
+  // the middle of the crowd isn't the tone we want, a Baekho thug is.
   const armed = !!k.fights && rng.chance(0.45);
   return {
     id: nextId++,
@@ -135,64 +135,64 @@ export function createPed(kind, x, y, rng) {
     spin: 0,
     hostile: false,
     armed,
-    actor: null,      // personaggio nominato: lo possiede `entities/actors.js`
-    turf: null,       // territorio presidiato: lo guida lo stato `guard`
-    escortSlot: -1,   // posto nella scorta del giocatore nel cortile tuo (`watchYard`); -1 = ronda
-    dealer: false,    // 거래책: l'uomo con cui si tratta (vedi `spawnTurf`)
-    cop: false,       // in servizio: lo stato lo guida `police.copBehavior`
-    escort: false,    // sta portando via il giocatore (`entities/arrest.js`)
+    actor: null,      // named character: owned by `entities/actors.js`
+    turf: null,       // guarded territory: driven by the `guard` state
+    escortSlot: -1,   // place in the player's escort in your own yard (`watchYard`); -1 = patrol
+    dealer: false,    // 거래책: the man you deal with (see `spawnTurf`)
+    cop: false,       // on duty: the state is driven by `police.copBehavior`
+    escort: false,    // is taking the player away (`entities/arrest.js`)
     copWeapon: null,
-    // Chi ha un compito da `life.js`. `role` dice quale mestiere sta facendo (e
-    // quindi che ordini riceve), `ev` il fatto a cui appartiene, `aggro` chi gli
-    // ha appena sparato. Stanno qui e non in un oggetto a parte perché un pedone
-    // con una forma sola è un pedone che il motore JS non ricompila a ogni evento.
+    // Whoever has a task from `life.js`. `role` says which trade they're doing (and
+    // so which orders they receive), `ev` the event they belong to, `aggro` who
+    // has just shot at them. They live here and not in a separate object because a pedestrian
+    // with a single shape is a pedestrian the JS engine doesn't recompile at every event.
     role: null,
     ev: null,
     aggro: null,
-    job: null,        // campo assegnato al bracciante (stato `work`)
-    home: null,       // dove rincasa a fine turno (stato `commute`)
-    talkT: 0,         // sta parlando: lo disegna `scene.drawPed`
-    spotX: 0, spotY: 0, faceA: 0,   // il posto in un raduno (stato `gather`)
-    gone: false,      // despawnato dallo streaming (vedi `stream`)
+    job: null,        // field assigned to the farmhand (`work` state)
+    home: null,       // where they go home at the end of the shift (`commute` state)
+    talkT: 0,         // is talking: drawn by `scene.drawPed`
+    spotX: 0, spotY: 0, faceA: 0,   // their place in a gathering (`gather` state)
+    gone: false,      // despawned by streaming (see `stream`)
     fireT: 0,
     bleedT: 0,
-    stuckT: 0,        // da quanto vuole muoversi senza riuscirci (vedi `unstick`)
+    stuckT: 0,        // how long they've wanted to move without managing to (see `unstick`)
     crossX: 0,
     crossY: 0,
-    crossSX: 0,       // da dove è sceso: ci si torna se il clacson lo coglie nella prima metà
+    crossSX: 0,       // where they stepped down from: they go back there if the horn catches them in the first half
     crossSY: 0,
-    detourT: 0,       // deviazione laterale di chi ha un compito e si è incastrato
+    detourT: 0,       // sideways deviation for whoever has a task and has got stuck
     detX: 0, detY: 0,
-    crossPend: false, // aspetta il verde e poi attraversa senza ritirare il dado
+    crossPend: false, // waits for the green and then crosses without rolling the dice again
     crossWaits: 0,
-    hurryT: 0,        // secondi di passo svelto (clacson, sirena)
-    faceT: 0,         // secondi in cui lo sguardo non segue la velocità (voltato verso un clacson)
-    reactT: -99,      // ultimo istante in cui ha reagito a un clacson
-    cleared: false,   // ha già sgomberato per una sirena in questa traversata
-    // Chi si porta dietro l'ombrello. Si decide alla nascita e non quando
-    // comincia a piovere: in una visuale dall'alto un passante sotto l'acqua
-    // *è* un ombrello, e vederli comparire tutti insieme sopra le teste
-    // tradirebbe che sono un effetto e non una cosa che la gente ha con sé.
+    hurryT: 0,        // seconds of brisk pace (horn, siren)
+    faceT: 0,         // seconds in which the gaze doesn't follow the velocity (turned towards a horn)
+    reactT: -99,      // last moment they reacted to a horn
+    cleared: false,   // has already cleared the way for a siren on this crossing
+    // Who carries an umbrella. It's decided at birth and not when
+    // it starts raining: in a top-down view a passer-by in the rain
+    // *is* an umbrella, and seeing them all appear at once above people's heads
+    // would betray that they're an effect and not something people carry with them.
     umbrella: rng.chance(0.62) ? rng.int(0, UMBRELLAS.length - 1) : -1,
-    // Chi, restando a mani nude sotto l'acqua, si infila sotto una tettoia invece
-    // di rassegnarsi. Come per l'ombrello si decide alla nascita, e per la stessa
-    // ragione: vedere tutti muoversi nello stesso istante tradirebbe l'effetto.
+    // Who, staying empty-handed in the rain, ducks under an awning instead
+    // of resigning themselves. As with the umbrella it's decided at birth, and for the same
+    // reason: seeing everyone move at the same instant would betray the effect.
     shy: rng.chance(0.75),
-    shelterCd: rng.range(0, 7),   // sfasa anche la prima corsa al riparo
+    shelterCd: rng.range(0, 7),   // also staggers the first dash for shelter
     shelterT: 0,
     shelterX: 0, shelterY: 0, shelterA: 0,
-    // Soglia di pioggia sotto la quale *questo* pedone decide che è passata: chi
-    // esce prima e chi aspetta l'ultima goccia.
+    // The rain threshold below which *this* pedestrian decides it has passed: some
+    // come out early and some wait for the last drop.
     rainOut: rng.range(0.08, 0.3),
   };
 }
 
 /**
- * Chi può fare il 거래책 di un territorio. Il criterio è **dov'è**, non come si
- * sente: chiedere `state === 'guard'` sembrava più sicuro e chiudeva il banco al
- * primo spavento — un'auto che accosta, un tamponamento a due isolati, un allarme
- * — cioè quasi sempre. Fuori dal recinto invece non si tratta davvero: uno che sta
- * scappando per strada non è il contatto di nessuno.
+ * Who can act as a territory's 거래책. The criterion is **where they are**, not how they
+ * feel: requiring `state === 'guard'` seemed safer and closed the stall at the
+ * first fright — a car pulling over, a shunt two blocks away, an alarm
+ * — that is, almost always. Outside the compound, on the other hand, no real dealing happens: someone
+ * fleeing down the street is nobody's contact.
  */
 export function canDeal(t, d) {
   return !!d && !d.dead && !d.gone && !d.hostile && d.turf === t
@@ -205,16 +205,16 @@ function dealerLost(t) {
 }
 
 /**
- * Il contatto va rimpiazzato, ma non subito se lo hai steso tu. Senza rimpiazzo un
- * territorio resta senza banco per il resto della partita appena lo streaming si
- * porta via il 거래책 — e succede da solo, standogli lontano un minuto. Con un
- * rimpiazzo istantaneo, invece, sparargli non costerebbe niente.
+ * The contact must be replaced, but not right away if you're the one who knocked them down. Without a replacement a
+ * territory stays without a stall for the rest of the game as soon as streaming
+ * takes the 거래책 away — and that happens by itself, just by staying away for a minute. With an
+ * instant replacement, on the other hand, shooting them would cost nothing.
  */
 const DEALER_WAIT = 18;
 
 function refreshDealer(t, peds, dt) {
   if (!dealerLost(t)) { t.dealerT = 0; return; }
-  // Steso: si aspetta. Sparito dallo streaming: subentra il primo che c'è.
+  // Knocked down: wait. Gone through streaming: the first one there takes over.
   const killed = t.dealer && t.dealer.dead;
   t.dealerT = (t.dealerT || 0) + dt;
   if (killed && t.dealerT < DEALER_WAIT) return;
@@ -228,7 +228,7 @@ function refreshDealer(t, peds, dt) {
   }
 }
 
-/** Punto centrale del marciapiede per lato/t di un isolato. */
+/** Centre point of the pavement for a block's side/t. */
 function sidewalkPoint(block, side, t, out = {}) {
   const m = SIDEWALK * 0.78;
   switch (side) {
@@ -251,21 +251,21 @@ export class PedestrianSystem {
     this.peds = peds;
     this.tmp = {};
     this.spawnTimer = 0;
-    this._sq = [];     // scratch per la ricerca dei portoni
-    this._cars = [];   // scratch: le lamiere ferme attorno al pedone in esame
+    this._sq = [];     // scratch for the doorway search
+    this._cars = [];   // scratch: the stationary bodywork around the pedestrian being examined
     this._goal = { x: 0, y: 0 };
-    this._sirens = []; // le volanti a sirena in movimento, rifatte a ogni frame
-    this._eq = [];     // scratch: archi attorno a un attraversamento
-    this._rp = {};     // scratch: il punto dell'anello sotto il pedone
-    // Il cortile tuo in cui sta il giocatore, la scorta e gli ostili (`watchYard`, §5.44).
+    this._sirens = []; // squad cars moving with their sirens on, redone every frame
+    this._eq = [];     // scratch: edges around a crossing
+    this._rp = {};     // scratch: the point on the ring under the pedestrian
+    // The yard of yours the player is in, the escort and the hostiles (`watchYard`, §5.44).
     this._yard = { turf: null, dx: 1, dy: 0, escort: [], foes: [] };
   }
 
   /**
-   * Un clacson si sente (§5.36). Arriva dal bus (`game.emit('honk', veicolo)`) e si
-   * risolve sulla griglia dei pedoni: nessun ciclo su tutti, nessun O(n²). Chi sta
-   * attraversando o torna indietro (se è nella prima metà) o allunga il passo; chi è
-   * sul marciapiede e il clacson l'ha vicino si volta e fa mezzo passo indietro.
+   * A horn is heard (§5.36). It comes from the bus (`game.emit('honk', vehicle)`) and is
+   * resolved on the pedestrians' grid: no loop over everyone, no O(n²). Whoever is
+   * crossing either turns back (if in the first half) or quickens their pace; whoever is
+   * on the pavement with the horn nearby turns round and takes half a step back.
    */
   hearHonk(src, game) {
     if (!PED_TUNE.react || !src) return;
@@ -288,9 +288,9 @@ export class PedestrianSystem {
         const ux = (src.x - p.x) / (d || 1), uy = (src.y - p.y) / (d || 1);
         p.angle = Math.atan2(uy, ux);
         p.state = 'idle';
-        p.idleT = 0.45 + (p.id % 5) * 0.12;   // sfasati senza consumare l'rng
-        // Lo scarto indietro fa girare il corpo verso dove scivola (`updatePed` allinea
-        // l'angolo alla velocità): per tutta la sosta lo sguardo resta sul rumore.
+        p.idleT = 0.45 + (p.id % 5) * 0.12;   // staggered without consuming the rng
+        // The step back turns the body towards where it's sliding (`updatePed` aligns
+        // the angle with the velocity): for the whole pause the gaze stays on the noise.
         p.faceT = p.idleT;
         p.vx -= ux * 55;
         p.vy -= uy * 55;
@@ -298,7 +298,7 @@ export class PedestrianSystem {
     }
   }
 
-  /** Una volante a sirena in moto abbastanza vicina da far sgomberare la carreggiata. */
+  /** A squad car moving with its siren on close enough to make the carriageway clear. */
   sirenNear(x, y, r) {
     const r2 = r * r;
     for (const s of this._sirens) {
@@ -308,14 +308,14 @@ export class PedestrianSystem {
   }
 
   /**
-   * Chi entra in un territorio con un ferro in mano se ne accorge. La soglia è
-   * volutamente bassa — arma diversa dai pugni, oppure già ricercato — perché una
-   * banda che ti lascia passeggiare in mezzo ai suoi affari non è una banda.
-   * Passarci disarmati e in fretta si può: è l'unica via per andare a trattare.
+   * Whoever enters a territory with a weapon in hand gets noticed. The threshold is
+   * deliberately low — any weapon other than fists, or already wanted — because a
+   * gang that lets you stroll through the middle of its business isn't a gang.
+   * Passing through unarmed and quickly is possible: it's the only way to go and deal.
    *
-   * **Nel cortile tuo si entra come si vuole** (§5.31): con la mazza in mano, con
-   * le stelle addosso, di corsa. Una banda che punta la pistola al proprio capo è
-   * il primo modo in cui una conquista si trasformerebbe in una punizione.
+   * **You enter your own yard however you like** (§5.31): with a bat in hand, with
+   * stars on you, running. A gang pointing a pistol at its own boss would be
+   * the first way a conquest turned into a punishment.
    */
   watchTurfs(game, dt = 0) {
     const pl = game.player;
@@ -328,8 +328,8 @@ export class PedestrianSystem {
       const inside = pl.x > t.x - 40 && pl.x < t.x + t.w + 40 && pl.y > t.y - 40 && pl.y < t.y + t.h + 40;
       if (inside && !t.warned) {
         t.warned = true;
-        // Il mestiere della banda si legge entrando: è l'unico posto in cui il
-        // giocatore può scoprire che qui si commercia, e perché adesso non può.
+        // The gang's trade is read on entering: it's the only place where the
+        // player can find out that there's trading here, and why they can't right now.
         if (mine) game.hud.toast(`${t.hangul} · ${t.place} — it is yours`, 3);
         else game.hud.toast(`${t.hangul} · ${t.trade} — ${t.place}`, 3);
         if (provoking) game.hud.toast('They won\'t deal while you carry that', 2.8);
@@ -346,13 +346,13 @@ export class PedestrianSystem {
   }
 
   /**
-   * Il cortile tuo in cui sei adesso, e chi lo minaccia (§5.44). Gira una volta per frame
-   * e prepara tutto quello che serve alle guardie: **chi ti scorta** (fino a `max`, in ordine
-   * di id, senza il 거래책 che sta al suo banco) e **chi è ostile** là dentro. L'elenco è per
-   * ruolo — chi spara a te, l'agente che ti ha a tiro — e non «tutti tranne i miei»
-   * (docs/trappole.md): una guardia non scambia mai sé stessa o un compagno per un nemico.
-   * Un agente conta solo se ti ha a tiro: le guardie non attaccano la polizia per prime,
-   * e il suo sangue non fa salire il ricercato (non è un reato tuo).
+   * The yard of yours you're in now, and who threatens it (§5.44). It runs once per frame
+   * and prepares everything the guards need: **who escorts you** (up to `max`, in order
+   * of id, excluding the 거래책 at their stall) and **who is hostile** in there. The list is by
+   * role — whoever shoots at you, the officer who has you in range — and not “everyone except mine”
+   * (docs/trappole.md): a guard never mistakes themself or a comrade for an enemy.
+   * An officer only counts if they have you in range: guards don't attack the police first,
+   * and their blood doesn't raise the wanted level (it isn't your crime).
    */
   watchYard(game) {
     const y = this._yard;
@@ -363,12 +363,12 @@ export class PedestrianSystem {
     if (!GUARD_TUNE.escort || !game.turfs || game.indoors) return;
     const pl = game.player;
     if (pl.dying) return;
-    // Isteresi: dentro si entra a recinto, e se ne esce a `leave` px dal recinto.
+    // Hysteresis: you enter at the compound, and leave at `leave` px from the compound.
     const t = game.turfs.turfAt(pl.x, pl.y, was ? GUARD_TUNE.leave : 0);
     if (!t || !game.turfs.mine(t)) return;
     y.turf = t;
 
-    // Il dietro-le-spalle: direzione del passo, smorzata; da fermo resta l'ultima.
+    // The behind-your-back direction: walking direction, damped; when standing still the last one stays.
     const sp = Math.hypot(pl.vx, pl.vy);
     if (was !== t) {
       y.dx = Math.cos(pl.angle);
@@ -400,11 +400,11 @@ export class PedestrianSystem {
   }
 
   /**
-   * Cosa fa una guardia del cortile tuo mentre ci sei dentro, o `null` se resta alla ronda.
-   * Prima gli ostili — si ingaggia il più vicino con la stessa manovra degli eventi di
-   * `life.js`, che tiene la distanza di tiro e gira l'angolo se c'è un muro in mezzo — poi la
-   * scorta: un posto fisso dietro e di lato, abbastanza lontano da non intralciarti. Il posto
-   * resta dentro il recinto, che è anche quello che le riporta alla ronda quando esci.
+   * What a guard of your own yard does while you're in it, or `null` if they stay on patrol.
+   * Hostiles first — the nearest is engaged with the same manoeuvre as the events of
+   * `life.js`, which keeps firing distance and goes round the corner if there's a wall in between — then the
+   * escort: a fixed place behind and to the side, far enough away not to get in your way. The place
+   * stays inside the compound, which is also what brings them back to patrol when you leave.
    */
   guardOrder(p, dt, game, y) {
     const pl = game.player;
@@ -423,7 +423,7 @@ export class PedestrianSystem {
 
     const t = y.turf;
     const back = Math.atan2(-y.dy, -y.dx);
-    // Una corona a ventaglio dietro di te: ±0,8 e ±1,6 rad dal retro.
+    // A fan-shaped ring behind you: ±0.8 and ±1.6 rad from the rear.
     const k = p.escortSlot;
     const a = back + (k % 2 ? 1 : -1) * (0.8 + 0.8 * (k >> 1));
     const r = GUARD_TUNE.ringMin + k * GUARD_TUNE.ringStep;
@@ -432,13 +432,13 @@ export class PedestrianSystem {
     p.idleT = 0;
     const dp = dist(p.x, p.y, pl.x, pl.y);
     if (dp < GUARD_TUNE.ringMin * 0.75) {
-      // Troppo addosso: un passo indietro invece di restare fra i piedi.
+      // Too close: a step back instead of staying underfoot.
       const l = dp || 1;
       return { x: p.x + ((p.x - pl.x) / l) * 40, y: p.y + ((p.y - pl.y) / l) * 40, speed: p.baseSpeed * 0.7 };
     }
     const dg = dist(p.x, p.y, gx, gy);
     if (dg < 22) {
-      // Al suo posto: si guarda fuori, dalla parte opposta a te.
+      // In their place: looking outwards, on the side opposite you.
       p.angle = approachAngle(p.angle, Math.atan2(p.y - pl.y, p.x - pl.x), dt * 3);
       return { x: p.x, y: p.y, speed: 0 };
     }
@@ -452,8 +452,8 @@ export class PedestrianSystem {
     const sir = this._sirens;
     sir.length = 0;
     if (PED_TUNE.react) {
-      // Un posto di blocco (`blockCar`) e una volante sbarcata hanno la sirena ma non
-      // vengono da nessuna parte: non è da loro che si sgombera.
+      // A roadblock (`blockCar`) and a squad car that has disembarked have a siren but aren't
+      // coming from anywhere: they're not the ones to clear the way for.
       for (const v of game.vehicles) {
         if (v.siren && v.driver === 'cop' && !v.dead && !v.deployed && !v.blockCar && Math.abs(v.speed) > 40) sir.push(v);
       }
@@ -461,7 +461,7 @@ export class PedestrianSystem {
     for (const p of this.peds) this.updatePed(p, dt, game);
   }
 
-  /** Riempie i marciapiedi al primo avvio, anche in campo visivo. */
+  /** Fills the pavements at first start, even in the field of view. */
   prewarm(game, count = 60) {
     for (let i = 0; i < count * 4 && this.peds.length < count; i++) {
       this.spawnNear(game.player, game, { min: 60, max: 1200, allowVisible: true });
@@ -473,24 +473,24 @@ export class PedestrianSystem {
     const ring = ringFor(game);
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const p = this.peds[i];
-      // Chi è già stato congedato da qualcun altro (l'agente che risale in
-      // volante, il bracciante che ha chiuso la porta di casa, il rapinatore che
-      // è salito in auto): `gone` è l'unica cosa che quei sistemi possono
-      // scrivere, la lista la taglia solo chi la possiede.
+      // Whoever has already been dismissed by someone else (the officer getting back in the
+      // squad car, the farmhand who has shut their front door, the robber who
+      // got into the car): `gone` is the only thing those systems can
+      // write, the list is cut only by whoever owns it.
       if (p.gone) { this.peds.splice(i, 1); continue; }
       if (p.dead) {
         p.deadT += dt;
         if (p.deadT > 30) { p.gone = true; this.peds.splice(i, 1); continue; }
       }
-      // `gone` serve a chi tiene riferimenti ai pedoni (la polizia): un agente
-      // despawnato dallo streaming non deve restare a fare la caccia da fantasma.
-      // Chi è dentro un fatto di `life.js` (`p.ev`) resiste molto più a lungo: una
-      // rapina che comincia al bordo dell'anello perdeva il rapinatore a metà
-      // scena, e l'evento si chiudeva da solo senza che fosse successo niente.
-      // Il margine sta sotto i 3000 px oltre i quali `life` chiude l'evento.
-      // Un attore (`entities/actors.js`) resiste quanto chi è dentro un fatto, e per
-      // la stessa ragione: chi ti aspetta dietro un banco non deve sparire perché sei
-      // andato a prendere l'auto. Quando cade, `ActorSystem` lo rimette al suo posto.
+      // `gone` is for whoever holds references to pedestrians (the police): an officer
+      // despawned by streaming mustn't stay on the hunt as a ghost.
+      // Whoever is inside a `life.js` event (`p.ev`) holds out much longer: a
+      // robbery starting at the edge of the ring lost the robber halfway through the
+      // scene, and the event closed by itself without anything having happened.
+      // The margin stays below the 3000 px beyond which `life` closes the event.
+      // An actor (`entities/actors.js`) holds out as long as whoever is inside an event, and for
+      // the same reason: whoever is waiting for you behind a counter mustn't vanish because you
+      // went to get the car. When they drop, `ActorSystem` puts them back in their place.
       if (dist(p.x, p.y, pl.x, pl.y) > (p.ev || p.actor ? ring.despawn * 1.8 : ring.despawn)) {
         p.gone = true;
         this.peds.splice(i, 1);
@@ -508,9 +508,9 @@ export class PedestrianSystem {
   }
 
   /**
-   * Uomini di guardia dentro un territorio vicino. Non usano i marciapiedi (in un
-   * piazzale non ce ne sono) e non passano dagli isolati: stanno nel rettangolo
-   * della banda e basta.
+   * Men on guard inside a nearby territory. They don't use the pavements (in a
+   * yard there are none) and don't go through the blocks: they stay in the gang's
+   * rectangle and that's it.
    */
   spawnTurf(pl, game, ring) {
     const rng = this.rng;
@@ -522,19 +522,19 @@ export class PedestrianSystem {
       if (here >= 4) continue;
       const x = t.x + 14 + rng.range(0, Math.max(1, t.w - 28));
       const y = t.y + 14 + rng.range(0, Math.max(1, t.h - 28));
-      // Un territorio è piccolo e si guarda da fuori: pretendere che nasca *fuori
-      // campo* come i passanti significa non vederci mai nessuno. Basta che non
-      // compaia addosso al giocatore, e i suoi uomini ci sono già quando arrivi.
+      // A territory is small and is seen from outside: insisting that it spawns *off
+      // frame* like passers-by means never seeing anyone there. It's enough that it doesn't
+      // appear on top of the player, and its men are already there when you arrive.
       if (dist(x, y, pl.x, pl.y) < 300) continue;
       const ped = createPed('gangster', x, y, rng);
       ped.turf = t;
       ped.gang = t.gang;
-      ped.armed = rng.chance(0.7); // in casa propria sono armati quasi tutti
+      ped.armed = rng.chance(0.7); // on their own turf almost all of them are armed
       ped.state = 'guard';
-      // Chi fa il 거래책 lo decide `refreshDealer` al prossimo frame, e lo decide
-      // da solo: due punti che scrivono lo stesso flag lasciavano in giro un
-      // secondo uomo marchiato come contatto, e il giocatore andava a parlare con
-      // quello sbagliato.
+      // Who acts as 거래책 is decided by `refreshDealer` on the next frame, and it decides
+      // alone: two places writing the same flag left a
+      // second man marked as the contact lying around, and the player went to talk to
+      // the wrong one.
       this.peds.push(ped);
       return ped;
     }
@@ -543,8 +543,8 @@ export class PedestrianSystem {
 
   spawnNear(pl, game, ring = ringFor(game)) {
     const rng = this.rng;
-    // Prima i territori: sono pochi e vanno riempiti, altrimenti si arriva in un
-    // piazzale con il tag dipinto a terra e nessuno a difenderlo.
+    // Territories first: there are few of them and they must be filled, otherwise you arrive in a
+    // yard with the tag painted on the ground and nobody defending it.
     if (rng.chance(0.35)) {
       const g = this.spawnTurf(pl, game, ring);
       if (g) return g;
@@ -561,7 +561,7 @@ export class PedestrianSystem {
       const d = dist(pt.x, pt.y, pl.x, pl.y);
       if (d > ring.max || d < ring.min) continue;
       if (!ring.allowVisible && !outsideView(game, pt.x, pt.y, 40)) continue;
-      // Mai far comparire un pedone sotto le ruote di qualcuno.
+      // Never make a pedestrian appear under someone's wheels.
       if (game.vehicleGrid) {
         const cars = game.vehicleGrid.queryCircle(pt.x, pt.y, 46);
         if (cars.some((v) => !v.spot)) continue;
@@ -584,7 +584,7 @@ export class PedestrianSystem {
 
   updatePed(p, dt, game) {
     if (p.dead) {
-      // Ragdoll povero ma efficace: scivola, gira su se stesso e lascia la scia.
+      // Cheap but effective ragdoll: it slides, spins round and leaves a trail.
       p.vx = damp(p.vx, 0, 0.12, dt);
       p.vy = damp(p.vy, 0, 0.12, dt);
       p.x += p.vx * dt;
@@ -600,42 +600,42 @@ export class PedestrianSystem {
     }
     const x0 = p.x, y0 = p.y;
 
-    // Pericolo: veicoli veloci nei paraggi. La stessa query serve anche alle
-    // lamiere ferme, che sono l'opposto — un muro invece di una minaccia — e
-    // rifarla per loro sarebbe la seconda query per pedone per frame.
+    // Danger: fast vehicles nearby. The same query also serves the
+    // stationary bodywork, which is the opposite — a wall instead of a threat — and
+    // redoing it for them would be the second query per pedestrian per frame.
     const cars = this._cars;
     cars.length = 0;
     const threats = game.vehicleGrid.queryCircle(p.x, p.y, 130);
     for (const v of threats) {
       if (!sameLevel(p, v)) continue;
       const sp = Math.hypot(v.vx, v.vy);
-      // Solida solo la lamiera senza nessuno al volante: è quella in sosta, quella
-      // abbandonata e quella che il giocatore ha appena lasciato lì. Rendere solide
-      // anche le auto guidate chiuderebbe una corsia — il traffico frena per i
-      // pedoni, e un pedone incastrato davanti a un muso non se ne va più.
+      // Only bodywork with nobody at the wheel is solid: the parked kind, the
+      // abandoned kind and the kind the player has just left there. Making driven
+      // cars solid too would close a lane — traffic brakes for
+      // pedestrians, and a pedestrian stuck in front of a nose never gets out.
       if (!v.driver && !airborne(v) && sp < 12) cars.push(v);
       if (sp < 70) continue;
       const dx = p.x - v.x;
       const dy = p.y - v.y;
       const d = Math.hypot(dx, dy);
-      // Solo se il veicolo sta puntando verso il pedone
+      // Only if the vehicle is heading towards the pedestrian
       const towards = (v.vx * dx + v.vy * dy) / (sp * (d || 1));
       if (d < 120 && towards > 0.55) {
         p.panic = Math.max(p.panic, 2.4);
         p.fleeFromX = v.x;
         p.fleeFromY = v.y;
       }
-      // Investimento
+      // Run over
       if (d < 22 && sp > 85) this.knockDown(p, v, game);
     }
-    // Chi è in servizio non scappa dalle auto: se scappasse, il primo inseguimento
-    // in mezzo al traffico scioglierebbe la pattuglia. Vale identico per chi ha un
-    // compito da `life.js`: una rapina in riva a un boulevard finirebbe prima di
-    // cominciare, sciolta dal traffico invece che dalla polizia.
+    // Whoever is on duty doesn't flee from cars: if they did, the first chase
+    // through traffic would break up the patrol. It's exactly the same for whoever has a
+    // task from `life.js`: a robbery beside a boulevard would end before
+    // it began, broken up by traffic instead of by the police.
     if (p.cop || p.state === 'errand' || p.state === 'goto') p.panic = 0;
 
     if (p.hurryT > 0) p.hurryT -= dt;
-    // Una sirena che arriva: chi è in carreggiata esce dalla parte più vicina, di corsa.
+    // A siren approaching: whoever is in the carriageway gets out on the nearest side, running.
     if (p.state === 'crossing' && !p.cleared && this._sirens.length
       && this.sirenNear(p.x, p.y, PED_TUNE.sirenR)) {
       p.cleared = true;
@@ -651,20 +651,20 @@ export class PedestrianSystem {
       p.state = p.panic > 0 ? 'flee' : 'walk';
     }
 
-    // Una guardia che ha finito di correre o di sparare torna al recinto. Senza,
-    // qualunque spavento la promuove a passante per sempre: e siccome dai 철마파
-    // ci si arriva **guidando**, e un'auto che accosta fa scappare chi ha intorno,
-    // il 거래책 spariva proprio nel momento in cui serviva.
-    // Non basta guardare se è ancora dentro il recinto: fuggendo a 2,1× per due
-    // secondi ne esce di trecento pixel, e da `walk` non ci tornerebbe mai più.
-    // È lo stato `guard` a riportarcelo, camminando.
+    // A guard who has finished running or shooting goes back to the compound. Without this,
+    // any fright promotes them to passer-by forever: and since you reach the 철마파
+    // **by driving**, and a car pulling over makes those around it flee,
+    // the 거래책 vanished exactly when you needed them.
+    // Checking whether they're still inside the compound isn't enough: fleeing at 2.1× for two
+    // seconds takes them three hundred pixels out, and from `walk` they'd never get back.
+    // It's the `guard` state that brings them back, walking.
     if (p.turf && !p.hostile && p.panic <= 0 && (p.state === 'walk' || p.state === 'idle')) {
       p.state = 'guard';
     }
 
-    // Il riparo è uno stato di riposo, non una gabbia: panico, ostilità e
-    // servizio riscrivono `state` da soli e portano fuori dal portone senza che
-    // qui serva un caso apposta.
+    // Shelter is a resting state, not a cage: panic, hostility and
+    // duty rewrite `state` by themselves and lead out of the doorway without
+    // needing a dedicated case here.
     const rain = game.dayCycle.rain;
     if (p.shelterCd > 0) p.shelterCd -= dt;
     if (rain > RAIN_SHELTER && p.shy && p.umbrella < 0 && p.shelterCd <= 0
@@ -683,12 +683,12 @@ export class PedestrianSystem {
         break;
       }
       case 'post': {
-        // Sta al suo posto. `idle` non serviva: è una **sosta**, scade da sola e
-        // rimette a camminare — chi sta dietro un banco se ne andava a spasso dopo
-        // un secondo. Qui invece si torna a `home` se ci si allontana (un urto, la
-        // folla) e si guarda dove si deve guardare. È lo stato in cui nasce un
-        // attore (`entities/actors.js`); se ne esce solo da panico, ostilità o un
-        // ordine, che riscrivono `state` da soli senza un caso apposta.
+        // Stays at their post. `idle` wasn't enough: it's a **pause**, it expires by itself and
+        // sets them walking again — whoever stood behind a counter wandered off after
+        // a second. Here instead they go back to `home` if they drift away (a bump, the
+        // crowd) and look where they're supposed to look. It's the state an
+        // actor is born in (`entities/actors.js`); it's left only through panic, hostility or an
+        // order, which rewrite `state` by themselves without a dedicated case.
         const home = p.home || p;
         const away = Math.hypot(home.x - p.x, home.y - p.y);
         if (away > 8) {
@@ -697,8 +697,8 @@ export class PedestrianSystem {
           targetSpeed = p.baseSpeed * 0.55;
         } else {
           targetSpeed = 0;
-          // `approachAngle` e non `damp`: un angolo interpolato per differenza si
-          // gira dalla parte lunga quando i due stanno a cavallo di ±π.
+          // `approachAngle` and not `damp`: an angle interpolated by difference
+          // turns the long way round when the two straddle ±π.
           p.angle = approachAngle(p.angle, p.faceA, dt * 3);
         }
         break;
@@ -717,7 +717,7 @@ export class PedestrianSystem {
         const d = dist(p.x, p.y, pl.x, pl.y);
         const aim = Math.atan2(pl.y - p.y, pl.x - p.x);
         p.fireT -= dt;
-        // Chi si è messo al riparo dentro un'auto, o è già lontano, non vale la pena.
+        // Whoever has taken cover inside a car, or is already far away, isn't worth it.
         if (!pl.onFoot || pl.dying || d > 900) {
           p.hostile = false;
           p.state = 'walk';
@@ -725,8 +725,8 @@ export class PedestrianSystem {
           break;
         }
         if (p.armed) {
-          // Tiene la distanza di tiro, ma solo se un tiro ce l'ha: con un muro in
-          // mezzo si sbriga a girarci intorno invece di restare lì a mirare il nulla.
+          // Keeps firing distance, but only if they have a shot: with a wall
+          // in between they hurry round it instead of staying there aiming at nothing.
           const los = hasLineOfSight(game, p.x, p.y, pl.x, pl.y);
           const hold = los && d < 130;
           targetSpeed = p.baseSpeed * (!los || d > GUN_RANGE ? 1.7 : hold ? 1.1 : 0.3);
@@ -752,9 +752,9 @@ export class PedestrianSystem {
       }
       case 'shelter': {
         p.shelterT -= dt;
-        // Smesso di piovere non si riparte tutti insieme: la fine della pioggia
-        // diventa un conto alla rovescia diverso per ognuno, e sotto la tettoia
-        // resta chi ci sta ancora bene.
+        // When the rain stops nobody sets off all together: the end of the rain
+        // becomes a different countdown for each person, and under the awning
+        // stays whoever is still happy there.
         if (rain < p.rainOut && p.shelterT > 6) p.shelterT = 1 + this.rng.range(0, 5);
         if (p.shelterT <= 0) {
           p.state = 'walk';
@@ -765,21 +765,21 @@ export class PedestrianSystem {
         ty = p.shelterY;
         if (dist(p.x, p.y, tx, ty) < 9) {
           targetSpeed = 0;
-          // Da fermi si guarda la strada, non il muro: è quello che rende
-          // leggibile dall'alto una fila di gente sotto una tettoia.
+          // Standing still you look at the street, not at the wall: it's what makes
+          // a row of people under an awning readable from above.
           p.angle = approachAngle(p.angle, p.shelterA, 3 * dt);
         } else {
-          targetSpeed = p.baseSpeed * 1.35;   // gli ultimi metri si fanno di corsa
+          targetSpeed = p.baseSpeed * 1.35;   // the last few metres are done at a run
         }
         break;
       }
       case 'guard': {
-        // Presidio: si gira dentro il proprio recinto e non ne esce. Uscire
-        // vorrebbe dire pathfinding e marciapiedi, e un tizio che ciondola
-        // davanti a un magazzino non ha bisogno né dell'uno né degli altri.
+        // Guard duty: they walk around inside their own compound and don't leave it. Leaving
+        // would mean pathfinding and pavements, and a guy loitering
+        // in front of a warehouse needs neither.
         const t = p.turf;
         if (!t) { p.state = 'walk'; break; }
-        // Cortile tuo e ci sei dentro: ti scorta e ti difende (§5.44); il banco resta al banco.
+        // Your own yard and you're in it: they escort and defend you (§5.44); the stall stays at the stall.
         if (this._yard.turf === t && !p.dealer) {
           const o = this.guardOrder(p, dt, game, this._yard);
           if (o) { tx = o.x; ty = o.y; targetSpeed = o.speed; break; }
@@ -789,9 +789,9 @@ export class PedestrianSystem {
           targetSpeed = 0;
           break;
         }
-        // Il 거래책 non fa il giro del recinto: sta dove tratta. Un contatto che
-        // ciondola trasforma i 54 px del banco in un inseguimento con `E` in mano,
-        // ed è anche il modo in cui si capisce chi comanda in un cortile.
+        // The 거래책 doesn't walk round the compound: they stay where they deal. A contact who
+        // loiters turns the stall's 54 px into a chase with `E` in hand,
+        // and it's also how you can tell who's in charge in a yard.
         if (p.dealer) {
           if (!p.postX) { p.postX = p.x; p.postY = p.y; }
           tx = p.postX;
@@ -810,17 +810,17 @@ export class PedestrianSystem {
         break;
       }
       case 'goto': {
-        // Un personaggio della storia che segue una fila di punti (M8: chi si pedina e poi
-        // scappa). Non è `errand` perché non appartiene a un fatto di `life.js`, e non è
-        // `commute` perché la meta non è sua: la scrive la missione in `p.goto`. Non si
-        // spaventa — è lui che decide quando correre — e arrivato in fondo si ferma lì.
+        // A story character following a row of points (M8: whoever is tailed and then
+        // runs off). It isn't `errand` because it doesn't belong to a `life.js` event, and it isn't
+        // `commute` because the destination isn't theirs: the mission writes it in `p.goto`. They don't
+        // get frightened — they decide when to run — and once at the end they stop there.
         const g = p.goto;
         if (!g || !g.path.length) { p.state = 'walk'; break; }
         const wp = g.path[g.i];
         tx = wp.x;
         ty = wp.y;
         targetSpeed = g.speed;
-        // Come `errand`: un chiosco o un'auto sulla fila di punti si aggira di lato.
+        // Like `errand`: a kiosk or a car on the row of points is walked round sideways.
         if (p.detourT > 0) {
           p.detourT -= dt;
           tx = p.x + p.detX * 60;
@@ -831,7 +831,7 @@ export class PedestrianSystem {
           if (g.i >= g.path.length) {
             if (g.loop) g.i = 0;
             else {
-              // `p.goto` resta: chi l'ha scritto legge `arrived` per sapere che ci è arrivato.
+              // `p.goto` stays: whoever wrote it reads `arrived` to know they've got there.
               g.arrived = true;
               p.state = 'post';
               p.home = { x: wp.x, y: wp.y };
@@ -841,18 +841,18 @@ export class PedestrianSystem {
         break;
       }
       case 'errand': {
-        // Ha un compito: dove andare lo decide `life.order`, allo stesso modo in
-        // cui lo stato `duty` lo chiede a `police.copBehavior`. Qui non si sa (e
-        // non si deve sapere) se sta rapinando un negozio o difendendo un cortile.
+        // Has a task: where to go is decided by `life.order`, in the same way
+        // the `duty` state asks `police.copBehavior`. Here it isn't known (and
+        // mustn't be known) whether they're robbing a shop or defending a yard.
         const order = game.life ? game.life.order(p, dt, game) : null;
         if (order) {
           tx = order.x;
           ty = order.y;
           targetSpeed = order.speed;
         }
-        // Incastrato (`unstick`): per un attimo si va di lato invece che verso l'ordine, e
-        // poi si riprova — è l'unico modo in cui chi ha un compito esce da un angolo
-        // fra un muro e un'auto, perché l'ordine punta sempre lo stesso punto.
+        // Stuck (`unstick`): for a moment they go sideways instead of towards the order, and
+        // then try again — it's the only way someone with a task gets out of a corner
+        // between a wall and a car, because the order always points at the same spot.
         if (p.detourT > 0) {
           p.detourT -= dt;
           tx = p.x + p.detX * 60;
@@ -861,9 +861,9 @@ export class PedestrianSystem {
         break;
       }
       case 'work': {
-        // Nel campo. Ci si sposta piano fra un punto e l'altro dell'appezzamento
-        // con lunghe pause: da lontano è la sagoma ferma e china a dire che lì si
-        // sta lavorando, non la traiettoria.
+        // In the field. They move slowly between one point of the plot and another
+        // with long pauses: from afar it's the still, bent figure that says work is
+        // going on there, not the trajectory.
         const f = p.job && p.job.field;
         if (!f) { p.state = 'walk'; break; }
         if (p.talkT > 0) p.talkT -= dt;
@@ -877,9 +877,9 @@ export class PedestrianSystem {
           p.postX = f.x + 8 + Math.random() * Math.max(1, f.w - 16);
           p.postY = f.y + 8 + Math.random() * Math.max(1, f.h - 16);
           p.idleT = 2 + Math.random() * 7;
-          // Due che si fermano vicini si scambiano una parola: è l'unico modo in
-          // cui un campo di risaia racconta che ci lavora una squadra e non tre
-          // sagome che si ignorano.
+          // Two who stop close to each other exchange a word: it's the only way
+          // a paddy field tells you that a team works there and not three
+          // figures ignoring each other.
           if (Math.random() < 0.4) {
             for (const o of game.pedGrid.queryCircle(p.x, p.y, 78)) {
               if (o === p || o.state !== 'work' || o.dead) continue;
@@ -894,8 +894,8 @@ export class PedestrianSystem {
         break;
       }
       case 'commute': {
-        // Si rincasa. Arrivati sulla porta si sparisce: quello che c'è dietro è
-        // una facciata, e farceli entrare vorrebbe dire una pianta per cascina.
+        // Going home. Once at the door they vanish: what's behind it is
+        // a facade, and letting them in would mean a floor plan per farmhouse.
         const h = p.home;
         if (!h) { p.state = 'walk'; break; }
         targetSpeed = p.baseSpeed * 1.15;
@@ -905,9 +905,9 @@ export class PedestrianSystem {
         break;
       }
       case 'gather': {
-        // Nel capannello: si raggiunge il proprio posto e da lì si guarda chi
-        // parla. Il posto e la direzione li scrive `life.js`, che è l'unico a
-        // sapere se questo è un cerchio o una coda davanti a una vetrina.
+        // In the huddle: they reach their place and from there watch whoever is
+        // talking. The place and the direction are written by `life.js`, which is the only one
+        // that knows whether this is a circle or a queue in front of a shopfront.
         if (p.talkT > 0) p.talkT -= dt;
         tx = p.spotX;
         ty = p.spotY;
@@ -921,8 +921,8 @@ export class PedestrianSystem {
         break;
       }
       case 'duty': {
-        // Poliziotto in servizio: dove andare lo decide `police.copBehavior`, il
-        // come muoversi resta il codice di steering condiviso qui sotto.
+        // Officer on duty: where to go is decided by `police.copBehavior`, and
+        // how to move remains the shared steering code below.
         const order = game.police ? game.police.copBehavior(p, dt, game) : null;
         if (order) {
           tx = order.x;
@@ -937,7 +937,7 @@ export class PedestrianSystem {
         tx = p.crossX;
         ty = p.crossY;
         if (dist(p.x, p.y, tx, ty) < 12) {
-          // Si aggancia al marciapiede dell'isolato raggiunto
+          // Latches onto the pavement of the block reached
           const near = this.city.blockGrid.queryRect(p.x - 40, p.y - 40, 80, 80);
           let best = null, bd = Infinity;
           for (const b of near) {
@@ -968,12 +968,12 @@ export class PedestrianSystem {
           }
           break;
         }
-        // Il punto dell'anello aspetta il pedone (§5.36). Prima `p.t` correva alla velocità
-        // voluta anche con il pedone rimasto indietro — dopo un riparo, una fuga, un urto —
-        // e due che si inseguono alla stessa velocità non si raggiungono mai: metà dei
-        // passanti camminava per sempre a 150-400 px dal proprio marciapiede, e scattava
-        // l'«angolo» (e l'attraversamento) lontano da dove stava. Se è molto lontano si
-        // riancora all'isolato più vicino.
+        // The point on the ring waits for the pedestrian (§5.36). Before, `p.t` ran at the
+        // desired speed even with the pedestrian left behind — after sheltering, fleeing, a bump —
+        // and two things chasing each other at the same speed never meet: half the
+        // passers-by walked forever 150-400 px from their own pavement, and the
+        // “corner” (and the crossing) triggered far from where they were. If they're very far it
+        // re-anchors to the nearest block.
         let lag = 0;
         if (PED_TUNE.anchor) {
           const rp = sidewalkPoint(p.block, p.side, clamp(p.t, 0, 1), this._rp);
@@ -983,10 +983,10 @@ export class PedestrianSystem {
         const len = sideLength(p.block, p.side);
         if (lag < 45) p.t += (p.dirSign * targetSpeed * dt) / Math.max(1, len);
         if (p.t > 1 || p.t < 0) {
-          // Angolo dell'isolato: gira, oppure attraversa la strada
+          // Corner of the block: turn, or cross the street
           const wantCross = p.crossPend || this.rng.chance(0.16);
           if (wantCross && this.tryCross(p, game)) {
-            // partito, oppure in attesa del verde: in entrambi i casi non si gira l'angolo
+            // set off, or waiting for the green: in both cases the corner isn't turned
           } else {
             p.crossPend = false;
             const turn = p.t > 1 ? 1 : -1;
@@ -1007,30 +1007,30 @@ export class PedestrianSystem {
       }
     }
 
-    // Sotto l'acqua si allunga il passo, ombrello o no: è il modo più economico
-    // di far vedere che piove su chi non si ripara. Chi scappa o è in servizio ha
-    // già una sua andatura e non c'entra niente con il tempo.
+    // In the rain the pace quickens, umbrella or not: it's the cheapest way
+    // to show it's raining on those who don't take shelter. Whoever is fleeing or on duty already
+    // has their own pace and it has nothing to do with the weather.
     if (rain > 0.05 && (p.state === 'walk' || p.state === 'crossing' || p.state === 'shelter')) {
       targetSpeed *= 1 + rain * RAIN_HURRY;
     }
 
-    // Le auto in sosta si aggirano, non si prendono in pieno: la meta viene
-    // spostata di lato quanto basta a passare e il resto lo fa lo steering. Chi
-    // sta sotto una tettoia o davanti al suo banco è arrivato e non deve
-    // scansare niente.
-    // `escort`: l'agente che porta via il giocatore va a una portiera, cioè *contro*
-    // una lamiera — scansarla è esattamente quello che non deve fare (§5.35).
+    // Parked cars are walked round, not hit head-on: the destination is
+    // shifted sideways just enough to pass and the steering does the rest. Whoever
+    // is under an awning or in front of their stall has arrived and doesn't need to
+    // dodge anything.
+    // `escort`: the officer taking the player away goes to a car door, that is *against*
+    // bodywork — dodging it is exactly what they mustn't do (§5.35).
     if (cars.length && targetSpeed > 1 && !p.escort) {
       const goal = this.deflectAroundCars(p, tx, ty, cars);
       if (goal) { tx = goal.x; ty = goal.y; }
     }
 
-    // Steering verso il punto obiettivo
+    // Steering towards the target point
     const dx = tx - p.x;
     const dy = ty - p.y;
     const d = Math.hypot(dx, dy);
     if (d > 1.5 && targetSpeed > 1) {
-      // Stessa pendenza dei veicoli, molto più leggera: in salita si arranca.
+      // Same slope as vehicles, much lighter: uphill you trudge.
       const el = this.city.elevationAt;
       if (el) {
         const slope = (el(tx, ty) - el(p.x, p.y)) / d;
@@ -1055,11 +1055,11 @@ export class PedestrianSystem {
       p.animT += sp * dt * 0.2;
     }
 
-    // Non attraversano i muri. I solidi `vehicleOnly` (le scalinate) sì: sono
-    // fatti apposta per lasciar passare chi va a piedi.
-    // Chi è già arrivato sotto la tettoia è fermo contro un muro che ha già
-    // scavalcato: rifargli la query dei solidi a ogni frame, per venti persone,
-    // è il grosso di quello che costa la pioggia.
+    // They don't go through walls. `vehicleOnly` solids (the stairways) they do: they're
+    // made precisely to let people on foot through.
+    // Whoever has already arrived under the awning is standing against a wall they've already
+    // got past: redoing the solids query for them every frame, for twenty people,
+    // is the bulk of what the rain costs.
     if (p.state === 'flee' || p.state === 'crossing' || p.state === 'hostile'
       || p.state === 'duty' || p.state === 'errand' || p.state === 'commute' || p.state === 'goto'
       || ((p.state === 'shelter' || p.state === 'gather' || p.state === 'work') && targetSpeed > 0)) {
@@ -1072,12 +1072,12 @@ export class PedestrianSystem {
         p.y += push.ny * push.depth;
       }
     }
-    // Le lamiere per ultime, al contrario del giocatore (§5.17): lì un'auto che
-    // ti stringe contro una vetrina deve poterti spingere *fuori* dalla vetrina,
-    // qui l'auto è ferma per definizione e l'unico modo di finire dentro un muro
-    // è essere spinti dalla lamiera.
+    // Bodywork last, the opposite of the player (§5.17): there a car that
+    // squeezes you against a shopfront must be able to push you *out* of the shopfront,
+    // here the car is stationary by definition and the only way to end up inside a wall
+    // is to be pushed by the bodywork.
     if (cars.length) this.pushOutOfCars(p, cars);
-    // Cavalcavia (§5.53): solo vicino a uno, il resto della città non paga niente.
+    // Overpasses (§5.53): only near one, the rest of the city pays nothing.
     const ovs = this.city.overpasses;
     if (ovs && ovs.length) {
       const ov = updateLevel(ovs, p);
@@ -1088,11 +1088,11 @@ export class PedestrianSystem {
       }
     }
 
-    // Valvola anti-incastro: chi vuole muoversi e non ci riesce cambia idea. Nasce
-    // per le auto in sosta — aggirare non riesce sempre, per esempio in mezzo a
-    // due parcheggiate — ma vale per qualunque stallo.
-    // Si misura lo **spostamento** e non la velocità: contro un muro o una lamiera la
-    // velocità resta alta e il pedone corre sul posto (§5.36).
+    // Anti-stuck valve: whoever wants to move and can't changes their mind. It was born
+    // for parked cars — walking round doesn't always work, for example between
+    // two parked ones — but it applies to any stall.
+    // It's the **displacement** that's measured, not the velocity: against a wall or bodywork the
+    // velocity stays high and the pedestrian runs on the spot (§5.36).
     if (targetSpeed > 10 && Math.hypot(p.x - x0, p.y - y0) < targetSpeed * dt * 0.28) {
       p.stuckT += dt;
       if (p.stuckT > STUCK_TIME) this.unstick(p, game);
@@ -1102,10 +1102,10 @@ export class PedestrianSystem {
   }
 
   /**
-   * Sposta la meta di lato per passare accanto a una lamiera ferma. Si guarda solo
-   * la prima che si incontra lungo la direzione di marcia: scansarle tutte insieme
-   * dà una risultante che punta dentro il mucchio, ed è il classico steering che
-   * sembra ragionato e va a sbattere.
+   * Shifts the destination sideways to pass beside stationary bodywork. Only
+   * the first one met along the walking direction is looked at: dodging them all at once
+   * gives a resultant that points into the pile, and it's the classic steering that
+   * looks reasoned and crashes.
    */
   deflectAroundCars(p, tx, ty, cars) {
     const gx = tx - p.x;
@@ -1121,8 +1121,8 @@ export class PedestrianSystem {
       const r = spec.wid * 0.46;
       const half = spec.len * 0.5 - r * 0.75;
       const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
-      // Gli stessi tre cerchi della fisica: l'ingombro rettangolare farebbe
-      // scartare per gli angoli di una berlina messa in diagonale.
+      // The same three circles as the physics: the rectangular footprint would make them
+      // swerve for the corners of a saloon parked diagonally.
       for (let k = -1; k <= 1; k++) {
         const rx = v.x + cos * half * k - p.x;
         const ry = v.y + sin * half * k - p.y;
@@ -1135,7 +1135,7 @@ export class PedestrianSystem {
       }
     }
     if (bestF === Infinity) return null;
-    // Si passa dal lato da cui si è già più vicini a essere fuori.
+    // Pass on the side from which you're already closer to being out.
     const lat = bestLat + (bestLat > 0 ? -bestNeed : bestNeed);
     const fwd = Math.max(bestF, 14);
     const goal = this._goal;
@@ -1145,15 +1145,15 @@ export class PedestrianSystem {
   }
 
   /**
-   * La carrozzeria ferma è solida: stessa risoluzione del giocatore (§5.17).
+   * Stationary bodywork is solid: same resolution as the player (§5.17).
    *
-   * Due difetti qui erano la causa di `dentroLamiera > 0` (§5.36). Primo: si usciva
-   * solo dal cerchio più compenetrato, ma i tre cerchi di un furgone si sovrappongono
-   * e uscire dal centrale lascia un paio di pixel dentro il vicino, che bastano a
-   * restare «dentro» finché si spinge contro la fiancata. Secondo: la velocità contro
-   * la lamiera restava intatta, quindi chi era incastrato fra un muro e un'auto in
-   * sosta correva sul posto a regime, e la valvola anti-incastro (`stuckT`, che misura
-   * la velocità e non lo spostamento) non scattava mai.
+   * Two defects here were the cause of `dentroLamiera > 0` (§5.36). First: you got out
+   * only from the most interpenetrated circle, but a van's three circles overlap
+   * and getting out of the central one leaves a couple of pixels inside the neighbouring one, enough to
+   * stay “inside” while pushing against the side. Second: the velocity against
+   * the bodywork stayed intact, so whoever was stuck between a wall and a parked
+   * car ran on the spot at full speed, and the anti-stuck valve (`stuckT`, which measures
+   * velocity and not displacement) never triggered.
    */
   pushOutOfCars(p, cars) {
     let nx = 0, ny = 0, hit = false;
@@ -1166,15 +1166,15 @@ export class PedestrianSystem {
         const half = spec.len * 0.5 - r * 0.75;
         const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
         const minD = r + PED_R;
-        // Un cerchio alla volta e non la somma: sommare i tre spara via il pedone.
+        // One circle at a time and not the sum: summing the three shoots the pedestrian away.
         for (let k = -1; k <= 1; k++) {
           const dx = p.x - (v.x + cos * half * k);
           const dy = p.y - (v.y + sin * half * k);
           const d2 = dx * dx + dy * dy;
           if (d2 >= minD * minD) continue;
           const d = Math.sqrt(d2);
-          // Piedi sull'asse esatto del veicolo: la normale sarebbe lunga zero. Da
-          // sotto un'auto si esce di fianco, che è il lato corto.
+          // Feet on the vehicle's exact axis: the normal would have zero length. From
+          // under a car you get out sideways, which is the short side.
           const ux = d > 0.01 ? dx / d : -sin;
           const uy = d > 0.01 ? dy / d : cos;
           p.x += ux * (minD - d);
@@ -1192,15 +1192,15 @@ export class PedestrianSystem {
   }
 
   /**
-   * Piantato. Non si teletrasporta nessuno: si cambia obiettivo, che è quello che
-   * farebbe uno che trova la strada sbarrata.
+   * Stuck. Nobody gets teleported: the target changes, which is what
+   * someone who finds the way blocked would do.
    */
   unstick(p, game) {
     p.stuckT = 0;
     switch (p.state) {
       case 'crossing': {
-        // Torna sul marciapiede da cui è sceso invece di insistere: la carreggiata
-        // è il posto peggiore in cui aspettare.
+        // Goes back to the pavement they stepped down from instead of insisting: the carriageway
+        // is the worst place to wait.
         p.state = 'walk';
         p.dirSign *= -1;
         break;
@@ -1211,27 +1211,27 @@ export class PedestrianSystem {
         break;
       case 'gather':
       case 'commute':
-        // Al proprio posto non ci si arriva: si lascia perdere invece di spingere
-        // contro un muro. Il capannello se ne accorge da solo — `life` scarta chi
-        // non è più in `gather` — e il bracciante torna un passante qualunque.
+        // They can't reach their own place: they give up instead of pushing
+        // against a wall. The huddle notices by itself — `life` discards whoever
+        // is no longer in `gather` — and the farmhand goes back to being any passer-by.
         p.state = 'walk';
         p.talkT = 0;
         break;
       case 'guard':
       case 'work':
-        p.postX = 0;    // si sceglie un altro posto dove ciondolare (o da zappare)
+        p.postX = 0;    // another place to loiter (or to hoe) is chosen
         p.idleT = 0;
         break;
       case 'goto':
       case 'errand': {
-        // Di lato per 1,2 s, un lato diverso a ogni volta. Dove si va lo sceglie l'ordine
-        // di `life`, che non sa di muri: qui si può solo cambiare strada.
+        // Sideways for 1.2 s, a different side each time. Where to go is chosen by `life`'s
+        // order, which knows nothing about walls: here you can only change route.
         const a = Math.hypot(p.vx, p.vy) > 2 ? Math.atan2(p.vy, p.vx) : p.angle;
         p.dirSign *= -1;
         p.detX = -Math.sin(a) * p.dirSign;
         p.detY = Math.cos(a) * p.dirSign;
-        // Di lato, dalla parte libera: un muro è peggio della carreggiata, e la carreggiata
-        // è peggio del marciapiede (lì il giro finisce sotto un'auto).
+        // Sideways, on the free side: a wall is worse than the carriageway, and the carriageway
+        // is worse than the pavement (there the detour ends up under a car).
         const cost = (sx, sy) => {
           const x = p.x + sx * 30, y = p.y + sy * 30;
           if (game.city.solidGrid.queryRect(x - 8, y - 8, 16, 16).some((o) => !o.vehicleOnly
@@ -1243,7 +1243,7 @@ export class PedestrianSystem {
         break;
       }
       case 'flee':
-        // Con le spalle al muro non si scappa: ci si ferma e si ricomincia.
+        // With your back to the wall there's no escape: stop and start again.
         p.panic = 0;
         p.state = 'walk';
         break;
@@ -1255,10 +1255,10 @@ export class PedestrianSystem {
   }
 
   /**
-   * Cerca il portone più vicino e ci si mette sotto. I portoni sono punti che
-   * esistono già (`b.shop`), quindi non serve un indice nuovo: bastano gli
-   * edifici attorno. La ricerca è dietro a `shelterCd` perché una query di
-   * 680×680 px per pedone per frame, sotto la pioggia, si paga.
+   * Looks for the nearest doorway and gets under it. Doorways are points that
+   * already exist (`b.shop`), so no new index is needed: the buildings
+   * around are enough. The search is behind `shelterCd` because a
+   * 680×680 px query per pedestrian per frame, in the rain, costs something.
    */
   seekShelter(p, game) {
     p.shelterCd = 2 + this.rng.range(0, 3);
@@ -1271,9 +1271,9 @@ export class PedestrianSystem {
       if (d2 < bd) { bd = d2; best = b.shop; }
     }
     if (!best) return;
-    // Sotto la tettoia, non sullo zerbino: un filo più in fuori della soglia (o
-    // si finisce dentro il muro) e spostati di lato, o cinque persone allo stesso
-    // portone stanno tutte nello stesso pixel.
+    // Under the awning, not on the doormat: a touch further out than the threshold (or
+    // you end up inside the wall) and shifted sideways, or five people at the same
+    // doorway all stand on the same pixel.
     const off = ((p.id % 5) - 2) * 11;
     p.shelterX = best.x + best.nx * 6 - best.ny * off;
     p.shelterY = best.y + best.ny * 6 + best.nx * off;
@@ -1283,9 +1283,9 @@ export class PedestrianSystem {
   }
 
   /**
-   * Danno a un pedone. `dx,dy` è la direzione del colpo: decide lo schizzo e la
-   * spinta. Chi sa reagire (teppisti, poliziotti) si volta contro il giocatore,
-   * tutti gli altri scappano.
+   * Damage to a pedestrian. `dx,dy` is the direction of the hit: it decides the splatter and the
+   * push. Whoever can react (thugs, officers) turns against the player,
+   * everyone else flees.
    */
   hurt(p, dmg, dx, dy, game, source, knock = 0) {
     if (p.dead) return;
@@ -1300,8 +1300,8 @@ export class PedestrianSystem {
     p.bleedT = 0.4;
     game.audio?.hurt(p.x, p.y, false, p.voice);
     if (p.cop) {
-      // Un agente ferito non scappa e non cambia stato: resta in servizio, e la
-      // centrale se lo segna.
+      // A wounded officer doesn't flee and doesn't change state: they stay on duty, and
+      // dispatch makes a note of it.
       if (source === game.player) game.wanted?.report('copHit', game);
       return;
     }
@@ -1310,15 +1310,15 @@ export class PedestrianSystem {
       p.state = 'hostile';
       p.panic = 0;
     } else if (p.state === 'goto') {
-      // Chi segue un percorso della storia non scappa e non risponde: continua.
+      // Whoever is following a story route doesn't flee and doesn't respond: they carry on.
     } else if (p.state === 'errand') {
-      // Chi è già in mezzo a una sparatoria non scappa perché gli hanno sparato:
-      // gira il ferro verso chi l'ha colpito. Senza questa riga la prima
-      // pallottola scioglieva l'evento e restava una banda di gente che corre.
+      // Whoever is already in the middle of a shoot-out doesn't flee because they were shot at:
+      // they turn their weapon on whoever hit them. Without this line the first
+      // bullet broke up the event and left a gang of people running.
       if (source && source !== game.player) p.aggro = source;
     } else if (GUARD_TUNE.escort && p.state === 'guard' && p.turf && game.turfs?.mine(p.turf)) {
-      // Una guardia del cortile tuo colpita da un nemico resta e risponde: l'ostile è già nel
-      // conto di `watchYard`. Con la fuga di prima la scorta si svuotava al primo colpo (§5.44).
+      // A guard of your own yard hit by an enemy stays and responds: the hostile is already in
+      // `watchYard`'s count. With the old flight the escort emptied at the first shot (§5.44).
     } else {
       p.panic = Math.max(p.panic, 5);
       p.fleeFromX = p.x - dx * 90;
@@ -1339,21 +1339,21 @@ export class PedestrianSystem {
   }
 
   /**
-   * Uno sparo (o una rissa) si sente: chi è nel raggio scappa. I teppisti che
-   * sono vicini al giocatore, invece, se la legano al dito.
+   * A shot (or a brawl) is heard: whoever is within range flees. The thugs
+   * near the player, on the other hand, take it personally.
    */
   alarm(x, y, r, game, source) {
     const r2 = r * r;
     const near2 = (r * 0.55) ** 2;
-    // Un grido solo per allarme: la folla che urla tutta insieme diventa rumore
-    // bianco, e il tetto delle voci lo taglierebbe comunque a caso.
+    // Only one scream per alarm: a crowd all screaming together becomes white
+    // noise, and the voice cap would cut it at random anyway.
     let voiced = Math.random() > 0.55;
     for (const p of this.peds) {
-      // Chi ha un compito non si spaventa per uno sparo: o è suo, o è di quello a
-      // cui sta sparando. Vale anche per la divisa, per la stessa ragione.
+      // Whoever has a task doesn't get frightened by a shot: either it's theirs, or it belongs to the one
+      // they're shooting at. The same goes for the uniform, for the same reason.
       if (p.dead || p.hostile || p.cop || p.state === 'errand' || p.state === 'goto') continue;
-      // Le guardie del cortile tuo: lo sparo è di uno di casa. Prima diventavano ostili a te
-      // (`fights` + vicino) o scappavano, e sotto una raffica il cortile si svuotava.
+      // The guards of your own yard: the shot comes from one of their own. Before, they became hostile to you
+      // (`fights` + nearby) or fled, and under a burst the yard emptied.
       if (GUARD_TUNE.escort && p.turf && game.turfs?.mine(p.turf)) continue;
       const d2 = (p.x - x) ** 2 + (p.y - y) ** 2;
       if (d2 > r2) continue;
@@ -1373,7 +1373,7 @@ export class PedestrianSystem {
     }
   }
 
-  /** Rimette l'anello sotto i piedi: l'isolato più vicino, il lato più vicino, la posizione sul lato. */
+  /** Puts the ring back underfoot: the nearest block, the nearest side, the position along the side. */
   reanchor(p) {
     let best = null, bd = Infinity;
     for (const b of this.city.blockGrid.queryRect(p.x - 140, p.y - 140, 280, 280)) {
@@ -1404,7 +1404,7 @@ export class PedestrianSystem {
     return clamp((y - b.y) / b.h, 0, 1);
   }
 
-  /** Guarda se arriva qualcuno prima di scendere dal marciapiede. */
+  /** Looks to see whether anyone is coming before stepping off the pavement. */
   crossingIsSafe(p, game) {
     if (!game.vehicleGrid) return true;
     const near = game.vehicleGrid.queryCircle(p.x, p.y, 190);
@@ -1415,13 +1415,13 @@ export class PedestrianSystem {
       const dx = p.x - v.x;
       const dy = p.y - v.y;
       const d = Math.hypot(dx, dy) || 1;
-      // Il veicolo si sta avvicinando frontalmente al pedone?
+      // Is the vehicle approaching the pedestrian head-on?
       if ((v.vx * dx + v.vy * dy) / (sp * d) > 0.6 && d < 60 + sp * 0.9) return false;
     }
     return true;
   }
 
-  /** Attraversamento: punta al marciapiede oltre la carreggiata. */
+  /** Crossing: aim at the pavement beyond the carriageway. */
   startCrossing(p) {
     const b = p.block;
     const pt = sidewalkPoint(b, p.side, clamp(p.t, 0, 1), {});
@@ -1447,10 +1447,10 @@ export class PedestrianSystem {
   }
 
   /**
-   * Il pedone è a un angolo e vuole attraversare. Restituisce `true` se ha deciso
-   * (è partito, oppure aspetta il verde) e `false` se deve girare l'angolo. Con
-   * `crossSmart` spento è la vecchia regola: meta fissa a 110 px e solo auto veloci
-   * di fronte.
+   * The pedestrian is at a corner and wants to cross. Returns `true` if they've decided
+   * (they've set off, or are waiting for the green) and `false` if they must turn the corner. With
+   * `crossSmart` off it's the old rule: fixed destination at 110 px and only fast cars
+   * head-on.
    */
   tryCross(p, game) {
     if (!PED_TUNE.crossSmart) {
@@ -1460,16 +1460,16 @@ export class PedestrianSystem {
     }
     const plan = this.planCrossing(p);
     if (!plan) return false;
-    // `p.t` corre sull'anello alla velocità voluta anche se il pedone è rimasto indietro
-    // (urtato, tornato da una fuga, incastrato fra due auto): l'«angolo» scatta quando il
-    // punto dell'anello arriva alla fine del lato, e il pedone può essere a 200-1000 px da lì.
-    // Attraversare da un punto lontano dal pedone vuol dire teletrasportarlo — e guardare il
-    // semaforo e le auto di un incrocio che non è il suo. Si attraversa solo da vicino.
+    // `p.t` runs along the ring at the desired speed even if the pedestrian has fallen behind
+    // (bumped, back from fleeing, stuck between two cars): the “corner” triggers when the
+    // point on the ring reaches the end of the side, and the pedestrian may be 200-1000 px from there.
+    // Crossing from a point far from the pedestrian means teleporting them — and looking at the
+    // traffic light and cars of a junction that isn't theirs. You only cross from close by.
     if (dist(p.x, p.y, plan.sx, plan.sy) > 60) return false;
     const wait = this.crossingVerdict(p, game, plan);
     if (wait < 0) return false;
     if (wait > 0) {
-      // Due attese e basta: un incrocio con un ciclo storto non trattiene nessuno per sempre.
+      // Two waits and that's it: a junction with a skewed cycle doesn't hold anyone forever.
       if (++p.crossWaits > 2) return false;
       p.crossPend = true;
       p.state = 'idle';
@@ -1484,11 +1484,11 @@ export class PedestrianSystem {
   }
 
   /**
-   * Dove porta davvero l'attraversamento. Si cammina lungo la normale del lato fino al
-   * primo isolato oltre la carreggiata e si sbarca sul suo marciapiede: la meta fissa
-   * a 110 px lasciava a metà strada chiunque attraversasse un'arteria (175 px da
-   * marciapiede a marciapiede), e dove non c'è un isolato dall'altra parte (il fiume,
-   * il bordo della mappa) non si attraversa affatto.
+   * Where the crossing really leads. You walk along the side's normal to the
+   * first block beyond the carriageway and step onto its pavement: the fixed destination
+   * at 110 px left anyone crossing an arterial road halfway (175 px from
+   * pavement to pavement), and where there's no block on the other side (the river,
+   * the edge of the map) there's no crossing at all.
    */
   planCrossing(p) {
     const b = p.block;
@@ -1513,19 +1513,19 @@ export class PedestrianSystem {
   }
 
   /**
-   * 0 = si parte; > 0 = si aspetta tanti secondi il verde pedonale; < 0 = oggi no.
-   * Tre cose, in ordine: una sirena vicina, il semaforo dell'incrocio accanto (si
-   * parte solo col rosso per le auto e con rosso abbastanza da arrivare dall'altra
-   * parte) e le auto in moto, seguite lungo il loro cammino per la durata della
-   * traversata — frontali ma anche di lato, che è quello che il vecchio controllo
-   * non vedeva.
+   * 0 = set off; > 0 = wait this many seconds for the pedestrian green; < 0 = not today.
+   * Three things, in order: a nearby siren, the traffic light of the adjacent junction (you
+   * only set off on red for cars, with enough red left to reach the other
+   * side) and moving cars, followed along their path for the duration of the
+   * crossing — head-on but also from the side, which is what the old check
+   * didn't see.
    */
   crossingVerdict(p, game, plan) {
     if (this._sirens.length && this.sirenNear(plan.sx, plan.sy, PED_TUNE.sirenR * 1.25)) return -1;
     const dur = plan.len / (p.baseSpeed * 1.45);
     const node = this.signalNear(plan.sx, plan.sy);
     if (node) {
-      const axis = plan.ny !== 0 ? 'h' : 'v';   // l'asse della strada che si attraversa
+      const axis = plan.ny !== 0 ? 'h' : 'v';   // the axis of the street being crossed
       const red = trafficRed(node, axis, game.time);
       if (red.left < dur + PED_TUNE.greenMargin) {
         const wait = (red.left > 0 ? red.left + red.pass : red.wait) + 0.3;
@@ -1535,7 +1535,7 @@ export class PedestrianSystem {
     return this.pathClear(game, plan, p.baseSpeed * 1.45, dur) ? 0 : -1;
   }
 
-  /** L'incrocio più vicino al punto, se ha il semaforo. */
+  /** The junction nearest to the point, if it has a traffic light. */
   signalNear(x, y) {
     const graph = this.city.graph;
     let best = null;
@@ -1550,7 +1550,7 @@ export class PedestrianSystem {
     return best && best.signal ? best : null;
   }
 
-  /** Nessun veicolo in moto passa a meno di una carrozzeria dal pedone lungo la traversata. */
+  /** No moving vehicle passes within a body's width of the pedestrian along the crossing. */
   pathClear(game, plan, speed, dur) {
     if (!game.vehicleGrid) return true;
     const mx = (plan.sx + plan.gx) / 2, my = (plan.sy + plan.gy) / 2;
@@ -1559,8 +1559,8 @@ export class PedestrianSystem {
       const sp = Math.hypot(v.vx, v.vy);
       if (sp < 40) continue;
       const spec = VEHICLE_TYPES[v.kind];
-      // La carrozzeria, non un cerchio: un'auto che passa **accanto** alla traiettoria del
-      // pedone non lo prende, e un raggio largo chiudeva quasi ogni attraversamento.
+      // The body, not a circle: a car passing **beside** the pedestrian's
+      // trajectory doesn't hit them, and a wide radius closed almost every crossing.
       const hl = (spec ? spec.len : 70) * 0.5 + 10, hw = (spec ? spec.wid : 32) * 0.5 + 12;
       const cos = v.vx / sp, sin = v.vy / sp;
       for (let t = 0; t <= dur + 0.4; t += 0.2) {
