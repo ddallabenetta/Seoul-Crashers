@@ -1,12 +1,12 @@
-// Il pannello dei volumi. Sta in un file suo per la stessa ragione delle schede
-// dei salvataggi (`saveslots.js`): i posti da cui si regola l'audio sono due — il
-// menu di pausa e il menu iniziale — e sono lo stesso pannello con gli stessi
-// tasti. Prima esisteva solo in pausa, e chi apriva il gioco e lo trovava troppo
-// alto doveva cominciare a giocare per abbassarlo.
+// The volume panel. It has a file of its own for the same reason as the save
+// slots (`saveslots.js`): audio can be adjusted from two places — the
+// pause menu and the start menu — and they are the same panel with the same
+// keys. It used to exist only in pause, so anyone who opened the game and found it too
+// loud had to start playing to turn it down.
 import { roundPath } from './hud.js';
 import { uiLayout, ellipsisText } from './layout.js';
 
-// Righe del pannello: la chiave è il bus in `AudioSystem.mix`.
+// Panel rows: the key is the bus in `AudioSystem.mix`.
 const MIXER = [
   ['master', 'Master'],
   ['sfx', 'Effects'],
@@ -19,12 +19,12 @@ const MIXER = [
 export class Mixer {
   constructor() {
     this.index = 0;
-    // Rettangoli delle barre a schermo, riscritti dal disegno: il trascinamento
-    // col mouse ha bisogno di sapere dove sono finite.
+    // On-screen rectangles of the bars, rewritten by the drawing code: mouse
+    // dragging needs to know where they ended up.
     this.bars = [];
   }
 
-  /** W/S scelgono la riga, A/D spostano il volume, Invio accende e spegne tutto. */
+  /** W/S pick the row, A/D move the volume, Enter turns everything on and off. */
   update(game) {
     const input = game.input;
     const audio = game.audio;
@@ -41,15 +41,15 @@ export class Mixer {
     const bus = MIXER[this.index][0];
     if (step && audio) {
       audio.setVolume(bus, audio.mix[bus] + step * 0.1);
-      // La radio non ha bisogno di un campione: o sta già suonando, o non c'è
-      // niente da provare.
+      // The radio needs no sample: either it is already playing, or there is
+      // nothing to try.
       if (bus !== 'radio') audio.preview(bus);
     }
     if (input.wasPressed('Space') || input.wasPressed('Enter')) {
       audio?.toggleMute();
       audio?.ui('ok');
     }
-    // Trascinamento col mouse: la barra si prende dove la si clicca.
+    // Mouse dragging: the bar is grabbed wherever it is clicked.
     if (input.mouse.down && audio) {
       const mx = input.mouse.x;
       const my = input.mouse.y;
@@ -63,7 +63,7 @@ export class Mixer {
     }
   }
 
-  /** Le barre dentro un pannello già disegnato: la cornice la mette chi ospita. */
+  /** The bars inside a panel that is already drawn: the host supplies the frame. */
   draw(ctx, game, x, y, w, focused, L = null) {
     L = L || uiLayout(game.camera.viewW, game.camera.viewH, game);
     const audio = game.audio;
@@ -103,8 +103,8 @@ export class Mixer {
       ctx.fill();
     });
 
-    // Il browser non lascia partire l'audio finché non si tocca qualcosa: senza
-    // dirlo, chi apre il menu per primo pensa che sia rotto.
+    // The browser won't let audio start until something is touched: without
+    // saying so, whoever opens the menu first thinks it is broken.
     if (!L.short) {
       ctx.fillStyle = 'rgba(235,240,250,0.4)';
       ctx.font = `${L.compact ? '500 9px' : '500 12px'} system-ui, sans-serif`;

@@ -1,8 +1,8 @@
-// Input condiviso fra tastiera, puntatore e i controlli touch virtuali.
+// Input shared between keyboard, pointer and the virtual touch controls.
 //
-// Il gioco continua a leggere lo stesso contratto di prima (`down`, `mouse` e
-// `wasPressed`): le sorgenti nuove vengono unite qui, così un bottone virtuale
-// non può lasciare un tasto «incastrato» e la tastiera desktop resta invariata.
+// The game keeps reading the same contract as before (`down`, `mouse` and
+// `wasPressed`): the new sources are merged here, so a virtual button
+// cannot leave a key “stuck” and the desktop keyboard stays unchanged.
 const GAME_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyM', 'KeyF', 'KeyR', 'KeyH', 'KeyC', 'KeyG',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -22,8 +22,8 @@ export class Input {
     this.mouse = { x: 0, y: 0, down: false, pressed: false, released: false, wheel: 0, right: false, rightPressed: false };
     this.enabled = true;
 
-    // Le sorgenti separate servono quando, per esempio, Shift resta premuto
-    // sulla tastiera mentre si rilascia il bottone virtuale dello scatto.
+    // Separate sources are needed when, for instance, Shift stays held
+    // on the keyboard while the virtual sprint button is released.
     this._keyboardDown = new Set();
     this._virtualDown = new Set();
     this._virtualSources = new Map();
@@ -54,9 +54,9 @@ export class Input {
       });
     }
 
-    // Pointer Events copre mouse, penna e touch con un solo percorso. Aggiornare
-    // le coordinate prima di impostare `pressed` è intenzionale: un tap che
-    // comincia e finisce fra due tick deve comunque mirare al punto giusto.
+    // Pointer Events covers mouse, pen and touch with a single path. Updating
+    // the coordinates before setting `pressed` is deliberate: a tap that
+    // starts and ends between two ticks must still aim at the right spot.
     canvas.addEventListener('pointermove', (e) => this._pointerMove(e));
     canvas.addEventListener('pointerdown', (e) => this._pointerDown(e));
     canvas.addEventListener('pointerup', (e) => this._pointerUp(e));
@@ -120,8 +120,8 @@ export class Input {
 
   _point(e) {
     const r = this.canvas.getBoundingClientRect();
-    // Il rettangolo può avere dimensione zero per un istante durante la
-    // rotazione. La coordinata client resta utile; il limite spetta ai chiamanti.
+    // The rectangle can have zero size for an instant during
+    // rotation. The client coordinate is still useful; clamping is up to the callers.
     return {
       x: (Number.isFinite(e.clientX) ? e.clientX : (e.offsetX || 0)) - r.left,
       y: (Number.isFinite(e.clientY) ? e.clientY : (e.offsetY || 0)) - r.top,
@@ -157,10 +157,10 @@ export class Input {
     const rec = { id: e.pointerId, x: p.x, y: p.y, touch, button: e.button };
     this._pointers.set(e.pointerId, rec);
     if (touch) this._touches.set(e.pointerId, rec);
-    try { this.canvas.setPointerCapture?.(e.pointerId); } catch (_) { /* WebKit vecchio */ }
+    try { this.canvas.setPointerCapture?.(e.pointerId); } catch (_) { /* old WebKit */ }
 
-    // Un tap sulla tavola resta un clic sinistro per menu e cutscene. Con due
-    // dita diventa un gesto pinch, non uno sparo accidentale.
+    // A tap on the board stays a left click for menus and cutscenes. With two
+    // fingers it becomes a pinch gesture, not an accidental shot.
     if (e.button === 0 || touch) {
       if (!touch || this._touches.size === 1) {
         this._setMouseButton(0, `pointer:${e.pointerId}`, true);
@@ -183,7 +183,7 @@ export class Input {
     if (rec.touch) this._touches.delete(e.pointerId);
     this._setMouseButton(rec.button === 2 ? 2 : 0, `pointer:${e.pointerId}`, false);
     if (this._touches.size < 2) this._pinchDistance = 0;
-    try { this.canvas.releasePointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+    try { this.canvas.releasePointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
     if (rec.touch) e.preventDefault();
   }
 
@@ -194,7 +194,7 @@ export class Input {
     if (rec.touch) this._touches.delete(e.pointerId);
     this._setMouseButton(rec.button === 2 ? 2 : 0, `pointer:${e.pointerId}`, false);
     if (this._touches.size < 2) this._pinchDistance = 0;
-    try { this.canvas.releasePointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+    try { this.canvas.releasePointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
     e.preventDefault?.();
   }
 
@@ -212,8 +212,8 @@ export class Input {
       return;
     }
     const delta = distance - this._pinchDistance;
-    // La mappa consuma già la rotella come uno scatto di zoom. Una soglia piccola
-    // evita che il sensore touch rumoroso produca una dozzina di zoom per frame.
+    // The map already treats the wheel as a zoom step. A small threshold
+    // keeps the noisy touch sensor from producing a dozen zooms per frame.
     if (Math.abs(delta) >= 8) {
       this.virtualWheel(delta > 0 ? -1 : 1);
       this._pinchDistance = distance;
@@ -225,7 +225,7 @@ export class Input {
     return this.down.has(code);
   }
 
-  /** true solo nel frame in cui il tasto è stato premuto */
+  /** true only in the frame in which the key was pressed */
   wasPressed(code) {
     return this.justPressed.has(code);
   }
@@ -234,7 +234,7 @@ export class Input {
     return codes.some((c) => this.down.has(c));
   }
 
-  /** Asse -1..1 su due tasti, con l'eventuale leva analogica virtuale. */
+  /** Axis -1..1 on two keys, plus the virtual analogue stick if any. */
   axis(negCodes, posCodes) {
     const n = negCodes.some((c) => this.down.has(c)) ? 1 : 0;
     const p = posCodes.some((c) => this.down.has(c)) ? 1 : 0;
@@ -252,7 +252,7 @@ export class Input {
     return Math.max(-1, Math.min(1, value));
   }
 
-  /** Vettore di movimento normalizzato da WASD/frecce e leva virtuale. */
+  /** Normalised movement vector from WASD/arrows and the virtual stick. */
   moveVector() {
     const x = this.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']);
     const y = this.axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']);
@@ -261,7 +261,7 @@ export class Input {
     return { x, y, len: l };
   }
 
-  // --- API per i controlli virtuali ---------------------------------------
+  // --- API for the virtual controls ---------------------------------------
   press(code, source = 'virtual') { this._setKey(code, source, true); }
   release(code, source = 'virtual') { this._setKey(code, source, false); }
   pressKey(code, source) { this.press(code, source); }
@@ -305,7 +305,7 @@ export class Input {
   setWheel(delta = 1) { this.virtualWheel(delta); }
   setVirtualWheel(delta = 1) { this.virtualWheel(delta); }
 
-  /** Svuota solo lo stato virtuale (serve quando cambia modalità). */
+  /** Clears only the virtual state (needed when the mode changes). */
   clearVirtual() {
     for (const code of [...this._virtualDown]) {
       const sources = [...(this._virtualSources.get(code) || [])];
@@ -319,7 +319,7 @@ export class Input {
     this._virtualAim = null;
   }
 
-  /** Svuota ogni sorgente, anche i puntatori catturati, dopo blur/cancel/hidden. */
+  /** Clears every source, captured pointers included, after blur/cancel/hidden. */
   clearAll() {
     const released = new Set([...this.down]);
     const mouseWasDown = this.mouse.down;

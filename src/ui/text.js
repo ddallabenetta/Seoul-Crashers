@@ -1,21 +1,21 @@
-// Testo su più righe.
+// Multi-line text.
 //
-// Fino ai pannelli il gioco non ne aveva mai avuto bisogno: HUD, menu e listini
-// scrivono una riga alla volta e la accorciano con i puntini quando non ci sta
-// (`shopmenu.js`). I pannelli sono **solo testo** e la decisione presa con
-// l'utente dice che se una battuta non ci sta si taglia la battuta, **non si
-// rimpicciolisce il corpo** — cioè: corpo fisso, a capo automatico, e chi scrive
-// il copione vede subito quando ha esagerato.
+// Until the panels the game had never needed it: HUD, menus and price lists
+// write one line at a time and shorten it with an ellipsis when it doesn't fit
+// (`shopmenu.js`). Panels are **text only**, and the decision taken with
+// the user says that if a line doesn't fit the line gets cut, **the font size
+// is not reduced** — that is: fixed size, automatic wrapping, and whoever writes
+// the script sees at once when they have overdone it.
 //
-// Il taglio è avido sugli spazi, con una via d'uscita per il pezzo unico più largo
-// della colonna (un indirizzo, una targa, una parola in hangul senza spazi): quello
-// si spezza a carattere, perché una riga che sborda dal pannello è peggio di una
-// parola spezzata.
+// Wrapping is greedy on spaces, with a way out for a single piece wider
+// than the column (an address, a number plate, a hangul word without spaces): that
+// one is broken by character, because a line spilling out of the panel is worse than a
+// broken word.
 
 /**
- * Le righe in cui `text` si divide dentro `maxW`. Gli a capo scritti a mano nel
- * copione si rispettano: nel testo dei pannelli separano le battute, e unirle
- * sarebbe un errore di regia, non di impaginazione.
+ * The lines `text` splits into within `maxW`. Line breaks written by hand in the
+ * script are respected: in panel text they separate the lines, and joining them
+ * would be a directing mistake, not a layout one.
  */
 export function wrapLines(ctx, text, maxW) {
   maxW = Math.max(1, maxW);
@@ -27,7 +27,7 @@ export function wrapLines(ctx, text, maxW) {
       const probe = line ? `${line} ${word}` : word;
       if (ctx.measureText(probe).width <= maxW) { line = probe; continue; }
       if (line) { out.push(line); line = ''; }
-      // La parola da sola sfonda la colonna: si spezza a carattere.
+      // The word on its own overflows the column: break it by character.
       if (ctx.measureText(word).width > maxW) {
         let chunk = '';
         for (const ch of word) {
@@ -45,9 +45,9 @@ export function wrapLines(ctx, text, maxW) {
 }
 
 /**
- * Scrive un paragrafo e restituisce **quanto è alto**: chi impagina un pannello
- * mette la battuta dopo senza doversi rifare i conti a mano.
- * `y` è la baseline della prima riga.
+ * Writes a paragraph and returns **how tall it is**: whoever lays out a panel
+ * places the next line without having to redo the sums by hand.
+ * `y` is the baseline of the first line.
  */
 export function drawParagraph(ctx, text, x, y, maxW, opts = {}) {
   maxW = Math.max(1, maxW);
@@ -65,12 +65,12 @@ export function drawParagraph(ctx, text, x, y, maxW, opts = {}) {
   return lines.length * lineHeight;
 }
 
-/** Quanto sarebbe alto, senza disegnare: serve a centrare un blocco. */
+/** How tall it would be, without drawing: used to centre a block. */
 export function measureParagraph(ctx, text, maxW, lineHeight = 20) {
   return wrapLines(ctx, text, Math.max(1, maxW)).length * lineHeight;
 }
 
-/** Una riga sola accorciata con i puntini. */
+/** A single line shortened with an ellipsis. */
 export function ellipsize(ctx, text, maxW) {
   maxW = Math.max(1, maxW);
   if (ctx.measureText(text).width <= maxW) return text;

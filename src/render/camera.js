@@ -1,15 +1,15 @@
-// Camera 2.5D: segue il bersaglio, guarda avanti in base alla velocità, trema.
-// EYE è l'altezza virtuale dell'osservatore: governa la forza della parallasse
-// con cui gli edifici si "aprono" verso il bordo dello schermo.
+// 2.5D camera: follows the target, looks ahead based on speed, shakes.
+// EYE is the observer's virtual height: it governs the strength of the parallax
+// with which buildings “open up” towards the edge of the screen.
 import { clamp, damp } from '../core/math.js';
 
-// Divisore della proiezione: più è basso, più i volumi si "aprono" verso i bordi.
-// Lineare in altezza (non prospettico) così le facciate restano parallelogrammi
-// e possono essere texturizzate con una trasformazione affine.
+// Projection divisor: the lower it is, the more volumes “open up” towards the edges.
+// Linear in height (not perspective) so façades stay parallelograms
+// and can be textured with an affine transform.
 export const PROJ = 880;
 
-// Direzione della luce (ombre verso sud-est) e lunghezza delle ombre. Sta qui, e
-// non in scene.js, perché la usa anche il hillshade del terreno in ground.js.
+// Light direction (shadows towards the south-east) and shadow length. It lives here, and
+// not in scene.js, because the terrain hillshade in ground.js uses it too.
 export const SUN = { x: 0.5, y: 0.66, scale: 0.42 };
 
 export class Camera {
@@ -24,8 +24,8 @@ export class Camera {
     this.shake = 0;
     this.shakeX = 0;
     this.shakeY = 0;
-    // Secondi di **blocco** dello zoom: mentre corre, nessun altro può cambiare
-    // l'inquadratura (vedi `holdZoom`).
+    // Seconds of zoom **lock**: while it runs, nobody else can change
+    // the framing (see `holdZoom`).
     this.zoomHold = 0;
     this._t = 0;
   }
@@ -44,7 +44,7 @@ export class Camera {
     this.shake = Math.min(30, this.shake + amount);
   }
 
-  /** target: {x, y, vx, vy}. lead scala l'anticipo sulla velocità. */
+  /** target: {x, y, vx, vy}. lead scales the look-ahead with speed. */
   follow(target, dt, lead = 0.34) {
     this._t += dt;
     const tx = target.x + (target.vx || 0) * lead;
@@ -69,13 +69,13 @@ export class Camera {
   get cx() { return this.x + this.shakeX; }
   get cy() { return this.y + this.shakeY; }
 
-  /** Applica la trasformazione mondo->schermo al contesto (incluso il DPR). */
+  /** Applies the world->screen transform to the context (DPR included). */
   apply(ctx) {
     const z = this.zoom * this.dpr;
     ctx.setTransform(z, 0, 0, z, -this.cx * z + (this.viewW * this.dpr) / 2, -this.cy * z + (this.viewH * this.dpr) / 2);
   }
 
-  /** Trasformazione per la UI: coordinate in pixel CSS. */
+  /** Transform for the UI: coordinates in CSS pixels. */
   applyUI(ctx) {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
@@ -96,30 +96,30 @@ export class Camera {
     };
   }
 
-  /** Rettangolo di mondo visibile, con margine in pixel di mondo. */
+  /** Visible world rectangle, with a margin in world pixels. */
   bounds(pad = 0) {
     const hw = this.viewW / (2 * this.zoom) + pad;
     const hh = this.viewH / (2 * this.zoom) + pad;
     return { x: this.cx - hw, y: this.cy - hh, w: hw * 2, h: hh * 2 };
   }
 
-  /** Fattore di proiezione per un'altezza z: offset = (p - cam) * factor. */
+  /** Projection factor for a height z: offset = (p - cam) * factor. */
   projFactor(z) {
     return z / PROJ;
   }
 
   setZoomTarget(z) {
-    // Chi guida e chi imbraccia un fucile riscrivono il bersaglio **a ogni
-    // frame** (`player.update`): senza questa riga una scena non può tenere
-    // un'inquadratura nemmeno per mezzo secondo.
+    // Whoever drives or shoulders a rifle rewrites the target **every
+    // frame** (`player.update`): without this line a scene cannot hold
+    // a framing for even half a second.
     if (this.zoomHold > 0) return;
     this.targetZoom = clamp(z, 0.45, 2.2);
   }
 
   /**
-   * Inquadratura decisa da una scena, per un po'. È la cima della gru di M4: da
-   * lassù si deve vedere quanto è grande il porto, e l'unico modo di farlo vedere
-   * senza una quota percorribile è allargare la camera e non lasciarla richiudere.
+   * Framing decided by a scene, for a while. It's the top of the crane in M4: from
+   * up there you must see how big the port is, and the only way to show it
+   * without a walkable height is to widen the camera and not let it close again.
    */
   holdZoom(z, seconds) {
     this.zoomHold = 0;

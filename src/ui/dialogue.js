@@ -1,23 +1,23 @@
-// Due che parlano, senza uscire dal gioco.
+// Two people talking, without leaving the game.
 //
-// I pannelli (`ui/cutscene.js`) coprono lo schermo e costano una tavola disegnata
-// a mano: giustissimo per un'apertura, sbagliato per le tre battute del padrone
-// del 술집. Metà del copione delle missioni sono scambi di due righe **nel posto
-// in cui succedono** — e quel posto va lasciato a schermo, o si perde la sola
-// cosa che li rende diversi da una cutscene.
+// Panels (`ui/cutscene.js`) cover the screen and cost a hand-drawn board:
+// exactly right for an opening, wrong for the owner's three lines
+// at the 술집. Half the mission script is two-line exchanges **in the place
+// where they happen** — and that place must stay on screen, or you lose the one
+// thing that makes them different from a cutscene.
 //
-// È la modalità che `core/modes.js` aveva previsto e che nessuno aveva ancora
-// scritta: mondo fermo come in un menu, giocatore fermo come in un menu, e
-// qualcosa che anima lo stesso. La città resta disegnata sotto, il riquadro ci
-// sta sopra.
+// It is the mode `core/modes.js` had planned and nobody had written
+// yet: the world frozen as in a menu, the player frozen as in a menu, and
+// something that animates anyway. The city stays drawn underneath, the box sits
+// on top.
 //
-// **Una riga per volta, e si avanza a mano.** Come i pannelli: un testo che scorre
-// da solo mentre stai ancora leggendo è il modo più veloce di far premere ESC.
-// Qui però non c'è nessun ESC — un dialogo di due battute non si salta, si legge.
+// **One line at a time, advanced by hand.** Like the panels: text that scrolls
+// on its own while you are still reading is the quickest way to make people press ESC.
+// Here, though, there is no ESC — a two-line dialogue isn't skipped, it's read.
 import { drawParagraph, measureParagraph } from './text.js';
 import { uiLayout, ellipsisText } from './layout.js';
 
-const BOX_W = 720;       // larghezza massima del riquadro
+const BOX_W = 720;       // maximum width of the box
 const PAD = 18;
 const LINE = 22;
 
@@ -31,13 +31,13 @@ export class Dialogue {
   }
 
   /**
-   * `lines` è un array di `{ who, hangul, text, note, kkachi }`.
+   * `lines` is an array of `{ who, hangul, text, note, kkachi }`.
    *
-   *   · `who` il nome davanti alla battuta; assente per il narratore;
-   *   · `kkachi` la riga della radio, che non porta un nome ma la frequenza
-   *     (regola 5 del copione: `docs/storia/README.md`);
-   *   · `note` la *(nota)* che dice al giocatore **dove guardare** senza dirgli
-   *     cosa significhi. Va sotto, in corsivo, e non è di nessuno.
+   *   · `who` the name before the line; absent for the narrator;
+   *   · `kkachi` the radio line, which carries the frequency instead of a name
+   *     (rule 5 of the script: `docs/storia/README.md`);
+   *   · `note` the *(note)* that tells the player **where to look** without telling them
+   *     what it means. It goes underneath, in italics, and belongs to nobody.
    */
   play(game, lines, onDone = null) {
     this.active = true;
@@ -55,8 +55,8 @@ export class Dialogue {
   update(dt, game) {
     if (!this.active) return;
     this.t += dt;
-    // Mezzo secondo di guardia: senza, il tasto con cui si è aperto il dialogo
-    // (la `E` del punto di missione) ne salta subito la prima battuta.
+    // Half a second of guard: without it, the key that opened the dialogue
+    // (the `E` at the mission point) skips its first line straight away.
     if (this.t < 0.25) return;
     const input = game.input;
     if (!(input.wasPressed('Space') || input.wasPressed('Enter') || input.mouse.pressed)) return;
@@ -93,7 +93,7 @@ export class Dialogue {
 
     ctx.save();
     ctx.textBaseline = 'alphabetic';
-    // Un velo leggero su tutto: dice che il mondo è fermo senza nasconderlo.
+    // A light veil over everything: it says the world is frozen without hiding it.
     ctx.fillStyle = 'rgba(6,8,12,0.34)';
     ctx.fillRect(0, 0, w, h);
 
@@ -118,8 +118,8 @@ export class Dialogue {
     let ty = y + pad + (compact ? 12 : 14);
     if (nameH) {
       ctx.font = `700 ${compact ? 11 : 13}px system-ui, "Apple SD Gothic Neo", sans-serif`;
-      // La radio non ha un nome: ha una frequenza, ed è di un altro colore perché
-      // è l'unica voce del gioco che non sta nella stanza.
+      // The radio has no name: it has a frequency, and it's a different colour because
+      // it is the only voice in the game that isn't in the room.
       ctx.fillStyle = line.kkachi ? '#38d6ff' : '#ffb163';
       const speaker = line.kkachi ? '91.45' : `${line.who}${line.hangul ? ` · ${line.hangul}` : ''}`;
       ctx.fillText(ellipsisText(ctx, speaker, inner), x + pad, ty, inner);

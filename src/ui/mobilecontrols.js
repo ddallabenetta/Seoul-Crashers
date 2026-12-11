@@ -1,8 +1,8 @@
 import { VEHICLE_TYPES } from '../render/sprites.js';
 
-// I controlli touch emettono gli stessi fronti della tastiera, ma raccontano il
-// mondo con icone contestuali: il giocatore vede l'azione, non il tasto desktop
-// che la implementa. Missioni, negozi, metro e veicoli restano le fonti di verità.
+// Touch controls emit the same edges as the keyboard, but they describe the
+// world with contextual icons: the player sees the action, not the desktop key
+// that implements it. Missions, shops, metro and vehicles remain the sources of truth.
 
 const STYLE = `
 #mobile-controls {
@@ -121,8 +121,8 @@ const STYLE = `
 
 const svg = (body) => `<svg class="mc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 
-// Pittogrammi a tratto: restano nitidi a ogni DPR e prendono il colore dello
-// stato del bottone. Nessuna icona contiene lettere o dipende da un font emoji.
+// Stroke pictograms: they stay crisp at any DPR and take the colour of the
+// button's state. No icon contains letters or depends on an emoji font.
 const ICONS = {
   interact: svg('<path d="M8.5 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M11.5 9V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M14.5 9V6a1.5 1.5 0 0 1 3 0v5"/><path d="M17.5 10a1.5 1.5 0 0 1 3 0v3.5c0 4.1-2.7 7-6.7 7h-1.1c-2.2 0-3.5-.8-4.8-2.4L4.2 13.5a1.6 1.6 0 0 1 2.4-2.1l1.9 1.9"/>'),
   carIn: svg('<path d="M3 14.5v-3l2-4h10l2 4v5H3z"/><path d="M5 7.5 6.5 5h7L15 7.5M5.5 14.5h.01M14.5 14.5h.01M5 16.5V19M15 16.5V19"/><path d="M18 9h4m-2-2 2 2-2 2"/>'),
@@ -270,7 +270,7 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (this._held.get(source)) return;
       const actualCode = typeof code === 'function' ? code() : code;
       this._held.set(source, actualCode);
@@ -289,8 +289,8 @@ export class MobileControls {
     button.addEventListener('pointerup', end);
     button.addEventListener('pointercancel', end);
     button.addEventListener('lostpointercapture', end);
-    // L'attivazione da tastiera mantiene il <button> accessibile senza duplicare
-    // il gesto del puntatore (`detail` è diverso da zero in quel caso).
+    // Keyboard activation keeps the <button> accessible without duplicating
+    // the pointer gesture (`detail` is non-zero in that case).
     button.addEventListener('click', (e) => {
       if (e.detail !== 0) return;
       if (button.dataset.available === 'false') return;
@@ -354,13 +354,13 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (state.held) return;
       state.held = true;
       state.off = false;
       this._held.set(source, 'KeyR');
-      // Il tocco breve passa stazione al rilascio; tenere premuto per un istante
-      // emette Shift+R e spegne la radio senza cambiarla prima per errore.
+      // A short tap changes station on release; holding it down for a moment
+      // emits Shift+R and turns the radio off without first changing station by mistake.
       state.timer = setTimeout(() => {
         if (!state.held) return;
         state.off = true;
@@ -386,7 +386,7 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (this._held.get(source)) return;
       this._held.set(source, true);
       this.input.setRight(true, source);
@@ -443,7 +443,7 @@ export class MobileControls {
       e.preventDefault(); e.stopPropagation();
       if (state.pointer != null) return;
       state.pointer = e.pointerId;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (side === 'right') this.input.setFire(true, 'mc:aim-fire');
       button.classList.add('active');
       move(e);
@@ -512,8 +512,8 @@ export class MobileControls {
     const matches = (a) => String(a?.key || 'E').toUpperCase() === key;
     const mission = this.game.missions?.actions?.find(matches);
     if (mission) return { action: mission, source: 'mission' };
-    // Stesso ordine dell'HUD (`hud.drawHints`): la busta di un cortile tuo e il
-    // 거래책 della banda stanno nello stesso recinto, e vince chi viene prima.
+    // Same order as the HUD (`hud.drawHints`): the envelope of one of your yards and the
+    // gang's 거래책 sit in the same enclosure, and whichever comes first wins.
     const turf = this.game.turfs?.actions?.find(matches);
     if (turf) return { action: turf, source: 'shop' };
     const shop = this.game.shops?.actions?.find(matches);
@@ -636,7 +636,7 @@ export class MobileControls {
     this._syncActions(mode);
   }
 
-  /** Chiamato dal gioco quando la scheda sparisce: libera stato e grafica. */
+  /** Called by the game when the tab goes away: frees state and graphics. */
   clear() { this._releaseHeld(); }
 }
 

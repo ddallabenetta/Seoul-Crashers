@@ -1,9 +1,9 @@
-// Effetti: tracce di gomma e macchie a terra (decals) + particelle sopra il mondo.
+// Effects: tyre marks and stains on the ground (decals) + particles above the world.
 const MAX_DECALS = 700;
 const MAX_PARTICLES = 420;
-// Quanto in fretta l'acqua porta via il sangue, in opacità al secondo sotto il
-// temporale: una pozza fresca (0.55-0.85) sparisce in 11-17 s, una pioggia
-// normale ci mette il doppio. Più veloce e il sangue evaporerebbe sotto gli occhi.
+// How fast the water washes blood away, in opacity per second under a
+// thunderstorm: a fresh pool (0.55-0.85) vanishes in 11-17 s, ordinary
+// rain takes twice as long. Any faster and the blood would evaporate before your eyes.
 const WASH_RATE = 0.05;
 
 export class Fx {
@@ -86,7 +86,7 @@ export class Fx {
     }
   }
 
-  /** Spruzzo: entrata in acqua e scia di poppa. Stessa polvere, altro colore. */
+  /** Spray: entering the water and the stern wake. Same dust, another colour. */
   addSplash(x, y, n = 10, big = 1) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.2832;
@@ -119,7 +119,7 @@ export class Fx {
     }
   }
 
-  /** Tracciante: un segmento che sbiadisce, non un proiettile che vola. */
+  /** Tracer: a fading segment, not a flying bullet. */
   addTracer(x1, y1, x2, y2, fromPlayer = false) {
     this.addParticle({
       type: 'tracer', x: x1, y: y1, x2, y2,
@@ -139,7 +139,7 @@ export class Fx {
     this.addSparks(x, y, Math.cos(angle), Math.sin(angle), 3);
   }
 
-  /** Scia dell'arma bianca: un arco che segue il braccio. */
+  /** Melee weapon trail: an arc that follows the arm. */
   addSwing(x, y, angle, range) {
     this.addParticle({
       type: 'swing', x, y, vx: 0, vy: 0,
@@ -149,7 +149,7 @@ export class Fx {
     });
   }
 
-  /** Schizzo di sangue nella direzione del colpo, oltre alla pozza a terra. */
+  /** Blood spatter in the direction of the hit, on top of the pool on the ground. */
   addBloodSpray(x, y, dx, dy, amount = 1) {
     const n = 4 + Math.floor(amount * 5);
     for (let i = 0; i < n; i++) {
@@ -182,8 +182,8 @@ export class Fx {
   }
 
   /**
-   * La pioggia lava il sangue, non le bruciature: una pozza rossa se ne va con
-   * l'acqua, un cerchio di catrame bruciato no.
+   * Rain washes away blood, not scorch marks: a red pool goes with
+   * the water, a ring of burnt tar does not.
    */
   washRain(dt, rain) {
     if (rain <= 0.02) return;
@@ -196,9 +196,9 @@ export class Fx {
     }
   }
 
-  // `game` serve solo al meteo: dentro un edificio non piove, e le coordinate di
-  // una pianta non hanno niente a che vedere con la strada. `drawDecals` invece
-  // resta a un argomento — la chiama anche `interiorscene`.
+  // `game` is only needed for the weather: it doesn't rain inside a building, and the coordinates of
+  // a floor plan have nothing to do with the street. `drawDecals`, on the other hand,
+  // keeps a single argument — `interiorscene` calls it too.
   update(dt, game) {
     if (game && !game.indoors) this.washRain(dt, game.dayCycle.rain);
     for (let i = this.decals.length - 1; i >= 0; i--) {
@@ -221,10 +221,10 @@ export class Fx {
   }
 
   /**
-   * `view` (facoltativo) è il rettangolo inquadrato: le macchie fuori campo non si disegnano.
-   * Prima ognuna costava un save/translate/rotate/restore anche a mille pixel dallo schermo, e
-   * dopo un inseguimento le tracce di gomma sono centinaia (§5.45). Il margine è la diagonale
-   * massima della macchia, quindi a schermo non cambia un pixel.
+   * `view` (optional) is the framed rectangle: off-screen stains are not drawn.
+   * Each one used to cost a save/translate/rotate/restore even a thousand pixels off screen, and
+   * after a chase there are hundreds of tyre marks (§5.45). The margin is the stain's largest
+   * diagonal, so not a single pixel changes on screen.
    */
   drawDecals(ctx, view) {
     for (const d of this.decals) {

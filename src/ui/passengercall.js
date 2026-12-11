@@ -1,9 +1,9 @@
-// Il riquadro di chi parla in macchina (`core/passenger.js`).
+// The box for whoever is talking in the car (`core/passenger.js`).
 //
-// Sta dove sta quello di 까치 — fascia alta, stretto, sopra la strada — e **non gli somiglia**
-// apposta: niente quadrante e niente frequenza, ma il nome di chi parla e un filo ambra. Le due
-// voci non si sentono mai insieme (con qualcuno a bordo la radio di 까치 tace), quindi possono
-// occupare lo stesso posto senza accavallarsi.
+// It sits where 까치's box sits — the top band, narrow, above the road — and is **deliberately
+// unlike it**: no dial and no frequency, just the speaker's name and an amber rule. The two
+// voices are never heard together (with someone on board 까치's radio goes quiet), so they can
+// share the same spot without overlapping.
 import { drawParagraph, measureParagraph } from './text.js';
 import { uiLayout } from './layout.js';
 import { portrait } from '../render/pixelkit.js';
@@ -34,13 +34,13 @@ export function drawPassengerCall(ctx, game) {
   const body = line.text || '';
   const rows = body ? measureParagraph(ctx, body, inner, lineH) / lineH : 1;
   const bh = pad * 2 + headH + rows * lineH + 2;
-  // Come il riquadro di 까치: in verticale scende sotto l'orologio e il titolo della missione.
+  // Like 까치's box: in portrait it drops below the clock and the mission title.
   const y = L.safeTop + (compact ? (L.portrait ? 196 : 100) : 0);
 
   const alpha = p.line ? Math.min(1, p.shown / 0.2) : Math.min(1, p.tail / 0.4);
   ctx.globalAlpha = alpha;
-  // Il volto di chi parla, fuori dal riquadro a sinistra: solo dove c'è posto, perché
-  // stringere la battuta per fargli spazio costerebbe una riga in più a ogni frase.
+  // The speaker's face, outside the box on the left: only where there is room, because
+  // narrowing the line to make space for it would cost an extra row on every sentence.
   const pr = compact ? 0 : 26;
   if (pr && line?.who && x - pr * 2 - 10 >= L.safeX) portrait(ctx, line.who, x - pr - 10, y + pr + 4, pr);
 
@@ -58,7 +58,7 @@ export function drawPassengerCall(ctx, game) {
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Il nome, e se è al telefono una cornetta di testo: chi guida deve capire che quella voce non è in auto.
+  // The name, plus a text handset if they are on the phone: the driver has to understand that this voice is not in the car.
   ctx.font = `700 ${compact ? 11 : 12}px system-ui, "Apple SD Gothic Neo", sans-serif`;
   ctx.fillStyle = line.who === 'Jae-min' ? CYAN : AMBER;
   const label = (line.phone && line.who !== 'Jae-min' ? '☎ ' : '') + (line.who || '');

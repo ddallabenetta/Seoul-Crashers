@@ -1,6 +1,6 @@
-// Metropolitana fisica: in strada si entra da una scala riconoscibile, dentro si
-// cammina davvero fra atrio, tornelli e banchina. Il pannello delle destinazioni
-// compare soltanto davanti alle porte del treno, non al bordo del marciapiede.
+// Physical metro: from the street you enter by a recognisable stairway, and inside you
+// actually walk through concourse, ticket gates and platform. The destination panel
+// only appears in front of the train doors, not at the platform edge.
 import { dist, clamp, damp, approachAngle, circleRectPush } from '../core/math.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { Rng } from '../core/rng.js';
@@ -13,9 +13,9 @@ const ACTION_REACH = 48;
 const WALL = 18;
 const KIOSK_PRICE = 2500;
 
-// Il servizio che collega due aree. Da quando la mappa è unica il treno non è
-// più l'unico modo di arrivarci — si può guidare fino a Busan e volare o
-// navigare fino a Jeju — ma resta il più rapido, e va detto quale mezzo è.
+// The service linking two areas. Since the map became a single one the train is no
+// longer the only way to get there — you can drive to Busan and fly or
+// sail to Jeju — but it is still the fastest, and it must say which kind of transport it is.
 const AREA_SERVICE = { seoul: 'KTX', busan: 'KTX', jeju: 'Flight · ferry' };
 
 function solid(x, y, w, h, type, extra = {}) {
@@ -60,7 +60,7 @@ function buildPeople(station) {
   return people;
 }
 
-/** Una stazione completa e giocabile, abbastanza larga da avere atrio e banchina. */
+/** A complete, playable station, wide enough to have a concourse and a platform. */
 function buildStationFloor(station) {
   const w = 1080;
   const h = 720;
@@ -69,10 +69,10 @@ function buildStationFloor(station) {
     solid(0, h - WALL, w, WALL, 'wall', { z: 58 }),
     solid(0, 0, WALL, h, 'wall', { z: 58 }),
     solid(w - WALL, 0, WALL, h, 'wall', { z: 58 }),
-    // Locali tecnici: spezzano l'atrio e rendono la pianta una stazione, non un hangar.
+    // Plant rooms: they break up the concourse and make the plan a station, not a hangar.
     solid(24, 244, 190, 122, 'service', { z: 42 }),
     solid(866, 244, 190, 122, 'service', { z: 42 }),
-    // Il parapetto separa la banchina dai binari. Le porte del treno si usano dal lato sicuro.
+    // The railing separates the platform from the tracks. The train doors are used from the safe side.
     solid(18, 544, 1044, 14, 'platformEdge', { z: 16 }),
   ];
   const kioskFixture = solid(52, 76, 164, 106, 'shopKiosk', { z: 46 });
@@ -85,9 +85,9 @@ function buildStationFloor(station) {
     solid(782, 96, 48, 72, 'ticketMachine', { z: 48 }),
     solid(250, 414, 126, 24, 'bench', { z: 20 }),
     solid(704, 414, 126, 24, 'bench', { z: 20 }),
-    // Il pilastro dell'atrio resta fuori dall'asse scala-banchina: il punto di
-    // ingresso deve essere libero già al primo frame, non corretto a spinta dal
-    // risolutore delle collisioni.
+    // The concourse pillar stays off the stairway-platform axis: the entry
+    // point must be clear from the first frame, not pushed into place by the
+    // collision solver.
     solid(400, 112, 34, 34, 'pillar', { z: 62 }),
     solid(523, 386, 34, 34, 'pillar', { z: 62 }),
     kioskFixture,
@@ -164,9 +164,9 @@ export class MetroSystem {
   }
 
   buildOptions(game) {
-    // Una rete sola, ordinata per area: prima le fermate della città in cui si
-    // è, poi quelle delle altre due. Il servizio interurbano non cambia mondo —
-    // cambia soltanto capolinea — ma resta la via rapida fra le tre città.
+    // A single network, sorted by area: first the stops of the city you are
+    // in, then those of the other two. The intercity service doesn't change world —
+    // it only changes terminus — but it remains the quick route between the three cities.
     const hereId = this.station?.region
       || game.areaAt?.(game.player.x, game.player.y)?.id
       || 'seoul';
@@ -195,8 +195,8 @@ export class MetroSystem {
     this.station = station;
     this.insideT = 0;
     this.dwelled = false;
-    // Con l'accesso solido il centro della scala non è più un punto valido in
-    // cui riapparire: conserviamo il punto reale dal quale il giocatore entra.
+    // With a solid entrance the centre of the stairway is no longer a valid point
+    // to reappear at: we keep the actual point the player entered from.
     this.outside = { x: pl.x, y: pl.y, angle: pl.angle };
     this.floor = buildStationFloor(station);
     this.inside = true;
@@ -217,9 +217,9 @@ export class MetroSystem {
     game.audio?.ui('open');
     game.hud.showVenue(this.floor);
     game.stats.visits = (game.stats.visits || 0) + 1;
-    // Per 까치: «prima volta che si prende la metro» (chiamata 13).
-    // Quante volte si è scesi: «prima volta che si prende la metro» è una cosa che il salvataggio
-    // sa (`stats` ci passa intero), e 까치 lo legge prima di scendere (chiamata 13).
+    // For 까치: “first time taking the metro” (call 13).
+    // How many times you have got off: “first time taking the metro” is something the save
+    // knows (`stats` passes through it whole), and 까치 reads it before you get off (call 13).
     game.stats.metro = (game.stats.metro || 0) + 1;
     game.emit('metroEnter', station);
     return true;
@@ -252,7 +252,7 @@ export class MetroSystem {
     game.audio?.ui('ok');
   }
 
-  /** Folla leggera da interno: segue percorsi fra atrio, tornelli e banchina. */
+  /** Light indoor crowd: follows routes between concourse, ticket gates and platform. */
   updatePeople(dt, game) {
     const people = this.floor?.people || [];
     const grid = this.floor?.grid;
@@ -343,7 +343,7 @@ export class MetroSystem {
 
     if (!this.open) {
       this.updatePeople(dt, game);
-      // Sette secondi in stazione: lo dice a chi ascolta (`metroDwell`), una volta per discesa.
+      // Seven seconds in the station: it tells listeners (`metroDwell`), once per alighting.
       this.insideT += dt;
       if (!this.dwelled && this.insideT >= 7) {
         this.dwelled = true;

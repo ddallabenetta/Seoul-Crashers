@@ -1,11 +1,11 @@
-// Il volume di un cavalcavia (§5.53): rampe a terrapieno, impalcato sopra la
-// strada di sotto, pile e parapetti. Il terreno non lo dipinge (la strada di
-// sopra ha un buco lì, `splitAround`): è un oggetto alto come un palazzo, e si
-// proietta con la stessa regola lineare in z.
+// The volume of an overpass (§5.53): embankment ramps, a deck above the
+// road below, piers and parapets. The terrain doesn't paint it (the upper
+// road has a hole there, `splitAround`): it is an object as tall as a building, and it is
+// projected with the same linear rule in z.
 import { PROJ } from './camera.js';
 
-const FASCIA = 9;      // spessore dell'impalcato visto di lato
-const PARAPET = 5;     // altezza dei parapetti sul piano stradale
+const FASCIA = 9;      // deck thickness seen from the side
+const PARAPET = 5;     // parapet height above the road surface
 
 export function overpassesIn(list, view, out) {
   out.length = 0;
@@ -17,7 +17,7 @@ export function overpassesIn(list, view, out) {
   return out;
 }
 
-// Spigoli sinistro e destro di ogni campione, con la quota della base del muro.
+// Left and right edges of each sample, with the height of the wall's base.
 function edges(ov) {
   if (ov.edgeCache) return ov.edgeCache;
   const L = [], R = [];
@@ -37,7 +37,7 @@ function edges(ov) {
   for (const p of ov.pts) {
     for (const [arr, sg] of [[L, -1], [R, 1]]) {
       const x = p.x + p.nx * ov.hw * sg, y = p.y + p.ny * ov.hw * sg;
-      // Sopra la strada di sotto il muro è solo la fascia dell'impalcato: sotto si passa.
+      // Above the road below, the wall is only the deck band: you pass underneath.
       const open = lowerD(x, y) < ov.lowerHalf;
       arr.push({ x, y, h: p.h, base: open ? Math.max(0, p.h - FASCIA) : 0 });
     }
@@ -48,12 +48,12 @@ function edges(ov) {
 export function drawOverpassShadow(ctx, ov, sun, shade) {
   const { L, R } = edges(ov);
   ctx.save();
-  // Sotto un ponte è buio a qualunque ora: senza questa fascia, con la camera
-  // sopra l'incrocio, il cavalcavia si leggeva come un incrocio a raso.
+  // It is dark under a bridge at any hour: without this band, with the camera
+  // above the junction, the overpass read as an at-grade junction.
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
   ctx.beginPath();
   let on = false;
-  // Solo dove sotto passa la strada: accanto alla rampa è terrapieno, e lì sarebbe una macchia.
+  // Only where the road passes underneath: beside the ramp it is embankment, and there it would be a stain.
   const open = (i) => L[i].base > 0 || R[i].base > 0;
   for (let i = 0; i < ov.pts.length; i++) {
     const p = ov.pts[i];
@@ -85,7 +85,7 @@ export function drawOverpass(ctx, ov, cam) {
   ctx.save();
   ctx.lineJoin = 'round';
 
-  // Pile: due colonne per stazione, prima di tutto il resto (stanno sotto).
+  // Piers: two columns per station, before everything else (they sit underneath).
   for (const pr of ov.piers) {
     const k = Math.max(0, Math.min(ov.pts.length - 1, Math.round((pr.s - ov.s0) / (ov.pts[1].s - ov.pts[0].s))));
     const p = ov.pts[k];
@@ -107,8 +107,8 @@ export function drawOverpass(ctx, ov, cam) {
     }
   }
 
-  // Muri: un quadrilatero per tratto, dalla base alla quota. Si vedono solo
-  // quelli rivolti verso il centro dello schermo; gli altri finiscono sotto il piano.
+  // Walls: one quad per stretch, from the base up to the height. Only the ones
+  // facing the centre of the screen are visible; the others end up under the surface.
   const wall = (arr, light) => {
     for (let i = 0; i < arr.length - 1; i++) {
       const a = arr[i], b = arr[i + 1];
@@ -126,7 +126,7 @@ export function drawOverpass(ctx, ov, cam) {
   wall(L, '#7d7a73');
   wall(R, '#8a867e');
 
-  // Piano stradale, con un alone scuro attorno che lo stacca da quello che c'è sotto.
+  // Road surface, with a dark halo around it that sets it apart from what lies underneath.
   ctx.fillStyle = '#383b41';
   ctx.beginPath();
   L.forEach((p, i) => (i ? ctx.lineTo(PX(p.x, p.h), PY(p.y, p.h)) : ctx.moveTo(PX(p.x, p.h), PY(p.y, p.h))));
@@ -137,7 +137,7 @@ export function drawOverpass(ctx, ov, cam) {
   ctx.stroke();
   ctx.fill();
 
-  // Giunti di dilatazione dove l'impalcato poggia sulle spalle.
+  // Expansion joints where the deck rests on the abutments.
   ctx.strokeStyle = 'rgba(20,20,22,0.7)';
   ctx.lineWidth = 3;
   for (const sj of [ov.sc - ov.half, ov.sc + ov.half]) {
@@ -149,7 +149,7 @@ export function drawOverpass(ctx, ov, cam) {
     ctx.stroke();
   }
 
-  // Segnaletica come sulla provinciale: mezzeria gialla tratteggiata e bordi.
+  // Markings as on the provincial road: a dashed yellow centre line and edges.
   const line = (off, style, width, dash) => {
     ctx.strokeStyle = style;
     ctx.lineWidth = width;
@@ -171,7 +171,7 @@ export function drawOverpass(ctx, ov, cam) {
   line(ov.hw - 7, 'rgba(240,242,246,0.4)', 1.4, false);
   ctx.setLineDash([]);
 
-  // Parapetti: un cordolo chiaro appena sopra il piano, dove la rampa si stacca da terra.
+  // Parapets: a pale kerb just above the surface, where the ramp leaves the ground.
   const parapet = (arr) => {
     ctx.beginPath();
     let on = false;

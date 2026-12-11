@@ -1,14 +1,14 @@
-// Menu iniziale. Prima il gioco partiva in strada e un salvataggio esistente si
-// annunciava con un toast: chi tornava il giorno dopo doveva sapere che «ESC →
-// Salvataggi» era il posto in cui riprendere. Adesso la prima cosa che si vede è
-// una porta d'ingresso, e «Continua» è la prima voce.
+// Start menu. The game used to start in the street, and an existing save was
+// announced with a toast: whoever came back the next day had to know that “ESC →
+// Saves” was the place to resume. Now the first thing you see is
+// a front door, and “Continue” is the first item.
 //
-// **La città sotto è viva, non è uno sfondo.** Il gioco è già acceso — traffico,
-// pedoni, luci — e la camera gira piano attorno al punto di partenza. Costa
-// quanto un frame di gioco (che sarebbe stato disegnato comunque) e vale molto
-// più di un'immagine ferma: la prima impressione è una Seoul che si muove.
-// L'unica cosa che non risponde è il giocatore, e sta lì fermo in mezzo alla
-// strada finché non si preme Invio.
+// **The city underneath is alive, not a backdrop.** The game is already running — traffic,
+// pedestrians, lights — and the camera slowly circles the starting point. It costs
+// as much as a game frame (which would have been drawn anyway) and is worth much
+// more than a still image: the first impression is a Seoul that moves.
+// The only thing that doesn't respond is the player, who stands still in the middle of the
+// street until Enter is pressed.
 import { roundPath } from './hud.js';
 import { assetFor } from '../render/assets.js';
 import { panelCard, drawControlsList } from './menu.js';
@@ -33,9 +33,9 @@ export class StartMenu {
   }
 
   /**
-   * L'elenco delle voci dipende da cosa c'è nel browser: «Continua» esiste solo
-   * se c'è qualcosa da continuare. Una voce spenta in cima a un menu di quattro
-   * righe è peggio di una voce che non c'è.
+   * The list of items depends on what is in the browser: “Continue” only exists
+   * if there is something to continue. A greyed-out item at the top of a four-line
+   * menu is worse than an item that isn't there.
    */
   refresh() {
     this.saves.refresh();
@@ -105,13 +105,13 @@ export class StartMenu {
         game.start(true);
         break;
       case 'new':
-        // Da capo davvero: chi arriva qui può aver caricato un salvataggio un
-        // minuto fa (dal titolo si può, e dal menu di pausa ci si torna), e senza
-        // `newGame` «Nuova partita» proseguiva quella.
+        // Really from scratch: whoever gets here may have loaded a save a
+        // minute ago (you can from the title, and you can return here from the pause menu), and without
+        // `newGame` “New game” carried on with that one.
         game.newGame();
-        // I ventotto pannelli, e solo qui: «Continua» e «Carica» riprendono una
-        // partita in cui l'apertura è già successa. `start` lo chiama la cutscene
-        // quando finisce — saltata o guardata che sia.
+        // The twenty-eight panels, and only here: “Continue” and “Load game” resume a
+        // game in which the opening has already happened. The cutscene calls `start`
+        // when it ends — whether skipped or watched.
         game.playIntro();
         break;
       case 'load':
@@ -138,15 +138,15 @@ export class StartMenu {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
 
-    // Velo a sinistra e quasi niente a destra: il testo deve leggersi, la città
-    // deve vedersi. Un rettangolo pieno le toglierebbe tutte e due le cose.
+    // Veil on the left and almost nothing on the right: the text must be legible, the city
+    // must be visible. A solid rectangle would take away both.
     const grad = ctx.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, 'rgba(6,7,9,0.94)');
     grad.addColorStop(0.5, 'rgba(6,7,9,0.7)');
     grad.addColorStop(1, 'rgba(6,7,9,0.22)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    // Bande cinematografiche: dicono «questo non è ancora il gioco» senza scriverlo.
+    // Cinematic bars: they say “this isn't the game yet” without writing it.
     const bar = Math.round(h * 0.05);
     ctx.fillStyle = '#050608';
     ctx.fillRect(0, 0, w, bar);
@@ -206,9 +206,9 @@ export class StartMenu {
     ctx.font = '500 13px system-ui, sans-serif';
     ctx.fillText(this.hint(game, this.items[this.index]), 76, y + 6);
 
-    // Il browser non lascia partire l'audio prima di un gesto: qui il gesto
-    // arriva subito (si deve premere qualcosa per giocare), ma dirlo evita che
-    // il primo mezzo secondo di silenzio sembri un gioco muto.
+    // The browser won't let audio start before a gesture: here the gesture
+    // comes right away (you must press something to play), but saying so keeps
+    // the first half second of silence from feeling like a mute game.
     ctx.fillStyle = 'rgba(235,240,250,0.3)';
     ctx.font = '500 12px system-ui, sans-serif';
     const legend = this.focus === 'load'
