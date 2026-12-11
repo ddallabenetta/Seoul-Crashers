@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Avvia Seoul Crashers in un Chromium headless, aspetta il boot, esegue quello che
-// gli chiedi dentro la pagina e riporta il risultato. È il modo in cui un agente
-// "gioca" al gioco senza avere uno schermo: senza questo, l'unica verifica possibile
-// sarebbe rileggere il codice, che è esattamente come sono passati i bug delle fasi
-// precedenti (invisibili nel sorgente, ovvi a schermo).
+// Starts Seoul Crashers in a headless Chromium, waits for boot, runs whatever you
+// ask inside the page and reports the result. It's how an agent "plays" the game
+// without a screen: without it, the only possible check would be rereading the
+// code, which is exactly how the bugs of earlier phases slipped through
+// (invisible in the source, obvious on screen).
 //
 //   node .claude/tools/probe.mjs --seconds 6 --eval "game.loop.fps" --shot /tmp/a.png
 //   node .claude/tools/probe.mjs --script .claude/tools/scenes/wanted5.js --seconds 8
 //
-// Esce con codice 1 se la pagina ha sollevato un errore JS o loggato un console.error:
-// va bene come check da CI o da hook.
+// Exits with code 1 if the page raised a JS error or logged a console.error:
+// good enough as a CI or hook check.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -24,8 +24,8 @@ function loadPlaywright() {
   try {
     return require('playwright');
   } catch {
-    // playwright è installato globalmente in questo ambiente: NODE_PATH non è
-    // impostato di default, quindi lo risolviamo a mano.
+    // playwright is installed globally in this environment: NODE_PATH isn't set
+    // by default, so we resolve it by hand.
     const { execSync } = require('node:child_process');
     const globalRoot = execSync('npm root -g', { encoding: 'utf8' }).trim();
     return require(resolve(globalRoot, 'playwright'));
@@ -52,32 +52,32 @@ function parseArgs(argv) {
       case '--procedurale': opts.procedurale = true; break;
       case '--quiet': case '-q': opts.quiet = true; break;
       case '--help': case '-h': opts.help = true; break;
-      default: throw new Error(`opzione sconosciuta: ${a}`);
+      default: throw new Error(`unknown option: ${a}`);
     }
   }
   return opts;
 }
 
-const HELP = `probe.mjs — avvia il gioco headless e lo interroga
+const HELP = `probe.mjs — starts the game headless and queries it
 
-  --seconds N        secondi di gioco prima di valutare (default 3)
-  --eval "expr"      espressione valutata nella pagina (ripetibile); "game" è in scope
-  --script file.js   file iniettato come corpo di funzione async prima degli --eval
-                     (ripetibile): serve a preparare la scena — armi, stelle, teletrasporti
-  --shot out.png     screenshot a fine corsa
-  --shot-dir DIR     una scena può scattare a metà corsa: await window.__shot('nome') salva
-                     DIR/nome.png (serve a seguire una sequenza, vedi arresto.scene)
-  --clip x,y,w,h     ritaglia lo screenshot (per guardare un angolo dell'HUD)
-  --zoom N           fattore del device pixel ratio: 2 raddoppia i pixel dello scatto
+  --seconds N        seconds of play before evaluating (default 3)
+  --eval "expr"      expression evaluated in the page (repeatable); "game" is in scope
+  --script file.js   file injected as the body of an async function before the --evals
+                     (repeatable): used to set up the scene — weapons, stars, teleports
+  --shot out.png     screenshot at the end of the run
+  --shot-dir DIR     a scene can take shots mid-run: await window.__shot('name') saves
+                     DIR/name.png (for following a sequence, see arresto.scene)
+  --clip x,y,w,h     crops the screenshot (to look at a corner of the HUD)
+  --zoom N           device pixel ratio factor: 2 doubles the pixels of the shot
   --size WxH         viewport (default 1280x720)
-  --port N           porta del server statico (default: una libera)
-  --boot-timeout N   secondi massimi di attesa del boot (default 45)
-  --menu             lascia il menu iniziale a schermo (default: si parte in strada)
-  --procedurale      ignora gli asset in assets/ (confronto con il disegno da codice)
-  --quiet            stampa solo i risultati degli --eval
+  --port N           static server port (default: a free one)
+  --boot-timeout N   maximum seconds to wait for boot (default 45)
+  --menu             leaves the title menu on screen (default: start on the street)
+  --procedurale      ignores the assets in assets/ (comparison with the code drawing)
+  --quiet            prints only the results of the --evals
 `;
 
-/** Porta libera scelta dal sistema: due probe in parallelo non si pestano i piedi. */
+/** A free port chosen by the system: two probes in parallel don't step on each other. */
 function freePort() {
   return new Promise((res, rej) => {
     const srv = net.createServer();
@@ -95,10 +95,10 @@ async function waitForServer(port, timeoutMs = 8000) {
     try {
       const r = await fetch(`http://127.0.0.1:${port}/index.html`);
       if (r.ok) return true;
-    } catch { /* non ancora su */ }
+    } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 120));
   }
-  throw new Error('il server statico non è partito');
+  throw new Error('the static server did not start');
 }
 
 async function main() {
@@ -109,11 +109,11 @@ async function main() {
   const [vw, vh] = opts.size.split('x').map((n) => parseInt(n, 10));
   const log = (...a) => { if (!opts.quiet) console.error(...a); };
 
-  // Server statico: i moduli ES non si caricano da file://
+  // Static server: ES modules don't load from file://
   const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', ROOT], {
     stdio: ['ignore', 'ignore', 'ignore'],
   });
-  const stopServer = () => { try { server.kill('SIGTERM'); } catch { /* già morto */ } };
+  const stopServer = () => { try { server.kill('SIGTERM'); } catch { /* already dead */ } };
   process.on('exit', stopServer);
 
   const { chromium } = loadPlaywright();
@@ -121,10 +121,10 @@ async function main() {
   const problems = [];
   try {
     await waitForServer(port);
-    // `--autoplay-policy` è quello che rende misurabile l'audio: senza, il contesto
-    // resta sospeso (serve un gesto dell'utente) e `game.audio` non suona mai in
-    // headless. `--mute-audio` tiene il grafo acceso ma non manda niente alla
-    // scheda audio, che in un container non c'è.
+    // `--autoplay-policy` is what makes audio measurable: without it, the context
+    // stays suspended (it needs a user gesture) and `game.audio` never plays in
+    // headless. `--mute-audio` keeps the graph running but sends nothing to the
+    // sound card, which a container doesn't have.
     browser = await chromium.launch({
       args: [
         '--no-sandbox', '--disable-dev-shm-usage',
@@ -139,18 +139,18 @@ async function main() {
       else if (!opts.quiet && msg.type() === 'warning') log(`[warn] ${msg.text()}`);
     });
 
-    // Niente cache: è la trappola numero uno del progetto (vedi HANDOFF §1).
+    // No cache: it's the project's number-one trap (see HANDOFF §1).
     await page.route('**/*', (route) => route.continue());
-    // `?autostart` salta il menu iniziale: una scena di prova deve trovare il
-    // gioco in strada, con il giocatore che risponde ai comandi. Con `--menu` si
-    // resta sul titolo, che è l'unico modo di fotografarlo.
-    // `--procedurale` spegne gli asset di assets/: è il confronto prima/dopo del rework.
+    // `?autostart` skips the title menu: a test scene must find the game on the
+    // street, with the player responding to input. With `--menu` it stays on the
+    // title, which is the only way to photograph it.
+    // `--procedurale` switches off the assets in assets/: the before/after comparison of the rework.
     const params = [opts.menu ? '' : 'autostart=1', opts.procedurale ? 'procedurale' : ''].filter(Boolean);
     const qs = params.length ? `?${params.join('&')}` : '';
     await page.goto(`http://127.0.0.1:${port}/index.html${qs}`, { waitUntil: 'load' });
 
-    // Scatti a richiesta della scena: lo script gira *dentro* la pagina e da lì
-    // non può fotografarsi, quindi gli si presta il `page` del probe.
+    // Shots on the scene's request: the script runs *inside* the page and can't
+    // photograph itself from there, so it borrows the probe's `page`.
     if (opts.shotDir) {
       mkdirSync(resolve(process.cwd(), opts.shotDir), { recursive: true });
       await page.exposeFunction('__shot', async (name) => {
@@ -159,7 +159,7 @@ async function main() {
       });
     }
 
-    log(`[probe] boot… (porta ${port})`);
+    log(`[probe] boot… (port ${port})`);
     await page.waitForFunction(() => window.game && window.game.loop && window.game.city, null,
       { timeout: opts.boot * 1000 });
     log('[probe] boot ok');
@@ -179,7 +179,7 @@ async function main() {
         src
       );
       if (out !== null) console.log(JSON.stringify(out, null, 2));
-      log(`[probe] script ${file} eseguito`);
+      log(`[probe] script ${file} done`);
     }
 
     for (const expr of opts.evals) {
@@ -188,7 +188,7 @@ async function main() {
           const game = window.game;
           const fn = new Function('game', `return (async () => (${code}))();`);
           const value = await fn(game);
-          // Set e Map non sopravvivono a JSON.stringify: li rendiamo leggibili.
+          // Set and Map don't survive JSON.stringify: we make them readable.
           return JSON.parse(JSON.stringify(value, (k, v) => {
             if (v instanceof Set) return [...v];
             if (v instanceof Map) return Object.fromEntries(v);
@@ -213,15 +213,15 @@ async function main() {
   }
 
   if (problems.length) {
-    console.error(`\n[probe] ${problems.length} errori nella pagina:`);
+    console.error(`\n[probe] ${problems.length} errors in the page:`);
     for (const p of problems.slice(0, 20)) console.error(`  - ${p}`);
     return 1;
   }
-  log('[probe] nessun errore in console');
+  log('[probe] no errors in the console');
   return 0;
 }
 
 main().then((code) => process.exit(code)).catch((err) => {
-  console.error(`[probe] fallito: ${err.stack || err.message}`);
+  console.error(`[probe] failed: ${err.stack || err.message}`);
   process.exit(2);
 });
