@@ -2,6 +2,7 @@
 // (ritaglio) sia alla mappa a tutto schermo del menu.
 import { DISTRICT_BY_ID } from './districts.js';
 import { SUN } from '../render/camera.js';
+import { BIOMI } from './campagna.js';
 
 // La carta non è più quadrata: il mondo unificato è alto una volta e mezzo la
 // sua larghezza, e una scala unica schiaccerebbe la penisola. Le due dimensioni
@@ -45,7 +46,10 @@ export function buildMapTexture(city) {
       for (let i = 0; i < NX; i++) {
         const u = city.urbanAt(((i + 0.5) * city.w) / NX, ((j + 0.5) * city.h) / NY);
         if (u >= 0.26) continue;
-        g.fillStyle = `rgba(46,58,30,${0.55 - u})`;
+        const bx = ((i + 0.5) * city.w) / NX;
+        const by = ((j + 0.5) * city.h) / NY;
+        const biome = city.biomeAt ? city.biomeAt(bx, by) : null;
+        g.fillStyle = biome ? BIOMI[biome].map : `rgba(46,58,30,${0.55 - u})`;
         g.fillRect(i * sw, j * sh, sw + 1, sh + 1);
       }
     }

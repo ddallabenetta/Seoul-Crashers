@@ -201,6 +201,9 @@ export class GroundRenderer {
         dMin = Math.min(dMin, Math.hypot(dx, dy));
       }
       if (!dentro && dMin < GROUND_BLEND) { this.drawGroundField(g, ox, oy); return; }
+      // In aperta campagna la tinta è quella dei biomi (§5.52), campionata come
+      // il campo qui sotto: risaie, pinete e piane di marea sfumano l'una nell'altra.
+      if (!dentro && this.city.groundAt) { this.drawBiomeField(g, ox, oy); return; }
     }
     const corners = [
       this.districtAt(ox, oy), this.districtAt(ox + TILE, oy),
@@ -276,13 +279,39 @@ export class GroundRenderer {
           else if (m === y - best.y0) fy = best.y0 - 30;
           else fy = best.y1 + 30;
         }
-        const far = rgbOf(this.districtAt(fx, fy).ground);
+        const far = city.groundAt && !city.areaAt(fx, fy) ? city.groundAt(fx, fy) : rgbOf(this.districtAt(fx, fy).ground);
         // La rampa comincia `GROUND_RIM` px *dentro* il bordo e arriva a prato pieno 70 px prima del confine, sotto la siepe, dove finiscono gli
         // isolati e resta terra nuda: il fondo scuro di Gangnam non deve arrivare
         // intatto fino al confine per poi sfumare in mezzo alla campagna.
         const u = Math.min(1, Math.max(0, (bd + GROUND_RIM) / (GROUND_RIM - 130)));
         const t = u * u * (3 - 2 * u);
         const rgb = [edge[0] + (far[0] - edge[0]) * t, edge[1] + (far[1] - edge[1]) * t, edge[2] + (far[2] - edge[2]) * t];
+        const o = (j * n + i) * 4;
+        img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = 255;
+      }
+    }
+    const src = document.createElement('canvas');
+    src.width = n;
+    src.height = n;
+    src.getContext('2d').putImageData(img, 0, 0);
+    g.save();
+    g.beginPath();
+    g.rect(ox, oy, TILE, TILE);
+    g.clip();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, ox - step / 2, oy - step / 2, n * step, n * step);
+    g.restore();
+  }
+
+  /** La tinta dei biomi su un tile di campagna, con lo stesso passo di `drawGroundField`. */
+  drawBiomeField(g, ox, oy) {
+    const n = GROUND_N;
+    const step = TILE / (n - 1);
+    const img = new ImageData(n, n);
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const rgb = this.city.groundAt(ox + i * step, oy + j * step);
         const o = (j * n + i) * 4;
         img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = 255;
       }
@@ -328,8 +357,14 @@ export class GroundRenderer {
         const cx = x + cell / 2;
         const cy = y + cell / 2;
         if (city.areaAt(cx, cy) || city.isWater(cx, cy)) continue;
+        if (city.paesi && city.paesi.some((q) => cx > q.core.x0 && cx < q.core.x1 && cy > q.core.y0 && cy < q.core.y1)) continue;
         const near = edgeDistance(cx, cy);
         if (near < FADE && hash2(x + 7, y + 3) > near / FADE) continue;
+        // Il bioma si legge in un punto spostato a caso dentro la cella: i confini fra
+        // due biomi diventano frastagliati invece di seguire la griglia da 128.
+        const biome = city.biomeAt ? city.biomeAt(cx + (hash2(x + 21, y) - 0.5) * 200, cy + (hash2(x, y + 21) - 0.5) * 200) : null;
+        if (biome && biome !== 'campi') { paintBiome(g, biome, x, y, cell, rv); continue; }
+        if (rv >= 0.34 && rv < 0.5 && biome) { paintGreenhouses(g, x, y, cell, rv); continue; }
         if (rv < 0.34) {
           // Appezzamento: il segno con cui la campagna coreana si riconosce
           // dall'alto, anche senza una strada che ci porti.
@@ -639,6 +674,8 @@ export class GroundRenderer {
         const x = l.v ? c : q;
         const y = l.v ? q : c;
         if (city.isWater(x, y) || city.isOnRoad(x, y)) continue;
+        // Una chioma di 20 px accanto a una provinciale che esce dalla città ci sporge sopra.
+        if (city.isOnRoad(x + 22, y) || city.isOnRoad(x - 22, y) || city.isOnRoad(x, y + 22) || city.isOnRoad(x, y - 22)) continue;
         // `queryRect` restituisce i candidati della cella, non solo chi si sovrappone.
         if (!l.borda && city.blockGrid.queryRect(x - 14, y - 14, 28, 28).some((b) =>
           x + 14 > b.x && x - 14 < b.x + b.w && y + 14 > b.y && y - 14 < b.y + b.h)) continue;
@@ -1423,6 +1460,15 @@ export class GroundRenderer {
     };
     g.save();
     g.lineJoin = 'round';
+    if (!c.arterial) {
+      // Provinciale (§5.52): una corsia per senso, mezzeria gialla e bordi.
+      seg(0, 'rgba(226,186,60,0.8)', 2, true);
+      seg(-hw + 4, 'rgba(240,242,246,0.38)', 1.4, false);
+      seg(hw - 4, 'rgba(240,242,246,0.38)', 1.4, false);
+      g.setLineDash([]);
+      g.restore();
+      return;
+    }
     seg(-2.5, 'rgba(226,186,60,0.85)', 2, false);
     seg(2.5, 'rgba(226,186,60,0.85)', 2, false);
     seg(-36, 'rgba(240,242,246,0.6)', 1.8, true);
@@ -1631,6 +1677,7 @@ export class GroundRenderer {
     // Cortili interni: asfalto con stalli di parcheggio
     for (const y of b.yards) {
       if (y.stairs) { this.drawStairs(g, y); continue; }
+      if (y.garden) { drawGarden(g, y); continue; }
       g.fillStyle = '#2b2e33';
       g.fillRect(y.x, y.y, y.w, y.h);
       detail(g, 'asfalto', y.x, y.y, y.w, y.h, 0.8);
@@ -1771,4 +1818,184 @@ export class GroundRenderer {
 
 function noiseOk(y) {
   return y.w > 70 && y.h > 40;
+}
+
+// ---------------------------------------------------------------------------
+// BIOMI (§5.52): come si dipinge una cella di campagna da 128 px
+// ---------------------------------------------------------------------------
+
+/** Serre (비닐하우스): file di teli bianchi su centine, la firma dei campi coreani. */
+function paintGreenhouses(g, x, y, cell, rv) {
+  const vert = hash2(x + 5, y + 9) < 0.5;
+  const n = 3 + ((rv * 1000) | 0) % 3;
+  const len = cell * (0.55 + hash2(x, y + 7) * 0.35);
+  const wid = 13;
+  const x0 = x + 8 + hash2(x + 1, y + 3) * (cell - (vert ? n * (wid + 5) : len) - 16);
+  const y0 = y + 8 + hash2(x + 3, y + 1) * (cell - (vert ? len : n * (wid + 5)) - 16);
+  for (let i = 0; i < n; i++) {
+    const gx = vert ? x0 + i * (wid + 5) : x0;
+    const gy = vert ? y0 : y0 + i * (wid + 5);
+    const w = vert ? wid : len;
+    const h = vert ? len : wid;
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    g.fillRect(gx + 2, gy + 2, w, h);
+    g.fillStyle = 'rgba(214,224,222,0.78)';
+    g.beginPath();
+    g.roundRect(gx, gy, w, h, 6);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    if (vert) g.fillRect(gx + 2, gy + 3, 3, h - 6); else g.fillRect(gx + 3, gy + 2, w - 6, 3);
+    g.strokeStyle = 'rgba(120,130,128,0.35)';
+    g.lineWidth = 1;
+    for (let t = 8; t < (vert ? h : w) - 4; t += 9) {
+      g.beginPath();
+      if (vert) { g.moveTo(gx, gy + t); g.lineTo(gx + w, gy + t); } else { g.moveTo(gx + t, gy); g.lineTo(gx + t, gy + h); }
+      g.stroke();
+    }
+  }
+}
+
+function paintBiome(g, biome, x, y, cell, rv) {
+  if (biome === 'risaie') {
+    // Risaie: vasche allagate di taglia diversa, divise da argini di terra sottili.
+    // Il taglio cambia di cella in cella, o la piana diventa una scacchiera.
+    const vert = hash2(x + 11, y + 2) < 0.5;
+    const cut = 0.3 + hash2(x + 4, y + 8) * 0.4;
+    const cuts = hash2(x + 9, y + 13) < 0.45 ? [0, cut, 1] : [0, cut * 0.6, cut * 0.6 + (1 - cut * 0.6) * 0.5, 1];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const a = cell * cuts[i];
+      const b = cell * cuts[i + 1];
+      const px = vert ? x + a : x;
+      const py = vert ? y : y + a;
+      const w = vert ? b - a : cell;
+      const h = vert ? cell : b - a;
+      const k = hash2(x + i * 31, y + i * 17);
+      g.fillStyle = k < 0.3 ? 'rgba(86,124,116,0.34)' : k < 0.8 ? 'rgba(96,132,90,0.3)' : 'rgba(124,138,80,0.3)';
+      g.fillRect(px + 1, py + 1, w - 2, h - 2);
+      if (k < 0.3) {
+        g.fillStyle = 'rgba(200,225,230,0.1)';
+        g.fillRect(px + 6, py + 5 + k * (h - 14), w * 0.45, 2);
+      }
+      g.strokeStyle = 'rgba(110,100,72,0.42)';
+      g.lineWidth = 2;
+      g.strokeRect(px + 1, py + 1, w - 2, h - 2);
+    }
+    return;
+  }
+  if (biome === 'frutteti') {
+    // Frutteti: alberi in filari regolari, una macchia d'erba fra i filari.
+    if (rv > 0.6) return;
+    const sp = 17;
+    const ph = hash2(x, y + 1) * sp;
+    for (let yy = y + 8; yy < y + cell - 6; yy += sp) {
+      for (let xx = x + 8 + ((((yy - y) / sp) | 0) % 2) * (sp / 2) + ph * 0.2; xx < x + cell - 6; xx += sp) {
+        g.fillStyle = 'rgba(0,0,0,0.25)';
+        g.beginPath();
+        g.arc(xx + 2, yy + 2, 5.5, 0, 6.2832);
+        g.fill();
+        g.fillStyle = hash2(xx, yy) < 0.5 ? 'rgba(52,92,44,0.9)' : 'rgba(62,104,46,0.9)';
+        g.beginPath();
+        g.arc(xx, yy, 5.5, 0, 6.2832);
+        g.fill();
+        if (hash2(yy, xx) < 0.18) {
+          g.fillStyle = 'rgba(214,72,60,0.85)';
+          g.fillRect(xx - 1, yy - 1, 2.4, 2.4);
+        }
+      }
+    }
+    return;
+  }
+  if (biome === 'foresta' || biome === 'altura') {
+    const rocky = biome === 'altura';
+    if (rocky) {
+      for (let i = 0; i < 3; i++) {
+        const px = x + hash2(x + i * 19, y + 3) * cell;
+        const py = y + hash2(x + 7, y + i * 23) * cell;
+        const rr = 14 + hash2(px, py) * 26;
+        g.fillStyle = `rgba(${150 + (hash2(i, px) * 30) | 0},${148 + (hash2(py, i) * 24) | 0},132,0.32)`;
+        g.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * 6.2832;
+          const r2 = rr * (0.6 + hash2(px + k, py) * 0.5);
+          if (k) g.lineTo(px + Math.cos(a) * r2, py + Math.sin(a) * r2 * 0.75);
+          else g.moveTo(px + Math.cos(a) * r2, py + Math.sin(a) * r2 * 0.75);
+        }
+        g.closePath();
+        g.fill();
+      }
+    }
+    // Chiome di pini: dense nel bosco, rade sulle creste.
+    const n = rocky ? 5 : 15;
+    for (let i = 0; i < n; i++) {
+      const px = x + hash2(x + i * 13, y + i) * cell;
+      const py = y + hash2(x + i, y + i * 17) * cell;
+      const rr = (rocky ? 7 : 11) + hash2(px, py) * (rocky ? 6 : 13);
+      g.fillStyle = 'rgba(10,22,12,0.3)';
+      g.beginPath();
+      g.arc(px + 3, py + 4, rr, 0, 6.2832);
+      g.fill();
+      g.fillStyle = `rgba(${26 + (hash2(i, px) * 18) | 0},${54 + (hash2(py, i) * 28) | 0},${32 + (hash2(px, i) * 12) | 0},0.82)`;
+      g.beginPath();
+      g.arc(px, py, rr, 0, 6.2832);
+      g.fill();
+      g.fillStyle = 'rgba(160,200,140,0.12)';
+      g.beginPath();
+      g.arc(px - rr * 0.3, py - rr * 0.3, rr * 0.45, 0, 6.2832);
+      g.fill();
+    }
+    return;
+  }
+  if (biome === 'gaetbeol') {
+    // Piana di marea (갯벌): fango lucido e canali che serpeggiano verso il mare.
+    g.fillStyle = 'rgba(96,88,72,0.45)';
+    g.fillRect(x, y, cell, cell);
+    g.strokeStyle = 'rgba(46,70,82,0.55)';
+    g.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const yy = y + (i + 0.5) * (cell / 2) + (hash2(x, y + i) - 0.5) * 30;
+      g.lineWidth = 2 + hash2(x + i, y) * 4;
+      g.beginPath();
+      g.moveTo(x, yy + Math.sin(x / 70 + i) * 12);
+      for (let t = 16; t <= cell; t += 16) g.lineTo(x + t, yy + Math.sin((x + t) / 70 + i) * 12);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    g.fillStyle = 'rgba(210,220,225,0.1)';
+    g.fillRect(x + hash2(x, y) * cell * 0.5, y + hash2(y, x) * cell, cell * 0.4, 3);
+    return;
+  }
+  if (biome === 'te') {
+    // Terrazze di tè: file verde brillante che seguono la curva di livello.
+    g.lineCap = 'round';
+    for (let yy = y - 8; yy < y + cell + 8; yy += 11) {
+      g.strokeStyle = 'rgba(84,58,36,0.32)';
+      g.lineWidth = 9;
+      const wave = (xx) => yy + Math.sin(xx / 90 + yy / 260) * 7;
+      g.beginPath();
+      g.moveTo(x, wave(x));
+      for (let t = 16; t <= cell; t += 16) g.lineTo(x + t, wave(x + t));
+      g.stroke();
+      g.strokeStyle = 'rgba(90,148,62,0.72)';
+      g.lineWidth = 6;
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
+}
+
+/** Orto di un isolato di villaggio (§5.52): terra, filari e un po' d'erba. */
+function drawGarden(g, y) {
+  g.fillStyle = '#4a5233';
+  g.fillRect(y.x, y.y, y.w, y.h);
+  detail(g, 'erba', y.x, y.y, y.w, y.h, 0.6);
+  const vert = hash2(y.x, y.y) < 0.5;
+  g.strokeStyle = 'rgba(92,70,44,0.45)';
+  g.lineWidth = 3;
+  const len = vert ? y.w : y.h;
+  for (let t = 6; t < len - 4; t += 9) {
+    g.beginPath();
+    if (vert) { g.moveTo(y.x + t, y.y + 4); g.lineTo(y.x + t, y.y + y.h - 4); }
+    else { g.moveTo(y.x + 4, y.y + t); g.lineTo(y.x + y.w - 4, y.y + t); }
+    g.stroke();
+  }
 }

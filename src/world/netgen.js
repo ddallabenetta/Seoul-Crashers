@@ -458,3 +458,43 @@ export function farmRoads(legs, { axis, lattice, ok, minGap = 420, maxGap = 1900
   return out;
 }
 
+
+// ---------------------------------------------------------------------------
+// SPEZZATE MORBIDE (§5.49): la Gyeongbu e le strade di campagna
+// ---------------------------------------------------------------------------
+
+export function chaikin(pts, iters) {
+  let p = pts;
+  for (let k = 0; k < iters; k++) {
+    const q = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, ay] = p[i], [bx, by] = p[i + 1];
+      q.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+      q.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    q.push(p[p.length - 1]);
+    p = q;
+  }
+  return p;
+}
+
+export function resample(pts, step) {
+  const out = [pts[0]];
+  let carry = 0;
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+  const n = Math.max(1, Math.round(total / step));
+  const want = total / n;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    let t = want - carry;
+    while (t <= len && out.length < n) {
+      out.push([ax + (bx - ax) * t / len, ay + (by - ay) * t / len]);
+      t += want;
+    }
+    carry = len - (t - want);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}

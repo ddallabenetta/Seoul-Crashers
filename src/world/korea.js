@@ -18,6 +18,8 @@ import { DISTRICTS as SEOUL_DISTRICTS } from './districts.js';
 import { expandSeoul } from './seoul_expansion.js';
 import { createBusanCity, BUSAN_WORLD, SEAM } from './busan.js';
 import { createJejuCity } from './jeju.js';
+import { chaikin, resample } from './netgen.js';
+import { addCampagna, makeBiomes, paeseAt, PAESI } from './campagna.js';
 
 // Dimensione del mondo unificato. Le tre città conservano la taglia che avevano;
 // quello che si aggiunge è la campagna del corridoio e il mare del sud.
@@ -41,6 +43,8 @@ const EXPRESSWAY_W = 144;
 // campagna. 560 bastava per una pianura; sul lato est di Seoul, che scende di
 // 100 px in 300, faceva una parete.
 const EDGE_BLEND = 1300;
+// Raccordo (px) fra il piano di un paese e il rilievo attorno (§5.52).
+const PIANO_PAESE = 800;
 
 const sm = (t) => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -243,7 +247,8 @@ function makeGeography(seoul) {
 
   const ruralUrbanity = (x, y) => clamp(0.05 + (valueNoise(x / 1100, y / 1100, 0x2b71) - 0.5) * 0.08, 0, 1);
 
-  return { seaAt, ruralElevation, ruralUrbanity, westCoast, southCoast, eastCoast };
+  const biomes = makeBiomes({ ruralElevation, westCoast }, valueNoise, PAESI);
+  return { seaAt, ruralElevation, ruralUrbanity, westCoast, southCoast, eastCoast, biomes };
 }
 
 // Tre identità per la campagna. L'`id` resta uno dei sette canonici perché è la
@@ -444,42 +449,6 @@ const CURVE_STEP = 120;
 const CURVE_WAVE = 240;
 const CURVE_TURN = 1100;   // raggio a spanne dei due curvoni d'uscita e d'entrata
 
-function chaikin(pts, iters) {
-  let p = pts;
-  for (let k = 0; k < iters; k++) {
-    const q = [p[0]];
-    for (let i = 0; i < p.length - 1; i++) {
-      const [ax, ay] = p[i], [bx, by] = p[i + 1];
-      q.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
-      q.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
-    }
-    q.push(p[p.length - 1]);
-    p = q;
-  }
-  return p;
-}
-
-function resample(pts, step) {
-  const out = [pts[0]];
-  let carry = 0;
-  let total = 0;
-  for (let i = 0; i < pts.length - 1; i++) total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-  const n = Math.max(1, Math.round(total / step));
-  const want = total / n;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
-    const len = Math.hypot(bx - ax, by - ay);
-    let t = want - carry;
-    while (t <= len && out.length < n) {
-      out.push([ax + (bx - ax) * t / len, ay + (by - ay) * t / len]);
-      t += want;
-    }
-    carry = len - (t - want);
-  }
-  out.push(pts[pts.length - 1]);
-  return out;
-}
-
 /**
  * L'autostrada Gyeongbu (경부고속도로). Fino al §5.49 era fatta di tre rettilinei
  * ortogonali, perché tutta la geometria del gioco lo era; ora è la prima strada
@@ -617,6 +586,68 @@ function addRestStops(korea, route, district) {
       label: 'Area di servizio', kind: 'service', district: district.id, region: 'korea', x: cx, y,
     });
   }
+}
+
+// ---------------------------------------------------------------------------
+// LIVELLETTE DELLE STRADE DI CAMPAGNA (§5.52)
+// ---------------------------------------------------------------------------
+
+// Una provinciale non sale e scende con ogni gobba del rilievo: ha una livelletta.
+// Il profilo della quota lungo la spezzata si media su ±LIVELLETTA_K corde, e
+// attorno alla carreggiata il terreno si raccorda a quel profilo su
+// LIVELLETTA_FASCIA px. Agli estremi il profilo torna quello vero, o la strada
+// arriverebbe al paese con un gradino.
+const LIVELLETTA_K = 7;
+const LIVELLETTA_FASCIA = 200;
+
+function livellette(korea) {
+  const grid = new SpatialGrid(KOREA.w, KOREA.h, 420);
+  for (const cv of korea.curves) {
+    if (cv.expressway) continue;
+    const n = cv.pts.length;
+    const raw = cv.pts.map((p) => korea.elevationAt(p.x, p.y));
+    const prof = raw.map((r, i) => {
+      let sum = 0;
+      let cnt = 0;
+      for (let k = -LIVELLETTA_K; k <= LIVELLETTA_K; k++) {
+        const j = i + k;
+        if (j < 0 || j >= n) continue;
+        sum += raw[j];
+        cnt++;
+      }
+      const a = Math.min(1, i / LIVELLETTA_K, (n - 1 - i) / LIVELLETTA_K);
+      return r * (1 - a) + (sum / cnt) * a;
+    });
+    const hw = cv.width / 2;
+    const pad = hw + LIVELLETTA_FASCIA;
+    for (let i = 0; i < n - 1; i++) {
+      const p = cv.pts[i];
+      const q = cv.pts[i + 1];
+      grid.insertRect({
+        x: Math.min(p.x, q.x) - pad, y: Math.min(p.y, q.y) - pad,
+        w: Math.abs(q.x - p.x) + pad * 2, h: Math.abs(q.y - p.y) + pad * 2,
+        ax: p.x, ay: p.y, bx: q.x, by: q.y, e0: prof[i], e1: prof[i + 1], hw,
+      });
+    }
+  }
+  return grid;
+}
+
+function livelletta(grid, x, y, e) {
+  let best = null;
+  let bd = Infinity;
+  let bt = 0;
+  for (const s of grid.queryRect(x - 1, y - 1, 2, 2)) {
+    const vx = s.bx - s.ax;
+    const vy = s.by - s.ay;
+    const t = clamp(((x - s.ax) * vx + (y - s.ay) * vy) / (vx * vx + vy * vy), 0, 1);
+    const d = Math.hypot(x - s.ax - vx * t, y - s.ay - vy * t) - s.hw;
+    if (d < bd) { bd = d; best = s; bt = t; }
+  }
+  if (!best || bd >= LIVELLETTA_FASCIA) return e;
+  const w = bd <= 0 ? 1 : 1 - sm(bd / LIVELLETTA_FASCIA);
+  const er = best.e0 + (best.e1 - best.e0) * bt;
+  return e * (1 - w) + er * w;
 }
 
 // ---------------------------------------------------------------------------
@@ -954,6 +985,17 @@ export function createKorea() {
     if (a) return a.city.elevationAt(x - a.x0, y - a.y0);
     if (geo.seaAt(x, y)) return 0;
     let e = geo.ruralElevation(x, y);
+    // I paesi stanno in piano: la quota si porta a quella del loro centro, con un
+    // raccordo di `PIANO_PAESE` px tutt'attorno.
+    for (const p of korea.paesi || []) {
+      const dx = Math.max(p.x0 - x, 0, x - p.x1);
+      const dy = Math.max(p.y0 - y, 0, y - p.y1);
+      const d = Math.hypot(dx, dy);
+      if (d >= PIANO_PAESE) continue;
+      const t = sm(d / PIANO_PAESE);
+      e = p.elev * (1 - t) + e * t;
+    }
+    if (korea.livellette) e = livelletta(korea.livellette, x, y, e);
     // Raccordo con il bordo delle città: senza, l'hillshade disegnerebbe una
     // riga netta tutt'attorno a ogni rettangolo. La quota si **continua** con la
     // pendenza che la città ha sul bordo (termine lineare che si spegne) invece di
@@ -990,6 +1032,9 @@ export function createKorea() {
     return country[0];
   };
   korea.districtAtNorm = (nx, ny) => korea.districtAt(nx * KOREA.w, ny * KOREA.h);
+  // Bioma e tinta del terreno fuori dalle città (§5.52): `null` dentro un rettangolo.
+  korea.biomeAt = (x, y) => (areaAt(x, y) ? null : geo.biomes.biomeAt(x, y));
+  korea.groundAt = (x, y) => geo.biomes.groundAt(x, y);
   // Distanza dalla riva e natura della riva (sabbia o basalto): le regioni con una
   // maschera di costa (Busan, Jeju) le espongono, il resto del mondo no.
   korea.shoreDist = (x, y) => {
@@ -1021,6 +1066,15 @@ export function createKorea() {
   const route = addExpressway(korea, parts);
   addRestStops(korea, route, country[0]);
   korea.expressway = route ? { y: EXPRESSWAY_Y, yAt: route.yAt, exit: route.exit, entry: route.entry } : null;
+  // La campagna (§5.52): paesi e strade secondarie dopo la Gyeongbu, perché gli
+  // innesti nascono sui suoi nodi di forma, e dopo tutto il resto, così gli
+  // indici di edifici e nodi delle tre città restano quelli di prima.
+  addCampagna(korea, { geo, base: country[0], h: { makeNode, connect, shiftCity, EXPRESSWAY_W } });
+  const urbanoDi = korea.urbanAt;
+  korea.urbanAt = (x, y) => (paeseAt(korea.paesi, x, y) ? 0.5 : urbanoDi(x, y));
+  korea.livellette = livellette(korea);
+  const distrettoDi = korea.districtAt;
+  korea.districtAt = (x, y) => paeseAt(korea.paesi, x, y)?.district || distrettoDi(x, y);
   // Gli archi nuovi vanno indicizzati insieme agli altri.
   korea.graph = finishGraph(korea.graph.nodes, korea.graph.edges, KOREA.w, KOREA.h);
   // Dopo l'autostrada (il nodo d'uscita deve già avere il suo arco verso sud) e
@@ -1088,6 +1142,8 @@ export function createKorea() {
     landmarks: korea.landmarks.length,
     transitStations: korea.transitStations.length,
     areas: areas.length,
+    paesi: korea.paesi.length,
+    strade: korea.strade.filter((r) => r.ok).length,
   };
   return korea;
 }
