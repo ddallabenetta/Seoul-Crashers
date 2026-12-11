@@ -1,77 +1,74 @@
 ---
 name: seoul-arma
-description: Aggiungere o bilanciare un'arma di Seoul Crashers (mischia, bocca da fuoco, esplosivo) toccando tutti i punti che servono — tabella WEAPONS, barra armi, raccolta a terra, sprite, arma in mano, HUD, polizia. Usala quando la richiesta parla di armi, munizioni, danno, cadenza, gittata, esplosivi, mine, molotov o bilanciamento del combattimento.
+description: Add or balance a Seoul Crashers weapon (melee, firearm, explosive) touching every place it needs — the WEAPONS table, the weapon bar, ground pickups, sprites, the weapon in hand, the HUD, the police. Use it when the request is about weapons, ammo, damage, rate of fire, range, explosives, mines, molotovs or combat balance.
 ---
 
-# Aggiungere un'arma
+# Adding a weapon
 
-Un'arma non è una riga in una tabella: è **sette punti** che devono combaciare (più
-l'ottavo, il suono, che è facoltativo). Saltarne uno
-dà i sintomi classici — l'arma non compare mai a terra, il personaggio la impugna invisibile,
-il tasto non la seleziona, la barra mostra una casella vuota.
+A weapon isn't a row in a table: it's **seven places** that have to match (plus an eighth, the
+sound, which is optional). Skipping one gives the classic symptoms — the weapon never shows up on
+the ground, the character holds it invisibly, the key doesn't select it, the bar shows an empty
+box.
 
-## La lista
+## The list
 
-1. **`src/entities/weapons.js` → `WEAPONS`.** Una riga. Campi che contano:
-   - comuni: `id label hangul slot` (`slot` = fila della barra, tasto 1-6);
-   - mischia: `melee: true damage rate range arc knock infinite`;
-   - fuoco: `damage rate range spread pellets shake maxAmmo pickup` più i facoltativi
-     `auto` (tenendo premuto), `pierce` (trapassa N bersagli), `scope` (mirino col tasto
-     destro, allarga il campo di N), `spinUp` (secondi di rotazione prima del primo colpo),
-     `heavy` (moltiplicatore di velocità a piedi), `driveby: false` (vietata dal finestrino);
-   - esplosivi: `thrown: true`, `fuse` (0 = esplode al primo contatto), `placed: true`
-     (si posa invece di volare), e `blast: {r, dmg}` **oppure** `fire: {r, life, dps}`.
-2. **`WEAPON_SLOTS`** nello stesso file: metti l'id nella fila giusta. `WEAPON_ORDER` si
-   ricava da lì (ordine della rotella), non va toccato.
-3. **`src/entities/pickups.js`**: una voce in `PICKUP_KINDS` (con `ammo:` per la scorta che
-   dà la raccolta) e una o più occorrenze in `TABLE`. `TABLE` è estratta con **un solo**
-   `rng.pick`, quindi allungarla cambia *quali* armi escono ma non sposta nient'altro nel
-   mondo generato.
-4. **`src/render/sprites.js` → `drawGun`**: la sagoma. La usano tre cose — la cassa a terra,
-   l'icona della barra armi (`getWeaponIcon`, che la schiarisce da sola) e, per gli
-   esplosivi, `getThrownSprite` (l'oggetto in volo, che è un altro disegno).
-5. **`src/render/scene.js` → `drawHeldWeapon`**: l'arma in pugno, nello spazio locale del
-   personaggio, +x davanti. Da sopra si legge solo la **lunghezza**: pistola corta, fucile
-   lungo, minigun larga.
-6. **HUD** (`src/ui/hud.js`): la barra armi si popola da sola, ma controlla il mirino —
-   `drawCrosshair` scala il raggio sulla dispersione e disegna il cerchio dello scoppio per
-   gli esplosivi.
-7. **Polizia** (`src/entities/police.js`), solo se l'arma va anche a loro: `TIERS[].weapon`,
-   `spawnCar` e `spawnFootCop`. Ricorda che la cadenza degli agenti è
-   `spec.rate * (auto ? 6 : 2.6)`: un'arma automatica in mano a un poliziotto non spara
-   come in mano al giocatore.
+1. **`src/entities/weapons.js` → `WEAPONS`.** One row. The fields that matter:
+   - common: `id label hangul slot` (`slot` = the row of the bar, keys 1-6);
+   - melee: `melee: true damage rate range arc knock infinite`;
+   - firearms: `damage rate range spread pellets shake maxAmmo pickup` plus the optional
+     `auto` (fires while held down), `pierce` (goes through N targets), `scope` (scope on the right
+     button, widens the view by N), `spinUp` (seconds of spinning before the first shot), `heavy`
+     (walking speed multiplier), `driveby: false` (not allowed from the car window);
+   - explosives: `thrown: true`, `fuse` (0 = explodes on first contact), `placed: true` (is laid
+     down instead of flying), and `blast: {r, dmg}` **or** `fire: {r, life, dps}`.
+2. **`WEAPON_SLOTS`** in the same file: put the id in the right row. `WEAPON_ORDER` is derived from
+   it (the wheel order) and mustn't be touched.
+3. **`src/entities/pickups.js`**: an entry in `PICKUP_KINDS` (with `ammo:` for the stock the pickup
+   gives) and one or more occurrences in `TABLE`. `TABLE` is drawn with **a single** `rng.pick`, so
+   making it longer changes *which* weapons come out but doesn't shift anything else in the
+   generated world.
+4. **`src/render/sprites.js` → `drawGun`**: the silhouette. Three things use it — the crate on the
+   ground, the weapon bar icon (`getWeaponIcon`, which lightens it by itself) and, for explosives,
+   `getThrownSprite` (the object in flight, which is a different drawing).
+5. **`src/render/scene.js` → `drawHeldWeapon`**: the weapon in hand, in the character's local space,
+   +x in front. From above only the **length** reads: a short pistol, a long rifle, a wide minigun.
+6. **HUD** (`src/ui/hud.js`): the weapon bar fills itself, but check the reticle — `drawCrosshair`
+   scales the radius with the spread and draws the blast circle for explosives.
+7. **Police** (`src/entities/police.js`), only if they get the weapon too: `TIERS[].weapon`,
+   `spawnCar` and `spawnFootCop`. Remember that officers fire at
+   `spec.rate * (auto ? 6 : 2.6)`: an automatic weapon in a police officer's hands doesn't fire the
+   way it does in the player's.
 
-8. **Suono** (`src/core/audio.js` → `GUN_TONE`), **facoltativo**: senza una riga l'arma
-   suona lo stesso (il timbro si ricava da danno e cadenza), con una riga ha un carattere
-   suo. Vedi `/seoul-suono`.
+8. **Sound** (`src/core/audio.js` → `GUN_TONE`), **optional**: without a row the weapon still makes
+   a sound (the timbre is derived from damage and rate of fire), with a row it has a character of
+   its own. See `/seoul-suono`.
 
-Le armi da lancio passano da `src/entities/projectiles.js` senza modifiche: `throwItem` per
-quelle che volano, `place` per quelle che si posano, `explode` per l'onda d'urto (che è già
-condivisa con l'esplosione dei veicoli, quindi le catene vengono gratis).
+Thrown weapons go through `src/entities/projectiles.js` without changes: `throwItem` for those that
+fly, `place` for those that are laid down, `explode` for the blast wave (which is already shared with
+vehicle explosions, so chain reactions come free).
 
-## Bilanciamento
+## Balance
 
-Ragiona in **danno al secondo** e in quanti colpi servono, non in numeri assoluti:
-un pedone ha 28-38 hp, un teppista 62, un poliziotto 75, la SWAT 135, il giocatore 100,
-una berlina 115, un furgone SWAT 260, l'elicottero 260. La lamiera assorbe: sui veicoli
-il colpo vale `damage * 0.55`.
+Think in **damage per second** and in how many hits it takes, not in absolute numbers: a pedestrian
+has 28-38 hp, a thug 62, a police officer 75, SWAT 135, the player 100, a sedan 115, a SWAT van 260,
+the helicopter 260. Bodywork absorbs: on vehicles a hit is worth `damage * 0.55`.
 
-Misura invece di stimare — la scena si prepara con `--script` (vedi `/seoul-verifica`):
+Measure instead of estimating — the scene is set up with `--script` (see `/seoul-verifica`):
 
 ```js
-// quanti secondi per stendere una SWAT con l'arma X
+// how many seconds to take down a SWAT officer with weapon X
 const p = game.peds.find(q => q.kind === 'swat');
 ```
 
-E per una modifica alla polizia, la misura buona è **quanto sopravvive un giocatore fermo a
-cinque stelle**: 10.3 s con la SMG, 8.2 s da quando la SWAT ha il fucile d'assalto.
+And for a change to the police, the good measure is **how long a stationary player survives at five
+stars**: 10.3 s with the SMG, 8.2 s since SWAT got the assault rifle.
 
-## Prima di dire che è fatta
+## Before saying it's done
 
 ```bash
-node .claude/tools/sprite.mjs --expr "WEAPON_IDS.map(getWeaponIcon)" --scale 6 --out /tmp/icone.png
-node .claude/tools/probe.mjs --seconds 3 --script /tmp/prova-arma.js --shot /tmp/arma.png
+node .claude/tools/sprite.mjs --expr "WEAPON_IDS.map(getWeaponIcon)" --scale 6 --out /tmp/icons.png
+node .claude/tools/probe.mjs --seconds 3 --script /tmp/weapon-test.js --shot /tmp/weapon.png
 ```
 
-Guarda le due immagini. Un'icona che non si distingue dalle altre a 30 px è un'arma che il
-giocatore non troverà mai nella barra.
+Look at both images. An icon that can't be told apart from the others at 30 px is a weapon the
+player will never find in the bar.
