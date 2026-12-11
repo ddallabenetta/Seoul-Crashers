@@ -1,153 +1,156 @@
-# Strumenti per chi sviluppa
+# Tools for developers
 
-> §9 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> §9 of the project. General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-## 9. Strumenti per chi sviluppa (`.claude/`)
+## 9. Tools for developers (`.claude/`)
 
-Il gioco resta senza dipendenze e senza build step: **niente di quello che c'è qui dentro
-viene caricato dalla pagina**. Sono strumenti per chi lavora al progetto — pensati per un
-agente che non ha uno schermo, ma comodi anche a mano. Usano `python3` (il server statico) e
-il `playwright` già installato globalmente nell'ambiente.
+The game stays dependency-free and without a build step: **nothing in here is loaded by the
+page**. These are tools for whoever works on the project — designed for an agent without a screen,
+but handy by hand too. They use `python3` (the static server) and the `playwright` already installed
+globally in the environment.
 
-### `tools/probe.mjs` — far girare il gioco e guardarci dentro
+### `tools/probe.mjs` — running the game and looking inside
 
-Alza un server su una porta libera, apre Chromium headless, aspetta il boot ed esegue quello
-che gli chiedi nella pagina. **Esce con codice 1 se la pagina ha sollevato un errore JS o
-loggato un `console.error`**, quindi vale come check secco dopo una modifica.
+It starts a server on a free port, opens headless Chromium, waits for the boot and runs whatever you
+ask in the page. **It exits with code 1 if the page raised a JS error or logged a `console.error`**,
+so it works as a plain check after a change.
 
 ```bash
 node .claude/tools/probe.mjs --seconds 5 --eval "game.city.stats"
 node .claude/tools/probe.mjs --seconds 6 --shot /tmp/s.png --zoom 2 --clip 420,590,440,110
-node .claude/tools/probe.mjs --seconds 3 --script /tmp/scena.js --shot /tmp/scena.png
-node .claude/tools/probe.mjs --shot-dir /tmp/fasi --script /tmp/sequenza.js   # la scena chiama await window.__shot('nome')
+node .claude/tools/probe.mjs --seconds 3 --script /tmp/scene.js --shot /tmp/scene.png
+node .claude/tools/probe.mjs --shot-dir /tmp/steps --script /tmp/sequence.js   # the scene calls await window.__shot('name')
 ```
 
-`--script` inietta un file come corpo di funzione **async**: è così che si prepara una scena
-(armi addosso, cinque stelle, un lancio) e si aspetta il risultato — il loop continua a
-girare mentre lo script attende. Dentro c'è `game`, e si può `await import('/src/...')`.
+`--script` injects a file as the body of an **async** function: that's how you set up a scene
+(weapons on you, five stars, a throw) and wait for the result — the loop keeps running while the
+script waits. `game` is available inside, and you can `await import('/src/...')`.
 
-La pagina viene aperta con **`?autostart=1`**, che salta il menu iniziale (§5.18): una scena
-deve trovare il gioco in strada, con il giocatore che risponde ai comandi. Con **`--menu`** si
-resta sul titolo — è l'unico modo di fotografarlo e di misurare il tema (`music-census`).
+The page is opened with **`?autostart=1`**, which skips the title menu (§5.18): a scene must find the
+game on the street, with the player responding to input. With **`--menu`** you stay on the title —
+it's the only way to photograph it and to measure the theme (`music-census`).
 
-Chromium parte con `--autoplay-policy=no-user-gesture-required` e `--mute-audio`: l'audio è
-**misurabile anche headless** (basta `game.audio.unlock()` in testa alla scena) ma non viene
-mandato a una scheda audio, che in un container non c'è.
+Chromium starts with `--autoplay-policy=no-user-gesture-required` and `--mute-audio`: audio is
+**measurable headless too** (just `game.audio.unlock()` at the top of the scene) but isn't sent to a
+sound card, which a container doesn't have.
 
-⚠️ **Una scena che accende la radio fa uscire `probe.mjs` con codice 1** se la rete è chiusa:
-il browser logga da sé un `net::ERR_...` per ogni richiesta bloccata e il probe conta i
-`console.error`. Non è un errore JS e non è un difetto del gioco (§5.14). Per provare la
-radio senza rete si inietta una stazione finta — un WAV generato al volo dentro un `blob:` —
-in `game.radio.stations`, che è esattamente come è stata verificata.
+⚠️ **A scene that turns on the radio makes `probe.mjs` exit with code 1** if the network is closed:
+the browser itself logs a `net::ERR_...` for every blocked request and the probe counts
+`console.error`s. It isn't a JS error and it isn't a defect of the game (§5.14). To test the radio
+without a network, inject a fake station — a WAV generated on the fly inside a `blob:` — into
+`game.radio.stations`, which is exactly how it was verified.
 
-Le trappole delle prove scriptate (mira dal cursore, camera smorzata, griglie ricostruite ogni
-frame, il giocatore fermo che muore) sono in §4, in fondo: leggerle prima di dare la colpa al
-codice.
+The pitfalls of scripted tests (aiming from the cursor, the damped camera, grids rebuilt every
+frame, the stationary player who dies) are in §4, at the end: read them before blaming the code.
 
-### `tools/scenes/` — scene pronte
+### `tools/scenes/` — ready-made scenes
 
-Una scena è il **corpo di una funzione async**, non un modulo: dentro c'è `game`, si può fare
-`await import('/src/…')` e si termina con `return` di quello che si vuole leggere. Per questo
-l'estensione è `.scene` e non `.js` — l'hook su Write/Edit passa `node --check` su ogni `.js`,
-e un `return` a livello di file lo farebbe fallire.
+A scene is the **body of an async function**, not a module: `game` is available inside, you can
+`await import('/src/…')` and you end with `return` of whatever you want to read. That's why the
+extension is `.scene` and not `.js` — the Write/Edit hook runs `node --check` on every `.js`, and a
+file-level `return` would make it fail.
 
-| Scena | Cosa misura |
+Many scenes *assert* rather than measure: they return an object of named checks (the names are the
+original Italian identifiers, such as `unBlipSolo`), and you run them filtering for `false` values.
+
+| Scene | What it measures |
 | --- | --- |
-| `traffic-census.scene` | urti al minuto e loro tipo, flusso in px/min per veicolo, su cinque zone. È la misura con cui è stato tarato §5.10 — e l'unica onesta per giudicare una modifica alla guida AI **o al ciclo del semaforo** (`roadgraph.SIGNAL_CYCLE`, che dalla §5.12 è una manopola sola: il giallo è fisso e il verde si prende quello che avanza) |
-| `sorpasso.scene` | **il sorpasso** (§5.34): lo stesso censimento di `traffic-census` più cambi di corsia al minuto, quota in corsia esterna e auto in corsia sbagliata per la svolta, misurati dalla posizione fisica (vale anche su un albero senza sorpasso). Il rumore fra run dello stesso codice è enorme: cinque run per ramo |
-| `sirene.scene` | **la strada che reagisce** (§5.36), presa dall'esterno così gira uguale sull'albero di partenza: (a) una volante a sirena su un tratto di arteria con berline lente — tempo e velocità media, minima, danni, quante si sono scostate; sull'albero nuovo due volte, con `YIELD.on` spento e acceso; (b) pedoni: attraversamenti partiti, arrivati, tornati (e quanti **a metà carreggiata**), e passanti fermi in strada; (c) un clacson accanto al passante più circondato contro un controllo senza. Misura in tempo di gioco, non di muro. Tre coppie, base e nuovo **in contemporanea** Prefissi: `window.__SOLO` (`volante`/`pedoni`/`clacson`), `__SOLOON` (salta la prova con `YIELD` spento), `__EDGE` (indice dell'arco). Dura ~6 min per albero. |
-| `daylight-sweep.scene` | la luce ora per ora su tutto il giro, più quattro campioni col temporale. Serve a vedere in una tabella quello che altrimenti vuole ventiquattro screenshot: tinta, velo caldo, lampioni, ombre, popolamento |
-| `audio-census.scene` | **livelli veri dell'audio**: un analizzatore sul master dà rms e picco di ogni scenario (ambiente, temporale, motore, caccia) e il picco di ogni arma, più voci vive e costo in ms. È l'unico modo di bilanciare senza una cassa, ed è quello che ha trovato l'ambiente tarato tre volte troppo alto (§5.13) |
-| `music-census.scene` | **livello e regia della musica** (§5.19): rms e picco del tema e della caccia ai due gradini di stelle, e la verifica che il pezzo *taccia* dove deve — in strada da puliti e con la radio accesa. Va lanciata con `--menu`, o il tema non suona |
-| `walkers-census.scene` | **i pedoni contro le lamiere ferme** (§5.21): quanti passanti finiscono *dentro* una carrozzeria, quanti restano piantati, e quanta strada fanno, su quattro zone. Una delle sue cifre non si interpreta — `dentroLamiera` è un invariante e **deve essere 0** Dal §5.36 dà anche `colpevoli` (chi è dentro, e in che stato) e `correSulPosto` (pedoni che vanno a >30 px/s e in 1 s si spostano <10 px, misurato da fuori: `piantati` dipende da `stuckT`, che cambia definizione fra alberi). |
-| `life-census.scene` | **la vita degli NPC** (§5.26): le cinque cose di `life.js` una dopo l'altra, ognuna nel posto in cui può succedere davvero — decolli e atterraggi, navigazione, braccianti che rincasano, capannelli, una rapina e una guerra fra bande. Tre cifre sono invarianti: un velivolo pilotato deve staccare da terra, una rapina deve arrivare almeno a `escape`, una guerra senza caduti non è una guerra |
-| `impianto-campagna.scene` | **l'impianto del §5.27**, e non misura: *asserisce*. Round-trip del salvataggio, migrazione di uno slot v1, rifiuto di uno slot dal futuro, un attore che resta al suo posto e non risorge, una porta sigillata, un blip che si sposta invece di accumularsi. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto |
-| `cast-sheet.scene` | **il cast dei pannelli ingrandito** (§5.28): ogni personaggio con le sue quattro espressioni e le sue sei pose, più folla e cane. Con `echo 'window.__CAST = ["pyo", "bambino"];'` davanti mostra solo quelli. È il `sprite.mjs` dei volti, e serve *prima* di disegnare un pannello: una griglia 24×24 nel sorgente non dice niente su come si legge a schermo. Ha trovato metà cast invisibile e Chun-sik che ringhiava invece di ridere |
-| `cutscene-sheet.scene` | **i pannelli di una scena in una griglia sola.** Uno scatto, e si vede quale tavola è una macchia e quale ha il testo sopra la faccia. Di suo mostra l'apertura (si lancia con `--menu`); con `echo 'window.__SCENA="m2";'` davanti mostra le tavole di una missione, di un raccordo o del 병원 — `intro` · `m1` · `m2` · `m3` · `m4` · `r1` · `m5` · `m6` · `r2` · `m7` · `m8` · `r3` · `ospedale` |
-| `missioni-run.scene` | **M1 e M2 giocate davvero**, dall'auto ai pannelli di chiusura (§5.29), e *asserisce*: fasi che si chiudono, blip che si sposta, porta tenuta aperta fuori orario, serranda sigillata, ripresa dall'ultima fase dopo una morte, salvataggio che si ricorda a che punto è la storia, i tre pegni, la rapina, e le battute del 병원 che non si ripetono. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; `window.__LOG` è la fila delle fasi attraversate |
-| `atto-1.scene` | **M3, M4 e R1 giocati davvero** (§5.33), e *asserisce*: l'appuntamento delle quattro aspettato invece che guardato, le due auto che arrivano davvero dove sono mandate, il pedinamento che si perde restando indietro e salta stando addosso, il volume che scende quando Kkachi lo chiede, i fogli che restano per terra dove sei caduto e tornano dal salvataggio, Oh Se-jung che muore senza un pannello, la camera della gru, le tre stelle della fuga in barca e uno slot v5 che si migra. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; cinque voci sono invarianti — `unBlipSolo`, `corriereArriva`, `pedinamentoSiPerde`, `fogliRestanoDoveSeiCaduto`, `fogliTornanoDalSalvataggio` |
-| `atto-2.scene` | **tutto l'Atto II giocato davvero** (§5.40 e §5.42: M5, M6, R2, M7, M8, R3), e *asserisce* — **287 voci** (le 137 della prima metà più M7 con l'arresto **vero** e la cella salvata a metà, M8 con il pedinamento a piedi perso/scoperto/riuscito e il cortile dietro la porta, la ripresa dopo morte e arresto, il commesso, R3, nessuna missione appesa al passaggio all'Atto III e le cinque chiamate di 까치 a radio accesa e spenta). Della prima metà, in dettaglio — 137 voci: R1 che passa da solo a M5, i tre cortili presi **nei tre modi** (sgombero a sei secondi veri, acquisto, tre auto vendute) con un salvataggio e una morte in mezzo, la rovinata che si rimpiazza, M6 dall'auto alle 14:00 del giorno dopo, la porta che rimbalza senza completo, il pedinamento **perso, scoperto e riuscito** (andata al 편의점, sosta, ritorno), i sette faldoni con la pagina che esce dopo la cessione, il salvataggio che non li rilegge, lo sparo che chiude l'archivio fino al giorno dopo, la ripresa dopo una morte **e dopo un arresto** (`busted`), Ryu, R2, Jo e l'accendino, e le tre chiamate di 까치 a radio accesa e spenta. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; `window.__LOG` è la fila delle fasi; con `--shot-dir` fa sette scatti di momenti giocati (cortile con le auto, Pyo, pedinamento col cursore, faldone col suggerimento, pagina del 1992, Ryu, Jo). Sei voci sono invarianti: `unBlipSolo`, `contaFinoATre`, `treStradeStessaClaim`, `pedinamentoSiPerde`, `pedinamentoTiVede`, `faldoniNonTornanoDopoIlSalvataggio`, `kkachiTaceARadioSpenta`. Se si ferma a metà, `__errore` e `__fase` dicono dove |
-| `itinerario.scene` | **la strada verso il blip** (§5.30), e *asserisce*: il percorso parte dal giocatore e finisce *sulla* meta, non è più corto della linea d'aria né più lungo del doppio e mezzo, non fa salti fra due punti consecutivi, Jeju resta in linea d'aria perché su gomma non ci si arriva, dentro un negozio non si ricalcola, e senza blip non resta una linea appesa. Misura anche il caso peggiore (Seoul → Busan): sopra il mezzo millisecondo, l'itinerario ha smesso di essere gratis. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto |
-| `kkachi.scene` | **까치 sulla `91.45`** (§5.32), e *asserisce*: la stazione che c'è prima della rete e non ne ha bisogno, il silenzio a piedi, la radio vera che vince, una riga di servizio salendo in macchina con l'ora **vera** dentro, una chiamata innescata guidandoci sopra davvero, la chiamata persa scendendo che non torna mai più, il silenzio sotto le stelle, la battuta di trama che a radio spenta non la dice nessuno, il round-trip del salvataggio e uno slot v4 che si migra. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; quattro voci sono invarianti — `nienteReteSuNoveUnoQuattroCinque`, `zittoAPiedi`, `persaNonTornaMai`, `zittoSottoLeStelle` |
-| `cortili.scene` | **i cortili che cambiano padrone** (§5.31), e *asserisce*: la barra della presa che sale, il tag che cambia colore, il banco che passa al listino del padrone nuovo, la busta che cresce sull'orologio e si ferma al tetto, il round-trip del salvataggio, uno slot v3 che si migra invece di essere buttato, l'acquisto che paga davvero, la guerra persa che riporta indietro il cortile. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; tre voci sono invarianti — `restaTuoDopoRicarica` (è **la** prova della tappa C), `nuovaPartitaRimetteLaSeed`, `bustaHaUnTetto` |
-| `arresto.scene` | **l'arresto in volante** (§5.35), e *asserisce* **e fotografa**: la sequenza intera (manette, volante, portiera, partenza, dissolvenza) con uno scatto a ogni cambio di fase in `--shot-dir`, `ESC` in due fasi diverse, il fallback senza volante, l'agente che muore prima di salire, un arresto durante M1 che la riprende, e il bug della barra del fermo congelata dentro un negozio. Si lancia con `--shot-dir /tmp/arresto` e filtrando i `false`; `[]` vuol dire tutto a posto. Quattro voci sono invarianti — `finisceInBust`, `escSalta`, `nessunAutosaveDurante`, `barraSiAzzeraNelNegozio` — e un `attraversaLeFasi: false` isolato è la volante che si pianta, da rilanciare (`comeFinisce` dice perché) |
-| `atto-3.scene` | **M9 e M10 giocati davvero** (§5.43), e *asserisce* — 45 voci: R3 che accende M9, l'alba aspettata con `F`, la nebbia fitta con Chun-sik che parla, il silenzio a piedi, la morte che riporta all'area di servizio con lui a bordo, il convoglio di quattro mezzi senza stelle, la confessione in silenzio (`hush`), il blocco a quattro stelle, M10 che parte da sola, Ko che riceve solo alle quattro, la cassa che in mare cade **a riva**, il colpo al motore dopo la risata e la chiusura a mani vuote. Si lancia filtrando i `false`, e `[]` vuol dire tutto a posto; con `--shot-dir` cinque scatti. Cinque invarianti: `unBlipSolo`, `m9MorteRiparteDallArea`, `m9ConfessioneInSilenzio`, `m10CassaCadeARiva`, `m10ColpoAlMotore`. Si allunga in coda quando arrivano l'incontro di Busan, M11, R4 e M12 |
-| `guardie.scene` | **le guardie del cortile tuo** (§5.44), e *asserisce*: ti seguono a distanza senza bloccarti, non si rivoltano a un tuo sparo, ingaggiano un ostile e l'agente che ti ha a tiro (non quello che non ti vede), non fanno salire il ricercato, non ti seguono fuori e tornano alla ronda; con `GUARD_TUNE.escort` spento è tutto com'era. Spegne la cronaca nera di `life.js` per essere ripetibile. `[]` vuol dire tutto a posto |
-| `inseguimento.scene` | **quanto ci mette una volante** (§5.44): sette posti (cinque a Seoul, due a Busan di là da una baia), a 3 e 5 stelle, secondi al contatto, distanza media e secondi persi in un minimo locale, misurati da fuori così gira uguale su ogni albero. **Misura, non asserisce**, e il rumore è grande: per un confronto si usa `window.__SOLO` (un posto) e `__REP = 3` su due alberi in parallelo. ~12 minuti per albero |
-| `costo.scene` | **ms di JS per frame, per sistema** (§5.45), su quattro scenari fissi (`centro`, `inseguimento`, `notte`, `busan`): il loop vero è fermato, i frame si guidano a mano con `Math.random` a seme fisso, e per ogni voce vale il miglior blocco da 100 frame. Serve a confrontare due alberi in coppia, non a prevedere i fps di una macchina vera |
-| `campagna-census.scene` | **la campagna** (§5.52): *asserisce* (ogni strada costruita, nessun incrocio senza nodo, niente strada in acqua o in città, case in ogni paese, porte collegate, provinciali sotto il 25%) e poi *misura* il traffico come `traffic-census` su due innesti della Gyeongbu, Wonju, Daejeon e il passo di Daegwallyeong, più `fuoriStrada` (auto in moto fuori dall'asfalto, deve restare ~0). ~4 minuti |
-| `cavalcavia.scene` | **il cavalcavia** (§5.53), e *asserisce*: un'auto guidata sopra sale all'impalcato e riscende senza urti, due sotto nei due sensi restano a terra, di lato contro la rampa ci si ferma sul terrapieno, a piedi i parapetti tengono e dal piede si sale, sotto l'impalcato si resta sotto, e in un minuto di traffico passano auto sopra e sotto e nessuna su un arco `deck` sta al livello sbagliato. Si lancia filtrando i `false`, `[]` vuol dire tutto a posto. ~2 minuti |
-| `regioni-census.scene` | **le tre regioni** (§5.41): fermate, ingressi, bordi, edifici e prop sulla carreggiata, strade in acqua, barche e moli, i luoghi di Busan di `story/places.js` (asciutti, fuori dai solidi, raggiungibili guidando da Seoul), vicoli ciechi senza testata. `problemi` deve essere tutto `[]`/0. `traffic-census` accetta `window.__AREA = "busan"` davanti |
-| `cutscene-panel.scene` | **un pannello solo, fermo, a grandezza vera** — è qui che si capisce *perché* una tavola non si legge, e l'unico modo di vedere che il riquadro delle battute copre una faccia o esce dal pannello (§5.33). Si sceglie con uno script di una riga davanti: `echo 'window.__PANEL = 11;' > /tmp/p.js`, e con `window.__SCENA` (`m1` … `r1`, `m5`, `m6`, `r2`, `m7`, `m8`, `r3`, `ospedale`) `__PANEL` diventa l'id del pannello (`'m4-7'`) o la sua posizione |
-| `cutscene-audio.scene` | **la regia sonora dei pannelli misurata** (§5.37): rms e picco sul master per ogni pannello agganciato, controlli sui pannelli muti, e il livello 0,3 s dopo `ESC`. Si lancia con `--menu --seconds 40` |
-| `cutscene-run.scene` | **l'apertura fatta girare davvero**, dal menu al gioco, e *asserisce*: modalità, mondo fermo, tema dell'apertura che suona, avanzamento, `ESC` che salta, e il passaggio di consegne (08:24, asfalto bagnato, l'auto lì davanti). Va lanciata con `--menu`, o la cutscene non parte da dove parte davvero |
-| `reverb-census.scene` | **le code del riverbero** (§5.21): quanto dura e quanto pesa la coda dello stesso sparo in ognuno dei quattro spazi. Ferma il mondo col menu di pausa e azzera i letti, o quello che misura è la città |
+| `traffic-census.scene` | collisions per minute and their type, flow in px/min per vehicle, over five areas. It's the measurement §5.10 was tuned with — and the only honest one for judging a change to the AI driving **or to the traffic light cycle** (`roadgraph.SIGNAL_CYCLE`, which since §5.12 is a single knob: amber is fixed and green takes whatever is left) |
+| `sorpasso.scene` | **overtaking** (§5.34): the same census as `traffic-census` plus lane changes per minute, share in the outer lane and cars in the wrong lane for their turn, measured from the physical position (it also works on a tree without overtaking). The noise between runs of the same code is huge: five runs per branch |
+| `sirene.scene` | **the street that reacts** (§5.36), taken from outside so it runs the same on the base tree: (a) a squad car with its siren on a stretch of arterial road with slow sedans — time and average speed, minimum speed, damage, how many moved aside; on the new tree twice, with `YIELD.on` off and on; (b) pedestrians: crossings started, finished, turned back (and how many **halfway across**), and passers-by standing in the road; (c) a horn next to the most surrounded passer-by against a control without one. It measures in game time, not wall time. Three pairs, base and new **at the same time**. Prefixes: `window.__SOLO` (`volante`/`pedoni`/`clacson`), `__SOLOON` (skips the test with `YIELD` off), `__EDGE` (edge index). Takes ~6 min per tree. |
+| `daylight-sweep.scene` | the light hour by hour over the whole cycle, plus four samples during a storm. It shows in a table what would otherwise take twenty-four screenshots: tint, warm veil, street lamps, shadows, population |
+| `audio-census.scene` | **real audio levels**: an analyser on the master gives the RMS and peak of each scenario (ambience, storm, engine, chase) and the peak of each weapon, plus live voices and cost in ms. It's the only way to balance without a speaker, and it's what found the ambience tuned three times too loud (§5.13) |
+| `music-census.scene` | **music level and direction** (§5.19): RMS and peak of the theme and of the chase at two star levels, and a check that the track *is silent* where it should be — on the street when clean and with the radio on. It must be run with `--menu`, or the theme doesn't play |
+| `walkers-census.scene` | **pedestrians against stationary bodywork** (§5.21): how many passers-by end up *inside* a car body, how many stay stuck, and how far they walk, over four areas. One of its figures isn't up for interpretation — `dentroLamiera` is an invariant and **must be 0**. Since §5.36 it also gives `colpevoli` (who is inside, and in what state) and `correSulPosto` (pedestrians going >30 px/s who move <10 px in 1 s, measured from outside: `piantati` depends on `stuckT`, whose definition changes between trees). |
+| `life-census.scene` | **NPC life** (§5.26): the five things in `life.js` one after the other, each in the place where it can really happen — take-offs and landings, sailing, farm hands heading home, groups of people, a robbery and a gang war. Three figures are invariants: a piloted aircraft must leave the ground, a robbery must at least reach `escape`, a war without casualties isn't a war |
+| `impianto-campagna.scene` | **the §5.27 framework**, and it doesn't measure: it *asserts*. Save round-trip, migration of a v1 slot, rejection of a slot from the future, an actor who stays in place and doesn't come back to life, a sealed door, a blip that moves instead of piling up. Run it filtering for `false`; `[]` means everything is fine |
+| `cast-sheet.scene` | **the panel cast magnified** (§5.28): every character with their four expressions and six poses, plus crowd and dog. With `echo 'window.__CAST = ["pyo", "bambino"];'` in front it shows only those. It's the `sprite.mjs` of faces, and it's needed *before* drawing a panel: a 24×24 grid in the source tells you nothing about how it reads on screen. It found half the cast invisible and Chun-sik snarling instead of laughing |
+| `cutscene-sheet.scene` | **a scene's panels in a single grid.** One shot, and you see which panel is a blob and which has the text over a face. On its own it shows the opening (run it with `--menu`); with `echo 'window.__SCENA="m2";'` in front it shows the panels of a mission, a link scene or the 병원 — `intro` · `m1` · `m2` · `m3` · `m4` · `r1` · `m5` · `m6` · `r2` · `m7` · `m8` · `r3` · `ospedale` |
+| `missioni-run.scene` | **M1 and M2 really played**, from the car to the closing panels (§5.29), and it *asserts*: phases closing, the blip moving, a door held open after hours, the sealed shutter, resuming from the last phase after a death, the save remembering where the story is, the three pledges, the robbery, and the 병원 lines that never repeat. Run it filtering for `false`; `[]` means everything is fine; `window.__LOG` is the list of phases passed through |
+| `atto-1.scene` | **M3, M4 and R1 really played** (§5.33), and it *asserts*: the four o'clock appointment waited for instead of watched, the two cars really arriving where they're sent, tailing that is lost by falling behind and blown by staying too close, the volume going down when Kkachi asks, the papers staying on the ground where you fell and coming back from the save, Oh Se-jung dying without a panel, the crane camera, the three stars of the boat escape and a v5 slot being migrated. Run it filtering for `false`; `[]` means everything is fine; five entries are invariants — `unBlipSolo`, `corriereArriva`, `pedinamentoSiPerde`, `fogliRestanoDoveSeiCaduto`, `fogliTornanoDalSalvataggio` |
+| `atto-2.scene` | **all of Act II really played** (§5.40 and §5.42: M5, M6, R2, M7, M8, R3), and it *asserts* — **287 entries** (the 137 of the first half plus M7 with the **real** arrest and the cell saved halfway, M8 with tailing on foot lost/spotted/successful and the yard behind the door, resuming after death and arrest, the clerk, R3, no mission left hanging when moving to Act III and the five 까치 calls with the radio on and off). In detail, the first half — 137 entries: R1 moving on to M5 by itself, the three yards taken **in the three ways** (clearing at six real seconds, purchase, three cars sold) with a save and a death in between, the ruined one being replaced, M6 from the car at 14:00 the next day, the door bouncing you without a suit, tailing **lost, spotted and successful** (out to the 편의점, a stop, back), the seven files with the page that comes out after the handover, the save that doesn't reread them, the shot that closes the archive until the next day, resuming after a death **and after an arrest** (`busted`), Ryu, R2, Jo and the lighter, and the three 까치 calls with the radio on and off. Run it filtering for `false`; `[]` means everything is fine; `window.__LOG` is the list of phases; with `--shot-dir` it takes seven shots of played moments (yard with the cars, Pyo, tailing with the cursor, file with the prompt, the 1992 page, Ryu, Jo). These entries are invariants: `unBlipSolo`, `contaFinoATre`, `treStradeStessaClaim`, `pedinamentoSiPerde`, `pedinamentoTiVede`, `faldoniNonTornanoDopoIlSalvataggio`, `kkachiTaceARadioSpenta`. If it stops halfway, `__errore` and `__fase` say where |
+| `itinerario.scene` | **the route to the blip** (§5.30), and it *asserts*: the route starts from the player and ends *on* the target, isn't shorter than the straight line nor longer than two and a half times it, doesn't jump between two consecutive points, Jeju stays as the crow flies because you can't get there on wheels, it isn't recalculated inside a shop, and without a blip no line is left hanging. It also measures the worst case (Seoul → Busan): above half a millisecond, the route has stopped being free. Run it filtering for `false`; `[]` means everything is fine |
+| `kkachi.scene` | **까치 on the `91.45`** (§5.32), and it *asserts*: the station exists before the network and doesn't need it, silence on foot, the real radio winning, a service line when getting into the car with the **real** time in it, a call triggered by really driving over it, the call lost by getting out that never comes back, silence under the stars, the story line nobody says with the radio off, the save round-trip and a v4 slot being migrated. Run it filtering for `false`; `[]` means everything is fine; four entries are invariants — `nienteReteSuNoveUnoQuattroCinque`, `zittoAPiedi`, `persaNonTornaMai`, `zittoSottoLeStelle` |
+| `cortili.scene` | **yards changing hands** (§5.31), and it *asserts*: the capture bar rising, the tag changing colour, the stall switching to the new owner's price list, the envelope growing with the clock and stopping at the cap, the save round-trip, a v3 slot being migrated instead of thrown away, the purchase that really costs money, the lost war that takes the yard back. Run it filtering for `false`; `[]` means everything is fine; three entries are invariants — `restaTuoDopoRicarica` (it's **the** test of stage C), `nuovaPartitaRimetteLaSeed`, `bustaHaUnTetto` |
+| `arresto.scene` | **the arrest in the squad car** (§5.35), and it *asserts* **and photographs**: the whole sequence (handcuffs, squad car, door, departure, fade) with a shot at every phase change in `--shot-dir`, `ESC` in two different phases, the fallback without a squad car, the officer dying before getting in, an arrest during M1 that resumes it, and the bug of the arrest bar frozen inside a shop. Run it with `--shot-dir /tmp/arresto` filtering for `false`; `[]` means everything is fine. Four entries are invariants — `finisceInBust`, `escSalta`, `nessunAutosaveDurante`, `barraSiAzzeraNelNegozio` — and an isolated `attraversaLeFasi: false` is the squad car getting stuck; run it again (`comeFinisce` says why) |
+| `atto-3.scene` | **M9 and M10 really played** (§5.43), and it *asserts* — 45 entries: R3 starting M9, dawn waited for with `F`, the thick fog with Chun-sik talking, silence on foot, death taking you back to the rest area with him on board, the four-vehicle convoy without stars, the confession in silence (`hush`), the four-star roadblock, M10 starting on its own, Ko only receiving at four, the crate falling **on the shore** at sea, the shot to the engine after the laugh and the empty-handed ending. Run it filtering for `false`; `[]` means everything is fine; with `--shot-dir`, five shots. Five invariants: `unBlipSolo`, `m9MorteRiparteDallArea`, `m9ConfessioneInSilenzio`, `m10CassaCadeARiva`, `m10ColpoAlMotore`. It gets extended at the end when the Busan encounter, M11, R4 and M12 arrive |
+| `guardie.scene` | **the guards of your yard** (§5.44), and it *asserts*: they follow you at a distance without blocking you, don't turn on you when you fire, engage a hostile and the officer who has you in sight (not the one who can't see you), don't raise your wanted level, don't follow you outside and go back to their rounds; with `GUARD_TUNE.escort` off everything is as before. It switches off `life.js`'s street crime to be repeatable. `[]` means everything is fine |
+| `inseguimento.scene` | **how long a squad car takes** (§5.44): seven places (five in Seoul, two in Busan across a bay), at 3 and 5 stars, seconds to contact, average distance and seconds lost in a local minimum, measured from outside so it runs the same on every tree. **It measures, it doesn't assert**, and the noise is large: for a comparison use `window.__SOLO` (one place) and `__REP = 3` on two trees in parallel. ~12 minutes per tree |
+| `costo.scene` | **JS ms per frame, per system** (§5.45), on four fixed scenarios (`centro`, `inseguimento`, `notte`, `busan`): the real loop is stopped, frames are driven by hand with a fixed-seed `Math.random`, and for each entry the best block of 100 frames counts. It's for comparing two trees in a pair, not for predicting the fps of a real machine |
+| `campagna-census.scene` | **the countryside** (§5.52): it *asserts* (every road built, no junction without a node, no road in the water or in a city, houses in every village, doors connected, provincial roads under 25%) and then *measures* traffic like `traffic-census` on two Gyeongbu junctions, Wonju, Daejeon and the Daegwallyeong pass, plus `fuoriStrada` (moving cars off the tarmac, must stay ~0). ~4 minutes |
+| `cavalcavia.scene` | **the overpass** (§5.53), and it *asserts*: a car driven over it climbs to the deck and comes back down without collisions, two underneath in both directions stay on the ground, sideways against the ramp you stop on the embankment, on foot the parapets hold and you can climb from the foot, under the deck you stay underneath, and in a minute of traffic cars pass over and under and none on a `deck` edge is at the wrong level. Run it filtering for `false`; `[]` means everything is fine. ~2 minutes |
+| `regioni-census.scene` | **the three regions** (§5.41): stops, entrances, edges, buildings and props on the carriageway, roads in the water, boats and piers, the Busan places in `story/places.js` (dry, outside solids, reachable by driving from Seoul), dead ends without a head. `problemi` must be all `[]`/0. `traffic-census` accepts `window.__AREA = "busan"` in front |
+| `cutscene-panel.scene` | **a single panel, still, at full size** — it's where you understand *why* a panel doesn't read, and the only way to see that the dialogue box covers a face or spills out of the panel (§5.33). Pick it with a one-line script in front: `echo 'window.__PANEL = 11;' > /tmp/p.js`, and with `window.__SCENA` (`m1` … `r1`, `m5`, `m6`, `r2`, `m7`, `m8`, `r3`, `ospedale`) `__PANEL` becomes the panel's id (`'m4-7'`) or its position |
+| `cutscene-audio.scene` | **the panels' sound direction measured** (§5.37): RMS and peak on the master for each hooked panel, checks on silent panels, and the level 0.3 s after `ESC`. Run it with `--menu --seconds 40` |
+| `cutscene-run.scene` | **the opening really run**, from the menu to the game, and it *asserts*: mode, world stopped, the opening theme playing, advancing, `ESC` skipping, and the handover (08:24, wet tarmac, the car right there). It must be run with `--menu`, or the cutscene doesn't start from where it really starts |
+| `reverb-census.scene` | **the reverb tails** (§5.21): how long and how heavy the tail of the same shot is in each of the four spaces. It stops the world with the pause menu and zeroes the beds, or what it measures is the city |
 
-⚠️ **Una misura alla volta.** La scena cambia zona a tempo di *orologio*, non di simulazione:
-due censimenti che girano insieme sulla stessa macchina si rubano la CPU e i teletrasporti
-cadono in istanti diversi. Ancora peggio se condividono l'albero, perché ognuno riscrive il
-parametro che l'altro sta misurando — è un modo silenzioso di produrre numeri che sembrano buoni
-e non vogliono dire niente. Un albero per configurazione (`git worktree add`), e in fila.
+⚠️ **One measurement at a time.** The scene changes area on *wall-clock* time, not simulation time:
+two censuses running together on the same machine steal each other's CPU and the teleports land at
+different moments. Even worse if they share the tree, because each one rewrites the parameter the
+other is measuring — a silent way of producing numbers that look good and mean nothing. One tree per
+configuration (`git worktree add`), and one after the other.
 
-Per forzare ora e meteo in una scena qualunque: `game.dayCycle.hour = 21.5`,
-`game.dayCycle.setWeather('storm')`, `game.dayCycle.paused = true`. Per misurare qualcosa che
-dipende dal traffico **a tempo fermo**, incolla le prime due righe davanti a
-`traffic-census.scene` — è così che è stato misurato il traffico sotto la pioggia in §5.11.
+To force time and weather in any scene: `game.dayCycle.hour = 21.5`,
+`game.dayCycle.setWeather('storm')`, `game.dayCycle.paused = true`. To measure something that
+depends on traffic **with time stopped**, paste the first two lines in front of
+`traffic-census.scene` — that's how traffic in the rain was measured in §5.11.
 
-### `tools/sprite.mjs` — guardare uno sprite ingrandito
+### `tools/sprite.mjs` — looking at a sprite magnified
 
 ```bash
 node .claude/tools/sprite.mjs --expr "getHeroSprite(2,'aim')" --scale 8 --out /tmp/hero.png
 node .claude/tools/sprite.mjs --expr "WEAPON_IDS.map(getWeaponIcon)" --scale 6 --cols 4
 ```
 
-Nell'espressione sono in scope tutti gli export di `sprites.js` più `WEAPON_IDS`. Fondo a
-scacchi per vedere dove finisce la sagoma, `--bg` per provarla sul colore su cui vivrà
-davvero. È la procedura con cui il protagonista è stato rifatto tre volte, automatizzata.
+All of `sprites.js`'s exports plus `WEAPON_IDS` are in scope in the expression. A checkerboard
+background shows where the silhouette ends, `--bg` tries it on the colour it will really live on.
+It's the procedure the protagonist was redrawn with three times, automated.
 
-### Hook (`.claude/settings.json` + `hooks/`)
+### Hooks (`.claude/settings.json` + `hooks/`)
 
-- **PostToolUse su Write/Edit** → `check-js.mjs`: `node --check` sul file toccato, passato come
-  modulo (`--input-type=module`, vedi `trappole.md`) (un errore
-  di sintassi qui si presenta come "schermata di caricamento ferma", che è il sintomo più
-  costoso da diagnosticare), e un promemoria automatico quando si tocca la generazione della
-  città (determinismo dell'rng, cache dei tile, `Math.random()` fuori posto).
-- **SessionStart** → `session-brief.mjs`: quattro righe di briefing (leggi HANDOFF, i vincoli,
-  come si verifica) e un controllo che `python3` e `playwright` ci siano davvero.
+- **PostToolUse on Write/Edit** → `check-js.mjs`: `node --check` on the touched file, passed as a
+  module (`--input-type=module`, see `trappole.md`) (a syntax error here shows up as a "stuck loading
+  screen", which is the most expensive symptom to diagnose), and an automatic reminder when you touch
+  city generation (rng determinism, tile cache, a misplaced `Math.random()`).
+- **SessionStart** → `session-brief.mjs`: four lines of briefing (read HANDOFF, the constraints, how
+  to verify) and a check that `python3` and `playwright` are really there.
 
-### Skill
+### Skills
 
-Sei, invocabili anche a mano con `/nome`:
+Six of them, which can also be invoked by hand with `/name`:
 
-| Skill | Quando |
+| Skill | When |
 | --- | --- |
-| `/seoul-verifica` | dopo aver toccato `src/`, e prima di dire che qualcosa funziona |
-| `/seoul-arma` | aggiungere o bilanciare un'arma: i sette punti che devono combaciare |
-| `/seoul-sprite` | disegnare o correggere uno sprite generato |
-| `/seoul-grafica` | qualunque lavoro sull'aspetto: i due stili, i prompt Picsart, il ritaglio, le verifiche |
-| `/seoul-citta` | toccare la generazione senza rompere il determinismo o il traffico |
-| `/seoul-suono` | aggiungere o bilanciare un suono: colpo secco o letto continuo, e come si misura |
+| `/seoul-verifica` | after touching `src/`, and before saying something works |
+| `/seoul-arma` | adding or balancing a weapon: the seven places that have to match |
+| `/seoul-sprite` | drawing or fixing a generated sprite |
+| `/seoul-grafica` | any work on the look: the two styles, Picsart prompts, cutting out, the checks |
+| `/seoul-citta` | touching generation without breaking determinism or traffic |
+| `/seoul-suono` | adding or balancing a sound: one-shot hit or continuous bed, and how to measure it |
 
-### `tools/asset-cut.py` e `--procedurale` — il rework grafico
+### `tools/asset-cut.py` and `--procedurale` — the graphics rework
 
-`asset-cut.py` ritaglia un foglio generato con Picsart in PNG alla misura degli sprite (con
-`--walk` i frame di un ciclo di camminata: scala unica e spalle al centro, `--shoulders` per
-allineare fogli diversi; `--blobs` per soggetti che si sovrappongono sia in riga sia in colonna);
-`cast-cut.py` fa lo stesso con il foglio di un personaggio dei pannelli (figure alla stessa scala
-coi piedi sul fondo, più le teste quadrate per i ritratti);
-`asset-tile.py` fa di una foto una texture di terreno (grigi a media 128, bordi cuciti,
-`--contrast` e `--soft` per quanto si fa notare); `--procedurale` (su `probe.mjs` e `sprite.mjs`) spegne gli asset di `assets/` per il confronto
-prima/dopo. Tutto il flusso sta in [`rework-grafico.md`](rework-grafico.md).
+`asset-cut.py` cuts a sheet generated with Picsart into PNGs at sprite size (with `--walk` the frames
+of a walk cycle: a single scale and shoulders centred, `--shoulders` to align different sheets;
+`--blobs` for subjects that overlap both in a row and in a column); `cast-cut.py` does the same with
+the sheet of a panel character (figures at the same scale with their feet on the bottom, plus square
+heads for the portraits); `asset-tile.py` turns a photo into a terrain texture (greys averaging 128,
+seamless edges, `--contrast` and `--soft` for how much it stands out); `--procedurale` (on `probe.mjs`
+and `sprite.mjs`) switches off the assets in `assets/` for the before/after comparison. The whole
+flow is in [`rework-grafico.md`](rework-grafico.md).
 
-### `tools/sfx-prep.py` e i censimenti `veicoli`, `ambiente`, `armi` — il rework audio
+### `tools/sfx-prep.py` and the `veicoli`, `ambiente`, `armi` censuses — the audio rework
 
-`sfx-prep.py` porta un effetto generato con ElevenLabs alla forma di `assets/audio/`: mono, loop a rms
-0.1 (con `--start/--len` per richiudere ad anello un tratto buono, `--flatten` per spianarne il
-volume), colpi a picco 0.9 (con `--len` tagliati corti, per le armi automatiche). `veicoli-census.scene` misura ogni letto dei veicoli da solo, con un
-analizzatore sul suo nodo; `--procedurale` su `probe.mjs` spegne anche i suoni, e le due corse vanno
-lette affiancate. `ambiente-census.scene` fa lo stesso coi fondi (città, pioggia, vento, mare,
-stanza) in centro e campagna, di giorno e di notte, col temporale, sulla battigia e dentro un locale
-per famiglia, salendo le scale per 노래방 e 피시방; più il picco dei tre tuoni. `armi-census.scene`
-misura picco e rms di ogni colpo da vicino e a 700 px, le raffiche, mischia ed esplosioni, e i letti di
-fuoco e canne; i colpi piccoli (a vuoto, cambio arma) ballano fra due corse per quello che succede in strada. Le stanze con
-`duck` sotto 1 sono sotto un pannello della prima visita: non contano. Il flusso sta in [`rework-audio.md`](rework-audio.md).
+`sfx-prep.py` brings an effect generated with ElevenLabs into the shape of `assets/audio/`: mono,
+loops at RMS 0.1 (with `--start/--len` to close a good stretch into a loop, `--flatten` to even out
+its volume), hits at peak 0.9 (cut short with `--len`, for automatic weapons). `veicoli-census.scene`
+measures each vehicle bed on its own, with an analyser on its node; `--procedurale` on `probe.mjs`
+switches off the sounds too, and the two runs are read side by side. `ambiente-census.scene` does the
+same with the backgrounds (city, rain, wind, sea, room) in the centre and the countryside, by day and
+by night, during a storm, on the shoreline and inside one venue per family, climbing the stairs for
+노래방 and 피시방; plus the peak of the three thunderclaps. `armi-census.scene` measures the peak and
+RMS of every shot up close and at 700 px, the bursts, melee and explosions, and the beds of fire and
+barrels; the small hits (dry fire, weapon switch) vary between two runs because of what happens in
+the street. Rooms with `duck` under 1 are under a first-visit panel: they don't count. The flow is in
+[`rework-audio.md`](rework-audio.md).
