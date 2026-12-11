@@ -246,7 +246,7 @@ export class PauseMenu {
     else if (this.tab === 'stats') this.drawStats(ctx, game, px, py, size);
     else if (this.tab === 'audio') this.drawAudio(ctx, game, px, py, size);
     else if (this.tab === 'saves') this.drawSaves(ctx, game, px, py, size);
-    else this.mapView.drawPanel(ctx, game, px, py, size, { zoom: 1 });
+    else this.mapView.drawPanel(ctx, game, px, py, size);
 
     ctx.restore();
   }
@@ -339,7 +339,7 @@ export class PauseMenu {
     const mapSize = mapRoom >= 80 ? Math.min(panelW - 28, mapRoom) : 0;
     const mapX = x + (panelW - mapSize) / 2;
     const mapY = y + 18;
-    if (mapSize >= 80) this.mapView.drawPanel(ctx, game, mapX, mapY, mapSize, { zoom: 1 });
+    if (mapSize >= 80) this.mapView.drawPanel(ctx, game, mapX, mapY, mapSize);
     if (!L.short) {
       ctx.fillStyle = 'rgba(235,240,250,0.34)';
       ctx.font = '500 10px system-ui, sans-serif';

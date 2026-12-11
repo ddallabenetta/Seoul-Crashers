@@ -19,7 +19,7 @@ export class Input {
     this.down = new Set();
     this.justPressed = new Set();
     this.justReleased = new Set();
-    this.mouse = { x: 0, y: 0, down: false, pressed: false, released: false, wheel: 0, right: false };
+    this.mouse = { x: 0, y: 0, down: false, pressed: false, released: false, wheel: 0, right: false, rightPressed: false };
     this.enabled = true;
 
     // Le sorgenti separate servono quando, per esempio, Shift resta premuto
@@ -112,6 +112,7 @@ export class Input {
     else this.mouse.right = isDown;
     if (!wasDown && isDown) {
       if (key === POINTER_LEFT) this.mouse.pressed = true;
+      else this.mouse.rightPressed = true;
     } else if (wasDown && !isDown) {
       if (key === POINTER_LEFT) this.mouse.released = true;
     }
@@ -342,6 +343,7 @@ export class Input {
     this.justReleased.clear();
     this.mouse.pressed = false;
     this.mouse.released = false;
+    this.mouse.rightPressed = false;
     this.mouse.wheel = 0;
   }
 }

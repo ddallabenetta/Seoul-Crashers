@@ -5,7 +5,8 @@ resta corto apposta.** Il contenuto vero sta in `docs/`, e si apre un documento 
 non tutti. Il `README.md` descrive il gioco e i comandi; qui c'è quello che serve a
 *sviluppare*. Avvio e vincoli stanno in `CLAUDE.md`, che si carica da solo.
 
-Ultimo aggiornamento: **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità
+Ultimo aggiornamento: **la carta a tasselli** (§5.54): minimappa e mappa di pausa nitide, mappa piena zoomabile dal
+quartiere a tutta la Corea, fino a cinque punti del navigatore, avatar con la testa nuova di Jae-min. Prima, **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità
 invece che livelli nel grafo. Prima, **il rework audio chiuso** (A4-A6 in [`docs/rework-audio.md`](docs/rework-audio.md):
 persone, interfaccia, pannelli). Prima, **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
 secondarie con gli innesti sulla Gyeongbu. Prima, **mappa, traffico e incontri** (PR #35, §5.47-5.51): isolati di forma varia, rilievo e ponti
@@ -38,7 +39,7 @@ sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, g
 | scrivere una data, un'età o un conteggio dentro una scena | [`docs/storia/10-continuita.md`](docs/storia/10-continuita.md) **prima** di scriverla |
 | disegnare un pannello, un personaggio a pixel o una nuova espressione | `docs/storico/17-pannelli-e-cutscene.md` (§5.28) |
 | **implementare una missione**: fasi, blip, punti, dialoghi, ripresa | `docs/storico/18-missioni-m1-m2.md` (§5.29) |
-| disegnare su mappa o minimappa, o toccare il percorso verso il blip | `docs/storico/19-itinerario-sulla-carta.md` (§5.30) |
+| disegnare su mappa o minimappa, o toccare il percorso verso il blip | `docs/storico/43-carta-a-tasselli.md` (§5.54), poi `docs/storico/19-itinerario-sulla-carta.md` (§5.30) |
 | toccare la proprietà di un cortile, il suo banco o la sua busta | `docs/storico/20-cortili-persistenti.md` (§5.31) |
 | dare un suono a un pannello (fruscio, cane, sirena lontana) | `docs/storico/26-regia-sonora.md` (§5.37) |
 | **toccare gli estremi delle strade**, le testate dei vicoli ciechi, il terreno attorno alle città o il bordo del mondo | `docs/storico/27-cuciture-della-mappa.md` (§5.38) |
@@ -121,6 +122,7 @@ commenti resta valido: si risolve qui.
 | §5.51 Incontri per strada: parlare, rapinare, scippo, auto in panne | `docs/storico/40-incontri.md` |
 | §5.52 La campagna fra le città: biomi, paesi, strade secondarie, livellette, hanok | `docs/storico/41-campagna.md` |
 | §5.53 Il cavalcavia: la Statale 1 sopra la Gyeongbu, quota per entità | `docs/storico/42-cavalcavia.md` |
+| §5.54 La carta a tasselli: minimappa e mappa nitide, punti del navigatore, avatar | `docs/storico/43-carta-a-tasselli.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |
