@@ -211,6 +211,8 @@
 | Finestra d'innesto dell'autostrada | `korea.addExpressway` | Seoul `x` 3400-6200 · Busan `x` 1500-4600 (locali); un landmark sullo stub sposta l'innesto |
 | Aree di servizio | `korea.addRestStops` | due, al 30% e al 68% del rettilineo · 600×220 px a 150 px dal bordo strada |
 | Raccordo del rilievo ai bordi città | `korea.createKorea` | 560 px di miscelazione fra campo di campagna e campo regionale |
+| Cavalcavia: impalcato, rampe, soglia di salita di lato, franco sotto (§5.53) | `overpass.DECK_Z` / `RAMP` / `EASE` / `STEP` / `PAD` | 40 px · 520 px con raccordi al 20% (pendenza massima ~9,6%, un trattore sale ancora) · 10 px · 26 px oltre mezza carreggiata |
+| Due cose si toccano solo se… (§5.53) | `overpass.LEVEL_GAP` | le loro `lz` distano meno di 16 px |
 | Sfumatura della campagna dipinta | `ground.drawCountryside` | celle da 128 px · 320 px di diradamento vicino a una città |
 | Carta del mondo | `maptexture.MAP_W` / `MAP_H` | 1200 × 1714 px (conserva il rapporto della penisola) |
 | Indice delle carreggiate | `korea.roadIndex` | `SpatialGrid` a 420 px; `roadclearance` lo usa se c'è |

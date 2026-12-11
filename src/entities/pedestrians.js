@@ -5,6 +5,7 @@ import { SIDEWALK } from '../world/citygen.js';
 import { DISTRICT_BY_ID } from '../world/districts.js';
 import { angleDiff, approachAngle, clamp, dist, damp, circleRectPush } from '../core/math.js';
 import { airborne } from './vehicle.js';
+import { updateLevel, levelPush, sameLevel } from '../world/overpass.js';
 import { trafficRed } from '../world/roadgraph.js';
 import { WEAPONS, shoot, meleeSwing, hasLineOfSight } from './weapons.js';
 
@@ -606,6 +607,7 @@ export class PedestrianSystem {
     cars.length = 0;
     const threats = game.vehicleGrid.queryCircle(p.x, p.y, 130);
     for (const v of threats) {
+      if (!sameLevel(p, v)) continue;
       const sp = Math.hypot(v.vx, v.vy);
       // Solida solo la lamiera senza nessuno al volante: è quella in sosta, quella
       // abbandonata e quella che il giocatore ha appena lasciato lì. Rendere solide
@@ -1075,6 +1077,16 @@ export class PedestrianSystem {
     // qui l'auto è ferma per definizione e l'unico modo di finire dentro un muro
     // è essere spinti dalla lamiera.
     if (cars.length) this.pushOutOfCars(p, cars);
+    // Cavalcavia (§5.53): solo vicino a uno, il resto della città non paga niente.
+    const ovs = this.city.overpasses;
+    if (ovs && ovs.length) {
+      const ov = updateLevel(ovs, p);
+      const push = ov && levelPush(ov, p.level, p.x, p.y, 7);
+      if (push) {
+        p.x += push.nx * push.depth;
+        p.y += push.ny * push.depth;
+      }
+    }
 
     // Valvola anti-incastro: chi vuole muoversi e non ci riesce cambia idea. Nasce
     // per le auto in sosta — aggirare non riesce sempre, per esempio in mezzo a
@@ -1397,6 +1409,7 @@ export class PedestrianSystem {
     if (!game.vehicleGrid) return true;
     const near = game.vehicleGrid.queryCircle(p.x, p.y, 190);
     for (const v of near) {
+      if (!sameLevel(p, v)) continue;
       const sp = Math.hypot(v.vx, v.vy);
       if (sp < 45) continue;
       const dx = p.x - v.x;

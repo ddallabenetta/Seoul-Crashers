@@ -2,6 +2,7 @@
 // Il grip laterale governa il drift; il freno a mano lo azzera quasi del tutto.
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { circleRectPush, clamp, sign, TAU } from '../core/math.js';
+import { updateLevel, levelPush, sameLevel, deckRise } from '../world/overpass.js';
 
 let nextId = 1;
 
@@ -143,7 +144,8 @@ export function updateVehicle(v, dt, world) {
     const c0 = Math.cos(v.angle);
     const s0 = Math.sin(v.angle);
     const p = 46;
-    const rise = elev(v.x + c0 * p, v.y + s0 * p) - elev(v.x - c0 * p, v.y - s0 * p);
+    let rise = elev(v.x + c0 * p, v.y + s0 * p) - elev(v.x - c0 * p, v.y - s0 * p);
+    if (v.level === 1 && v.ov) rise += deckRise(v.ov, v.x - c0 * p, v.y - s0 * p, v.x + c0 * p, v.y + s0 * p);
     v.speed -= SLOPE_G * clamp(rise / (2 * p), -MAX_SLOPE, MAX_SLOPE) * dt;
   }
 
@@ -389,6 +391,24 @@ function resolveVehicleCollisions(v, spec, world, dt) {
         applyImpact(v, push.nx, push.ny, c.at, world);
       }
     }
+    // Cavalcavia (§5.53): parapetti per chi sta sopra, terrapieno e spalle per chi sta sotto.
+    const ovs = world.city.overpasses;
+    if (ovs && ovs.length) {
+      const e = v.ai && v.ai.edge;
+      const hint = !!(e && e.deck && Math.abs(Math.cos(v.angle) * e.dx + Math.sin(v.angle) * e.dy) > 0.8);
+      const ov = v.ov = updateLevel(ovs, v, hint);
+      if (ov) {
+        for (const c of circles) {
+          const push = levelPush(ov, v.level, c.x, c.y, c.r);
+          if (!push) continue;
+          v.x += push.nx * push.depth;
+          v.y += push.ny * push.depth;
+          c.x += push.nx * push.depth;
+          c.y += push.ny * push.depth;
+          applyImpact(v, push.nx, push.ny, c.at, world);
+        }
+      }
+    }
     // Fuoristrada nel senso peggiore: un mezzo di terra in acqua affonda.
     if (!spec.air && world.city.isWater(v.x, v.y)) sink(v, dt, world);
     else if (v.sinkT) v.sinkT = 0;
@@ -401,7 +421,7 @@ function resolveVehicleCollisions(v, spec, world, dt) {
     for (const o of others) {
       // `vehicleGrid` è piatta: non sa niente di quota. Senza questa riga la prima
       // berlina che passa sotto un elicottero in volo lo prende in pieno.
-      if (o === v || airborne(o)) continue;
+      if (o === v || airborne(o) || !sameLevel(v, o)) continue;
       const ospec = VEHICLE_TYPES[o.kind];
       if ((o.x - v.x) ** 2 + (o.y - v.y) ** 2 > ((spec.len + ospec.len) * 0.62) ** 2) continue;
       const mine = collisionCircles(v, spec);

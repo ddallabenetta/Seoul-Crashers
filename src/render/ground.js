@@ -5,6 +5,7 @@ import { SUN } from './camera.js';
 import { DISTRICT_BY_ID, districtAtNorm } from '../world/districts.js';
 import { drawBlockDecor } from './blockdecor.js';
 import { detail, textureFor } from './assets.js';
+import { splitAround } from '../world/overpass.js';
 
 export const TILE = 512;
 const MAX_TILES = 96;
@@ -69,6 +70,11 @@ function curveBox(c) {
     x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
   }
   return (c.box = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad });
+}
+
+/** I pezzi dipinti a terra: senza il tratto dei cavalcavia, che è un volume della scena (§5.53). */
+function curvePieces(c) {
+  return c.pieces || (c.pieces = c.gaps ? splitAround(c.pts, c.gaps) : [c.pts]);
 }
 
 function tracePts(g, pts) {
@@ -568,17 +574,20 @@ export class GroundRenderer {
       g.save();
       g.lineJoin = 'round';
       g.lineWidth = c.width;
-      tracePts(g, c.pts);
-      g.strokeStyle = '#34373d';
-      g.stroke();
       const tex = textureFor('asfalto');
-      if (tex) {
-        g.globalCompositeOperation = 'overlay';
-        g.strokeStyle = g.createPattern(tex, 'repeat');
+      for (const pc of curvePieces(c)) {
+        tracePts(g, pc);
+        g.strokeStyle = '#34373d';
         g.stroke();
-      } else if (noise) {
-        g.strokeStyle = noise;
-        g.stroke();
+        if (tex) {
+          g.globalCompositeOperation = 'overlay';
+          g.strokeStyle = g.createPattern(tex, 'repeat');
+          g.stroke();
+          g.globalCompositeOperation = 'source-over';
+        } else if (noise) {
+          g.strokeStyle = noise;
+          g.stroke();
+        }
       }
       g.restore();
     }
@@ -1449,14 +1458,19 @@ export class GroundRenderer {
   curveMarks(g, view, c) {
     const bb = curveBox(c);
     if (bb.x0 > view.x + view.w || bb.x1 < view.x || bb.y0 > view.y + view.h || bb.y1 < view.y) return;
-    if (!c.marked) c.marked = trimPts(c.pts, c.markFrom || 0, c.markTo || 0);
+    if (!c.marked) {
+      const pcs = curvePieces(c);
+      c.marked = pcs.map((pc, i) => trimPts(pc, i === 0 ? c.markFrom || 0 : 0, i === pcs.length - 1 ? c.markTo || 0 : 0));
+    }
     const hw = c.width / 2;
     const seg = (offset, style, width, dashed) => {
       g.strokeStyle = style;
       g.lineWidth = width;
       g.setLineDash(dashed ? [22, 18] : []);
-      tracePts(g, offsetPts(c.marked, offset));
-      g.stroke();
+      for (const m of c.marked) {
+        tracePts(g, offsetPts(m, offset));
+        g.stroke();
+      }
     };
     g.save();
     g.lineJoin = 'round';

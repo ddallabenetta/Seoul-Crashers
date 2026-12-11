@@ -15,6 +15,7 @@ import { airborne } from '../entities/vehicle.js';
 import { UMBRELLAS } from '../entities/pedestrians.js';
 import { GroundRenderer } from './ground.js';
 import { signalAxis } from '../world/roadgraph.js';
+import { drawOverpass, drawOverpassShadow, overpassesIn } from './overpassdraw.js';
 import { BUSINESSES as SHOP_BIZ } from '../world/interiors.js';
 import { assetFor, flatDetail } from './assets.js';
 
@@ -171,6 +172,9 @@ export class Scene {
       ctx.closePath();
       ctx.fill();
     }
+    // I cavalcavia (§5.53) in vista: l'ombra dell'impalcato va sotto tutto quello che sta a terra.
+    const ovs = overpassesIn(city.overpasses, view, this._ovq || (this._ovq = []));
+    for (const ov of ovs) drawOverpassShadow(ctx, ov, sun, shade);
     this.entityShadows(ctx, game, sun, shade);
 
     // 4) Semafori a terra, segnaletica luminosa, soglie dei negozi e piazzole
@@ -196,19 +200,22 @@ export class Scene {
     const flying = this._fq;
     flying.length = 0;
     const under = [];
+    // Chi sta sull'impalcato si disegna dopo l'impalcato, in una fila sua.
+    const up = this._up || (this._up = []);
+    up.length = 0;
     for (const v of game.vehicles) {
       if (v.x < view.x || v.x > view.x + view.w || v.y < view.y || v.y > view.y + view.h) continue;
       if (airborne(v)) { flying.push(v); continue; }
       // Una barca sotto un ponte (§5.41) passa dietro l'impalcato, non sopra.
       if (city.underDeck && VEHICLE_TYPES[v.kind]?.marine && city.underDeck(v.x, v.y)) { under.push(v); continue; }
-      this.entry(list, 2, v, (v.x - ccx) ** 2 + (v.y - ccy) ** 2);
+      this.entry(v.level === 1 ? up : list, 2, v, (v.x - ccx) ** 2 + (v.y - ccy) ** 2);
     }
     for (const p of game.peds) {
       if (p.x < view.x || p.x > view.x + view.w || p.y < view.y || p.y > view.y + view.h) continue;
-      this.entry(list, 3, p, (p.x - ccx) ** 2 + (p.y - ccy) ** 2);
+      this.entry(p.level === 1 ? up : list, 3, p, (p.x - ccx) ** 2 + (p.y - ccy) ** 2);
     }
     if (game.player.onFoot && !game.arrest.hidden) {
-      this.entry(list, 4, game.player, (game.player.x - ccx) ** 2 + (game.player.y - ccy) ** 2);
+      this.entry(game.player.level === 1 ? up : list, 4, game.player, (game.player.x - ccx) ** 2 + (game.player.y - ccy) ** 2);
     }
     if (game.pickups) {
       for (const it of game.pickups.visible(view, this._kq)) {
@@ -235,6 +242,26 @@ export class Scene {
         case 4: this.drawPlayer(ctx, game.player, cam, game); break;
         case 5: this.drawPickup(ctx, item.o, cam, game); break;
         case 6: this.drawCarryDrop(ctx, item.o, game); break;
+      }
+    }
+
+    // Impalcati e, sopra, chi ci sta.
+    for (const ov of ovs) drawOverpass(ctx, ov, cam);
+    if (up.length) {
+      up.sort((a, b) => b.d - a.d);
+      ctx.fillStyle = `rgba(0,0,0,${Math.max(0.14, shade * 0.88).toFixed(3)})`;
+      for (const item of up) {
+        const o = item.o;
+        const f = (o.lz || 0) / PROJ;
+        const r = item.t === 2 ? VEHICLE_TYPES[o.kind].len * 0.48 : 8;
+        ctx.beginPath();
+        ctx.ellipse(o.x + (o.x - cam.cx) * f + sun.x * 14, o.y + (o.y - cam.cy) * f + sun.y * 14, r, item.t === 2 ? VEHICLE_TYPES[o.kind].wid * 0.5 : 7, item.t === 2 ? o.angle : 0, 0, 6.2832);
+        ctx.fill();
+      }
+      for (const item of up) {
+        if (item.t === 2) this.drawVehicle(ctx, item.o, cam, game);
+        else if (item.t === 3) this.drawPed(ctx, item.o, cam, game);
+        else this.drawPlayer(ctx, game.player, cam, game);
       }
     }
 
@@ -407,11 +434,12 @@ export class Scene {
       ctx.fill();
     };
     for (const v of game.vehicles) {
+      if (v.level === 1) continue; // l'ombra sull'impalcato la disegna il cavalcavia
       const s = VEHICLE_TYPES[v.kind];
       drawShadow(v.x, v.y, s.len * 0.48, s.wid * 0.5, v.angle, 14 + (v.z || 0));
     }
-    for (const p of game.peds) drawShadow(p.x, p.y, 8, 7, 0, 20);
-    if (game.player.onFoot) drawShadow(game.player.x, game.player.y, 9, 8, 0, 20);
+    for (const p of game.peds) if (p.level !== 1) drawShadow(p.x, p.y, 8, 7, 0, 20);
+    if (game.player.onFoot && game.player.level !== 1) drawShadow(game.player.x, game.player.y, 9, 8, 0, 20);
   }
 
   /**
@@ -809,7 +837,7 @@ export class Scene {
     const spec = VEHICLE_TYPES[v.kind];
     // La quota entra nella stessa proiezione dei palazzi: è per questo che un
     // elicottero a 300 px si vede spostato rispetto alla sua ombra.
-    const z = 13 + (v.z || 0);
+    const z = 13 + (v.z || 0) + (v.lz || 0);
     const f = z / PROJ;
     const ox = (v.x - cam.cx) * f;
     const oy = (v.y - cam.cy) * f;
@@ -999,8 +1027,9 @@ export class Scene {
   }
 
   drawPed(ctx, p, cam, game) {
-    const z = 20;
-    const f = z / PROJ;
+    // La sagoma si sposta di 0,7 della sua altezza (sta in piedi); l'impalcato sotto di tutta la sua.
+    const lf = (p.lz || 0) / PROJ / 0.7;
+    const f = 20 / PROJ + lf;
     const ox = (p.x - cam.cx) * f;
     const oy = (p.y - cam.cy) * f;
     const frame = p.dead ? 0 : Math.floor(p.animT) % PED_FRAMES;
@@ -1189,8 +1218,7 @@ export class Scene {
   }
 
   drawPlayer(ctx, pl, cam, game) {
-    const z = 21;
-    const f = z / PROJ;
+    const f = 21 / PROJ + (pl.lz || 0) / PROJ / 0.7;
     const ox = (pl.x - cam.cx) * f;
     const oy = (pl.y - cam.cy) * f;
     const frame = pl.dying ? 0 : Math.floor(pl.animT) % PED_FRAMES;

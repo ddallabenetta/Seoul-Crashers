@@ -5,7 +5,7 @@ resta corto apposta.** Il contenuto vero sta in `docs/`, e si apre un documento 
 non tutti. Il `README.md` descrive il gioco e i comandi; qui c'è quello che serve a
 *sviluppare*. Avvio e vincoli stanno in `CLAUDE.md`, che si carica da solo.
 
-Ultimo aggiornamento: **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
+Ultimo aggiornamento: **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità invece che livelli nel grafo. Prima, **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
 secondarie con gli innesti sulla Gyeongbu. Prima, **mappa, traffico e incontri** (PR #35, §5.47-5.51): isolati di forma varia, rilievo e ponti
 sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, gli incontri per strada. Prima, la
 **tappa G1b** (PR #31, §5.46), il rework della PR #30 (§5.34-5.45) e le tappe §5.8-5.33.
@@ -41,6 +41,7 @@ sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, g
 | dare un suono a un pannello (fruscio, cane, sirena lontana) | `docs/storico/26-regia-sonora.md` (§5.37) |
 | **toccare gli estremi delle strade**, le testate dei vicoli ciechi, il terreno attorno alle città o il bordo del mondo | `docs/storico/27-cuciture-della-mappa.md` (§5.38) |
 | **aggiungere un paese o una strada di campagna**, toccare i biomi, le livellette, gli innesti sulla Gyeongbu, lo stile hanok | `docs/storico/41-campagna.md` (§5.52) |
+| **far passare una strada sopra un'altra** (cavalcavia, rampe, `level`/`lz`, chi si tocca e chi no) | `docs/storico/42-cavalcavia.md` (§5.53) |
 | far fare qualcosa al giocatore con i passanti (battute, rapine, piccoli fatti da risolvere) | `docs/storico/40-incontri.md` (§5.51) |
 | dare carattere ai guidatori (calmi, arrabbiati) o toccare le bande di moto | `docs/storico/39-temperamenti-e-bande.md` (§5.50) |
 | toccare la corsia, il cambio corsia o il car-following del traffico | `docs/storico/23-sorpasso.md` (§5.34) |
@@ -117,6 +118,7 @@ commenti resta valido: si risolve qui.
 | §5.50 Temperamenti dei guidatori e bande di motociclisti | `docs/storico/39-temperamenti-e-bande.md` |
 | §5.51 Incontri per strada: parlare, rapinare, scippo, auto in panne | `docs/storico/40-incontri.md` |
 | §5.52 La campagna fra le città: biomi, paesi, strade secondarie, livellette, hanok | `docs/storico/41-campagna.md` |
+| §5.53 Il cavalcavia: la Statale 1 sopra la Gyeongbu, quota per entità | `docs/storico/42-cavalcavia.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |
