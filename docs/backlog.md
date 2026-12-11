@@ -1,405 +1,404 @@
 # Backlog
 
-> §6 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> §6 of the project. General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-## 6.0 — MASSIMA PRIORITÀ: le tappe della campagna
+## 6.0 — TOP PRIORITY: the campaign stages
 
-**Questo elenco viene prima di tutto il resto di questo file.** L'impianto è pronto (§5.27: bus
-di eventi, tabella delle modalità, migrazioni del salvataggio, personaggi nominati, porte
-sigillate, marcatori, testo su più righe). Quello che resta è **contenuto**, in quest'ordine e
-**una consegna per volta**. Le decisioni d'impianto stanno in
-[`storia/08-domande-aperte.md`](storia/08-domande-aperte.md) e non vanno ricavate dal copione.
+**This list comes before everything else in this file.** The framework is ready (§5.27: event
+bus, mode table, save migrations, named characters, sealed doors, markers, multi-line text).
+What's left is **content**, in this order and **one delivery at a time**. The framework
+decisions are in [`storia/08-domande-aperte.md`](storia/08-domande-aperte.md) and must not be
+derived from the script.
 
-| # | Tappa | Cosa contiene | Si prova così |
+| # | Stage | What it contains | How to test it |
 | --- | --- | --- | --- |
-| ~~1~~ | ~~**A**~~ | ~~primitive dei pannelli + la cutscene iniziale~~ — **fatta**, §5.28 | — |
-| ~~2~~ | ~~**B**~~ | ~~impianto missioni + M1 e M2~~, e con loro **il filo del 병원** — **fatta**, §5.29 | — |
-| ~~3~~ | ~~**C**~~ | ~~**cortili persistenti** (nel salvataggio, con effetto sul commercio)~~ — **fatta**, §5.31 | — |
-| ~~4~~ | ~~**D**~~ | ~~Kkachi: stazione `91.45`, tabella con predicato, le otto chiamate dell'Atto I e le dodici righe di servizio~~ — **fatta**, §5.32 | — |
-| ~~5~~ | ~~**E**~~ | ~~Atto I completo (M3, M4) + R1~~, e con loro **pedinamento** e **oggetto trasportabile** — **fatta**, §5.33 | — |
-| ~~6~~ | ~~**F**~~ | ~~Atto II (M5-M8) + R2, R3 + le otto chiamate dell'Atto II~~ — **fatta**, §5.40 (M5, M6, R2, tre chiamate, Jo) e §5.42 (M7, M8, R3, le altre cinque chiamate, il commesso) | — |
-| ~~7~~ | ~~**G1**~~ | ~~M9 «Gyeongbu» e M10 «자갈치»~~, e con loro **il passeggero che parla**, **la nebbia** e **le motovedette che girano la costa** — **fatta**, §5.43 | `atto-3.scene` |
-| ~~8~~ | ~~**G1b**~~ | ~~l'incontro facoltativo di Busan, Chun-sik dopo M9, il conto delle occasioni su Dulchae, le chiamate 17 e 18~~ — **fatta**, §5.46 | `atto-3.scene` (in coda), `kkachi.scene` |
-| 9 | **G2** | **M11** «Il traghetto delle 04:10» (Jeju via mare: ci si arriva solo così; **chi si è già imbarcato non trova più le sedie arancioni**: va aggiunto a `possibile` in `story/terminale.js`), **R4** «Il quarto salvataggio», **M12** «한성», e le chiamate 19-24 (la 22 legge gli slot di salvataggio, la 24 è l'ultimo viaggio). M12 legge `stats.deaths` per le fatture del 병원 e alza il flag `m12`, che fa partire la scena dopo, già cablata | `atto-3.scene` fino in fondo; il viaggio a Jeju va guidato a mano una volta |
-| 10 | **H** | i tre finali (A, B, e C con le sue tre condizioni, nessuna segnalata: la domanda giusta a Jo dopo M6, venti chiamate su ventiquattro, **Dulchae mai ucciso** nelle tre occasioni — M8, l'incontro di Busan, l'assedio di M12: il conto c'è già, è il flag `dulchaeUcciso` di §5.46, e M12 deve solo chiamare il suo attore `dulchae-assedio`), i **titoli di coda** (con le chiamate perse di 까치: è l'unico posto in cui compaiono; una modalità con `frame` in `core/modes.js`, §5.45) e la scena dopo | una scena `finali.scene` che arriva ai tre finali da tre salvataggi preparati; e a quel punto la Fase 3 è chiusa |
+| ~~1~~ | ~~**A**~~ | ~~panel primitives + the opening cutscene~~ — **done**, §5.28 | — |
+| ~~2~~ | ~~**B**~~ | ~~mission framework + M1 and M2~~, and with them **the 병원 thread** — **done**, §5.29 | — |
+| ~~3~~ | ~~**C**~~ | ~~**persistent yards** (in the save, with an effect on trade)~~ — **done**, §5.31 | — |
+| ~~4~~ | ~~**D**~~ | ~~Kkachi: station `91.45`, table with predicates, Act I's eight calls and the twelve service lines~~ — **done**, §5.32 | — |
+| ~~5~~ | ~~**E**~~ | ~~the whole of Act I (M3, M4) + R1~~, and with them **tailing** and the **carried object** — **done**, §5.33 | — |
+| ~~6~~ | ~~**F**~~ | ~~Act II (M5-M8) + R2, R3 + Act II's eight calls~~ — **done**, §5.40 (M5, M6, R2, three calls, Jo) and §5.42 (M7, M8, R3, the other five calls, the clerk) | — |
+| ~~7~~ | ~~**G1**~~ | ~~M9 “Gyeongbu” and M10 “자갈치”~~, and with them **the talking passenger**, **the fog** and **the patrol boats that go round the coast** — **done**, §5.43 | `atto-3.scene` |
+| ~~8~~ | ~~**G1b**~~ | ~~the optional encounter in Busan, Chun-sik after M9, the count of chances on Dulchae, calls 17 and 18~~ — **done**, §5.46 | `atto-3.scene` (at the end), `kkachi.scene` |
+| 9 | **G2** | **M11** “The 04:10 ferry” (Jeju by sea: that's the only way there; **whoever has already boarded no longer finds the orange chairs**: it must be added to `possibile` in `story/terminale.js`), **R4** “The fourth save”, **M12** “한성”, and calls 19-24 (22 reads the save slots, 24 is the last journey). M12 reads `stats.deaths` for the 병원's bills and sets the `m12` flag, which starts the scene after it, already wired | `atto-3.scene` right to the end; the trip to Jeju must be driven by hand once |
+| 10 | **H** | the three endings (A, B, and C with its three conditions, none of them signposted: the right question to Jo after M6, twenty calls out of twenty-four, **Dulchae never killed** in the three chances — M8, the Busan encounter, the siege of M12: the count is already there, it's §5.46's `dulchaeUcciso` flag, and M12 only has to call its actor `dulchae-assedio`), the **end credits** (with 까치's missed calls: it's the only place they appear; a mode with `frame` in `core/modes.js`, §5.45) and the scene after | a `finali.scene` that reaches the three endings from three prepared saves; and at that point Phase 3 is closed |
 
-**Come si lavora su queste tappe** (dalla chiusura della PR #30): **una tappa, un ramo da `main`, una PR**. La
-PR si apre quando la tappa comincia e si chiude quando passano le sue scene e le scene di regressione:
+**How to work on these stages** (since PR #30 was closed): **one stage, one branch from `main`, one PR**. The
+PR is opened when the stage begins and closed when its scenes and the regression scenes pass:
 `impianto-campagna`, `missioni-run`, `kkachi`, `cortili`, `atto-1`, `atto-2`, `atto-3`, `arresto`, `guardie`,
-`walkers-census`, `cutscene-run` (con `--menu`), più `regioni-census` se si tocca la geografia. Due per volta al
-massimo: con tre probe in parallelo `atto-1`, `arresto` e `guardie` danno falsi `false` (sotto, «Scene che a volte
-falliscono»). I pannelli nuovi si guardano con `cutscene-sheet` **e** `cutscene-panel`, perché le miniature
-ingannano (`docs/trappole.md`).
+`walkers-census`, `cutscene-run` (with `--menu`), plus `regioni-census` if you touch the geography. Two at a time
+at most: with three probes in parallel `atto-1`, `arresto` and `guardie` give false `false`s (below, “Scenes that
+sometimes fail”). New panels are checked with `cutscene-sheet` **and** `cutscene-panel`, because the thumbnails
+deceive (`docs/trappole.md`).
 
-**Il filo del 병원 è fatto** ([`storia/09-ospedale.md`](storia/09-ospedale.md), §5.29): è stato
-agganciato alla B come previsto, e da adesso si accumula. Il conto delle morti **non è un
-contatore nuovo** — è `stats.deaths`, che il salvataggio porta dal §5.15 — e M12 dovrà leggere
-quello e nient'altro. La scena dopo M12 è scritta e cablata: aspetta solo che qualcuno alzi il
-flag `m12` (`game.missions.setFlag('m12')`).
+**The 병원 thread is done** ([`storia/09-ospedale.md`](storia/09-ospedale.md), §5.29): it was
+hooked onto B as planned, and from now on it accumulates. The death count **isn't a new
+counter** — it's `stats.deaths`, which the save has carried since §5.15 — and M12 will have to
+read that and nothing else. The scene after M12 is written and wired: it's only waiting for
+someone to set the `m12` flag (`game.missions.setFlag('m12')`).
 
-**Cosa la tappa B (§5.29) ha già tolto di mezzo**, e che quindi nessuna delle tappe che restano
-deve più affrontare: le **fasi** di una missione e la loro ripresa dopo una morte o un arresto,
-il **blip** che si sposta invece di accumularsi, i **punti interattivi** in strada e su un piano
-(`ctx.point`, che finisce da solo nei suggerimenti dell'HUD), il **dialogo in scena** con il
-mondo fermo e la città a schermo (`ui/dialogue.js`), l'**avanzamento nel salvataggio** con i
-pannelli già visti che non si rivedono, i personaggi nominati **dentro** un edificio
-(`actors.define({ indoor: true, … })`), la **porta tenuta aperta fuori orario**
-(`shops.hold`, senza cui ogni missione dipenderebbe dalla saracinesca di un negozio), e la
-**ricerca deterministica di un indirizzo** (`story/places.js`: la storia non piazza niente).
-Aggiungere una missione adesso è un file sotto `src/story/` e una riga in `story/campaign.js`.
+**What stage B (§5.29) has already got out of the way**, and which none of the remaining stages
+has to deal with any more: a mission's **phases** and resuming them after a death or an arrest,
+the **blip** that moves instead of accumulating, **interactive points** in the street and on a
+floor (`ctx.point`, which ends up in the HUD's hints by itself), **in-scene dialogue** with the
+world stopped and the city on screen (`ui/dialogue.js`), **progress in the save** with panels
+already seen not shown again, named characters **inside** a building
+(`actors.define({ indoor: true, … })`), the **door held open outside opening hours**
+(`shops.hold`, without which every mission would depend on a shop's shutter), and the
+**deterministic search for an address** (`story/places.js`: the story places nothing). Adding a
+mission now is a file under `src/story/` and a line in `story/campaign.js`.
 
-**Cosa la tappa C (§5.31) ha già tolto di mezzo.** Un cortile **cambia padrone e se lo ricorda**:
-`game.turfs.claim(turf, gang, game, how)` sposta il tag a terra, il colore sulle due carte, il
-mestiere del banco e chi ci sta di guardia, e l'evento `turfClaimed` lo dice al bus. M5 non deve
-scrivere niente di tutto questo — deve **contare fino a tre** e scegliere come si arriva a ogni
-`claim`; delle sue tre strade, entrare sparando e comprare il capocortile sono già meccanica di
-città, e portargli via il lavoro è una fase che finisce con una `claim`. Il salvataggio se lo
-porta dietro da solo (v4, 92 byte) e `places.findTurf` non resta più senza obiettivo se il
-giocatore si è preso tutti i cortili di quella banda.
+**What stage C (§5.31) has already got out of the way.** A yard **changes owner and remembers
+it**: `game.turfs.claim(turf, gang, game, how)` moves the tag on the ground, the colour on both
+maps, the stall's trade and who stands guard, and the `turfClaimed` event tells the bus. M5
+doesn't have to write any of this — it has to **count to three** and choose how each `claim` is
+reached; of its three ways, going in shooting and buying off the yard boss are already city
+mechanics, and taking his work away is a phase that ends with a `claim`. The save carries it by
+itself (v4, 92 bytes) and `places.findTurf` is no longer left without an objective if the player
+has taken all of that gang's yards.
 
-**Cosa il §5.30 ha già tolto di mezzo**: come si **arriva** a una meta. Il blip è un rombo che
-si vede su tutte e due le carte, fuori dal ritaglio della minimappa diventa una punta con la
-distanza, e sotto ci passa la strada da fare (A* sul grafo, `world/route.js`). Una missione non
-deve fare niente per ottenerlo: gli basta chiamare `ctx.mark(x, y, { label })` come già fanno
-M1 e M2 — l'etichetta è il nome che comparirà sulla carta. I punti in strada di una fase che
-**non** stanno sotto al blip compaiono da soli: il giorno che una fase avrà due mete, la carta
-è già pronta e non c'è da tornarci.
+**What §5.30 has already got out of the way**: how you **reach** a destination. The blip is a
+diamond visible on both maps, outside the minimap's clip it becomes an arrow with the distance,
+and underneath runs the road to take (A* on the graph, `world/route.js`). A mission doesn't have
+to do anything to get it: all it has to do is call `ctx.mark(x, y, { label })` as M1 and M2
+already do — the label is the name that will appear on the map. A phase's street points that
+**aren't** under the blip appear by themselves: the day a phase has two destinations, the map is
+already ready and there's no need to go back to it.
 
-**Cosa l'impianto del §5.27 ha già tolto di mezzo**, e che quindi nessuna di queste tappe deve
-più affrontare: gli inneschi delle missioni (bus, `game.on('pedKilled', …)`), una modalità nuova
-per un dialogo (una riga in `core/modes.js`), lo stato nuovo nel salvataggio (il proprio
-`snapshot()` e uno scalino in `MIGRATIONS`, senza buttare gli slot di nessuno), i personaggi che
-devono stare in un posto (`game.actors.define(...)` — Chun-sik al 당구장 e Jo Ok-bun al 전당포
-di M1 e M2), il blip sulla mappa (`game.setMarker(...)`), e la porta sigillata su cui M1 si
-sarebbe fermata al punto 4 su 5 (`game.shops.seal(...)`).
+**What §5.27's framework has already got out of the way**, and which none of these stages has to
+deal with any more: mission triggers (the bus, `game.on('pedKilled', …)`), a new mode for a
+dialogue (a line in `core/modes.js`), new state in the save (its own `snapshot()` and a step in
+`MIGRATIONS`, without throwing away anyone's slots), characters who must be in one place
+(`game.actors.define(...)` — Chun-sik at the 당구장 and Jo Ok-bun at the 전당포 in M1 and M2),
+the blip on the map (`game.setMarker(...)`), and the sealed door at which M1 would have stopped
+at point 4 of 5 (`game.shops.seal(...)`).
 
-**Cosa ha lasciato la tappa A** (§5.28), e vale per tutte le altre. I pannelli si disegnano con
-`render/panelkit.js` (fondi, insegne, pioggia, manifesti, quadrante) e `render/pixelkit.js` (i
-personaggi); un pannello resta **una funzione**, una cutscene resta **un file**. Il cast a
-pixel c'è — Jae-min, Chun-sik, il tassista, il commesso, Seo Dong-hyeok — con quattro
-espressioni e sette pose; aggiungere un personaggio è una griglia 24×24 e una riga di palette.
-Le **regole di scrittura dei dialoghi** (si dice in chiaro una volta, il narratore traduce
-l'hangul che porta trama, gli indizi si rendono visibili e mai spiegati) sono in testa a
-`story/intro.js` e vanno rispettate dalle aperture delle missioni. **Il copione dei tre atti è
-già stato riscritto su quelle regole**: chi implementa un'apertura trova le battute nella forma
-definitiva, con le `(nota)` dove il giocatore va aiutato a *guardare* e la tabella delle parole
-già tradotte in testa a [`storia/README.md`](storia/README.md) — glossare una seconda volta la
-stessa parola è un errore, non una gentilezza.
+**What stage A left behind** (§5.28), and it applies to all the others. Panels are drawn with
+`render/panelkit.js` (backgrounds, signs, rain, posters, dial) and `render/pixelkit.js` (the
+characters); a panel stays **a function**, a cutscene stays **a file**. The pixel cast is there
+— Jae-min, Chun-sik, the taxi driver, the clerk, Seo Dong-hyeok — with four expressions and
+seven poses; adding a character is a 24×24 grid and a palette line. The **rules for writing
+dialogue** (say it plainly once, the narrator translates the hangul that carries the plot, clues
+are made visible and never explained) are at the top of `story/intro.js` and must be followed by
+the missions' openings. **The script of the three acts has already been rewritten on those
+rules**: whoever implements an opening finds the lines in their final form, with the `(note)`s
+where the player needs help to *look*, and the table of already translated words at the top of
+[`storia/README.md`](storia/README.md) — glossing the same word a second time is a mistake, not a
+kindness.
 
-**Cosa la tappa D (§5.32) ha già tolto di mezzo.** 까치 esiste, sulla `91.45`, ed è una
-**tabella con predicato**: aggiungere una chiamata è una riga in `story/kkachi.js` —
-`{ id, when(game, k), lines }` — e il motore non va toccato. Le sedici chiamate degli Atti II e
-III (tappe F e G) sono quindi contenuto puro. Sono già pagate anche le tre righe di Kkachi che
-stavano appese a un `hud.toast` (apertura, M1, M2: erano tre e non quattro — la quarta era il
-pannello del quadrante di M1, che era già un pannello vero), il conto delle chiamate ascoltate
-nel salvataggio — che è **una delle tre condizioni del finale C** e adesso c'è — e l'avviso del
-cortile portato via mentre eri altrove. Chi scrive una chiamata trova in testa a quel file la
-regola che conta: **ogni battuta è copiata da qualcun altro**, e il commento `// origine:` è la
-prova, non una nota.
+**What stage D (§5.32) has already got out of the way.** 까치 exists, on `91.45`, and it's a
+**table with predicates**: adding a call is a line in `story/kkachi.js` —
+`{ id, when(game, k), lines }` — and the engine mustn't be touched. The sixteen calls of Acts II
+and III (stages F and G) are therefore pure content. Also already paid for are the three Kkachi
+lines that hung on an `hud.toast` (opening, M1, M2: there were three, not four — the fourth was
+M1's dial panel, which was already a real panel), the count of calls heard in the save — which is
+**one of the three conditions of ending C** and is now there — and the notice of the yard taken
+while you were elsewhere. Whoever writes a call finds at the top of that file the rule that
+matters: **every line is copied from someone else**, and the `// origin:` comment is the proof,
+not a note.
 
-**Quello che la tappa D lascia indietro:**
-- ~~la regia sonora dell'apertura~~: **fatta**, §5.37 (campi `bed` e `sfx` sul pannello). Restano
-  senza suono i pannelli di M3 e M4, per scelta;
-- ~~l'ottava chiamata dell'Atto I aspetta M3~~: **fatto**, §5.33 — quella riga adesso esce, e il
-  predicato non è stato toccato;
-- **le «visite che cambiano»** (Jo dopo M6, Chun-sik dopo M9, il commesso dopo M8) stanno nello
-  stesso capitolo del copione ma non sono chiamate radio: restano alle tappe delle loro missioni
-  (Jo: **fatto**, §5.40).
+**What stage D leaves behind:**
+- ~~the opening's sound direction~~: **done**, §5.37 (`bed` and `sfx` fields on the panel). The
+  M3 and M4 panels remain without sound, by choice;
+- ~~Act I's eighth call is waiting for M3~~: **done**, §5.33 — that line now comes out, and the
+  predicate wasn't touched;
+- **the “visits that change”** (Jo after M6, Chun-sik after M9, the clerk after M8) are in the
+  same chapter of the script but aren't radio calls: they stay with their missions' stages
+  (Jo: **done**, §5.40).
 
-**Cosa la tappa E (§5.33) ha già tolto di mezzo**, e che quindi le tappe F e G non devono più
-affrontare — sono le due meccaniche che M1 e M2 avevano lasciato indietro, più tre cose che sono
-saltate fuori scrivendo l'atto:
+**What stage E (§5.33) has already got out of the way**, and which stages F and G therefore
+don't have to deal with any more — they're the two mechanics M1 and M2 had left behind, plus
+three things that came up while writing the act:
 
-- **il pedinamento** (`core/tail.js`): due soglie, due serbatoi, due eventi sul bus. M6 e M9 lo
-  accendono con `game.tail.begin(game, mezzo, { label })` e ascoltano `tailLost` / `tailSpotted`;
-  cosa voglia dire fallire lo decidono loro;
-- **l'oggetto trasportabile** (`core/carry.js`): uno per volta, si vede nell'HUD, morendo resta
-  per terra dov'eri, e sta nel salvataggio (v6);
-- **un'auto della storia che arriva davvero** (`traffic.spawnScripted` + `traffic.sendTo`): una
-  meta, l'A* del §5.30 calcolato una volta, e a ogni incrocio l'arco che ci porta;
-- **l'appuntamento** (`ctx.waitUntil`): M6 comincia alle `14:00` e non deve chiedere a nessuno di
-  guardare l'orologio girare;
-- **l'inquadratura tenuta da una scena** (`camera.holdZoom`) e **la morte per copione**
-  (`actors.die`), che serve a chiunque debba far cadere un personaggio a metà di un'altra cosa.
+- **tailing** (`core/tail.js`): two thresholds, two reservoirs, two events on the bus. M6 and M9
+  switch it on with `game.tail.begin(game, vehicle, { label })` and listen to `tailLost` /
+  `tailSpotted`; what failure means is up to them;
+- **the carried object** (`core/carry.js`): one at a time, visible in the HUD, on death it stays
+  on the ground where you were, and it's in the save (v6);
+- **a story car that really arrives** (`traffic.spawnScripted` + `traffic.sendTo`): a
+  destination, §5.30's A* calculated once, and at every junction the edge that leads there;
+- **the appointment** (`ctx.waitUntil`): M6 starts at `14:00` and doesn't have to ask anyone to
+  watch the clock go round;
+- **the framing held by a scene** (`camera.holdZoom`) and **death by script** (`actors.die`),
+  which is needed by anyone who has to drop a character in the middle of something else.
 
-**Quello che la tappa E lascia indietro:**
-- ~~**Jo che risponde in modo diverso dopo M6**~~ (le «visite che cambiano»,
-  [`storia/07-radio-kkachi.md`](storia/07-radio-kkachi.md)): **fatto**, §5.40 — e con lei il
-  meccanismo (`missions.standing`, `afterRestore`) per le altre due, che restano alle loro missioni
-  (Chun-sik dopo M9, il commesso dopo M8);
-- **la gru non si scala.** È l'unica cosa del copione di M4 che non si è potuta fare: una quota
-  percorribile non c'è, e dalla gru si vede il porto perché la camera si allarga. Il giorno che
-  qualcuno vorrà i tetti, quella scena ne è il primo cliente;
-- **un secondo oggetto in mano insieme al primo**, il giorno che una missione ne chiederà due.
+**What stage E leaves behind:**
+- ~~**Jo answering differently after M6**~~ (the “visits that change”,
+  [`storia/07-radio-kkachi.md`](storia/07-radio-kkachi.md)): **done**, §5.40 — and with it the
+  mechanism (`missions.standing`, `afterRestore`) for the other two, which stay with their
+  missions (Chun-sik after M9, the clerk after M8);
+- **the crane can't be climbed.** It's the only thing in M4's script that couldn't be done: there
+  is no walkable height, and you see the port from the crane because the camera widens. The day
+  someone wants rooftops, that scene is its first customer;
+- **a second object in hand together with the first**, the day a mission asks for two.
 
-**Cosa la tappa T7 (§5.40) lascia alla seconda metà della F.** M5, M6 e R2 non hanno chiesto niente di nuovo
-al motore oltre a **punti fissi** (`missions.standing`: un personaggio che c'è sempre e risponde in modo
-diverso), **un hook dopo il caricamento** (`afterRestore`) e **un evento** (`vehicleSold`). Quello che manca
-per M7 e M8:
+**What stage T7 (§5.40) leaves to the second half of F.** M5, M6 and R2 didn't ask anything new
+of the engine beyond **fixed points** (`missions.standing`: a character who is always there and
+answers differently), **a post-load hook** (`afterRestore`) and **an event** (`vehicleSold`).
+What's missing for M7 and M8:
 
-- **M7**: l'interno di un commissariato e una cella percorribile, e una missione che chiede di **farsi**
-  arrestare (`busted` c'è, §5.35: la scena della cella è il pezzo mancante);
-- **M8**: un inseguimento «a vista» senza marcatore, un pedinamento **a piedi** (`core/tail.js` vuole un
-  veicolo: `begin` accetta solo quello) e un secondo personaggio con lo sprite del giocatore;
-- **la torre di M6** non sale: l'ottavo e il ventesimo piano sono lo stesso piano, e l'allarme non ha una
-  volante fuori (§5.40, in fondo). Se M7 la vuole, il posto è la fase `allarme` di `story/m6.js`;
-- **un tetto da cui entrare**: la terza strada d'ingresso di M6.
+- **M7**: the interior of a police station and a walkable cell, and a mission that asks you to
+  **get yourself** arrested (`busted` is there, §5.35: the cell scene is the missing piece);
+- **M8**: a chase “by sight” with no marker, tailing **on foot** (`core/tail.js` wants a
+  vehicle: `begin` only accepts that) and a second character with the player's sprite;
+- **M6's tower** doesn't go up: the eighth and twentieth floors are the same floor, and the alarm
+  has no squad car outside (§5.40, at the end). If M7 wants it, the place is the `allarme` phase
+  of `story/m6.js`;
+- **a roof to get in from**: M6's third way in.
 
-**Rimasto indietro da 까치** (§5.32):
-- **Le chiamate perse non si vedono da nessuna parte.** Il conto c'è (`kkachi.missed`) e per
-  copione compare **solo** nei titoli di coda, che sono la tappa H: fino ad allora è un numero
-  che nessuno legge.
-- **Il fruscio non sa dove sei.** Suona identico in galleria, sotto un cavalcavia e in mezzo al
-  campo. È lo stesso difetto della radio vera («non gracchia in galleria», sotto), e adesso ci
-  sarebbe un letto su cui farlo.
-- **Kkachi non tace quando parla qualcun altro.** Un dialogo di missione mette in pausa la sua
-  battuta, ma appena finisce riprende da dove era: due voci in due secondi diversi va bene, la
-  regia vera vorrebbe che aspettasse un momento.
+**Left behind by 까치** (§5.32):
+- **Missed calls aren't visible anywhere.** The count is there (`kkachi.missed`) and according to
+  the script it appears **only** in the end credits, which are stage H: until then it's a number
+  nobody reads.
+- **The static doesn't know where you are.** It sounds the same in a tunnel, under an overpass
+  and in the middle of a field. It's the same defect as the real radio (“it doesn't crackle in a
+  tunnel”, below), and now there would be a bed to do it on.
+- **Kkachi doesn't fall silent when someone else is speaking.** A mission dialogue pauses his
+  line, but as soon as it ends he resumes from where he was: two voices at two different
+  seconds is fine, real direction would have him wait a moment.
 
 ---
 
-## 6.1 — Dopo la vita negli isolati (§5.39)
+## 6.1 — After life in the blocks (§5.39)
 
-- **Busan resta sotto Seoul per insegne** (0,29 → ~0,62 per edificio contro ~1,07): solo 364 edifici
-  su 815 hanno un lato strada e quasi tutti avevano già un'insegna. Il resto lo dirà la forma nuova di
-  Busan (T9d): il passo `blocklife` si limita a leggere quello che trova.
-- **Le tipologie dei parchi sono statiche**: niente gente che gioca a basket, niente bancarelle
-  servite. I pedoni non sanno che l'area giochi o il mercato esistono (`life.js` potrebbe dare loro un
-  motivo per andarci).
-- **La campagna del corridoio** (`campagna`, nessun blocco `rural`) non riceve niente: è il lavoro di T9c,
-  e le funzioni di `blocklife` valgono per qualunque blocco con `fields`.
-- **Gli animali** non ci sono: i pascoli hanno recinto e abbeveratoio, non mucche.
+- **Busan is still below Seoul for signs** (0.29 → ~0.62 per building against ~1.07): only 364
+  buildings out of 815 face a street and almost all of them already had a sign. The rest will
+  come from Busan's new shape (T9d): the `blocklife` pass only reads what it finds.
+- **Park types are static**: nobody playing basketball, no stalls being served. Pedestrians
+  don't know the playground or the market exist (`life.js` could give them a reason to go there).
+- **The corridor's countryside** (`campagna`, no `rural` block) gets nothing: that's T9c's job,
+  and `blocklife`'s functions work for any block with `fields`.
+- **There are no animals**: the pastures have a fence and a trough, not cows.
 
-## 6. Backlog successivo (già concordato con l'utente)
+## 6. Further backlog (already agreed with the user)
 
-**Fase 3 — contenuti.** Negozi e interni (§5.8), la mappa (§5.9), il ciclo giorno-notte
-(§5.11), i due giri di arretrati (§5.12 e §5.21), il salvataggio (§5.15), l'arresto (§5.16),
-il menu iniziale (§5.18), la musica (§5.19) e l'autosave (§5.20) sono fatti; la segnalazione
-sul traffico è chiusa (§5.10) e quella sulle auto attraversabili pure (§5.17, e dal §5.21 vale
-anche per i pedoni). Dal §5.22-5.24 sono fatti anche **Seoul estesa, le geografie autonome di
-Busan e Jeju, gli interni metro e i collegamenti interurbani**: ingressi solidi fuori dalle
-corsie, passeggeri e chiosco nelle stazioni e coste rifinite. Dal §5.25 le tre città stanno
-**nella stessa mappa**, disposte come in Corea: a Busan ci si arriva guidando sulla Gyeongbu,
-a Jeju via mare o in volo. Mappa, carta e salvataggi sono unici.
-**Restano le missioni**, che sono il lavoro grosso. **I contenuti però adesso ci sono**: il
-copione completo della campagna — dodici missioni in tre atti, cutscene iniziale, raccordi,
-finali e ventiquattro chiamate radio — sta in [`storia/`](storia/), scritto e non implementato.
-**E l'impianto è deciso**, con l'utente: pannelli solo testo, cutscene saltabile, un blip solo
-sulla missione attiva, fallimento che riparte dall'ultima fase, un pannello = una funzione,
-cortili persistenti, tre finali, Kkachi come tabella con predicato (fatta, §5.32), storia prima
-delle attività secondarie. Le decisioni e le **otto tappe** di lavoro stanno in
-[`storia/08-domande-aperte.md`](storia/08-domande-aperte.md); l'**impianto è pronto** (§5.27) e
-l'ordine delle tappe è quello del §6.0, qui sopra. Resta aperta una domanda sola: se le missioni
-si rigiocano.
+**Phase 3 — content.** Shops and interiors (§5.8), the map (§5.9), the day-night cycle (§5.11),
+the two rounds of leftovers (§5.12 and §5.21), saving (§5.15), arrest (§5.16), the start menu
+(§5.18), music (§5.19) and autosave (§5.20) are done; the traffic report is closed (§5.10) and so
+is the one about cars you could walk through (§5.17, and since §5.21 it applies to pedestrians
+too). Since §5.22-5.24 **extended Seoul, the standalone geographies of Busan and Jeju, the metro
+interiors and the intercity links** are done as well: solid entrances off the lanes, passengers
+and a kiosk in the stations, and refined coasts. Since §5.25 the three cities are **on the same
+map**, laid out as in Korea: you reach Busan by driving on the Gyeongbu, Jeju by sea or by air.
+Map, chart and saves are unified.
+**The missions remain**, and they're the big job. **But the content is now there**: the full
+script of the campaign — twelve missions in three acts, opening cutscene, links, endings and
+twenty-four radio calls — is in [`storia/`](storia/), written and not implemented. **And the
+framework has been decided**, with the user: text-only panels, a skippable cutscene, a single
+blip on the active mission, failure that restarts from the last phase, one panel = one function,
+persistent yards, three endings, Kkachi as a table with predicates (done, §5.32), story before
+side activities. The decisions and the **eight stages** of work are in
+[`storia/08-domande-aperte.md`](storia/08-domande-aperte.md); the **framework is ready** (§5.27)
+and the order of the stages is that of §6.0, above. Only one question remains open: whether
+missions can be replayed.
 
-Quello che segue è quanto resta indietro, in ordine di quanto si sente. È molto più corto di
-prima: il §5.12 ha pagato diciannove voci di questo elenco, il §5.13 ha chiuso l'audio, il
-§5.15-5.16 le due voci che stavano in cima, il §5.18-5.20 le tre che le avevano sostituite e
-il §5.21 altre undici — fra cui le due che erano tornate in cima.
+What follows is what's been left behind, in order of how much it's noticed. It's much shorter
+than before: §5.12 paid off nineteen entries on this list, §5.13 closed the audio, §5.15-5.16 the
+two entries that were at the top, §5.18-5.20 the three that had replaced them and §5.21 another
+eleven — including the two that had come back to the top.
 
-**Le cose che si sentono di più, oggi:**
-- ~~Non ti caricano in volante.~~ Fatto in §5.35 (`entities/arrest.js`). Resta indietro: nei dieci posti provati la volante
-  arriva sempre, ma i casi lenti (una nascita lontana, 10-11 s) restano; non c'è un pannello a pixel del
-  momento in cui ti caricano.
-- ~~Nessuno sorpassa.~~ Fatto in §5.34 (`traffic.OVERTAKE`): la corsia segue la svolta.
+**The things most noticed, today:**
+- ~~They don't put you in a squad car.~~ Done in §5.35 (`entities/arrest.js`). Left behind: in the ten places tried the squad car
+  always arrives, but the slow cases (a distant spawn, 10-11 s) remain; there's no pixel panel of the
+  moment they put you in.
+- ~~Nobody overtakes.~~ Done in §5.34 (`traffic.OVERTAKE`): the lane follows the turn.
 
-**Scene che a volte falliscono sotto carico** (rilevato nel rework):
-- `atto-1.scene` → `gruSiSale` e `arresto.scene` → `attraversaLeFasi`/`campione9su10` sono falliti una volta ciascuno
-  con la macchina carica di altri probe, e passano alla riprova (tre su tre anche su `main`). Aspettano a tempo
-  di orologio, non di simulazione: vanno portate a passi di `game.loop` prima di farne un controllo di CI.
-- Alla chiusura del rework (tre probe in parallelo): di nuovo `gruSiSale`, `campione9su10` (8/10, con un agente che
-  muore durante la camminata o una camminata che non arriva alla volante: succede anche sull'albero prima di G1,
-  9/10) e una volta `guardie` → `poliziaNonPerPrime`. Da sole passano. `guardie.scene` è stata resa ripetibile
-  (§5.44); le altre due no.
+**Scenes that sometimes fail under load** (found during the rework):
+- `atto-1.scene` → `gruSiSale` and `arresto.scene` → `attraversaLeFasi`/`campione9su10` each failed once
+  with the machine loaded by other probes, and pass on retry (three out of three on `main` too). They wait in
+  clock time, not simulation time: they should be moved to `game.loop` steps before making them a CI check.
+- At the close of the rework (three probes in parallel): `gruSiSale` again, `campione9su10` (8/10, with an officer
+  dying during the walk or a walk that doesn't reach the squad car: it also happens on the tree before G1,
+  9/10) and once `guardie` → `poliziaNonPerPrime`. On their own they pass. `guardie.scene` has been made repeatable
+  (§5.44); the other two haven't.
 
-**Rimasto indietro dalle cuciture** (§5.38):
-- **Fra l'ultimo isolato di Seoul e il prato resta una striscia di terra scura** (~150 px a zoom 1, a sud e a est):
-  la sfumatura parte da `GROUND_RIM` px dentro il confine dell'area, non dal bordo dell'ultimo isolato. Va
-  ancorata agli isolati di bordo: è naturale farlo in T9c, che su quel bordo prolunga i viali in provinciali.
+**Left behind by the seams** (§5.38):
+- **Between Seoul's last block and the grass a strip of dark ground remains** (~150 px at zoom 1, to the south and
+  east): the blending starts `GROUND_RIM` px inside the area's border, not from the edge of the last block. It must
+  be anchored to the edge blocks: it's natural to do it in T9c, which extends the avenues into provincial roads on that edge.
 
-**Rimasto indietro dalla polizia** (§5.44):
-- **Di là dalla baia di Busan la volante arriva ancora più tardi del greedy di prima** (Gwangalli: ~34 s contro ~27,
-  con molto rumore; Haeundae è pari e Seoul è molto meglio, 10 s contro 17). Il resto del tempo è traffico civile
-  fermo sulle stradine di `netgen`: la prossima cosa da provare è una volante che **sorpassa o spinge** un'auto
-  ferma davanti, non un altro peso sull'A*.
+**Left behind by the police** (§5.44):
+- **Across Busan's bay the squad car still arrives later than the old greedy** (Gwangalli: ~34 s against ~27,
+  with a lot of noise; Haeundae is even and Seoul is much better, 10 s against 17). The rest of the time is civilian
+  traffic stopped on `netgen`'s little streets: the next thing to try is a squad car that **overtakes or pushes** a
+  stopped car in front, not another weight on the A*.
 
-**Rimasto indietro dall'Atto III, prima parte** (§5.43):
-- La scena teletrasporta lungo la Gyeongbu: **il viaggio vero da Seoul a Busan va guidato a mano** una volta,
-  con Chun-sik a bordo, prima di chiudere l'atto. È anche il posto giusto per sentire se la coda delle righe
-  regge quattrocento chilometri.
+**Left behind by Act III, first part** (§5.43):
+- The scene teleports along the Gyeongbu: **the real drive from Seoul to Busan must be driven by hand** once,
+  with Chun-sik on board, before closing the act. It's also the right place to hear whether the queue of lines
+  holds up for four hundred kilometres.
 
-**Rimasto indietro dai cortili** (§5.31):
-- **Le guardie del cortile tuo ti seguono ma non si possono chiamare** (§5.44): ti scortano e ti
-  difendono dentro il recinto, ma non escono con te e non c'è un comando per mandarle da qualche parte.
-- **Comprare un cortile è una riga di listino, non una trattativa.** Funziona e si capisce, ma
-  il capocortile che si fa da parte non dice niente: è la scena che M5 avrà e la città no.
-- **Un cortile non produce lavoro, solo una busta.** È la superficie naturale delle attività
-  secondarie (consegne, corse), quando ci saranno.
+**Left behind by the yards** (§5.31):
+- **Your yard's guards follow you but can't be called** (§5.44): they escort and defend you inside the
+  fence, but they don't leave with you and there's no command to send them somewhere.
+- **Buying a yard is a price-list line, not a negotiation.** It works and it's understandable, but the
+  yard boss who steps aside says nothing: that's the scene M5 will have and the city won't.
+- **A yard produces no work, only an envelope.** It's the natural surface for side activities
+  (deliveries, races), when they exist.
 
-**Rimasto indietro dal salvataggio** (§5.15, §5.18, §5.20, §5.21):
-- **La folla degli interni non si ricorda i clienti stesi**: il personale sì, chi era di
-  passaggio no (§5.15).
-- **Chi è uscito in strada scappando non entra nel salvataggio**: dal §5.21 il commesso in
-  fuga diventa un pedone di città, e i pedoni sono streaming — ricaricando è di nuovo al banco
-  anche se la telefonata era già partita.
+**Left behind by saving** (§5.15, §5.18, §5.20, §5.21):
+- **The interiors' crowd doesn't remember the customers knocked down**: the staff do, those passing
+  through don't (§5.15).
+- **Whoever ran out into the street doesn't go into the save**: since §5.21 the fleeing clerk becomes
+  a city pedestrian, and pedestrians are streamed — on reloading he's back at the counter even if the
+  phone call had already gone out.
 
-**Rimasto indietro dall'acustica** (§5.21):
-- **Manca lo spazio grande.** `SPACES` ha quattro voci perché le 240 piante dei negozi sono
-  tutte stanze (78k–117k px²): una `hall` la vorrà il primo interno grande, cioè il terminal
-  dell'aeroporto quando ce l'avrà.
-- **Il riverbero non sa che piove né che è notte**: uno sparo in un vicolo sotto il temporale
-  suona identico a uno sparo nello stesso vicolo col sole.
-- **La coda non passa dai muri**: dentro un negozio si sente la stanza, ma la strada fuori non
-  filtra nulla verso l'interno — un'esplosione a due porte di distanza arriva secca.
-- **Ci sono quattro voci e nessuna parla**: `VOICES` serve solo a urlare e a lamentarsi. Le
-  missioni vorranno almeno un verso di richiamo.
+**Left behind by the acoustics** (§5.21):
+- **The large space is missing.** `SPACES` has four entries because the 240 shop floor plans are all
+  rooms (78k–117k px²): the first large interior will want a `hall`, that is the airport terminal when
+  it has one.
+- **The reverb doesn't know it's raining or night**: a shot in an alley in a thunderstorm sounds the
+  same as a shot in the same alley in the sun.
+- **The tail doesn't go through walls**: inside a shop you hear the room, but the street outside lets
+  nothing through to the inside — an explosion two doors away arrives dry.
+- **There are four voices and none of them speaks**: `VOICES` is only used for screaming and moaning.
+  The missions will want at least a call-out.
 
-**Rimasto indietro dalla radio** (§5.14):
-- **Le tre grandi coreane non ci sono**: KBS, MBC e SBS trasmettono in HLS con un token, e
-  `<audio>` non legge HLS. L'unica strada senza librerie sarebbe un demuxer TS→fMP4 scritto a
-  mano sopra MSE: è tanto lavoro per tre stazioni, ma sono *le* tre stazioni.
-- **Niente memoria di cosa suonava**: la stazione si ricorda (localStorage), il punto no —
-  ovvio per una diretta, ma vuol dire che ogni salita in auto ricomincia dal buffering.
-- **Non si vede il titolo del brano**: gli Icecast lo mandano nei metadati (`Icy-MetaData`),
-  che da un `<audio>` non si leggono. Vorrebbe dire scaricare lo stream a mano.
-- **La radio non reagisce a niente**: non si abbassa quando arriva la polizia, non gracchia
-  in galleria, non si spegne quando l'auto prende fuoco.
+**Left behind by the radio** (§5.14):
+- **The three big Korean ones aren't there**: KBS, MBC and SBS broadcast in HLS with a token, and
+  `<audio>` doesn't read HLS. The only way without libraries would be a TS→fMP4 demuxer written by
+  hand on top of MSE: it's a lot of work for three stations, but they're *the* three stations.
+- **No memory of what was playing**: the station is remembered (localStorage), the position isn't —
+  obvious for a live broadcast, but it means every time you get in a car it starts buffering again.
+- **The track title isn't shown**: Icecast servers send it in the metadata (`Icy-MetaData`), which
+  can't be read from an `<audio>`. It would mean downloading the stream by hand.
+- **The radio doesn't react to anything**: it doesn't turn down when the police arrive, it doesn't
+  crackle in a tunnel, it doesn't switch off when the car catches fire.
 
-**Rimasto indietro dalla musica** (§5.19):
-- **Non c'è un pezzo per la guida**: fuori dal menu e dalla caccia il gioco è muto di musica,
-  e quando la radio non ha rete resta muto e basta. Un pezzo lento da notte, che parta solo in
-  auto e solo con la radio spenta, è la prima cosa da provare — e la prima da buttare se
-  stanca dopo dieci minuti.
-- **La caccia non sa se sei in auto o a piedi**, e nemmeno se stai scappando o combattendo:
-  gli strati crescono con le stelle e basta.
-- **Gli stacchi sono due** (`go`, `busted`): mancano quello della morte (c'è solo
-  `audio.playerDown`), quello di una rapina riuscita e tutto quello che vorranno le missioni.
-- **Niente musica negli interni**: un 노래방 senza musica è un 노래방 strano.
+**Left behind by the music** (§5.19):
+- **There's no track for driving**: outside the menu and the chase the game has no music, and when
+  the radio has no network it simply stays silent. A slow night track, which starts only in a car and
+  only with the radio off, is the first thing to try — and the first to throw away if it gets tiring
+  after ten minutes.
+- **The chase doesn't know whether you're in a car or on foot**, nor whether you're fleeing or
+  fighting: the layers grow with the stars and that's all.
+- **There are two stings** (`go`, `busted`): the death one is missing (there's only
+  `audio.playerDown`), as are a successful robbery's and everything the missions will want.
+- **No music in interiors**: a 노래방 without music is a strange 노래방.
 
-**Rimasto indietro dall'audio** (§5.13):
-- **L'insegna non ronza e il 편의점 non ha la sua musichetta**: il fondo urbano è un letto solo
-  e non sa niente di cosa c'è attorno. Un letto per prop acceso costerebbe poco (le insegne
-  vicine sono già indicizzate) e caratterizzerebbe i quartieri di notte.
+**Left behind by the audio** (§5.13):
+- **The neon sign doesn't hum and the 편의점 doesn't have its jingle**: the urban background is a
+  single bed and knows nothing about what's around it. A bed per lit prop would cost little (nearby
+  signs are already indexed) and would give the neighbourhoods character at night.
 
-**Rimasto indietro dal ciclo giorno-notte** (§5.11):
-- **Il traffico non sa che piove**: frena alle stesse distanze e sul bagnato scoda in curva
-  (+30% di urti laterali). Farlo rallentare *in* curva è già stato provato e **misurato
-  peggiore**. Se qualcuno ci riprova, il pezzo che manca è rallentare **prima** della curva,
-  cioè guardare `nextChoice` un arco più avanti.
-- **Il sole non entra nella scelta dei colori delle facciate**: al tramonto le ombre sono lunghe
-  ma il lato illuminato di un palazzo è sempre lo stesso. Costa l'invalidazione di `gradCache`
-  a ogni tacca del sole, ed è la cosa che si nota meno di tutto l'elenco.
-- **Niente neve, nebbia o stagioni**, per le ragioni in §5.11.
+**Left behind by the day-night cycle** (§5.11):
+- **Traffic doesn't know it's raining**: it brakes at the same distances and on the wet it fishtails
+  in corners (+30% side collisions). Making it slow down *in* the corner has already been tried and
+  **measured as worse**. If anyone tries again, the missing piece is slowing down **before** the
+  corner, that is looking at `nextChoice` one edge further ahead.
+- **The sun doesn't enter into the choice of facade colours**: at sunset shadows are long but the lit
+  side of a building is always the same. It costs invalidating `gradCache` at every notch of the sun,
+  and it's the least noticeable thing on the whole list.
+- **No snow, fog or seasons**, for the reasons in §5.11.
 
-**Rimasto indietro dai negozi** (§5.8) e dagli interni:
-- **Dal retro non si entra e non si sale**: la porta di servizio è solo un'uscita.
-- **La folla non ricorda chi era lì**: due visite alla stessa ora hanno gli stessi posti ma
-  persone nuove. Ricordarle vorrebbe dire una lista permanente per fascia oraria, e non si nota.
-- **Gimpo non ha ancora una vetrina.** Il §5.21 ha garantito un 전당포 ovunque *si potesse*;
-  l'espansione del §5.23 ha dato edifici e due negozi anche alla campagna di Gyeonggi, ma a
-  Gimpo i volumi restano infrastrutture aeroportuali senza una porta commerciale. La riga
-  `gimpo` di `shops.MARKETS` (munizioni 1,40!) si legge quindi soltanto nel prezzo
-  dell'officina finché il terminal non avrà un interno.
+**Left behind by the shops** (§5.8) and interiors:
+- **You can't enter or go upstairs from the back**: the service door is only an exit.
+- **The crowd doesn't remember who was there**: two visits at the same hour have the same places
+  but new people. Remembering them would mean a permanent list per time band, and it isn't noticed.
+- **Gimpo still has no shopfront.** §5.21 guaranteed a 전당포 wherever *it was possible*; §5.23's
+  expansion gave buildings and two shops to the Gyeonggi countryside too, but in Gimpo the volumes
+  remain airport infrastructure without a commercial door. The `gimpo` row of `shops.MARKETS`
+  (ammo 1.40!) can therefore only be read in the body shop's price until the terminal has an
+  interior.
 
-**Rimasto indietro dalla polizia** (§5.5, §5.12, §5.16):
-- **Dalla cella non si esce a piedi con qualcosa da fare**: niente cauzione da pagare in
-  anticipo, niente scelta fra restare dentro e uscire subito, e i commissariati restano volumi
-  chiusi anche adesso che ci si rinasce davanti.
-- **Durante l'assedio non si posano blocchi né chiodi**: uscendo non si trova mai una transenna
-  davanti alla porta. `manageObstacles` ragiona su un vettore velocità, e una porta non ce l'ha.
-- **Durante l'assedio gli agenti attraversano i muri** (nessuna collisione, per scelta di costo):
-  per un frame se ne può vedere uno dentro una vetrina prima che lo steering lo rimetta a posto.
-- **Non si entra nei commissariati**: non esiste un `biz` `police` in `interiors.js` — e
-  adesso che l'arresto ti ci sveglia davanti, si nota di più.
-- **Le motovedette non speronano e non fanno posti di blocco d'acqua**; non c'è un'unità aerea
-  d'attacco oltre all'elicottero.
-- **La granata è solo della SWAT e solo a cinque stelle**: niente lanci dal finestrino.
+**Left behind by the police** (§5.5, §5.12, §5.16):
+- **You don't walk out of the cell with something to do**: no bail to pay in advance, no choice
+  between staying in and getting out at once, and police stations are still closed volumes even now
+  that you respawn in front of them.
+- **During a siege no roadblocks or spikes are laid**: on coming out you never find a barrier in
+  front of the door. `manageObstacles` reasons on a velocity vector, and a door doesn't have one.
+- **During a siege officers pass through walls** (no collisions, to save cost): for a frame you can
+  see one inside a shop window before the steering puts him back in place.
+- **You can't enter police stations**: there's no `police` `biz` in `interiors.js` — and now that the
+  arrest wakes you up in front of one, it's more noticeable.
+- **Patrol boats don't ram and don't set up water roadblocks**; there's no attack air unit other than
+  the helicopter.
+- **The grenade is SWAT-only and only at five stars**: no throwing from the car window.
 
-**Rimasto indietro dal traffico** (§5.10):
-- **Il sorpasso è fatto (§5.34) ma prudente**: il facoltativo scatta solo sui tratti lunghi, perché
-  gli archi sono corti. Resta il 22% di auto in corsia sbagliata all'incrocio (code ai rossi).
-- **Il traffico non sa niente della quota**: un'auto in salita rallenta per fisica ma non se lo
-  aspetta, e alza il gas dopo.
-- **`MAX_TRAFFIC` resta a 44, e adesso si sa che il semaforo non lo sblocca.** §5.10 lo aveva
-  sceso da 54 indicando il ciclo del semaforo come la leva per rialzarlo; §5.12 l'ha misurata e
-  la leva non c'è (accorciare non dà niente, allungare fa danni). Chi vuole più densità deve
-  cercare la capacità da un'altra parte — la priorità fra i mezzi.
-- **Non c'è priorità fra i mezzi**: un autobus (158 px) e uno scooter (44 px) trattano l'incrocio
-  allo stesso modo, e il primo lo occupa per il doppio del tempo.
-- **Le sirene fanno cedere il traffico e le volanti passano (§5.36), ma con prudenza**: la volante
-  supera dalla corsia opposta solo se per ~400 px laggiù non c'è nessuno, altrimenti resta il freno
-  a 60. Con traffico fitto in senso opposto non passa; per passare lo stesso servirebbe che chi
-  viene contromano si fermasse (`sirenWatch` lo fa rallentare e scostare, non fermare).
-- **Il traffico cede solo alle volanti di `driver === 'cop'`**: non ci sono ambulanze né mezzi
-  di soccorso, e una sirena sul tetto del giocatore (la volante rubata) non fa cedere nessuno.
-- **I pedoni attraversano agli angoli dell'isolato, non sulle strisce**: `city.crosswalks` esiste
-  ed è disegnato, ma `planCrossing` parte dal marciapiede e va dritto. Dove l'incrocio ha le
-  strisce sarebbe giusto passare da lì, e non cambierebbe niente per la larghezza o il semaforo.
-- **Il clacson si sente per distanza, non per linea di vista**: un muro non lo ferma
-  (`hearHonk`, 240 px). Costa zero e si sente comunque, ma non è un modello di propagazione.
-- **I pedoni aggirano le lamiere ferme ma non si aggirano fra loro**: dal §5.21 un passante
-  scarta un'auto in sosta, due passanti che si incontrano invece si compenetrano. Si nota molto
-  meno (sono sagome della stessa taglia che si sovrappongono per un istante), ma è lo stesso
-  steering e costerebbe una query in più per pedone per frame.
+**Left behind by the traffic** (§5.10):
+- **Overtaking is done (§5.34) but cautious**: the optional one only triggers on long stretches,
+  because edges are short. 22% of cars are still in the wrong lane at the junction (queues at reds).
+- **Traffic knows nothing about height**: a car going uphill slows down because of physics but
+  doesn't expect it, and only opens the throttle afterwards.
+- **`MAX_TRAFFIC` stays at 44, and now we know the traffic lights won't free it up.** §5.10 had
+  lowered it from 54, pointing to the light cycle as the lever to raise it again; §5.12 measured it
+  and the lever isn't there (shortening gives nothing, lengthening does damage). Whoever wants more
+  density must find capacity elsewhere — priority between vehicles.
+- **There's no priority between vehicles**: a bus (158 px) and a scooter (44 px) treat the junction
+  the same way, and the first occupies it for twice as long.
+- **Sirens make traffic give way and squad cars get through (§5.36), but cautiously**: the squad car
+  overtakes from the opposite lane only if there's nobody for ~400 px over there, otherwise the brake
+  at 60 remains. With dense oncoming traffic it doesn't get through; to get through anyway, oncoming
+  drivers would need to stop (`sirenWatch` makes them slow down and move aside, not stop).
+- **Traffic only gives way to squad cars with `driver === 'cop'`**: there are no ambulances or
+  emergency vehicles, and a siren on the player's roof (the stolen squad car) makes nobody give way.
+- **Pedestrians cross at the corners of the block, not on the zebra crossings**: `city.crosswalks`
+  exists and is drawn, but `planCrossing` starts from the pavement and goes straight. Where the
+  junction has crossings it would be right to use them, and it would change nothing for width or
+  traffic lights.
+- **The horn is heard by distance, not by line of sight**: a wall doesn't stop it (`hearHonk`,
+  240 px). It costs nothing and is heard anyway, but it isn't a propagation model.
+- **Pedestrians walk around stationary cars but not around each other**: since §5.21 a passer-by
+  sidesteps a parked car, while two passers-by who meet interpenetrate. It's much less noticeable
+  (same-sized silhouettes overlapping for an instant), but it's the same steering and would cost one
+  more query per pedestrian per frame.
 
-**Rimasto indietro dalle regioni, dalla metro e dalla mappa unica** (§5.22-5.25):
-- **Il corridoio è geografia, non ancora contenuto.** Fra Seoul e Busan ci sono l'autostrada,
-  due aree di servizio, campi e boschi dipinti — ma nessun paese, nessuna uscita, nessun
-  casello, nessuna strada provinciale che scenda verso la costa. È la superficie migliore su
-  cui mettere le attività secondarie (consegne, corse), e va decisa insieme a quelle.
-- **Nessun collegamento marittimo o aereo *messo in scena*.** Jeju è raggiungibile davvero in
-  barca o in volo, ma non c'è un traghetto che parta a orari né una tratta di linea: si guida
-  o si vola per conto proprio, oppure si prende il treno dalla metro.
-- **Il tratto interurbano in metro è ancora uno stacco funzionale.** Ingresso, atrio, tornelli,
-  banchina e treno si vedono e si percorrono; dopo la scelta, però, il tempo avanza e il
-  personaggio arriva senza tariffa, biglietto né sequenza di KTX. Adesso però è una comodità e
-  non l'unica via, quindi pesa meno di prima.
-- **Il bordo di una città resta leggibile a terra, ma adesso sfuma** (§5.38: niente più bande
-  per tile né spuntoni di asfalto; le vie cieche hanno una testata). Una periferia vera
-  vorrebbe ancora capannoni, svincoli e case sparse. **T9c**: prolungando un viale in provinciale
-  si toglie la testata del nodo con `rimuoviTestata` e si allunga il segmento. (T9d, fatta: §5.41; `accorciaStrade` rigenera le testate da sola.)
-- **Lasciare una città non conserva il suo stato locale.** `ShopSystem` e gli interni non
-  ricordano casse svuotate, spese e vendite di una città quando si è dall'altra parte del paese.
-  Con una mappa sola non c'è più un momento in cui «si lascia una regione», quindi il difetto è
-  meno visibile ma non è chiuso.
-- **Le linee sono etichette, non un grafo.** Il pannello permette di scegliere ogni altra
-  fermata; non calcola cambi, percorso, durata o fermate intermedie. Un vero grafo serve solo se
-  il viaggio deve diventare gameplay invece di navigazione rapida.
-- **Mercati e mix di popolazione riusano le chiavi canoniche di Seoul.** I nomi e l'identità
-  visiva sono regionali, ma `hongdae`/`gangnam` restano gli id letti da negozi e traffico. Un
-  bilanciamento economico davvero diverso per città richiede chiavi `region:id` o un secondo
-  livello di configurazione.
+**Left behind by the regions, the metro and the single map** (§5.22-5.25):
+- **The corridor is geography, not yet content.** Between Seoul and Busan there are the expressway,
+  two service areas, painted fields and woods — but no towns, no exits, no toll booths, no provincial
+  road going down to the coast. It's the best surface on which to put side activities (deliveries,
+  races), and it must be decided together with them.
+- **No sea or air link *staged*.** Jeju can really be reached by boat or by air, but there's no ferry
+  leaving on a timetable or a scheduled route: you drive or fly on your own, or take the train from
+  the metro.
+- **The intercity metro stretch is still a functional cut.** Entrance, concourse, ticket gates,
+  platform and train can be seen and walked through; after the choice, though, time advances and the
+  character arrives with no fare, ticket or KTX sequence. Now, however, it's a convenience and not
+  the only way, so it matters less than before.
+- **A city's edge is still readable on the ground, but now it fades** (§5.38: no more per-tile bands
+  or tarmac stubs; dead ends have a head). A real suburb would still want warehouses, interchanges
+  and scattered houses. **T9c**: when extending an avenue into a provincial road, remove the node's
+  head with `rimuoviTestata` and lengthen the segment. (T9d, done: §5.41; `accorciaStrade` regenerates
+  the heads by itself.)
+- **Leaving a city doesn't keep its local state.** `ShopSystem` and the interiors don't remember a
+  city's emptied tills, purchases and sales when you're on the other side of the country. With a
+  single map there's no longer a moment when you “leave a region”, so the defect is less visible but
+  it isn't closed.
+- **The lines are labels, not a graph.** The panel lets you choose any other station; it doesn't
+  calculate changes, route, duration or intermediate stops. A real graph is only needed if the
+  journey must become gameplay instead of quick navigation.
+- **Markets and population mix reuse Seoul's canonical keys.** The names and visual identity are
+  regional, but `hongdae`/`gangnam` remain the ids read by shops and traffic. Really different
+  economic balancing per city requires `region:id` keys or a second level of configuration.
 
-**Rimasto indietro dalla mappa** (§5.9) e dagli esplosivi (§5.7):
-- ~~Nessun traffico aereo o navale~~ · ~~le bande non si fanno la guerra~~ · ~~in campagna non
-  c'è nessuno~~ — **fatte con il §5.26**, e ~~un territorio non cambia mai padrone~~ —
-  **fatta con il §5.31**. Restano tre cose aperte:
-  - **le rapine non riguardano il giocatore.** Passare di lì mentre succede è uno spettacolo,
-    non un'occasione: non si può derubare il rapinatore, denunciarlo o farsi assumere. La
-    superficie naturale sono le attività secondarie;
-  - **nessuna linea di traghetto o volo di linea.** I mezzi pilotati sono traffico, non
-    servizio: partono e arrivano dove capita, non c'è un orario né una tratta;
-  - **in campagna c'è da lavorare ma non da fare**: le attività secondarie (consegne, salti,
-    corse) restano la superficie migliore su cui metterle, e adesso hanno delle comparse.
-- **L'aeroporto non ha interni**: terminal e hangar sono volumi chiusi. Adesso ne dipendono due
-  cose in più — lo spazio acustico grande e le due righe di `MARKETS` senza vetrina.
-- **Il fuoco non attacca gli edifici**: lambisce le facciate e si ferma. Bruciare un palazzo
-  vorrebbe dire uno stato sui volumi e un modo di disegnarlo.
+**Left behind by the map** (§5.9) and the explosives (§5.7):
+- ~~No air or sea traffic~~ · ~~the gangs don't go to war~~ · ~~there's nobody in the
+  countryside~~ — **done with §5.26**, and ~~a territory never changes owner~~ — **done with
+  §5.31**. Three things remain open:
+  - **robberies don't involve the player.** Passing by while one is happening is a show, not an
+    opportunity: you can't rob the robber, report him or get hired. The natural surface is side
+    activities;
+  - **no ferry line or scheduled flight.** The piloted vehicles are traffic, not a service: they
+    leave and arrive wherever, there's no timetable or route;
+  - **in the countryside there's work being done but nothing to do**: side activities (deliveries,
+    jumps, races) remain the best surface to put them on, and now they have extras.
+- **The airport has no interiors**: terminal and hangars are closed volumes. Now two more things
+  depend on it — the large acoustic space and the two `MARKETS` rows without a shopfront.
+- **Fire doesn't catch on buildings**: it licks the facades and stops. Burning a building down would
+  mean a state on the volumes and a way to draw it.
 
-**Fase 3 — quello che resta.**
-12 missioni in 3 atti con cutscene a **pannelli a fumetto** — **scritte**, vedi [`storia/`](storia/),
-e da qui in poi il lavoro è impianto e disegno, non invenzione (gli interni sono anche il posto
-dove ambientarne metà: un incontro in un 노래방 non ha bisogno di niente di nuovo, un
-appuntamento può avere un'ora, e adesso una banda ha anche un motivo per parlarti); attività
-secondarie (taxi, consegne, salti). **Sono il prossimo lavoro grosso**; i debiti tecnici e di
-rifinitura restano elencati sopra. Le missioni avranno bisogno di
-cinque cose che adesso ci sono e prima no — un posto da cui cominciare la partita (§5.18), un
-posto in cui riprenderla (§5.15), una sconfitta che non sia solo la morte (§5.16), un sistema
-musicale a cui aggiungere una riga per far partire un pezzo (§5.19: si tocca `music.direct` e
-nient'altro) e un modo di ricominciare da capo senza ricaricare la pagina (§5.21:
-`game.newGame()`).
+**Phase 3 — what remains.**
+12 missions in 3 acts with **comic-strip panel** cutscenes — **written**, see [`storia/`](storia/),
+and from here on the work is framework and drawing, not invention (the interiors are also the place
+to set half of them: a meeting in a 노래방 needs nothing new, an appointment can have a time, and now
+a gang also has a reason to talk to you); side activities (taxi, deliveries, jumps). **They're the
+next big job**; the technical and polishing debts remain listed above. The missions will need five
+things that are there now and weren't before — a place to start the game from (§5.18), a place to
+resume it (§5.15), a defeat that isn't only death (§5.16), a music system to which you add a line to
+start a track (§5.19: you touch `music.direct` and nothing else) and a way to start over without
+reloading the page (§5.21: `game.newGame()`).
 
-- **Dopo T9d (§5.41).** (1) I ponti hanno piloni solo ai bordi dell'impalcato e nessuna campata alta: sotto, la barca è semplicemente coperta. (2) Densità riportata sopra i livelli di prima (§5.41). (3) I quartieri a
-  gradoni sono solo quota (`TERRACES`), niente muri di sostegno. (4) Su Jeju resta una banda verticale
-  più chiara nel mare (gradiente del mare di Seoul, già presente prima). (5) Due barche di Seoul stanno
-  in secco (x≈2526, y 4120 e 4664): difetto preesistente. (6) Busan e Jeju non hanno stato locale dei negozi.
+- **After T9d (§5.41).** (1) Bridges have pylons only at the edges of the deck and no high span: underneath, the boat is simply covered. (2) Density brought back above previous levels (§5.41). (3) The terraced
+  neighbourhoods are height only (`TERRACES`), no retaining walls. (4) On Jeju a lighter vertical band
+  remains in the sea (Seoul's sea gradient, already present before). (5) Two of Seoul's boats are
+  aground (x≈2526, y 4120 and 4664): a pre-existing defect. (6) Busan and Jeju have no local shop state.
