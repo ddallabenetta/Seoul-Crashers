@@ -15,6 +15,7 @@ const LANDMARK_BUILDINGS = [
     // alcune maglie nessun isolato cade abbastanza vicino al centro: l'espansione
     // la rende un landmark garantito, senza duplicarla quando è già presente.
     name: 'N Seoul Tower',
+    model: 'nseoultower',
     hangul: 'N서울타워',
     x: 0.585,
     y: 0.335,
@@ -28,6 +29,7 @@ const LANDMARK_BUILDINGS = [
   },
   {
     name: 'Gyeongbokgung Palace',
+    model: 'gyeongbokgung',
     hangul: '경복궁',
     x: 0.625,
     y: 0.23,
@@ -41,6 +43,7 @@ const LANDMARK_BUILDINGS = [
   },
   {
     name: 'Dongdaemun Design Plaza',
+    model: 'ddp',
     hangul: '동대문디자인플라자',
     x: 0.775,
     y: 0.255,
@@ -56,6 +59,7 @@ const LANDMARK_BUILDINGS = [
     // Un mall riconoscibile a sud del Han: il riferimento commerciale di
     // Gangnam è COEX Mall (코엑스몰), non un nome inventato per la mappa.
     name: 'COEX Mall',
+    model: 'coex',
     hangul: '코엑스몰',
     x: 0.78,
     y: 0.79,
@@ -69,6 +73,7 @@ const LANDMARK_BUILDINGS = [
   },
   {
     name: 'Lotte World Tower',
+    model: 'lotteworldtower',
     hangul: '롯데월드타워',
     x: 0.84,
     y: 0.70,
@@ -82,6 +87,7 @@ const LANDMARK_BUILDINGS = [
   },
   {
     name: 'Seoul City Hall',
+    model: 'cityhall',
     hangul: '서울시청',
     x: 0.65,
     y: 0.27,
@@ -333,6 +339,7 @@ function makeBuilding(city, placed, index) {
     ac: 0,
     water: false,
     name: placed.name,
+    model: placed.model,
   };
 }
 
@@ -365,7 +372,11 @@ export function expandSeoul(city) {
   const buildingNames = new Set(city.buildings.map((b) => b && b.name).filter(Boolean));
   for (let i = 0; i < LANDMARK_BUILDINGS.length; i++) {
     const def = LANDMARK_BUILDINGS[i];
-    if (buildingNames.has(def.name)) continue;
+    if (buildingNames.has(def.name)) {
+      // Il volume l'ha già messo il generatore (la torre sul Namsan): gli si dà solo il modello.
+      for (const b of city.buildings) if (b && b.name === def.name) b.model = def.model;
+      continue;
+    }
     const placed = placeBuilding(city, def);
     city.buildings.push(makeBuilding(city, placed, i));
     buildingNames.add(def.name);
@@ -379,6 +390,14 @@ export function expandSeoul(city) {
       x: placed.cx / w,
       y: placed.cy / h,
     });
+  }
+
+  // Dentro la pianta di un monumento non cresce niente: un albero del parco sopra
+  // il tetto del palazzo reale si disegnerebbe davanti ai padiglioni.
+  const sites = city.buildings.filter((b) => b && b.model);
+  if (sites.length && Array.isArray(city.props)) {
+    city.props = city.props.filter((p) => p.metroEntrance || p.stationId
+      || !sites.some((b) => p.x > b.x - 6 && p.x < b.x + b.w + 6 && p.y > b.y - 6 && p.y < b.y + b.h + 6));
   }
 
   for (const marker of LANDMARK_MARKERS) appendMarker(city, marker);

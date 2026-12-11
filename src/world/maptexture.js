@@ -1,4 +1,4 @@
-// Texture della mappa cittadina, generata una volta. Dal §5.54 minimappa e mappa piena
+// Texture della mappa cittadina, generata una volta. Dal §5.55 minimappa e mappa piena
 // usano i tasselli di `maptiles.js`: questa resta sotto come ripiego finché non sono pronti.
 import { DISTRICT_BY_ID } from './districts.js';
 import { SUN } from '../render/camera.js';

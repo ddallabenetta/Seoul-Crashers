@@ -1,10 +1,10 @@
 # La carta a tasselli
 
-> §5.54 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.55 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
 > Prima: [§5.30](19-itinerario-sulla-carta.md) (l'itinerario verso il blip, che resta com'era) e
 > [§5.25](14-mappa-unica-corea.md) (la texture unica della Corea, che resta sotto come ripiego).
 
-### 5.54 — Minimappa e mappa di pausa nitide, punti del navigatore, avatar nuovo
+### 5.55 — Minimappa e mappa di pausa nitide, punti del navigatore, avatar nuovo
 
 La minimappa e la mappa piena ritagliavano la stessa texture da 1200×1714 px per un mondo di 16.800×24.000:
 0,07 px di carta per px di mondo. La minimappa ingrandiva una settantina di pixel fino a 196, la mappa piena al

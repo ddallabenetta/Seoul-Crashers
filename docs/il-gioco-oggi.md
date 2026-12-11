@@ -182,7 +182,7 @@ M8, dove adesso se ne va a piedi davanti a te, e il gioco si ricorda in silenzio
 Chun-sik ordina due 짜장면 prima della Gyeongbu e uno dopo. Sulla `91.45` ci sono la Gyeongbu fatta da soli e la prima
 volta a Busan, dove 까치 si corregge al contrario: «Dice».
 
-**E la carta si legge** (§5.54). Minimappa e mappa piena sono disegnate a tasselli dalla città stessa: da vicino
+**E la carta si legge** (§5.55). Minimappa e mappa piena sono disegnate a tasselli dalla città stessa: da vicino
 si vedono i palazzi uno per uno, i marciapiedi, gli alberi e la mezzeria dei viali; con la rotella ci si allontana
 fino a tutta la Corea, con Seoul, Busan, Jeju e i paesi della campagna. La mappa piena si apre sul quartiere dove sei,
 con legenda e righello. Col tasto destro (o tenendo premuto) si mettono fino a cinque punti numerati: quello attivo
