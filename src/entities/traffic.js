@@ -1,5 +1,5 @@
-// Traffico: streaming di veicoli attorno al giocatore, guida AI su grafo stradale,
-// rispetto dei semafori, distanza di sicurezza, auto parcheggiate.
+// Traffic: vehicle streaming around the player, AI driving on the road graph,
+// obeying traffic lights, safe following distance, parked cars.
 import { createVehicle, updateVehicle, airborne } from './vehicle.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { lanePoint, laneCount, laneOffset, canPass } from '../world/roadgraph.js';
@@ -8,50 +8,50 @@ import { angleDiff, clamp, circleRectPush, dist, pointSegment } from '../core/ma
 import { createPed } from './pedestrians.js';
 import { sameLevel } from '../world/overpass.js';
 
-// Quante auto in circolazione attorno al giocatore. Sceso da 54 a 44 con la
-// revisione della guida (§5.10): con una distanza di sicurezza vera la domanda
-// superava quello che gli incroci semaforizzati riescono a smaltire, e le code
-// crescevano fino a non smaltirsi più. Misurato: a 48 il flusso mediano cala del
-// 23%, a 44 del 6%. Il limite di capacità sta lì in mezzo.
+// How many cars are on the road around the player. Lowered from 54 to 44 with the
+// driving revision (§5.10): with a real safe distance demand
+// exceeded what signalled junctions can clear, and queues
+// grew until they never cleared. Measured: at 48 median flow drops by
+// 23%, at 44 by 6%. The capacity limit is somewhere in between.
 const MAX_TRAFFIC = 44;
 const MAX_PARKED = 24;
 
-// Sorpasso e scelta della corsia in funzione della svolta (§5.34). Con `false` la
-// guida è identica a quella di prima: la corsia si sceglie a caso alla nascita e
-// non si cambia mai.
+// Overtaking and lane choice according to the turn (§5.34). With `false` the
+// driving is identical to before: the lane is chosen at random at spawn and
+// never changes.
 export const OVERTAKE = true;
 const LANE = {
-  slide: 1.1,       // corsie al secondo: 36 px in poco più di 0,9 s
-  mandatory: 700,   // da quanto prima dell'incrocio ci si porta sulla corsia della svolta (le arterie hanno archi da ~290 px: di fatto subito)
-  noOptional: 200,  // negli ultimi px non si sorpassa: è lì che ci si ritrova affiancati
-  minBetween: 3,    // secondi fra due cambi facoltativi: senza, si fa ping-pong
+  slide: 1.1,       // lanes per second: 36 px in just over 0.9 s
+  mandatory: 700,   // how far before the junction cars move into the turn lane (arterials have ~290 px edges: in practice at once)
+  noOptional: 200,  // no overtaking in the last px: that's where you end up side by side
+  minBetween: 3,    // seconds between two optional changes: without it, there's ping-pong
   minMandatory: 0.3,
-  slower: 75,       // quanto più lento del proprio target dev'essere il leader
-  optional: true,   // sorpasso facoltativo (oltre alla corsia della svolta)
-  window: 26,       // larghezza (px dal centro) in cui un'auto occupa una corsia
+  slower: 75,       // how much slower than one's own target the leader must be
+  optional: true,   // optional overtaking (besides the turn lane)
+  window: 26,       // width (px from the centre) within which a car occupies a lane
 };
 
-// Cedere il passo alle sirene (§5.36). Un oggetto e non costanti sciolte: `on` spegne
-// tutto, anche il sorpasso delle volanti in `police.followRoads`.
+// Giving way to sirens (§5.36). An object and not loose constants: `on` switches
+// everything off, including the squad cars' overtaking in `police.followRoads`.
 export const YIELD = {
   on: true,
-  range: 430,       // px: da quanto dietro (o davanti, contromano) una volante a sirena si fa sentire
-  band: 60,         // px di scarto laterale entro cui la volante è «sulla mia strada»
-  hold: 1.4,        // s di cortesia dopo l'ultima volta che era in vista: niente sfarfallio
-  slow: 100,        // px/s: tetto di chi cede, perché la volante abbia il tempo di passare
-  bias: 7,          // px verso il cordolo su una strada a corsia singola
+  range: 430,       // px: how far behind (or ahead, against the traffic) a squad car with its siren on makes itself heard
+  band: 60,         // px of lateral offset within which the squad car is “on my road”
+  hold: 1.4,        // s of courtesy after the last time it was in view: no flicker
+  slow: 100,        // px/s: cap for whoever gives way, so the squad car has time to get past
+  bias: 7,          // px towards the kerb on a single-lane road
   biasRate: 36,     // px/s
-  nodeR: 330,       // una volante a sirena entro questo raggio dall'incrocio ferma chi sta per ripartire
-  nodeHold: 4,      // s oltre i quali si riparte comunque: la cortesia non deve incastrare un incrocio
+  nodeR: 330,       // a squad car with its siren on within this radius of the junction stops whoever is about to move off
+  nodeHold: 4,      // s beyond which you move off anyway: courtesy mustn't jam a junction
 };
 
 const isTurn = (t) => t === 'destra' || t === 'sinistra';
 
-// Temperamenti dei guidatori (§5.50). Prima la differenza fra un'auto e l'altra
-// era un ±20% di velocità, e a schermo andavano tutte uguali. `headway` scala la
-// distanza di sicurezza in marcia, `slower` e `every` dicono quanto lento dev'essere
-// chi sta davanti perché valga un sorpasso e quanto spesso lo si tenta, `honk` ogni
-// quanti secondi suona chi è bloccato in coda (0: mai).
+// Driver temperaments (§5.50). Before, the difference between one car and another
+// was ±20% speed, and on screen they all drove the same. `headway` scales the
+// safe distance while moving, `slower` and `every` say how slow
+// the car ahead must be for overtaking to be worth it and how often it's attempted, `honk` every
+// how many seconds whoever is stuck in a queue honks (0: never).
 export const TEMPER = {
   on: true,
   calmo:      { p: 0.22, aggr: [0.70, 0.84], headway: 1.3,  slower: 140, every: 6,   honk: 0 },
@@ -59,7 +59,7 @@ export const TEMPER = {
   arrabbiato: { p: 0.15, aggr: [1.30, 1.48], headway: 0.62, slower: 22,  every: 1.1, honk: 2.4 },
 };
 
-/** Un temperamento a caso, con la sua aggressività. */
+/** A random temperament, with its aggressiveness. */
 export function pickTemper(rng) {
   if (!TEMPER.on) return { temper: 'normale', aggression: rng.range(0.75, 1.2) };
   const r = rng.next();
@@ -68,52 +68,52 @@ export function pickTemper(rng) {
   return { temper, aggression: rng.range(t.aggr[0], t.aggr[1]) };
 }
 
-// Bande di motociclisti (§5.50): un capo e quattro-sei scooter che lo seguono a
-// due a due, svoltano dove svolta lui e se restano indietro accelerano.
+// Motorcycle gangs (§5.50): a leader and four to six scooters following him
+// two by two, turning where he turns and speeding up if they fall behind.
 export const GANG = {
   on: true,
-  every: [40, 85],  // s fra una banda e la prossima, attorno al giocatore
-  size: [4, 6],     // gregari oltre al capo
-  spacing: 46,      // px fra una coppia e la successiva
-  catchUp: 1.3,     // aggressività di chi è rimasto indietro
-  trail: 10,        // incroci che il capo si ricorda per chi lo segue
+  every: [40, 85],  // s between one gang and the next, around the player
+  size: [4, 6],     // followers besides the leader
+  spacing: 46,      // px between one pair and the next
+  catchUp: 1.3,     // aggressiveness of whoever has fallen behind
+  trail: 10,        // junctions the leader remembers for those following him
 };
 
-/** Mezza larghezza dell'incrocio in cui finisce `edge`; zero su un punto di forma. */
+/** Half the width of the junction where `edge` ends; zero on a shape point. */
 function nodeHalfOf(node, edge) {
   if (node.shape) return 0;
   return (edge.axis === 'v' ? node.hWidth : node.vWidth) / 2;
 }
 
-/** Svolta di `choice` rispetto all'arco da cui si arriva: dritto, destra, sinistra, inversione. */
+/** `choice`'s turn relative to the edge you arrive from: straight, right, left, U-turn. */
 export function turnOf(edge, dir, choice) {
   if (!choice) return 'dritto';
   const c = choice.edge;
   const fx = dir > 0 ? edge.dx : -edge.dx, fy = dir > 0 ? edge.dy : -edge.dy;
   const gx = choice.dir > 0 ? c.dx : -c.dx, gy = choice.dir > 0 ? c.dy : -c.dy;
-  // Per angolo e non per asse: sulle strade curve (§5.49) due corde di fila hanno
-  // assi diversi ma sono la stessa carreggiata.
+  // By angle and not by axis: on curved roads (§5.49) two consecutive chords have
+  // different axes but are the same carriageway.
   const dot = fx * gx + fy * gy;
   if (dot > 0.7) return 'dritto';
   if (dot < -0.7) return 'inversione';
-  // y verso il basso: il prodotto vettoriale positivo è una svolta a destra.
+  // y pointing down: a positive cross product is a right turn.
   return fx * gy - fy * gx > 0 ? 'destra' : 'sinistra';
 }
 
-// Spazio libero fra i paraurti che un'auto vuole trovarsi davanti da ferma. Tutte
-// le distanze di sicurezza partono da qui e si misurano **fra le carrozzerie**:
-// un confronto fra i centri farebbe cominciare la frenata quando i due mezzi si
-// stanno già toccando (una berlina è lunga 78 px).
+// Clear space between bumpers that a car wants ahead of it when stationary. All
+// safe distances start from here and are measured **between the bodies**:
+// comparing centres would make braking start when the two vehicles are
+// already touching (a saloon is 78 px long).
 const GAP_STOP = 13;
 
-/** Anello di streaming legato al viewport: le auto nascono appena fuori vista. */
+/** Streaming ring tied to the viewport: cars spawn just out of view. */
 function ringFor(game) {
   const cam = game.camera;
   const viewR = Math.hypot(cam.viewW, cam.viewH) / (2 * cam.zoom);
   return { min: 0, max: Math.max(viewR + 620, viewR * 2.1), despawn: Math.max(viewR + 1100, viewR * 2.9) };
 }
 
-/** True se il punto è fuori dal rettangolo inquadrato (con margine). */
+/** True if the point is outside the framed rectangle (with margin). */
 function outsideView(game, x, y, margin = 60) {
   const b = game.camera.bounds(margin);
   return x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h;
@@ -128,12 +128,12 @@ export class TrafficSystem {
     this.parkingSpots = this.collectParkingSpots();
     this.spawnTimer = 0;
     this.tmp = {};
-    this.sirens = [];   // le volanti a sirena in moto, rifatte a ogni frame (§5.36)
+    this.sirens = [];   // the squad cars with sirens on and moving, rebuilt every frame (§5.36)
   }
 
   /**
-   * Stalli solo dove un'auto può davvero entrare e uscire: piazzali dei moli,
-   * vicoli e cortili collegati alla strada da un vicolo.
+   * Bays only where a car can really get in and out: pier yards,
+   * alleys and courtyards connected to the road by an alley.
    */
   collectParkingSpots() {
     const spots = [];
@@ -169,8 +169,8 @@ export class TrafficSystem {
     const sir = this.sirens;
     sir.length = 0;
     if (YIELD.on) {
-      // Un posto di blocco ha la sirena ma non viene da nessuna parte; una volante
-      // sbarcata nemmeno.
+      // A roadblock has a siren but isn't coming from anywhere; nor is a squad car
+      // that has been abandoned.
       for (const v of this.vehicles) {
         if (v.siren && v.driver === 'cop' && !v.dead && !v.deployed && !v.blockCar && Math.abs(v.speed) > 30) sir.push(v);
       }
@@ -183,12 +183,12 @@ export class TrafficSystem {
   }
 
   /**
-   * Velivoli sul piazzale e imbarcazioni all'ormeggio. Non passano dallo streaming:
-   * nascono una volta al boot e restano lì per sempre (`protect`), perché un
-   * aeroporto senza aerei o un porto senza barche sono due piazzali vuoti — e
-   * perché sono l'unico modo di raggiungerli, quindi non possono sparire mentre
-   * ci si arriva. Dormono come le auto in sosta: `moored` fa uscire subito
-   * `updateVehicle`, quindi ventiquattro mezzi fermi non costano niente.
+   * Aircraft on the apron and moored boats. They don't go through streaming:
+   * they're born once at boot and stay there for ever (`protect`), because an
+   * airport without planes or a port without boats are two empty yards — and
+   * because they're the only way to reach them, so they can't vanish while
+   * you're on your way. They sleep like parked cars: `moored` makes
+   * `updateVehicle` exit at once, so twenty-four stationary vehicles cost nothing.
    */
   placeSpecialVehicles(game) {
     const rng = this.rng;
@@ -205,7 +205,7 @@ export class TrafficSystem {
     for (const s of this.city.boatSpots) put(s.kind, s.x, s.y, s.angle);
   }
 
-  /** Popola la città al primo avvio, anche a vista del giocatore. */
+  /** Populates the city on first start, even in the player's view. */
   prewarm(game, cars = 70, parked = 30) {
     for (let i = 0; i < cars * 3 && this.countTraffic() < cars; i++) {
       this.spawnTrafficNear(game.player, game, { min: 130, max: 1500, allowVisible: true });
@@ -216,9 +216,9 @@ export class TrafficSystem {
   }
 
   /**
-   * Quante auto in circolazione. Un pilota di `life.js` ha `ai.mode` e non è
-   * traffico: contarlo vorrebbe dire che ogni aereo che passa toglie una berlina
-   * dalla strada sotto.
+   * How many cars are on the road. A `life.js` pilot has `ai.mode` and isn't
+   * traffic: counting it would mean every passing plane removes a saloon
+   * from the road below.
    */
   countTraffic() {
     let n = 0;
@@ -232,7 +232,7 @@ export class TrafficSystem {
     return n;
   }
 
-  /** Un mezzo speciale (aereo, elicottero, barca) rubato non torna all'ormeggio. */
+  /** A special vehicle (plane, helicopter, boat) that has been stolen doesn't return to its mooring. */
   releaseMoored(v) {
     if (!v.moored) return;
     v.moored = false;
@@ -266,7 +266,7 @@ export class TrafficSystem {
 
     if (this.spawnTimer <= 0 && traffic < wanted) {
       this.spawnTimer = 0.1;
-      // Più siamo lontani dalla quota, più auto immettiamo per frame.
+      // The further we are from the quota, the more cars we spawn per frame.
       const burst = traffic < wanted * 0.6 ? 3 : 1;
       for (let i = 0; i < burst; i++) this.spawnTrafficNear(p, game, ring);
     }
@@ -280,9 +280,9 @@ export class TrafficSystem {
   }
 
   /**
-   * Una banda di motociclisti appena fuori vista, su un'arteria: il capo davanti e
-   * i gregari dietro a coppie, uno per corsia. Ritorna il capo, o `null` se non
-   * c'era una strada abbastanza lunga e libera.
+   * A motorcycle gang just out of view, on an arterial: the leader in front and
+   * the followers behind in pairs, one per lane. Returns the leader, or `null` if there
+   * wasn't a long and clear enough road.
    */
   spawnGang(p, game, ring = ringFor(game)) {
     const rng = this.rng;
@@ -313,8 +313,8 @@ export class TrafficSystem {
           edge, dir, lane: q.lane, s: q.s,
           target: this.cruiseSpeed(edge, 'scooter', rng) * 1.08,
           nextChoice: null, waitT: 0, jamT: 0, recoverT: 0, recoverSteer: 0,
-          // Il capo tiene un passo che i gregari possano superare: con la stessa
-          // aggressività arrivano tutti al tetto di velocità e chi è dietro resta dietro.
+          // The leader keeps a pace the followers can exceed: with the same
+          // aggressiveness they all reach top speed and whoever is behind stays behind.
           temper: 'arrabbiato', aggression: i === 0 ? rng.range(1.0, 1.08) : rng.range(1.1, 1.2), honkT: 0,
           gang, gangI: i,
         };
@@ -342,11 +342,11 @@ export class TrafficSystem {
       const d = dist(pt.x, pt.y, p.x, p.y);
       if (d > ring.max || d < ring.min) continue;
       if (!ring.allowVisible && !outsideView(game, pt.x, pt.y, 70)) continue;
-      // Non far comparire un'auto addosso a un'altra. Lo spazio richiesto è quello
-      // che l'AI terrà comunque: 88 px fissi vanno bene fra due berline e sono
-      // *dentro* un autobus lungo 158. Il grumo che ne usciva prima si scioglieva
-      // a spintoni; adesso che le auto si cedono il passo, non si scioglie più —
-      // e il `prewarm` può generare anche in campo visivo.
+      // Don't make a car appear on top of another. The space required is what
+      // the AI will keep anyway: a fixed 88 px is fine between two saloons and is
+      // *inside* a 158-long bus. The clump that came out of it before untangled
+      // by shoving; now that cars give way to each other, it doesn't untangle any more —
+      // and `prewarm` can spawn even in the field of view.
       let clear = true;
       for (const v of this.vehicles) {
         const need = 54 + VEHICLE_TYPES[v.kind].len * 0.5 + GAP_STOP;
@@ -354,12 +354,12 @@ export class TrafficSystem {
       }
       if (!clear) continue;
 
-      // Busan e Jeju hanno i loro distretti (§5.41): il mix di veicoli è il loro, non quello
-      // del distretto di Seoul con lo stesso id. Per Seoul il risultato è identico.
+      // Busan and Jeju have their own districts (§5.41): the vehicle mix is theirs, not that
+      // of the Seoul district with the same id. For Seoul the result is identical.
       const here = this.city.districtAt(pt.x, pt.y);
       const district = here.region && here.region !== 'seoul' ? here : DISTRICT_BY_ID[here.id];
       let kind = rng.pick(district.vehicleMix);
-      // Autobus e camion solo sui boulevard: negli incroci stretti si incastrano.
+      // Buses and lorries only on boulevards: in tight junctions they get stuck.
       if ((kind === 'bus' || kind === 'truck') && !edge.arterial) {
         kind = rng.pick(district.vehicleMix.filter((k) => k !== 'bus' && k !== 'truck'));
       }
@@ -396,7 +396,7 @@ export class TrafficSystem {
       if (!spot || spot.taken) continue;
       const d = dist(spot.x, spot.y, p.x, p.y);
       if (d < minD || d > 1100) continue;
-      // Lo spazio deve essere libero da arredo urbano
+      // The space must be clear of street furniture
       let blocked = false;
       const solids = this.city.solidGrid.queryRect(spot.x - 40, spot.y - 40, 80, 80);
       for (const s of solids) {
@@ -418,8 +418,8 @@ export class TrafficSystem {
   }
 
   /**
-   * Un'auto ferma che torna traffico (l'auto in panne riparata, §5.51): un guidatore
-   * AI qualunque, agganciato alla corsia più vicina.
+   * A stationary car that becomes traffic again (the repaired broken-down car, §5.51): any
+   * AI driver, hooked onto the nearest lane.
    */
   adopt(v, game) {
     const near = this.city.graph.edgesNear(v.x, v.y, 260);
@@ -438,7 +438,7 @@ export class TrafficSystem {
     return true;
   }
 
-  /** Il guidatore AI viene sbalzato fuori e scappa a piedi. */
+  /** The AI driver is thrown out and runs away on foot. */
   ejectDriver(v, game) {
     const spec = VEHICLE_TYPES[v.kind];
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
@@ -456,8 +456,8 @@ export class TrafficSystem {
   }
 
   /**
-   * Riaggancia un veicolo alla corsia più sensata: serve dopo un tamponamento,
-   * quando l'auto si ritrova storta o fuori carreggiata.
+   * Hooks a vehicle back onto the most sensible lane: it's needed after a collision,
+   * when the car ends up crooked or off the carriageway.
    */
   reacquireLane(v) {
     const graph = this.city.graph;
@@ -471,10 +471,10 @@ export class TrafficSystem {
       const p = pointSegment(v.x, v.y, e.ax, e.ay, e.bx, e.by);
       const dot = cos * e.dx + sin * e.dy;
       const dir = dot >= 0 ? 1 : -1;
-      // Preferisce la strada vicina e il senso di marcia compatibile col muso.
-      // Il bonus di continuità è quello che evita l'inversione di senso dopo un
-      // urto che ha girato l'auto: cambiare corsia vuol dire attraversare quella
-      // opposta, e per due secondi si guida contromano.
+      // It prefers the nearby road and the direction of travel compatible with the nose.
+      // The continuity bonus is what avoids reversing direction after a
+      // bump that has turned the car: changing lane means crossing the
+      // opposite one, and for two seconds you drive against the traffic.
       let score = -p.dist * 0.6 + Math.abs(dot) * 90;
       if (e === v.ai.edge && dir === v.ai.dir) score += 120;
       if (score > bestScore) {
@@ -494,26 +494,26 @@ export class TrafficSystem {
     return true;
   }
 
-  // --- auto in servizio per la storia ------------------------------------------
+  // --- story cars ----------------------------------------------------------------
   //
-  // Il traffico sceglie a caso a ogni incrocio, ed è giusto così: nessuno di quei
-  // guidatori sta andando da qualche parte. Una missione invece ha bisogno di
-  // un'auto che **arrivi** — il corriere di M3 parte da un 편의점 di Itaewon e
-  // scende in un parcheggio di Gangnam, e il pedinamento è tutta la scena.
+  // Traffic chooses at random at every junction, and that's right: none of those
+  // drivers is going anywhere. A mission, on the other hand, needs
+  // a car that **arrives** — M3's courier leaves an Itaewon 편의점 and
+  // goes down into a Gangnam car park, and the tail is the whole scene.
   //
-  // Il conto è lo stesso A* che disegna l'itinerario sulla carta (§5.30): si fa
-  // **una volta** alla partenza, e da lì l'auto non cerca più niente — a ogni
-  // incrocio guarda quale nodo viene dopo nella fila e prende l'arco che ci porta.
-  // Quello che resta del traffico (semafori, distanza di sicurezza, code, urti)
-  // vale per lei come per tutte, ed è quello che la fa sembrare un'auto e non un
-  // binario: se qualcuno le si mette davanti, frena.
+  // The calculation is the same A* that draws the route on the map (§5.30): it's done
+  // **once** at departure, and from then on the car looks for nothing — at every
+  // junction it checks which node comes next in the queue and takes the edge that leads there.
+  // The rest of traffic (lights, safe distance, queues, bumps)
+  // applies to it as to all, and it's what makes it look like a car and not a
+  // rail: if someone pulls in front of it, it brakes.
 
   /**
-   * Un'auto guidata dalla storia, messa sulla corsia più vicina a un punto.
+   * A car driven by the story, placed on the lane nearest a point.
    *
-   * Nasce `protect`: lo streaming toglie di mezzo chi è lontano (§5.10), e chi
-   * sta pedinando **deve** poter restare indietro trecento metri senza che la
-   * macchina davanti svanisca. Toccherà a chi l'ha creata levarla di mezzo.
+   * It's born `protect`: streaming clears away whoever is far (§5.10), and whoever
+   * is tailing **must** be able to stay three hundred metres behind without the
+   * car ahead vanishing. It's up to whoever created it to remove it.
    */
   spawnScripted(kind, x, y, game, opts = {}) {
     const graph = this.city.graph;
@@ -553,10 +553,10 @@ export class TrafficSystem {
   }
 
   /**
-   * «Vai lì.» Calcola la fila di incroci una volta e la lascia scritta sull'auto.
-   * Senza grafo — o con una meta in un'altra componente, che a Jeju succede — non
-   * si mente: si restituisce `false`, e chi ha chiamato sa di non avere un'auto
-   * che arriva.
+   * “Go there.” Computes the queue of junctions once and leaves it written on the car.
+   * Without a graph — or with a destination in another component, which happens in Jeju — we don't
+   * lie: `false` is returned, and the caller knows they don't have a car
+   * that arrives.
    */
   sendTo(v, x, y, game) {
     const graph = this.city.graph;
@@ -573,15 +573,15 @@ export class TrafficSystem {
   }
 
   /**
-   * Il prossimo arco a un incrocio. Senza itinerario è quello di sempre (a caso,
-   * con la preferenza per il dritto); con un itinerario è quello che porta al
-   * nodo dopo.
+   * The next edge at a junction. Without a route it's the usual (random,
+   * preferring straight on); with a route it's the one that leads to the
+   * next node.
    *
-   * **Un itinerario si perde, e non è un guasto**: basta un tamponamento che
-   * gira l'auto e `reacquireLane` la rimette su una strada che nella fila non
-   * c'era. Allora si ricalcola da dove si è finiti — una volta, e verso la stessa
-   * meta. Se nemmeno quello riesce, l'auto torna traffico: meglio un corriere che
-   * sbaglia strada di un corriere piantato in mezzo a un incrocio.
+   * **A route can be lost, and it isn't a fault**: a collision that
+   * turns the car is enough, and `reacquireLane` puts it back on a road that wasn't in the
+   * queue. Then it's recomputed from where it ended up — once, and towards the same
+   * destination. If even that fails, the car becomes traffic again: better a courier who
+   * takes a wrong turn than a courier stuck in the middle of a junction.
    */
   chooseNext(v, node, fromEdge, game) {
     const ai = v.ai;
@@ -597,8 +597,8 @@ export class TrafficSystem {
     }
     const gang = ai.gang;
     if (gang && ai.gangI > 0 && gang.leader && gang.leader.ai && !gang.leader.dead) {
-      // Dove è passato il capo si va dove è andato lui; fuori dalla sua scia (un
-      // urto, una coda presa di traverso) si cerca la strada più corta verso di lui.
+      // Where the leader has passed you go where he went; outside his wake (a
+      // bump, a queue taken sideways) the shortest road towards him is sought.
       const step = gang.trail.find((t) => t.node === node.id && t.edge !== fromEdge);
       if (step) return { edge: step.edge, dir: step.dir };
       const L = gang.leader;
@@ -612,12 +612,12 @@ export class TrafficSystem {
     return graph.nextLane(node, fromEdge, this.rng);
   }
 
-  /** L'arco che da `node` porta al nodo dopo nella fila, o `null`. */
+  /** The edge from `node` to the next node in the queue, or `null`. */
   planLane(ai, node) {
     const plan = ai.plan;
     if (!plan) return null;
-    // I nodi già passati si consumano qui: la fila è un percorso, non una coda di
-    // ordini, e l'incrocio in cui siamo può essere il terzo come il primo.
+    // Nodes already passed are consumed here: the queue is a path, not a queue of
+    // orders, and the junction we're at may be the third as well as the first.
     while (ai.planI < plan.length && plan[ai.planI] === node.id) ai.planI++;
     const want = plan[ai.planI];
     if (want === undefined) return null;
@@ -627,21 +627,21 @@ export class TrafficSystem {
     return null;
   }
 
-  // --- corsia e sorpasso (§5.34) ----------------------------------------------
+  // --- lane and overtaking (§5.34) ---------------------------------------------
   //
-  // Il pezzo che mancava al primo tentativo (docs/storico/04-traffico.md) era scegliere la
-  // corsia **in funzione della svolta**: la corsia a destra serve a chi svolta a
-  // destra, quella a sinistra a chi svolta a sinistra, e chi va dritto sta dove c'è
-  // posto. La svolta si decide appena si entra nell'arco, non all'incrocio.
+  // The piece missing in the first attempt (docs/storico/04-traffico.md) was choosing the
+  // lane **according to the turn**: the right lane is for whoever turns
+  // right, the left one for whoever turns left, and whoever goes straight on stays where there's
+  // room. The turn is decided as soon as you enter the edge, not at the junction.
 
   /**
-   * C'è posto, in questo istante, sulla corsia `want`? Davanti e dietro, con uno
-   * spazio che cresce con la velocità relativa: chi arriva da dietro più veloce
-   * di noi ha bisogno di più strada di chi ci sta alla pari.
-   * Restituisce `null` se è occupata, altrimenti il gap davanti e la velocità di chi lo chiude.
+   * Is there room, at this instant, in lane `want`? Ahead and behind, with a
+   * space that grows with relative speed: whoever comes from behind faster
+   * than us needs more road than whoever is level with us.
+   * Returns `null` if it's taken, otherwise the gap ahead and the speed of whoever closes it.
    */
   laneProbe(v, spec, ai, want, game, eager = false) {
-    // Chi deve per forza spostarsi (la svolta è vicina) si accontenta di meno spazio.
+    // Whoever must move over (the turn is close) settles for less space.
     const k = eager ? 0.6 : 1;
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
     const delta = laneOffset(ai.edge, want) - laneOffset(ai.edge, ai.laneF);
@@ -668,21 +668,21 @@ export class TrafficSystem {
     return { gap: gapAhead, speed: speedAhead };
   }
 
-  /** Sceglie la corsia desiderata e la fa scivolare. Solo per il traffico libero. */
+  /** Picks the desired lane and slides into it. Only for free traffic. */
   laneLogic(v, spec, dt, game, edge, endNode, nodeHalf) {
     const ai = v.ai;
     if (ai.laneF === undefined) { ai.laneF = ai.lane; ai.lcAge = 99; }
     ai.lcAge += dt;
     const maxLane = laneCount(edge) - 1;
     if (maxLane < 1) { ai.lane = 0; ai.laneF = 0; return; }
-    // Scivolamento: l'offset cambia in modo continuo, mai a salti.
+    // Sliding: the offset changes continuously, never in jumps.
     if (ai.laneF !== ai.lane) {
       const step = LANE.slide * dt;
       ai.laneF = Math.abs(ai.lane - ai.laneF) <= step ? ai.lane : ai.laneF + Math.sign(ai.lane - ai.laneF) * step;
       return;
     }
-    // Una volante a sirena alle spalle: dalla corsia interna ci si porta su quella
-    // esterna (se c'è posto) e basta, nessun'altra decisione finché dura la cortesia.
+    // A squad car with its siren on behind: from the inner lane you move to the
+    // outer one (if there's room) and that's it, no other decision while the courtesy lasts.
     if (ai.yieldT > 0) {
       if (ai.lane === 0 && this.laneProbe(v, spec, ai, 1, game, true)) { ai.lane = 1; ai.lcAge = 0; }
       return;
@@ -696,10 +696,10 @@ export class TrafficSystem {
     else if (turn === 'sinistra' || turn === 'inversione') want = 0;
     if (want !== ai.lane && toEnd < LANE.mandatory && ai.lcAge > LANE.minMandatory) forced = true;
     else want = ai.lane;
-    // Un'auto in panne sulla corsia (§5.51): la si scansa comunque, anche se poi si svolta.
+    // A broken-down car in the lane (§5.51): it's avoided anyway, even if you turn afterwards.
     if (ai.leadBroken && ai.leadGap < 160 && ai.lcAge > LANE.minMandatory) { want = 1 - ai.lane; forced = true; }
-    // Sorpasso facoltativo: solo se si va dritto, il leader è sensibilmente più
-    // lento di quanto vorremmo andare e dall'altra parte si sta meglio.
+    // Optional overtaking: only if going straight on, the leader is noticeably
+    // slower than we'd like to go and the other side is better.
     let probe = null;
     const T = TEMPER[ai.temper] || TEMPER.normale;
     const rash = ai.temper === 'arrabbiato';
@@ -707,7 +707,7 @@ export class TrafficSystem {
         && ai.leadGap < (rash ? 160 : 120) && ai.leadSpeed < ai.target * ai.aggression - (TEMPER.on ? T.slower : LANE.slower)) {
       want = 1 - ai.lane;
       probe = this.laneProbe(v, spec, ai, want, game);
-      // Chi ha fretta si accontenta di un buco più corto.
+      // Whoever is in a hurry settles for a shorter gap.
       if (!probe || probe.gap < Math.max(rash ? 110 : 180, ai.leadGap + (rash ? 50 : 100)) || probe.speed < ai.leadSpeed + (rash ? 15 : 40)) return;
     } else if (!forced) return;
     else probe = this.laneProbe(v, spec, ai, want, game, true);
@@ -716,13 +716,13 @@ export class TrafficSystem {
     ai.lcAge = 0;
   }
 
-  // --- sirene (§5.36) ----------------------------------------------------------
+  // --- sirens (§5.36) ----------------------------------------------------------
 
   /**
-   * C'è una volante a sirena sulla mia strada — alle spalle nello stesso verso, o
-   * contromano davanti? Ne tiene il conto in `ai.yieldT`, che dura `YIELD.hold` dopo
-   * l'ultima volta che la si è vista (altrimenti si cede e si riprende a ogni frame
-   * in cui la volante esce dalla fascia). Ritorna la distanza della più vicina.
+   * Is there a squad car with its siren on on my road — behind in the same direction, or
+   * oncoming ahead? It's counted in `ai.yieldT`, which lasts `YIELD.hold` after
+   * the last time it was seen (otherwise you give way and resume on every frame
+   * in which the squad car leaves the band). Returns the distance of the nearest.
    */
   sirenWatch(v, ai, dt) {
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
@@ -744,21 +744,21 @@ export class TrafficSystem {
   }
 
   /**
-   * Una volante a sirena sta per attraversare l'incrocio davanti a me, da un'altra
-   * strada o contromano? Allora non si riparte (le volanti non guardano i semafori).
+   * Is a squad car with its siren on about to cross the junction ahead of me, from another
+   * road or oncoming? Then we don't move off (squad cars don't look at traffic lights).
    */
   sirenCrossing(v, node) {
     for (const c of this.sirens) {
       const dx = node.x - c.x, dy = node.y - c.y;
       if (dx * dx + dy * dy > YIELD.nodeR * YIELD.nodeR) continue;
-      if (c.vx * dx + c.vy * dy <= 0) continue;   // si sta allontanando
-      if (Math.cos(c.angle - v.angle) > 0.7) continue;   // stesso verso: è un caso di `sirenWatch`
+      if (c.vx * dx + c.vy * dy <= 0) continue;   // it's moving away
+      if (Math.cos(c.angle - v.angle) > 0.7) continue;   // same direction: it's a case for `sirenWatch`
       return true;
     }
     return false;
   }
 
-  /** Il waypoint davanti al muso, spostato verso il cordolo se si sta cedendo il passo. */
+  /** The waypoint ahead of the nose, moved towards the kerb if giving way. */
   wayPoint(ai, look) {
     const wp = lanePoint(ai.edge, ai.dir, ai.laneF ?? ai.lane, ai.s + look, this.tmp);
     if (ai.bias) {
@@ -768,13 +768,13 @@ export class TrafficSystem {
     return wp;
   }
 
-  // --- guida AI --------------------------------------------------------------
+  // --- AI driving -------------------------------------------------------------
   driveAI(v, dt, game) {
     const ai = v.ai;
     if (!ai) return;
-    // Chi ha un `mode` non guida su questa maglia: vola, naviga, ara un campo o
-    // sta scappando. La fisica resta questa, a cambiare è solo chi scrive gas e
-    // sterzo (vedi `life.js`).
+    // Whoever has a `mode` doesn't drive on this grid: they fly, sail, plough a field or
+    // are fleeing. The physics stays this one, what changes is only who writes throttle and
+    // steering (see `life.js`).
     if (ai.mode) {
       if (game.life) game.life.drive(v, dt, game);
       return;
@@ -782,11 +782,11 @@ export class TrafficSystem {
     const graph = this.city.graph;
     const spec = VEHICLE_TYPES[v.kind];
 
-    // Sgombero dell'incrocio appena attraversato. La prenotazione **non** si può
-    // liberare al cambio d'arco: lì il muso è già sulla strada nuova ma la coda è
-    // ancora in mezzo alla giunzione, e l'asse perpendicolare parte addosso a chi
-    // sta ancora attraversando. È da qui che nascevano gli incastri a croce, con
-    // due mezzi fermi dentro l'incrocio ognuno davanti all'altro.
+    // Clearing the junction just crossed. The reservation **can't** be
+    // released on the edge change: there the nose is already on the new road but the tail is
+    // still in the middle of the junction, and the perpendicular axis sets off into whoever
+    // is still crossing. That's where the cross-shaped jams came from, with
+    // two vehicles stopped inside the junction, each in front of the other.
     if (ai.clearing) {
       const c = ai.clearing;
       if ((v.x - c.node.x) ** 2 + (v.y - c.node.y) ** 2 > c.r * c.r) {
@@ -797,7 +797,7 @@ export class TrafficSystem {
       }
     }
 
-    // Recupero: manovra in retromarcia dopo essere rimasti incastrati.
+    // Recovery: reversing manoeuvre after getting stuck.
     if (ai.recoverT > 0) {
       ai.recoverT -= dt;
       v.throttle = -(ai.recoverPower || 0.42);
@@ -807,7 +807,7 @@ export class TrafficSystem {
       return;
     }
 
-    // Progresso lungo l'arco corrente: proiezione della posizione sull'asse.
+    // Progress along the current edge: projection of the position onto the axis.
     const projectS = () => {
       const e = ai.edge;
       ai.s = ai.dir > 0
@@ -820,13 +820,13 @@ export class TrafficSystem {
     let endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
     let nodeHalf = nodeHalfOf(endNode, edge);
 
-    // Scelta anticipata del prossimo arco
+    // Early choice of the next edge
     if (!ai.nextChoice && ai.s > edge.len - 150) {
       ai.nextChoice = this.chooseNext(v, endNode, edge, game);
     }
 
-    // Transizione all'arco successivo. Il progresso va riproiettato subito sul
-    // nuovo arco, altrimenti il waypoint finisce fuori strada e l'auto si pianta.
+    // Transition to the next edge. Progress must be reprojected at once onto the
+    // new edge, otherwise the waypoint ends up off the road and the car gets stuck.
     if (ai.s > edge.len - nodeHalf * 0.35) {
       const choice = ai.nextChoice || this.chooseNext(v, endNode, edge, game);
       if (choice) {
@@ -835,8 +835,8 @@ export class TrafficSystem {
         ai.dir = choice.dir;
         ai.lane = Math.min(ai.lane, laneCount(choice.edge) - 1);
         if (turn) {
-          // Si entra nella corsia che la svolta stessa indica: a destra quella
-          // esterna, a sinistra quella interna. È la geometria a deciderlo.
+          // You enter the lane the turn itself indicates: on the right the
+          // outer one, on the left the inner one. Geometry decides it.
           if (laneCount(choice.edge) > 1 && (turn === 'destra' || turn === 'sinistra')) ai.lane = turn === 'destra' ? 1 : 0;
           ai.laneF = ai.laneF === undefined || ai.lane !== Math.round(ai.laneF) ? ai.lane : Math.min(ai.laneF, laneCount(choice.edge) - 1);
           ai.lcAge = 0;
@@ -858,8 +858,8 @@ export class TrafficSystem {
       }
     }
 
-    // Cedere il passo a una volante a sirena (§5.36): stato, e scostamento verso il
-    // cordolo dove la corsia è una sola (sulle arterie ci si sposta di corsia, in
+    // Giving way to a squad car with its siren on (§5.36): state, and offset towards the
+    // kerb where there's only one lane (on arterials you change lane, in
     // `laneLogic`).
     if (YIELD.on && !ai.scripted) {
       if (this.sirens.length) this.sirenWatch(v, ai, dt);
@@ -877,14 +877,14 @@ export class TrafficSystem {
 
     if (OVERTAKE && !ai.scripted) this.laneLogic(v, spec, dt, game, edge, endNode, nodeHalf);
 
-    // Waypoint davanti al muso, sul centro della corsia (frazionaria se si sta
-    // scivolando da una all'altra)
+    // Waypoint ahead of the nose, on the lane centre (fractional if
+    // sliding from one to the other)
     const look = 34 + Math.abs(v.speed) * 0.34;
     let wp = this.wayPoint(ai, look);
     let heading = angleDiff(v.angle, Math.atan2(wp.y - v.y, wp.x - v.x));
 
-    // Girato di traverso o spinto fuori strada: riaggancia la corsia e ricalcola.
-    // Non si esce dalla funzione: il comando di gas va sempre aggiornato.
+    // Turned sideways or pushed off the road: hook the lane back on and recompute.
+    // We don't exit the function: the throttle command must always be updated.
     if (Math.abs(heading) > 1.85 || Math.hypot(wp.x - v.x, wp.y - v.y) > 240) {
       if (this.reacquireLane(v)) {
         edge = ai.edge;
@@ -903,10 +903,10 @@ export class TrafficSystem {
     }
     v.steer = clamp(heading * 2.3, -1, 1);
 
-    // --- percezione ------------------------------------------------------------
-    // Prima si guarda, poi si decide. `cap` è la velocità massima compatibile con
-    // quello che c'è davanti; `queued` distingue "incolonnato" da "piantato", ed è
-    // la differenza che decide se ha senso tentare una manovra.
+    // --- perception -------------------------------------------------------------
+    // First you look, then you decide. `cap` is the maximum speed compatible with
+    // what's ahead; `queued` distinguishes “in a queue” from “stuck”, and it's
+    // the difference that decides whether a manoeuvre is worth attempting.
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
     const cap = this.senseAhead(v, spec, cos, sin, dt, game);
     const queued = cap < 42;
@@ -914,19 +914,19 @@ export class TrafficSystem {
     let aggr = ai.aggression;
     if (ai.gang) aggr = this.gangPace(v, ai);
     let target = Math.min(ai.target * aggr, spec.topSpeed * 0.9);
-    // Chi cede il passo rallenta: la volante deve avere il tempo di infilarsi.
+    // Whoever gives way slows down: the squad car must have time to slip through.
     if (ai.yieldT > 0) target = Math.min(target, YIELD.slow);
 
-    // Curva imminente: rallenta per davvero. A 90 px/s un'auto taglia l'angolo
-    // e finisce sul marciapiede, dove resta piantata.
+    // Imminent bend: really slow down. At 90 px/s a car cuts the corner
+    // and ends up on the pavement, where it stays stuck.
     if (ai.nextChoice && ai.s > edge.len - 175 && isTurn(turnOf(edge, ai.dir, ai.nextChoice))) {
       target = Math.min(target, 64);
     }
-    // Anche subito dopo la svolta la velocità va tenuta bassa finché non si è
-    // riallineati alla nuova corsia.
+    // Even right after the turn the speed must be kept low until you're
+    // realigned with the new lane.
     if (Math.abs(heading) > 0.5) target = Math.min(target, 96);
 
-    // Semaforo
+    // Traffic light
     let waitingAtLight = false;
     const stopDist = edge.len - nodeHalf - 10 - ai.s;
     if (endNode.signal && stopDist < 130 && stopDist > -4) {
@@ -936,9 +936,9 @@ export class TrafficSystem {
       }
     }
 
-    // Una volante a sirena in arrivo sull'incrocio (le volanti non guardano i
-    // semafori): non si riparte verso di lei. La cortesia ha un tetto, o due
-    // volanti in fila terrebbero fermo un incrocio per sempre.
+    // A squad car with its siren on arriving at the junction (squad cars don't look at the
+    // lights): you don't move off towards it. The courtesy has a cap, or two
+    // squad cars in a row would hold a junction still for ever.
     if (this.sirens.length && !waitingAtLight && stopDist < 120 && stopDist > -4 && !ai.scripted) {
       if ((ai.sirenHold || 0) < YIELD.nodeHold && this.sirenCrossing(v, endNode)) {
         ai.sirenHold = (ai.sirenHold || 0) + dt;
@@ -946,27 +946,27 @@ export class TrafficSystem {
         waitingAtLight = true;
       }
     } else if (ai.sirenHold > 0 && (stopDist > 130 || stopDist < -4 || !this.sirens.length)) {
-      ai.sirenHold = 0;   // il tetto vale per un incrocio alla volta
+      ai.sirenHold = 0;   // the cap applies one junction at a time
     }
 
-    // Incrocio. Due regole distinte, e servono entrambe:
-    //   1. non entrare se non si esce (`boxBlocked`): decide *se c'è posto*;
-    //   2. la prenotazione per asse: decide *di chi è il turno*.
-    // La prima è quella che impedisce l'ingorgo: senza, la coda ferma dell'asse
-    // verde si allunga dentro l'incrocio e tappa quello rosso, e da lì non si
-    // esce più. La seconda vale **solo dove non c'è semaforo**: dove c'è, il
-    // turno lo assegna già la lanterna, e sommarci una prenotazione significa
-    // rifiutare il passaggio a chi ha il verde perché l'altro asse — che ha il
-    // rosso — non ha ancora liberato la sua prenotazione.
+    // Junction. Two distinct rules, and both are needed:
+    //   1. don't enter if you can't get out (`boxBlocked`): it decides *whether there's room*;
+    //   2. the reservation per axis: it decides *whose turn it is*.
+    // The first is what prevents gridlock: without it, the stationary queue on the green
+    // axis stretches into the junction and blocks the red one, and from there there's no
+    // way out. The second applies **only where there's no traffic light**: where there is one, the
+    // turn is already assigned by the lantern, and adding a reservation on top means
+    // refusing passage to whoever has the green because the other axis — which has the
+    // red — hasn't yet released its reservation.
     ai.forceT = Math.max(0, (ai.forceT || 0) - dt);
     let forcing = false;
     if (!waitingAtLight && !endNode.shape && stopDist < 70 && stopDist >= 4) {
       const boxFull = ai.forceT <= 0 && this.boxBlocked(v, spec, endNode, game);
       ai.boxT = boxFull ? (ai.boxT || 0) + dt : 0;
-      // Cedere il passo a chi sta a sua volta cedendo il passo è un blocco che non
-      // si scioglie da solo: su una maglia fitta l'uscita di un incrocio è già la
-      // coda di quello dopo, e la cortesia si propaga all'indietro per mezza città.
-      // Dopo qualche secondo qualcuno entra lo stesso.
+      // Giving way to whoever is in turn giving way is a deadlock that doesn't
+      // untangle by itself: on a dense grid a junction's exit is already the
+      // queue of the next one, and courtesy propagates backwards across half the city.
+      // After a few seconds someone goes in anyway.
       if (boxFull && ai.boxT < 3.5) {
         target = stopDist < 26 ? 0 : Math.min(target, (stopDist - 20) * 1.4);
         waitingAtLight = true;
@@ -987,7 +987,7 @@ export class TrafficSystem {
 
     if (cap < target) target = Math.max(0, cap);
 
-    // Chi ha fretta, in coda dietro a uno lento, suona. Non al rosso: lì aspettano tutti.
+    // Whoever is in a hurry, queuing behind a slow one, honks. Not at a red: everyone waits there.
     const T = TEMPER.on && TEMPER[ai.temper];
     if (T && T.honk && queued && !waitingAtLight && ai.leadGap < 90) {
       ai.honkT -= dt;
@@ -998,23 +998,23 @@ export class TrafficSystem {
       }
     }
 
-    // Arrivata. Un'auto della storia non svanisce a destinazione e non ci passa
-    // sopra: rallenta negli ultimi cento metri e si ferma dov'era diretta, che è
-    // l'unico modo perché la scena dopo (una busta che scende, una donna che
-    // ritira) succeda in un posto e non in mezzo alla strada.
+    // Arrived. A story car doesn't vanish at its destination and doesn't drive
+    // over it: it slows down in the last hundred metres and stops where it was headed, which is
+    // the only way for the next scene (an envelope going down, a woman
+    // collecting) to happen in a place and not in the middle of the road.
     if (ai.arrive) {
       const dArr = dist(v.x, v.y, ai.arrive.x, ai.arrive.y);
       if (dArr < 160) target = Math.min(target, Math.max(0, (dArr - 24) * 1.1));
       if (dArr < 34) ai.arrived = true;
     }
 
-    // Etichetta diagnostica (visibile in debug): perché questo veicolo rallenta.
+    // Diagnostic label (visible in debug): why this vehicle is slowing down.
     ai.why = forcing ? 'sblocco'
       : waitingAtLight ? 'incrocio'
       : queued ? 'coda'
       : target < 20 ? 'curva' : 'libero';
 
-    // Comando finale
+    // Final command
     const diff = target - v.speed;
     if (diff > 6) v.throttle = clamp(diff / 60, 0.15, 1);
     else if (diff < -6) v.throttle = clamp(diff / 90, -1, -0.1);
@@ -1023,15 +1023,15 @@ export class TrafficSystem {
 
     if (target <= 1) {
       ai.waitT += dt;
-      // Fermo vuol dire fermo: `throttle` negativo a velocità nulla è retromarcia,
-      // e una coda che indietreggia si tampona da sola.
+      // Stopped means stopped: negative `throttle` at zero speed is reverse,
+      // and a queue backing up rear-ends itself.
       if (v.speed > 3) v.throttle = -1;
       else { v.throttle = 0; v.handbrake = true; }
     } else {
       ai.waitT = 0;
     }
 
-    // Anti-ingorgo: fermo senza motivo (verde libero, nessuno davanti) -> manovra.
+    // Anti-gridlock: stopped for no reason (green clear, nobody ahead) -> manoeuvre.
     if (Math.abs(v.speed) < 12 && !waitingAtLight && !queued && !ai.arrived) {
       ai.jamT = (ai.jamT || 0) + dt;
       if (ai.jamT > 1.7) {
@@ -1043,12 +1043,12 @@ export class TrafficSystem {
       ai.jamT = 0;
     }
 
-    // Backstop contro lo stallo: qualunque sia la ragione dichiarata, nove secondi
-    // fermi non sono mai una situazione sana — il rosso più lungo dura 7,7 s. Serve
-    // perché adesso le code sono vere, e il capo di una coda ferma può benissimo
-    // essere un'auto incastrata sull'angolo di un isolato: chi le sta dietro dice
-    // 'coda' in perfetta buona fede e l'anti-ingorgo non lo guarda nemmeno.
-    // `startRecovery` decide da sé quale delle due situazioni è.
+    // Backstop against stalling: whatever the declared reason, nine seconds
+    // stationary is never a healthy situation — the longest red lasts 7.7 s. It's needed
+    // because queues are real now, and the head of a stationary queue may very well
+    // be a car stuck on a block's corner: whoever is behind it says
+    // 'queue' in perfect good faith and the anti-gridlock doesn't even look at it.
+    // `startRecovery` decides by itself which of the two situations it is.
     if (Math.abs(v.speed) < 6) {
       ai.stallT = (ai.stallT || 0) + dt;
       if (ai.stallT > 9) {
@@ -1061,17 +1061,17 @@ export class TrafficSystem {
     }
   }
 
-  /** Una banda passa col rosso se il capo è passato da poco: si resta insieme. */
+  /** A gang runs a red if the leader passed recently: they stay together. */
   gangThrough(ai, node, game) {
     if (!ai.gang || ai.gangI === 0) return false;
     return ai.gang.trail.some((t) => t.node === node.id && game.time - t.t < 14);
   }
 
-  /** Il passo di un gregario: accelera se il capo si allontana, frena se gli è addosso. */
+  /** A follower's pace: it speeds up if the leader moves away, brakes if it's on top of him. */
   gangPace(v, ai) {
     const L = ai.gang.leader;
     if (ai.gangI === 0) {
-      // Il capo rallenta se la coda della banda è rimasta indietro.
+      // The leader slows down if the gang's tail has fallen behind.
       let far = 0;
       for (const m of ai.gang.members) if (m !== v && m.ai && m.ai.gang) far = Math.max(far, dist(v.x, v.y, m.x, m.y));
       return far > 220 ? ai.aggression * 0.55 : ai.aggression;
@@ -1079,17 +1079,17 @@ export class TrafficSystem {
     if (!L || L.dead || !L.ai) { ai.gang = null; return ai.aggression; }
     const want = GANG.spacing * (1 + ((ai.gangI - 1) >> 1));
     const d = dist(v.x, v.y, L.x, L.y);
-    if (d > want + 1000) { ai.gang = null; return ai.aggression; }   // persi: da qui va per conto suo
+    if (d > want + 1000) { ai.gang = null; return ai.aggression; }   // lost: from here it goes its own way
     if (d > want + 50) return Math.max(ai.aggression, GANG.catchUp + 0.15);
     if (d < want - 20) return L.ai.aggression * 0.9;
     return L.ai.aggression;
   }
 
   /**
-   * La velocità massima compatibile con quello che c'è davanti al muso —
-   * `Infinity` se la strada è libera, 0 se c'è un pedone. **Tutte le distanze sono
-   * fra le carrozzerie**: il confronto fra i centri faceva cominciare la frenata
-   * quando le due auto si toccavano già, ed è da lì che veniva metà degli incidenti.
+   * The maximum speed compatible with what's ahead of the nose —
+   * `Infinity` if the road is clear, 0 if there's a pedestrian. **All distances are
+   * between the bodies**: comparing centres made braking start
+   * when the two cars were already touching, and that's where half the accidents came from.
    */
   senseAhead(v, spec, cos, sin, dt, game) {
     const half = spec.len * 0.5;
@@ -1097,9 +1097,9 @@ export class TrafficSystem {
     const reach = half + GAP_STOP + speed * 0.85 + 40;
     const ahead = game.vehicleGrid.queryCircle(v.x + cos * reach * 0.5, v.y + sin * reach * 0.5, reach * 0.5 + 44);
     let cap = Infinity;
-    // Durante un cambio corsia si guarda anche quella di destinazione: la
-    // carrozzeria sta a metà strada fra le due, e chi ha davanti può essere in
-    // una qualunque. `leadGap`/`leadSpeed` servono a decidere se vale un sorpasso.
+    // During a lane change the destination lane is checked too: the
+    // body is halfway between the two, and whoever is ahead may be in
+    // either. `leadGap`/`leadSpeed` are needed to decide whether an overtake is worth it.
     const ai = v.ai;
     const slideD = ai.laneF !== undefined && ai.laneF !== ai.lane
       ? laneOffset(ai.edge, ai.lane) - laneOffset(ai.edge, ai.laneF) : 0;
@@ -1113,25 +1113,25 @@ export class TrafficSystem {
       const dy = o.y - v.y;
       const forward = dx * cos + dy * sin;
       if (forward <= 0) continue;
-      // La finestra laterale è la somma delle due carrozzerie, non un numero fisso:
-      // un autobus è largo il doppio di uno scooter. Il tetto la tiene sotto la
-      // distanza fra le due corsie (38 px), o si frenerebbe per chi arriva in senso
-      // opposto sulla sua corsia.
+      // The lateral window is the sum of the two bodies, not a fixed number:
+      // a bus is twice as wide as a scooter. The cap keeps it below the
+      // distance between the two lanes (38 px), or you'd brake for whoever comes the opposite
+      // way in their own lane.
       const side = Math.min(31, (spec.wid + ospec.wid) * 0.5 + 5);
       const lat = -dx * sin + dy * cos;
       if (Math.abs(lat) > side && !(slideD && Math.abs(lat - slideD) <= side)) continue;
       const gap = forward - (spec.len + ospec.len) * 0.5;
-      // Si punta alla velocità di chi sta davanti, corretta dall'errore di
-      // distanza. Ridurre invece la velocità *desiderata* in proporzione allo
-      // spazio mancante (quello che si faceva prima) innesca le onde di
-      // stop-and-go: chi frena troppo fa frenare di più chi ha dietro, e la coda
-      // si ferma da sola senza che davanti ci sia niente.
+      // You aim for the speed of whoever is ahead, corrected by the distance
+      // error. Reducing the *desired* speed instead in proportion to the
+      // missing space (what was done before) triggers stop-and-go
+      // waves: whoever brakes too hard makes the one behind brake harder, and the queue
+      // stops by itself with nothing ahead.
       const lead = Math.max(0, o.vx * cos + o.vy * sin);
       if (gap < ai.leadGap && Math.abs(lat) <= side) { ai.leadGap = gap; ai.leadSpeed = lead; ai.leadBroken = !!o.broken; }
       const want = GAP_STOP + speed * 0.16 * (TEMPER[ai.temper]?.headway ?? 1);
       cap = Math.min(cap, Math.max(0, lead + (gap - want) * 2.6));
     }
-    // Pedoni (e il giocatore a piedi) davanti al muso: frenata d'emergenza
+    // Pedestrians (and the player on foot) ahead of the nose: emergency braking
     const walkReach = half + 26 + speed * 0.6;
     const walkers = game.pedGrid
       ? game.pedGrid.queryCircle(v.x + cos * walkReach * 0.5, v.y + sin * walkReach * 0.5, walkReach * 0.5 + 30)
@@ -1162,10 +1162,10 @@ export class TrafficSystem {
   }
 
   /**
-   * C'è posto **oltre** l'incrocio per la nostra carrozzeria? Il punto guardato è
-   * sulla corsia di uscita, appena fuori dal quadrilatero dell'incrocio: se lì c'è
-   * un mezzo fermo, entrare significa restare in mezzo alla giunzione con il muso
-   * fuori e la coda dentro, e da quel momento l'asse perpendicolare non passa più.
+   * Is there room **beyond** the junction for our body? The point looked at is
+   * on the exit lane, just outside the junction's quadrilateral: if there's
+   * a stationary vehicle there, entering means staying in the middle of the junction with the nose
+   * out and the tail in, and from that moment the perpendicular axis can't pass any more.
    */
   boxBlocked(v, spec, endNode, game) {
     const ai = v.ai;
@@ -1175,15 +1175,15 @@ export class TrafficSystem {
     const exitHalf = nodeHalfOf(endNode, e);
     const fx = choice.dir > 0 ? e.dx : -e.dx;
     const fy = choice.dir > 0 ? e.dy : -e.dy;
-    // Lo spazio che serve per essere davvero *fuori* dall'incrocio: metà giunzione
-    // più tutta la carrozzeria più il respiro di una coda ferma.
+    // The space needed to be really *out* of the junction: half the junction
+    // plus the whole body plus the breathing room of a stationary queue.
     const need = exitHalf + spec.len + GAP_STOP;
     const lane = Math.min(ai.lane, laneCount(e) - 1);
     const p = lanePoint(e, choice.dir, lane, need * 0.6, this.tmp);
     for (const o of game.vehicleGrid.queryCircle(p.x, p.y, need * 0.6 + 50)) {
-      // Solo chi è *fermo* tappa l'uscita: una coda che striscia si sgombra da
-      // sola prima che ci arriviamo. E solo chi è nella corsia d'uscita: senza il
-      // filtro laterale contava anche il traffico fermo in senso opposto, a 38 px.
+      // Only whoever is *stationary* blocks the exit: a crawling queue clears by
+      // itself before we get there. And only whoever is in the exit lane: without the
+      // lateral filter stationary traffic in the opposite direction, at 38 px, counted too.
       if (o === v || airborne(o) || !sameLevel(v, o) || Math.abs(o.speed) > 14) continue;
       const dx = o.x - endNode.x;
       const dy = o.y - endNode.y;
@@ -1195,19 +1195,19 @@ export class TrafficSystem {
   }
 
   /**
-   * Manovra di sblocco. Lo sterzo non è più a caso: si va indietro dalla parte da
-   * cui si deve ripartire, e se qualcuno è incollato dietro non si indietreggia
-   * affatto — è così che una manovra di recupero innescava la carambola successiva.
+   * Unjamming manoeuvre. The steering is no longer random: you reverse towards the side
+   * you need to set off from, and if someone is glued behind you don't reverse
+   * at all — that's how a recovery manoeuvre triggered the next pile-up.
    */
   startRecovery(v, heading, game) {
     const ai = v.ai;
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
     const spec = VEHICLE_TYPES[v.kind];
     const half = spec.len * 0.5;
-    // Alla terza volta che si resta piantati nello stesso posto, la prudenza ha
-    // già fallito due volte: si indietreggia comunque, ma piano. Una spinta
-    // gentile a chi sta dietro costa un urto leggero; restare incastrati costa
-    // quella strada per il resto della partita.
+    // The third time you get stuck in the same place, caution has
+    // already failed twice: you reverse anyway, but slowly. A gentle
+    // push to whoever is behind costs a light bump; staying stuck costs
+    // that road for the rest of the game.
     const stubborn = (ai.jamCount || 0) >= 3;
     let penned = false;
     for (const o of game.vehicleGrid.queryCircle(v.x - cos * half, v.y - sin * half, spec.len + 24)) {
@@ -1219,9 +1219,9 @@ export class TrafficSystem {
         break;
       }
     }
-    // Dietro non c'è solo il traffico, c'è anche il muro. Indietreggiare contro un
-    // palazzo rompe la macchina e la lascia incastrata lo stesso: i solidi
-    // `vehicleOnly` (gradini, transenne) invece si possono strusciare.
+    // Behind there's not only traffic, there's also the wall. Reversing into a
+    // building breaks the car and leaves it stuck anyway: `vehicleOnly`
+    // solids (steps, barriers) on the other hand can be scraped.
     if (!penned) {
       const bx = v.x - cos * spec.len * 0.9;
       const by = v.y - sin * spec.len * 0.9;
@@ -1231,7 +1231,7 @@ export class TrafficSystem {
       }
     }
     if (penned && !stubborn) {
-      // Nessuno spazio dietro: si forza il passaggio invece di indietreggiare.
+      // No room behind: passage is forced instead of reversing.
       ai.forceT = 2;
       return;
     }
