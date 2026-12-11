@@ -88,8 +88,13 @@ export class RouteGuide {
     this.direct = false;
   }
 
-  /** Il blip da raggiungere: il più vicino, se un giorno ce ne sarà più d'uno. */
+  /**
+   * Il blip da raggiungere: il punto attivo del giocatore se ce n'è uno, se no il
+   * marcatore di missione più vicino.
+   */
   pick(game) {
+    const wp = game.waypoints?.active();
+    if (wp) return { id: `wp:${wp.n}`, x: wp.x, y: wp.y, color: wp.color, label: `Punto ${wp.n}` };
     let best = null;
     let bd = Infinity;
     for (const mk of game.markers || []) {

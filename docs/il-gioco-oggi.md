@@ -181,3 +181,10 @@ alzarsi e uscire camminando. Nessuno lo segnala, e niente impedisce di sparargli
 M8, dove adesso se ne va a piedi davanti a te, e il gioco si ricorda in silenzio se l'hai lasciato andare. Al 당구장
 Chun-sik ordina due 짜장면 prima della Gyeongbu e uno dopo. Sulla `91.45` ci sono la Gyeongbu fatta da soli e la prima
 volta a Busan, dove 까치 si corregge al contrario: «Dice».
+
+**E la carta si legge** (§5.55). Minimappa e mappa piena sono disegnate a tasselli dalla città stessa: da vicino
+si vedono i palazzi uno per uno, i marciapiedi, gli alberi e la mezzeria dei viali; con la rotella ci si allontana
+fino a tutta la Corea, con Seoul, Busan, Jeju e i paesi della campagna. La mappa piena si apre sul quartiere dove sei,
+con legenda e righello. Col tasto destro (o tenendo premuto) si mettono fino a cinque punti numerati: quello attivo
+prende il posto della missione nel navigatore, si vede sulla minimappa con la punta sul bordo, e sparisce quando
+ci arrivi. In auto la minimappa si allarga con la velocità, e sotto c'è la faccia di Jae-min delle cutscene.
