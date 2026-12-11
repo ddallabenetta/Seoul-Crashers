@@ -74,7 +74,7 @@ They're wired into the engine, not into the rows, because they hold for all twen
    station, `canSpeak` is false and that's that.
 
 Rules 3 (every line is copied from someone else) and 4 (it never says “I don't know”) stay outside the engine, since
-they're **writing** rules: the first is kept honest by the `// origine:` comments at the top of every call in
+they're **writing** rules: the first is kept honest by the `// source:` comments at the top of every call in
 `story/kkachi.js`, and they must be maintained — they're the proof of the seventh twist, not a note.
 
 **And one more rule, which the script takes for granted:** with stars on you Kkachi is silent. It starts nothing while

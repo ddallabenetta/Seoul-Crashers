@@ -677,7 +677,7 @@ out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => 
   const sorgente = await (await fetch('/src/story/kkachi.js')).text();
   out.kkachiOgniChiamataHaUnaOrigine = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => {
     const i = sorgente.indexOf(`id: '${id}'`);
-    return i > 0 && /origine:/.test(sorgente.slice(Math.max(0, i - 700), i));
+    return i > 0 && /source:/.test(sorgente.slice(Math.max(0, i - 700), i));
   });
 }
 // **With the radio off nobody speaks.** The suit call is set up and you get into the
@@ -1128,7 +1128,7 @@ async function arrestoVero(at) {
   const sorgente = await (await fetch('/src/story/kkachi.js')).text();
   out.kkachiLeCinqueHannoUnaOrigine = ids.every((id) => {
     const i = sorgente.indexOf(`id: '${id}'`);
-    return i > 0 && /origine:/.test(sorgente.slice(Math.max(0, i - 900), i));
+    return i > 0 && /source:/.test(sorgente.slice(Math.max(0, i - 900), i));
   });
   const salePerOra = async (v) => {
     if (pl.vehicle) pl.exitVehicle(game, true);

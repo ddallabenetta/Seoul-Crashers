@@ -30,7 +30,7 @@ calm and angry drivers with motorcycle gangs, street encounters. Before that, **
 > was born from PR #30, which stayed open for a month with eleven stages inside. Whoever writes a
 > mission starts from §5.29 and §5.33 (a file under `src/story/`, a line in `story/campaign.js`)
 > and extends `atto-3.scene` at the end; whoever writes a Kkachi line starts from §5.32, with its
-> `// origine:`; whoever draws panels starts from §5.28, and looks at them with `cutscene-sheet`
+> `// source:`; whoever draws panels starts from §5.28, and looks at them with `cutscene-sheet`
 > and `cutscene-panel` *before* saying they work.
 
 ---

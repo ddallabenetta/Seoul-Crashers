@@ -11,7 +11,7 @@
 > missions they belong to. **Two origins are not the ones in the script**: 9 is Byeon's (M7) and
 > not Ryu's, 16 belongs to the narrator of the funeral hall and not to Chun-sik — the lines the
 > script pointed to don't exist in the scenes as written, and rule 3 requires the original to
-> exist. Whoever adds one: a line in `src/story/kkachi.js`, with its `// origine:` comment — the
+> exist. Whoever adds one: a line in `src/story/kkachi.js`, with its `// source:` comment — the
 > column below **is** that comment.
 
 Seoul Crashers' “codec”. Twenty-four optional conversations, plus a handful of service lines.

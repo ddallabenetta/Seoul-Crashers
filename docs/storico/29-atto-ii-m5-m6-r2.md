@@ -135,7 +135,7 @@ pistol.
 ## 4. 까치: three calls, all with their origin
 
 Of Act II's eight, **three** are here because the script ties them to M5 and M6 (the other five go with the second
-half). Each one has its `// origine:` in `story/kkachi.js`, and that's the proof:
+half). Each one has its `// source:` in `story/kkachi.js`, and that's the proof:
 
 | Call | Triggers | Origin |
 | --- | --- | --- |

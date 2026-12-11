@@ -50,7 +50,7 @@ clock straight to **06:10** (`waitUntil`) and, after the closing scene, to nine 
   one, the most central: 종로 isn't a Seoul district. The cell is the same wherever you are.
 - **“Here you demolish without a crane” is Byeon's, not Ryu's.** The script gives call 9 to Ryu in M6, but Ryu doesn't
   say it in any line of M6; rule 3 requires the original to **exist**, and a site foreman who refuses to talk is the
-  right place for it. The `// origine:` of `a2-campagna` says so.
+  right place for it. The `// source:` of `a2-campagna` says so.
 - **Kkachi doesn't “disappear” after M7.** The script has him say it (“for the last time before disappearing”), but
   calls 13, 15 and 16 all belong to Act II: “disappearing” here is about *where he lives* (not inside a building), not
   three missions of silence. Panel 2 is split into two panels (the second with the hiss slightly higher, `bed 0.045`:
@@ -151,7 +151,7 @@ Like the others, each one comes out **only with the radio on**, and an interrupt
 - **Call 16**: the game has no building called 장례식장, and Korean funerals are held in the halls attached to
   hospitals — it's the district's one. **The script gives the origin to Chun-sik in R1, who never mentions those
   envelopes**: the real original is the funeral-room panel (“Condolence envelopes. Three of them. The thickest is from
-  한성개발.”), and the `// origine:` says so.
+  한성개발.”), and the `// source:` says so.
 
 ## 5. The clerk, after M8
 
