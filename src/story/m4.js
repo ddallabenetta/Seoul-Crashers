@@ -1,25 +1,25 @@
-// M4 · «Molo 7» — 7번 부두
+// M4 · “Pier 7” — 7번 부두
 //
-// Il copione sta in `docs/storia/03-atto-1.md`. 인천항, notte, `22:40`: è il pezzo
-// grosso dell'atto — container, gru, sparatoria, fuga in barca — e chiude con **il
-// primo ribaltamento**, cioè con la sola cosa che il giocatore porta via da tutto
-// l'Atto I: nella bara non c'è Seo Dong-hyeok.
+// The script is in `docs/storia/03-atto-1.md`. 인천항, night, `22:40`: it's the act's
+// big set piece — containers, cranes, a shoot-out, an escape by boat — and it closes with **the
+// first reversal**, that is with the only thing the player takes away from the whole
+// of Act I: Seo Dong-hyeok is not in the coffin.
 //
-// Quattro cose da sapere prima di toccarla:
+// Four things to know before touching it:
 //
-//   · **i due fogli sono un oggetto vero** (`core/carry.js`). Si portano in mano
-//     attraverso mezzo porto sotto tiro, e morire li lascia per terra dov'eri —
-//     è la ragione per cui l'oggetto trasportabile esiste, e ogni fase da qui in
-//     poi comincia guardando se ce li hai ancora;
-//   · **Oh Se-jung muore male, e senza un pannello.** Cade mentre stai ricaricando
-//     e il gioco non ci fa una tavola: si sente e basta. È una regola di tono
-//     (`storia/README.md`), non una dimenticanza — non aggiungere quel pannello;
-//   · **la gru non si scala**, perché una quota percorribile in questo motore non
-//     c'è. Quello che il copione voleva da lì — *vedere quanto è grande la mappa* —
-//     si ottiene con la manopola che c'è già: la camera si allarga fino al minimo
-//     consentito e il porto entra tutto nell'inquadratura;
-//   · **da tre stelle in su non ti ammanettano** (§5.16), e questa scena le tre
-//     stelle le passa quasi subito. È voluto: al molo 7 non si viene presi vivi.
+//   · **the two sheets are a real object** (`core/carry.js`). They're carried in hand
+//     across half the port under fire, and dying leaves them on the ground where you were —
+//     it's the reason the carriable object exists, and every phase from here
+//     on starts by checking whether you still have them;
+//   · **Oh Se-jung dies badly, and without a panel.** He falls while you're reloading
+//     and the game doesn't make a board of it: you just hear it. It's a rule of tone
+//     (`storia/README.md`), not an oversight — don't add that panel;
+//   · **the crane can't be climbed**, because a walkable height doesn't exist in this
+//     engine. What the script wanted from up there — *seeing how big the map is* —
+//     is achieved with the knob that already exists: the camera widens to the minimum
+//     allowed and the whole port fits in the frame;
+//   · **from three stars up they don't cuff you** (§5.16), and this scene passes three
+//     stars almost at once. It's deliberate: at pier 7 you aren't taken alive.
 import { panelPhase } from '../core/missions.js';
 import {
   AMBER, PAPER, BLOOD,
@@ -30,30 +30,30 @@ import { figure, head, unitScale } from '../render/pixelkit.js';
 import { createPed } from '../entities/pedestrians.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 
-/** L'ora del copione. Chi arriva di giorno aspetta il buio, come in M3. */
+/** The script's time. Whoever arrives by day waits for dark, as in M3. */
 const APPUNTAMENTO = 22 + 40 / 60;
-/** Quanti vengono a prendersi i fogli. Sei furgoni, sei uomini. */
+/** How many come to take the sheets. Six vans, six men. */
 const AGGUATO = 6;
-/** Dopo quanti secondi di sparatoria cade Oh Se-jung. */
+/** After how many seconds of shooting Oh Se-jung falls. */
 const CADE = 16;
-/** Quanto si allarga la camera dalla cima della gru, e per quanto. */
+/** How far the camera widens from the top of the crane, and for how long. */
 const ZOOM_GRU = 0.5;
 const ZOOM_T = 7;
 
-/** I due fogli. Un oggetto solo: sono spillati insieme dal momento in cui li prendi. */
+/** The two sheets. A single object: they're stapled together from the moment you take them. */
 export const FOGLI = { id: 'fogli', label: 'the autopsy report and the crane log' };
 
 function sites(game) {
   if (M4._sites) return M4._sites;
   const city = game.city;
-  // I moli del porto, non gli scali sul Han: quelli sono pontili da traghetto.
-  // La scelta è deterministica come tutti gli indirizzi della storia (§5.29) —
-  // si prende il secondo, che è quello che sta in mezzo al piazzale container.
+  // The port's piers, not the landings on the Han: those are ferry jetties.
+  // The choice is deterministic like all the story's addresses (§5.29) —
+  // it takes the second, which is the one in the middle of the container yard.
   const piers = (city.piers || []).filter((p) => !p.river && (p.region || 'seoul') === 'seoul');
   const pier = piers[1] || piers[0] || null;
   if (!pier) { M4._sites = {}; return M4._sites; }
-  // L'ufficio di banchina sta alla radice del molo, dal lato di terra: è dove
-  // arriva chi viene in macchina, ed è l'unico punto del molo che ha un muro.
+  // The quay office stands at the root of the pier, on the land side: it's where
+  // whoever comes by car arrives, and it's the only point on the pier that has a wall.
   const office = { x: pier.x + pier.w - 90, y: pier.y + pier.h / 2 };
   let crane = null;
   let bestD = Infinity;
@@ -62,9 +62,9 @@ function sites(game) {
     const d = (p.x - office.x) ** 2 + (p.y - office.y) ** 2;
     if (d < bestD) { bestD = d; crane = p; }
   }
-  // La foce: dove il Han finisce nel mare. Ci si arriva solo per acqua, ed è
-  // l'unica meta di tutta la campagna che non ha una strada (la carta lo dice da
-  // sola con una retta, §5.30).
+  // The river mouth: where the Han ends in the sea. You can only get there by water, and it's
+  // the only destination in the whole campaign that has no road (the map says so by
+  // itself with a straight line, §5.30).
   const midY = (city.river.y0 + city.river.y1) / 2;
   const shore = city.coastAt ? city.coastAt(midY) : city.waterX;
   const foce = { x: Math.max(140, shore - 260), y: midY };
@@ -72,7 +72,7 @@ function sites(game) {
   return M4._sites;
 }
 
-/** La barca ormeggiata più vicina al molo. È lì dal boot e non se ne va (§5.10). */
+/** The moored boat nearest the pier. It's been there since boot and doesn't leave (§5.10). */
 function barcaVicina(game, near) {
   let best = null;
   let bestD = Infinity;
@@ -85,10 +85,10 @@ function barcaVicina(game, near) {
 }
 
 /**
- * I fogli. Se li hai in mano non c'è niente da fare; se li hai persi morendo, il
- * blip va **su di loro** e la fase lo dice. Tutte le fasi da qui in fondo
- * cominciano con questa riga, ed è il motivo per cui l'oggetto trasportabile
- * cambia qualcosa: senza, morire con addosso la prova non costerebbe niente.
+ * The sheets. If you have them in hand there's nothing to do; if you lost them by dying, the
+ * blip goes **on them** and the phase says so. All the phases from here to the end
+ * start with this line, and it's why the carriable object
+ * changes something: without it, dying with the evidence on you would cost nothing.
  */
 function foglioPerso(ctx) {
   const held = ctx.game.carry.dropped;
@@ -98,7 +98,7 @@ function foglioPerso(ctx) {
   return true;
 }
 
-/** Toglie di mezzo quello che la missione ha messo in strada. */
+/** Removes what the mission put in the street. */
 function sgombera(game) {
   for (const p of M4._agguato || []) p.gone = true;
   M4._agguato = null;
@@ -106,9 +106,9 @@ function sgombera(game) {
   game.camera.setZoomTarget(1);
 }
 
-// --- i pannelli -------------------------------------------------------------------
+// --- the panels -------------------------------------------------------------------
 
-/** Una fila di container, in prospettiva finta: due tinte e le ombre a destra. */
+/** A row of containers, in fake perspective: two tints and the shadows on the right. */
 function containers(P, y0, rows, opts = {}) {
   const ctx = P.ctx;
   const { from = 0.02, to = 0.98, h = 0.09, gap = 0.012, seed = 4 } = opts;
@@ -129,7 +129,7 @@ function containers(P, y0, rows, opts = {}) {
   }
 }
 
-/** Una gru di banchina, vista di lato: due gambe, un braccio, un tirante. */
+/** A quay crane, seen from the side: two legs, a boom, a tie rod. */
 function crane(P, x, baseY, s, color = '#2a333c') {
   const ctx = P.ctx;
   ctx.strokeStyle = color;
@@ -140,8 +140,8 @@ function crane(P, x, baseY, s, color = '#2a333c') {
   ctx.moveTo(x + s * 0.28, baseY); ctx.lineTo(x + s * 0.06, top);
   ctx.moveTo(x - s * 0.2, baseY - s * 0.35); ctx.lineTo(x + s * 0.22, baseY - s * 0.35);
   ctx.stroke();
-  // Il braccio, che sporge verso l'acqua: è quello che la fa leggere come gru e
-  // non come traliccio.
+  // The boom, jutting out over the water: it's what makes it read as a crane and
+  // not as a pylon.
   ctx.lineWidth = Math.max(2, s * 0.05);
   ctx.beginPath();
   ctx.moveTo(x + s * 0.1, top);
@@ -156,13 +156,13 @@ function crane(P, x, baseY, s, color = '#2a333c') {
 
 export const APERTURA = [
   {
-    // Il porto dall'alto. Nessuno dentro: sono file di ferro e acqua nera, e
-    // servono a dire quanto è grande il posto in cui si sta per entrare.
+    // The port from above. Nobody inside: they're rows of iron and black water, and
+    // they're there to say how big the place you're about to enter is.
     id: 'm4-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#0b1219', '#050709', 0.5);
-      // L'acqua, in alto: il porto si guarda da terra verso il largo.
+      // The water, at the top: the port is seen from land towards the open sea.
       ctx.fillStyle = '#070c12';
       ctx.fillRect(P.x, P.y, P.w, P.h * 0.3);
       for (let i = 0; i < 26; i++) {
@@ -172,12 +172,12 @@ export const APERTURA = [
       ctx.fillStyle = '#131a20';
       ctx.fillRect(P.x, py(P, 0.3), P.w, P.h * 0.7);
       containers(P, 0.42, 5, { seed: 4 });
-      // Le gru sono **più chiare** del piazzale, non più scure: di notte un
-      // traliccio scuro su fondo scuro non è una silhouette, è niente.
+      // The cranes are **lighter** than the yard, not darker: at night a
+      // dark pylon on a dark background isn't a silhouette, it's nothing.
       crane(P, px(P, 0.2), py(P, 0.42), P.h * 0.36, '#5a6975');
       crane(P, px(P, 0.55), py(P, 0.4), P.h * 0.32, '#4e5c68');
       crane(P, px(P, 0.86), py(P, 0.44), P.h * 0.3, '#596773');
-      // Due lampioni da piazzale: la sola luce, e fredda.
+      // Two yard floodlights: the only light, and cold.
       glow(P, px(P, 0.32), py(P, 0.5), P.h * 0.3, '#c8d8ea', 0.14);
       glow(P, px(P, 0.72), py(P, 0.62), P.h * 0.28, '#c8d8ea', 0.12);
       vignette(P, 0.6);
@@ -185,16 +185,16 @@ export const APERTURA = [
     },
   },
   {
-    // L'ufficio di banchina. Una finestra accesa in mezzo al buio, e dentro un
-    // uomo solo: il pannello è tutto in quel rettangolo di luce.
+    // The quay office. A lit window in the middle of the dark, and inside a
+    // lone man: the panel is all in that rectangle of light.
     id: 'm4-2',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#070a0e');
       containers(P, 0.06, 2, { seed: 9, h: 0.11 });
-      // Il capannone, e la finestra. Al primo provino la stanza era un francobollo
-      // e l'uomo dentro un pixel: se il soggetto è «una stanza accesa con dentro
-      // qualcuno», la stanza deve prendere metà pannello.
+      // The shed, and the window. At the first test the room was a postage stamp
+      // and the man inside a pixel: if the subject is “a lit room with
+      // someone inside”, the room must take half the panel.
       ctx.fillStyle = '#151b22';
       ctx.fillRect(px(P, 0.08), py(P, 0.26), P.w * 0.84, P.h * 0.62);
       glow(P, px(P, 0.5), py(P, 0.5), P.h * 0.7, '#cfe8dd', 0.26);
@@ -202,16 +202,16 @@ export const APERTURA = [
       ctx.fillRect(px(P, 0.2), py(P, 0.32), P.w * 0.6, P.h * 0.46);
       ctx.fillStyle = 'rgba(214,240,228,0.75)';
       ctx.fillRect(px(P, 0.215), py(P, 0.335), P.w * 0.57, P.h * 0.43);
-      // Il montante della finestra: senza, il vetro è un muro chiaro.
+      // The window mullion: without it, the glass is a light wall.
       ctx.fillStyle = 'rgba(30,44,40,0.8)';
       ctx.fillRect(px(P, 0.495), py(P, 0.335), P.w * 0.012, P.h * 0.43);
-      // Lui, di schiena, dentro la finestra, e il tavolo davanti.
+      // Him, from behind, inside the window, and the table in front.
       figure(P, 'sejung', px(P, 0.4), py(P, 0.72), unitScale(P, 0.42, 34), 'back', { crop: 34 });
       ctx.fillStyle = '#7a6a52';
       ctx.fillRect(px(P, 0.26), py(P, 0.7), P.w * 0.42, P.h * 0.045);
       ctx.fillStyle = PAPER;
       ctx.fillRect(px(P, 0.44), py(P, 0.682), P.w * 0.13, P.h * 0.032);
-      // La lampada al neon appesa: due righe chiare in cima alla stanza.
+      // The hanging neon lamp: two light lines at the top of the room.
       ctx.fillStyle = 'rgba(240,255,246,0.85)';
       ctx.fillRect(px(P, 0.33), py(P, 0.36), P.w * 0.34, P.h * 0.014);
       ctx.fillStyle = '#0a0d11';
@@ -221,9 +221,9 @@ export const APERTURA = [
     },
   },
   {
-    // I due fogli sul tavolo. È il pannello che il giocatore deve ricordare fra
-    // dieci minuti, quando li avrà in mano: quindi sono grandi, dritti e diversi
-    // fra loro — uno è un modulo timbrato, l'altro è una griglia di orari.
+    // The two sheets on the table. It's the panel the player must remember ten
+    // minutes later, when they have them in hand: so they're large, straight and different
+    // from each other — one is a stamped form, the other a grid of times.
     id: 'm4-3',
     draw(P) {
       const ctx = P.ctx;
@@ -231,7 +231,7 @@ export const APERTURA = [
       glow(P, px(P, 0.5), py(P, 0.4), P.h * 0.8, '#cfe8dd', 0.16);
       ctx.fillStyle = '#5c4c38';
       ctx.fillRect(P.x, py(P, 0.12), P.w, P.h * 0.88);
-      // Il referto: modulo con la fascia rossa e il timbro.
+      // The medical report: a form with the red band and the stamp.
       ctx.save();
       ctx.translate(px(P, 0.29), py(P, 0.52));
       ctx.rotate(-0.06);
@@ -254,8 +254,8 @@ export const APERTURA = [
       ctx.fillText('부검', P.w * 0.1, P.h * 0.2);
       ctx.textAlign = 'left';
       ctx.restore();
-      // Il registro della gru: righe e orari, niente timbri. Due fogli che si
-      // somigliano sono un foglio solo, e questa scena ne conta due.
+      // The crane log: lines and times, no stamps. Two sheets that
+      // look alike are a single sheet, and this scene counts two.
       ctx.save();
       ctx.translate(px(P, 0.71), py(P, 0.5));
       ctx.rotate(0.05);
@@ -287,21 +287,21 @@ export const APERTURA = [
     },
   },
   {
-    // Oh parla senza voltarsi, e resta di spalle per tutto il pannello: non
-    // guarda in faccia quello a cui sta consegnando la prova che lo ammazzerà.
+    // Oh speaks without turning round, and stays with his back to us for the whole panel: he doesn't
+    // look in the face of the man he's handing the evidence that will kill him.
     id: 'm4-4',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#161d21', '#080b0e', 0.5);
       glow(P, px(P, 0.62), py(P, 0.24), P.h * 0.7, '#cfe8dd', 0.22);
       block(P, px(P, 0.0), py(P, 0.02), P.w * 0.18, P.h * 0.52, '#101519');
-      // Di spalle e **in alto**: le tre battute si prendono il terzo basso del
-      // pannello, e una figura intera lì sotto è una figura che non c'è.
-      // Con `crop` corto la nuca resta una sagoma tonda e sembra un vaso: le
-      // spalle sono quello che la fa leggere come una persona di schiena.
+      // From behind and **high up**: the three lines take the bottom third of the
+      // panel, and a full figure down there is a figure that isn't there.
+      // With a short `crop` the nape stays a round shape and looks like a vase: the
+      // shoulders are what make it read as a person seen from behind.
       figure(P, 'sejung', px(P, 0.72), py(P, 0.47), unitScale(P, 0.46, 34), 'back', { crop: 34 });
-      // Il foglio che gira verso di noi: è l'unico gesto della scena, quindi sta
-      // dall'altra parte del pannello e in piena luce.
+      // The sheet turning towards us: it's the scene's only gesture, so it's on
+      // the other side of the panel and in full light.
       ctx.save();
       ctx.translate(px(P, 0.32), py(P, 0.28));
       ctx.rotate(0.12);
@@ -324,31 +324,31 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // L'alba, e il silenzio dopo. Dopo venti minuti di sparatoria e motovedette
-    // questo pannello **non deve avere niente dentro**: è metà del suo lavoro.
+    // Dawn, and the silence afterwards. After twenty minutes of shooting and patrol boats
+    // this panel **must have nothing in it**: that's half its job.
     id: 'm4-5',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#f0b07a', '#5d6d86', 0.42);
-      // Il sole basso, dietro la foschia: un disco tenue, non una palla.
+      // The low sun, behind the haze: a faint disc, not a ball.
       glow(P, px(P, 0.72), py(P, 0.34), P.h * 0.5, '#ffd7a0', 0.34);
       ctx.fillStyle = 'rgba(255,214,160,0.5)';
       ctx.beginPath();
       ctx.arc(px(P, 0.72), py(P, 0.34), P.h * 0.075, 0, Math.PI * 2);
       ctx.fill();
-      // La riva lontana: una riga sola, bassa.
+      // The distant shore: a single line, low.
       ctx.fillStyle = 'rgba(40,52,66,0.75)';
       ctx.fillRect(P.x, py(P, 0.46), P.w, P.h * 0.03);
       ctx.fillStyle = '#4c5f74';
       ctx.fillRect(P.x, py(P, 0.49), P.w, P.h * 0.51);
-      // L'acqua: righe orizzontali che si allargano verso il basso.
+      // The water: horizontal lines widening towards the bottom.
       for (let i = 0; i < 30; i++) {
         const v = 0.5 + hash(i * 4.1) * 0.48;
         ctx.fillStyle = `rgba(255,205,160,${0.05 + hash(i * 2.7) * 0.16})`;
         ctx.fillRect(px(P, hash(i * 7.3) * 0.9), py(P, v), P.w * (0.04 + hash(i * 3.1) * 0.12), 2);
       }
-      // La barca, ferma, piccola e di taglio: se è grande diventa una fuga, e la
-      // fuga è finita.
+      // The boat, still, small and edge-on: if it's large it becomes an escape, and the
+      // escape is over.
       ctx.fillStyle = '#20262e';
       ctx.beginPath();
       ctx.moveTo(px(P, 0.28), py(P, 0.72));
@@ -364,13 +364,13 @@ export const CHIUSURA = [
     },
   },
   {
-    // La riga cerchiata. Il pannello ha **un** lavoro: far leggere `171`. Quindi
-    // il numero è grande, il cerchio non ci passa sopra, e non c'è altro.
+    // The circled line. The panel has **one** job: make `171` readable. So
+    // the number is large, the circle doesn't go over it, and there's nothing else.
     id: 'm4-6',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#2a3138');
-      // Il fondo della barca: doghe bagnate.
+      // The bottom of the boat: wet planks.
       for (let i = 0; i < 7; i++) {
         ctx.fillStyle = i % 2 ? '#333c45' : '#2c343c';
         ctx.fillRect(P.x, py(P, i * 0.145), P.w, P.h * 0.145);
@@ -383,7 +383,7 @@ export const CHIUSURA = [
       const h = P.h * 0.72;
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.fillRect(-w / 2 + 6, -h / 2 + 7, w, h);
-      // Bagnato: la carta è più scura sui bordi e trasparente agli angoli.
+      // Wet: the paper is darker at the edges and transparent at the corners.
       ctx.fillStyle = '#d9d3c2';
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.fillStyle = 'rgba(90,100,110,0.22)';
@@ -393,7 +393,7 @@ export const CHIUSURA = [
       ctx.fillRect(-w / 2, -h / 2, w, Math.max(2, h * 0.02));
       ctx.fillStyle = 'rgba(40,38,34,0.4)';
       for (let i = 0; i < 4; i++) ctx.fillRect(-w * 0.42, -h * 0.34 + i * h * 0.1, w * (i % 2 ? 0.62 : 0.44), h * 0.02);
-      // La riga che conta.
+      // The line that counts.
       ctx.font = `800 ${Math.round(P.h * 0.11)}px ui-monospace, monospace`;
       ctx.fillStyle = '#1d1c19';
       ctx.textAlign = 'center';
@@ -414,14 +414,14 @@ export const CHIUSURA = [
     },
   },
   {
-    // Le due stampe, affiancate. **Non c'è nessuna freccia e nessun cerchio**: la
-    // differenza sta in mezzo alle due facce e il giocatore deve trovarla lui.
+    // The two prints, side by side. **There's no arrow and no circle**: the
+    // difference lies between the two faces and the player must find it.
     //
-    // La stampa del funerale è quella della cutscene (§5.28), disegnata com'è
-    // disegnata la griglia; la fotografia vecchia è la stessa **specchiata**. Il
-    // testo dice quello che si vede a schermo, e non il contrario: chi tocca
-    // questo pannello controlli il pannello 11 dell'apertura prima di girare un
-    // `flip`, o l'indizio si contraddice da solo.
+    // The funeral print is the cutscene's (§5.28), drawn the way
+    // the grid is drawn; the old photograph is the same one **mirrored**. The
+    // text says what is seen on screen, and not the other way round: whoever touches
+    // this panel should check panel 11 of the opening before turning a
+    // `flip`, or the clue contradicts itself.
     id: 'm4-7',
     draw(P) {
       const ctx = P.ctx;
@@ -456,10 +456,10 @@ export const CHIUSURA = [
     },
   },
   {
-    // Kkachi, sul quadrante della radio della barca. La domanda e la risposta:
-    // due battute e basta, perché il riquadro delle battute cresce con il testo
-    // e a cinque voci **esce dal pannello** — è successo al primo provino, e la
-    // prima riga finiva sopra il bordo di sopra.
+    // Kkachi, on the dial of the boat's radio. The question and the answer:
+    // two lines and no more, because the lines box grows with the text
+    // and with five voices **it spills out of the panel** — it happened at the first test, and the
+    // first line ended up over the top edge.
     id: 'm4-8',
     draw(P) {
       flat(P, '#080b10');
@@ -474,10 +474,10 @@ export const CHIUSURA = [
     },
   },
   {
-    // Il fruscio. **Un pannello quasi vuoto, e va tenuto**: senza voce il silenzio
-    // di Kkachi va disegnato o non si sente (decisione 1 di `08-domande-aperte.md`),
-    // e questi tre secondi sono metà del personaggio. Il quadrante è più in basso
-    // e più spento del pannello prima: è la stessa radio, tre secondi dopo.
+    // The hiss. **An almost empty panel, and it must be kept**: without a voice Kkachi's
+    // silence must be drawn or it isn't heard (decision 1 of `08-domande-aperte.md`),
+    // and these three seconds are half the character. The dial is lower
+    // and dimmer than in the previous panel: it's the same radio, three seconds later.
     id: 'm4-8b',
     draw(P) {
       const ctx = P.ctx;
@@ -486,7 +486,7 @@ export const CHIUSURA = [
       dial(P, px(P, 0.22), py(P, 0.2), P.w * 0.56, P.h * 0.22, {
         from: 90, to: 93, mark: 91.45, label: '91.45',
       });
-      // Il fruscio, disegnato: una banda di puntini che non dice niente.
+      // The hiss, drawn: a band of dots that says nothing.
       for (let i = 0; i < 220; i++) {
         ctx.fillStyle = `rgba(226,236,248,${hash(i * 3.1) * 0.14})`;
         ctx.fillRect(px(P, 0.22 + hash(i * 1.7) * 0.56), py(P, 0.46 + hash(i * 5.3) * 0.06), 2, 2);
@@ -499,9 +499,9 @@ export const CHIUSURA = [
     },
   },
   {
-    // L'ultimo pannello dell'atto: il molo di giorno, vuoto, con il sigillo
-    // inchiodato sul container. La data è la stessa del manifesto di Hongdae, e
-    // non lo dice nessuno: sta scritta due volte in due posti diversi.
+    // The act's last panel: the pier by day, empty, with the seal
+    // nailed onto the container. The date is the same as on the Hongdae manifest, and
+    // nobody says so: it's written twice in two different places.
     id: 'm4-9',
     draw(P) {
       const ctx = P.ctx;
@@ -510,7 +510,7 @@ export const CHIUSURA = [
       ctx.fillRect(P.x, py(P, 0.36), P.w, P.h * 0.64);
       containers(P, 0.12, 2, { seed: 21, h: 0.12 });
       crane(P, px(P, 0.84), py(P, 0.4), P.h * 0.3, '#7a848f');
-      // Il container in primo piano: grande, e con la carta bianca sopra.
+      // The container in the foreground: large, and with the white paper on it.
       ctx.fillStyle = '#4a5a52';
       ctx.fillRect(px(P, 0.1), py(P, 0.42), P.w * 0.62, P.h * 0.42);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -525,7 +525,7 @@ export const CHIUSURA = [
   },
 ];
 
-// --- la missione --------------------------------------------------------------------
+// --- the mission --------------------------------------------------------------------
 
 export const M4 = {
   id: 'm4',
@@ -536,9 +536,9 @@ export const M4 = {
   prepare(game) {
     const s = sites(game);
     if (!s.office) return;
-    // Oh Se-jung sta all'ufficio di banchina, in strada e non dentro un edificio:
-    // al porto non ci sono vetrine, e la sua stanza è un pannello. Come tutti gli
-    // attori, se muore non torna — ed è quello che succede a metà missione.
+    // Oh Se-jung is at the quay office, in the street and not inside a building:
+    // at the port there are no shopfronts, and his room is a panel. Like all
+    // actors, if he dies he doesn't come back — and that's what happens halfway through the mission.
     game.actors.define('sejung', {
       x: s.office.x, y: s.office.y,
       kind: 'civil', name: 'Oh Se-jung', hangul: '오세중',
@@ -548,8 +548,8 @@ export const M4 = {
 
   phases: [
     {
-      // Chun-sik chiama e chiede di **non** andare. Il giocatore ci va: è l'unica
-      // missione dell'atto che comincia con qualcuno che prova a fermarlo.
+      // Chun-sik calls and asks him **not** to go. The player goes: it's the only
+      // mission in the act that starts with someone trying to stop him.
       id: 'chiamata',
       hint: 'Chun-sik on the phone',
       enter(ctx) {
@@ -569,8 +569,8 @@ export const M4 = {
         const s = sites(ctx.game);
         if (!s.office) { ctx.next(); return; }
         ctx.mark(s.office.x, s.office.y, { label: '7번 부두' });
-        // L'ora è del copione, e come in M3 è un appuntamento: chi arriva di
-        // giorno aspetta lì il buio invece di guardare l'orologio girare.
+        // The time is the script's, and as in M3 it's an appointment: whoever arrives by
+        // day waits there for dark instead of watching the clock turn.
         ctx.point({
           id: 'notte',
           key: 'F',
@@ -592,8 +592,8 @@ export const M4 = {
     panelPhase('m4-apertura', APERTURA),
 
     {
-      // I due fogli. Da qui in poi il giocatore ha qualcosa in mano che può
-      // perdere, ed è la prima volta in tutta la campagna.
+      // The two sheets. From here on the player has something in hand they can
+      // lose, and it's the first time in the whole campaign.
       id: 'registro',
       hint: 'Take the report and the log',
       enter(ctx) {
@@ -624,9 +624,9 @@ export const M4 = {
     },
 
     {
-      // L'agguato. Sei uomini fra i container, che arrivano dai due capi: non è
-      // una scena scritta a mano, sono pedoni ostili normali — quindi mischia,
-      // raggi, coperture e onda d'urto li trovano senza sapere niente di M4.
+      // The ambush. Six men among the containers, coming from both ends: it isn't
+      // a hand-written scene, they're ordinary hostile pedestrians — so melee,
+      // rays, cover and shockwave find them without knowing anything about M4.
       id: 'sparatoria',
       hint: 'Six headlights have come on outside',
       enter(ctx) {
@@ -634,12 +634,12 @@ export const M4 = {
         const s = sites(game);
         ctx.state.t = 0;
         ctx.state.caduto = ctx.state.caduto || 0;
-        // **Prima di ogni altra cosa**, e anche quando la fase rientra solo per
-        // far riprendere i fogli: chi era rimasto in piedi al tentativo prima se
-        // ne va. Sei nuovi e sei vecchi sarebbero dodici — e soprattutto, mentre
-        // eri in corsia lo streaming si è portato via i vecchi (`gone`), quindi
-        // tenerli voleva dire una sparatoria che finisce da sola nel frame in cui
-        // raccogli i fogli, senza che tu abbia sparato un colpo.
+        // **Before anything else**, and even when the phase re-enters only to
+        // let you pick up the sheets again: whoever was left standing from the previous attempt
+        // leaves. Six new and six old would be twelve — and above all, while
+        // you were in the ward streaming took the old ones away (`gone`), so
+        // keeping them meant a shoot-out that ends by itself in the frame in which
+        // you pick up the sheets, without you firing a shot.
         sgombera(game);
         if (foglioPerso(ctx)) return;
         if (!s.office) { ctx.next(); return; }
@@ -651,10 +651,10 @@ export const M4 = {
         if (game.carry.dropped || !s.office) return;
         const pl = game.player;
         const lontano = game.indoors || Math.hypot(pl.x - s.office.x, pl.y - s.office.y) > 900;
-        // **L'agguato nasce quando ci sei.** Nascere in `enter` voleva dire che
-        // morire mandava sei uomini a presidiare un piazzale vuoto: lo streaming
-        // se li portava via mentre eri in corsia (`gone`), e al ritorno la fase si
-        // chiudeva da sola perché non era rimasto nessuno da battere.
+        // **The ambush spawns when you're there.** Spawning in `enter` meant that
+        // dying sent six men to guard an empty yard: streaming
+        // took them away while you were in the ward (`gone`), and on your return the phase
+        // closed by itself because nobody was left to beat.
         if (!M4._agguato) {
           if (lontano) return;
           const out = [];
@@ -674,13 +674,13 @@ export const M4 = {
           ctx.toast('Six headlights come on at the far end of the yard', 3.6);
           return;
         }
-        // Lontano dal molo la scena si mette in pausa invece di risolversi da sé.
+        // Far from the pier the scene pauses instead of resolving itself.
         if (lontano) return;
         ctx.state.t += dt;
         const vivi = (M4._agguato || []).filter((p) => !p.dead && !p.gone);
-        // Oh Se-jung cade a metà scena, e **il gioco non fa un pannello**: un
-        // toast e il tonfo. Non muore dicendo l'ultima frase utile — l'ha già
-        // detta, ed è quello che rende la sua morte quello che è.
+        // Oh Se-jung falls halfway through the scene, and **the game doesn't make a panel**: a
+        // toast and the thud. He doesn't die saying the last useful sentence — he's already
+        // said it, and that's what makes his death what it is.
         if (!ctx.state.caduto && ctx.state.t > CADE) {
           ctx.state.caduto = 1;
           game.actors.die('sejung', game, 0.2, 0.6);
@@ -692,9 +692,9 @@ export const M4 = {
     },
 
     {
-      // La gru. Non ci si sale — una quota percorribile non c'è — ma quello che
-      // il copione voleva da lassù è *vedere quanto è grande il posto*, e quello
-      // la camera lo sa fare: si allarga al minimo consentito per sette secondi.
+      // The crane. You don't climb it — there's no walkable height — but what
+      // the script wanted from up there is *seeing how big the place is*, and that
+      // the camera can do: it widens to the minimum allowed for seven seconds.
       id: 'gru',
       hint: 'The crane at the end of the pier: from up there you can see the way out',
       enter(ctx) {
@@ -735,9 +735,9 @@ export const M4 = {
     },
 
     {
-      // La fuga in barca. Le tre stelle non sono una punizione: sono quello che
-      // mette in acqua le motovedette e in aria l'elicottero (§5.5), cioè la
-      // scena. Da tre stelle in su non si viene ammanettati, ed è voluto.
+      // The escape by boat. The three stars aren't a punishment: they're what
+      // puts the patrol boats in the water and the helicopter in the air (§5.5), that is the
+      // scene. From three stars up you don't get cuffed, and it's deliberate.
       id: 'barca',
       hint: 'Take the boat down to the mouth of the Han',
       enter(ctx) {
@@ -757,14 +757,14 @@ export const M4 = {
         if (game.carry.dropped || !s.foce) return;
         const pl = game.player;
         const marine = !pl.onFoot && VEHICLE_TYPES[pl.vehicle?.kind]?.marine;
-        // Il blip segue quello che manca: prima la barca, poi la foce.
+        // The blip follows what's missing: first the boat, then the river mouth.
         if (marine) ctx.mark(s.foce.x, s.foce.y, { label: '한강 하구' });
         else if (M4._barca && !M4._barca.dead) ctx.mark(M4._barca.x, M4._barca.y, { label: '배' });
         if (!marine) return;
         if (Math.hypot(pl.x - s.foce.x, pl.y - s.foce.y) > 320) return;
-        // Arrivati: il motore si spegne e le stelle cadono. Non è un condono —
-        // è l'alba del pannello dopo, e con quattro motovedette addosso quella
-        // tavola non si guarda.
+        // Arrived: the engine switches off and the stars drop. It isn't an amnesty —
+        // it's the dawn of the next panel, and with four patrol boats on you that
+        // board can't be watched.
         game.wanted.reset();
         game.police.standDown(game, true);
         ctx.next();
@@ -775,9 +775,9 @@ export const M4 = {
   ],
 
   /**
-   * Fine dell'atto, quasi: **i fogli restano in mano**. R1 comincia con Jae-min
-   * in piedi davanti a Chun-sik che non li posa, e sarebbe una battuta senza
-   * oggetto se qui li si buttasse via.
+   * End of the act, almost: **the sheets stay in hand**. R1 starts with Jae-min
+   * standing in front of Chun-sik, who doesn't put them down, and it would be a line without an
+   * object if they were thrown away here.
    */
   finish(game) {
     sgombera(game);
