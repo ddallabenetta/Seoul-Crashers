@@ -18,7 +18,7 @@ export async function loadAssets(timeoutMs = 8000) {
   const fetchImg = (src) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => { console.warn(`asset mancante: ${src}`); resolve(null); };
+    img.onerror = () => { console.warn(`missing asset: ${src}`); resolve(null); };
     img.src = new URL(`../../assets/${src}`, import.meta.url).href;
   });
   // `paint` è la vernice in scala di grigi che il gioco tinge (veicoli): senza,

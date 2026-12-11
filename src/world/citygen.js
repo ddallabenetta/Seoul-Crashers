@@ -983,7 +983,7 @@ function fillAirportBlock(rng, city, block, district) {
   city.buildings.push(makeBuilding(rng, district, term.x, term.y, term.w, term.h, {
     style: 'glass', h3d: 62, color: '#7f8b96', signChance: 0,
   }));
-  city.landmarks.push({ name: 'Aeroporto di Gimpo', hangul: '김포공항', x: term.x + term.w / 2, y: term.y + term.h / 2 });
+  city.landmarks.push({ name: 'Gimpo Airport', hangul: '김포공항', x: term.x + term.w / 2, y: term.y + term.h / 2 });
   const tower = at(rwOff + rwLen * 0.2, D * 0.78, 46, 46);
   city.buildings.push(makeBuilding(rng, district, tower.x, tower.y, tower.w, tower.h, {
     style: 'tower', h3d: 172, color: '#9aa3ad', signChance: 0,
@@ -1050,7 +1050,7 @@ function fillPortBlock(rng, city, block, district) {
       rot: Math.PI / 2, z: 168, solid: true, r: 28,
     });
   }
-  city.landmarks.push({ name: 'Terminal container', hangul: '컨테이너 터미널', x: bx + bw * 0.4, y: by + bh / 2 });
+  city.landmarks.push({ name: 'Container terminal', hangul: '컨테이너 터미널', x: bx + bw * 0.4, y: by + bh / 2 });
 }
 
 /** Arredo urbano lungo i bordi di un isolato. */
@@ -1323,10 +1323,10 @@ const TURF_ANCHORS = [
 // metterlo: il distretto preferito spesso non ha cortili buoni e la ricerca
 // finisce altrove, e un "cortile dietro il club" in mezzo ai container stona.
 const TURF_PLACES = {
-  urban: ['Il cortile dietro il club', 'Il vicolo dei debiti', 'Il retro del mercato'],
-  dock: ['Magazzino 7', 'Il piazzale dei container'],
-  port: ['Magazzino 7', 'La banchina nord'],
-  rural: ['Il capannone sulla provinciale', 'Il deposito fra i campi'],
+  urban: ['The yard behind the club', 'Debt Alley', 'Behind the market'],
+  dock: ['Warehouse 7', 'The container yard'],
+  port: ['Warehouse 7', 'The north quay'],
+  rural: ['The shed on the county road', 'The depot among the fields'],
 };
 
 function placeTurfs(city) {

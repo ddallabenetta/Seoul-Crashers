@@ -30,7 +30,7 @@ const HALLA = { x: 3600, y: 2480, rx: 1500, ry: 600, h: 300 };
 // colori, pesi e **mix di negozi** descrivono solo Jeju.
 const DISTRICTS = [
   {
-    id: 'hongdae', name: 'Jeju City', hangul: '제주시', subtitle: 'Dongmun, il mercato e i vicoli sotto il vulcano',
+    id: 'hongdae', name: 'Jeju City', hangul: '제주시', subtitle: 'Dongmun, the market and the alleys under the volcano',
     seed: { x: 0.45, y: 0.25 }, block: { minLot: 56, maxLot: 118, gapChance: 0.11 }, grid: { step: [150, 245], superblock: 0.14, jog: 0.2 },
     heights: [34, 120], styles: ['stone', 'concrete', 'panel'], facade: ['#b4a58c', '#8f8b82', '#a58f7a', '#7d8c90', '#c0b090'], roof: '#52443d',
     accent: '#ff9b5f', accent2: '#7cf3ff', ground: '#30333b', sidewalk: '#5a575a', signDensity: 0.86, treeDensity: 0.16,
@@ -42,7 +42,7 @@ const DISTRICTS = [
     trafficDensity: 1, pedDensity: 1.5, pedMix: ['tourist', 'tourist', 'civil', 'civil', 'student', 'worker'], vehicleMix: ['hatch', 'sedan', 'taxi', 'suv', 'van', 'bus'],
   },
   {
-    id: 'myeongdong', name: 'Seongsan', hangul: '성산', subtitle: 'Il cratere dell’alba e le case di pietra',
+    id: 'myeongdong', name: 'Seongsan', hangul: '성산', subtitle: 'The sunrise crater and the stone houses',
     seed: { x: 0.86, y: 0.36 }, block: { minLot: 72, maxLot: 154, gapChance: 0.14 }, grid: { step: [170, 280], superblock: 0.2, jog: 0.12 },
     heights: [26, 78], styles: ['stone', 'stone', 'panel'], facade: ['#6c6a64', '#7a766c', '#5f6460', '#8a806e'], roof: '#3a3633',
     accent: '#ffd36a', accent2: '#ff7a6a', ground: '#33342f', sidewalk: '#5a554b', signDensity: 0.6, treeDensity: 0.26,
@@ -51,7 +51,7 @@ const DISTRICTS = [
     trafficDensity: 0.78, pedDensity: 1, pedMix: ['tourist', 'tourist', 'civil', 'worker'], vehicleMix: ['hatch', 'suv', 'suv', 'taxi', 'van', 'bus'],
   },
   {
-    id: 'itaewon', name: 'Aewol', hangul: '애월', subtitle: 'Caffè sul mare, muretti di pietra e surfisti',
+    id: 'itaewon', name: 'Aewol', hangul: '애월', subtitle: 'Seaside cafés, stone walls and surfers',
     seed: { x: 0.14, y: 0.42 }, block: { minLot: 64, maxLot: 142, gapChance: 0.19 }, grid: { step: [190, 330], superblock: 0.3, jog: 0.16 },
     heights: [26, 84], styles: ['panel', 'stone', 'brick'], facade: ['#9fc4bd', '#e0b8a0', '#b4c8d8', '#d8d0a8', '#c8a0a8'], roof: '#4a4440',
     accent: '#4ad9d1', accent2: '#ffad5e', ground: '#2f3530', sidewalk: '#555a4e', signDensity: 0.64, treeDensity: 0.33,
@@ -60,7 +60,7 @@ const DISTRICTS = [
     trafficDensity: 0.7, pedDensity: 0.95, pedMix: ['tourist', 'tourist', 'student', 'civil', 'worker'], vehicleMix: ['hatch', 'suv', 'scooter', 'van', 'sedan'],
   },
   {
-    id: 'gangnam', name: 'Seogwipo', hangul: '서귀포', subtitle: 'Cascate, alberghi e il lungomare del sud',
+    id: 'gangnam', name: 'Seogwipo', hangul: '서귀포', subtitle: 'Waterfalls, hotels and the southern seafront',
     seed: { x: 0.56, y: 0.78 }, block: { minLot: 92, maxLot: 198, gapChance: 0.08 }, grid: { step: [220, 360], superblock: 0.33, jog: 0.08 },
     heights: [50, 190], styles: ['glass', 'concrete', 'panel'], facade: ['#dfe4e2', '#c9d6d8', '#a6c4cc', '#e4d4b8', '#96b4bc'], roof: '#3b5058',
     accent: '#5fe3ff', accent2: '#d49aff', ground: '#2d3337', sidewalk: '#53616b', signDensity: 0.58, treeDensity: 0.25,
@@ -69,7 +69,7 @@ const DISTRICTS = [
     trafficDensity: 1.05, pedDensity: 1.25, pedMix: ['tourist', 'tourist', 'office', 'civil', 'civil'], vehicleMix: ['sedan', 'suv', 'sport', 'taxi', 'bus', 'van'],
   },
   {
-    id: 'docks', name: 'Jeju Port', hangul: '제주항', subtitle: 'Traghetti, container e carichi senza domande',
+    id: 'docks', name: 'Jeju Port', hangul: '제주항', subtitle: 'Ferries, containers and no-questions cargo',
     seed: { x: 0.68, y: 0.22 }, block: { minLot: 120, maxLot: 230, gapChance: 0.25 }, grid: { step: [300, 520], superblock: 0.5, jog: 0.04 },
     heights: [24, 70], styles: ['warehouse', 'warehouse', 'panel'], facade: ['#5c7a80', '#4d6a72', '#6f7a70', '#58666a'], roof: '#34464a',
     accent: '#ffd15a', accent2: '#63e0aa', ground: '#292e30', sidewalk: '#4a5351', signDensity: 0.25, treeDensity: 0.04,
@@ -78,7 +78,7 @@ const DISTRICTS = [
     trafficDensity: 0.55, pedDensity: 0.42, pedMix: ['worker', 'worker', 'gangster', 'civil'], vehicleMix: ['truck', 'truck', 'van', 'suv', 'sedan'],
   },
   {
-    id: 'gimpo', name: 'Jeju Airport', hangul: '제주공항', subtitle: 'Piste, hangar e la porta dell’isola',
+    id: 'gimpo', name: 'Jeju Airport', hangul: '제주공항', subtitle: 'Runways, hangars and the gateway to the island',
     seed: { x: 0.33, y: 0.3 }, block: { minLot: 90, maxLot: 190, gapChance: 0.25 }, grid: { step: [320, 560], superblock: 0.52, jog: 0.04 },
     heights: [22, 62], styles: ['warehouse', 'panel', 'warehouse'], facade: ['#c8d0d4', '#aab4ba', '#8d99a0', '#b4bcc0'], roof: '#46525a',
     accent: '#6fd8ff', accent2: '#ffe77c', ground: '#30362e', sidewalk: '#4e5a55', signDensity: 0.2, treeDensity: 0.18,
@@ -87,7 +87,7 @@ const DISTRICTS = [
     trafficDensity: 0.6, pedDensity: 0.52, pedMix: ['worker', 'tourist', 'tourist', 'civil', 'office'], vehicleMix: ['van', 'truck', 'sedan', 'bus', 'suv', 'taxi'],
   },
   {
-    id: 'gyeonggi', name: 'Hallasan', hangul: '한라산', subtitle: 'Mandarini, muretti di basalto e boschi di cedro',
+    id: 'gyeonggi', name: 'Hallasan', hangul: '한라산', subtitle: 'Tangerines, basalt walls and cedar woods',
     seed: { x: 0.5, y: 0.52 }, block: { minLot: 80, maxLot: 170, gapChance: 0.25 }, grid: { step: [380, 680], superblock: 0.62, jog: 0.02 },
     heights: [18, 52], styles: ['stone', 'stone', 'greenhouse'], facade: ['#6a6c5a', '#5f705a', '#7c7462', '#586a54'], roof: '#3f4a36',
     accent: '#a7e45a', accent2: '#ffd05a', ground: '#343b28', sidewalk: '#4f5542', signDensity: 0.1, treeDensity: 0.58,
@@ -106,22 +106,22 @@ const GANGS = [
 
 // I landmark cercano un lotto vicino all'ancora (normalizzata) fra gli isolati.
 const LANDMARKS = [
-  { id: 'dongmun-market', name: 'Dongmun Market', hangul: '동문시장', label: 'Mercato Dongmun', kind: 'market', district: 'hongdae', target: [0.45, 0.25], style: 'warehouse', w: 150, h: 110, h3d: 70, color: '#ae7152', roofColor: '#554139', types: ['urban'] },
-  { id: 'jeju-city', name: 'Jeju City', hangul: '제주시', label: 'Città di Jeju', kind: 'city', district: 'hongdae', target: [0.5, 0.27], style: 'tower', w: 100, h: 100, h3d: 175, color: '#6e8a94', roofColor: '#394e57', types: ['urban'] },
-  { id: 'seongsan-ilchulbong', name: 'Seongsan Ilchulbong', hangul: '성산일출봉', label: 'Picco dell’alba di Seongsan', kind: 'coastal', district: 'myeongdong', target: [0.91, 0.31], style: 'hill', w: 170, h: 140, h3d: 190, color: '#527b58', roofColor: '#38543c' },
-  { id: 'jusangjeolli', name: 'Jusangjeolli Coast', hangul: '주상절리', label: 'Scogliere di Jusangjeolli', kind: 'coastal', district: 'gangnam', target: [0.46, 0.79], style: 'hill', w: 170, h: 120, h3d: 110, color: '#4e6664', roofColor: '#364b4c' },
-  { id: 'seogwipo', name: 'Seogwipo', hangul: '서귀포', label: 'Città di Seogwipo', kind: 'city', district: 'gangnam', target: [0.57, 0.75], style: 'glass', w: 100, h: 100, h3d: 190, color: '#527b95', roofColor: '#304654', types: ['urban'] },
-  { id: 'hallasan', name: 'Hallasan', hangul: '한라산', label: 'Monte Hallasan', kind: 'mountain', district: 'gyeonggi', target: [0.5, 0.5], style: 'hill', w: 150, h: 104, h3d: 360, color: '#3d6746', roofColor: '#294231', types: ['park'] },
+  { id: 'dongmun-market', name: 'Dongmun Market', hangul: '동문시장', label: 'Dongmun Market', kind: 'market', district: 'hongdae', target: [0.45, 0.25], style: 'warehouse', w: 150, h: 110, h3d: 70, color: '#ae7152', roofColor: '#554139', types: ['urban'] },
+  { id: 'jeju-city', name: 'Jeju City', hangul: '제주시', label: 'Jeju City', kind: 'city', district: 'hongdae', target: [0.5, 0.27], style: 'tower', w: 100, h: 100, h3d: 175, color: '#6e8a94', roofColor: '#394e57', types: ['urban'] },
+  { id: 'seongsan-ilchulbong', name: 'Seongsan Ilchulbong', hangul: '성산일출봉', label: 'Seongsan Sunrise Peak', kind: 'coastal', district: 'myeongdong', target: [0.91, 0.31], style: 'hill', w: 170, h: 140, h3d: 190, color: '#527b58', roofColor: '#38543c' },
+  { id: 'jusangjeolli', name: 'Jusangjeolli Coast', hangul: '주상절리', label: 'Jusangjeolli Cliffs', kind: 'coastal', district: 'gangnam', target: [0.46, 0.79], style: 'hill', w: 170, h: 120, h3d: 110, color: '#4e6664', roofColor: '#364b4c' },
+  { id: 'seogwipo', name: 'Seogwipo', hangul: '서귀포', label: 'Seogwipo City', kind: 'city', district: 'gangnam', target: [0.57, 0.75], style: 'glass', w: 100, h: 100, h3d: 190, color: '#527b95', roofColor: '#304654', types: ['urban'] },
+  { id: 'hallasan', name: 'Hallasan', hangul: '한라산', label: 'Mount Hallasan', kind: 'mountain', district: 'gyeonggi', target: [0.5, 0.5], style: 'hill', w: 150, h: 104, h3d: 360, color: '#3d6746', roofColor: '#294231', types: ['park'] },
 ];
 
 const TRANSIT = [
-  { id: 'jeju-city', name: 'Jeju City Station', label: 'Stazione Jeju City', hangul: '제주시청역', target: [0.44, 0.27], lines: ['Jeju-1'] },
-  { id: 'dongmun', name: 'Dongmun Market Station', label: 'Stazione Dongmun Market', hangul: '동문시장역', target: [0.5, 0.26], lines: ['Jeju-1', 'Port'] },
-  { id: 'jeju-airport', name: 'Jeju Airport Station', label: 'Stazione Aeroporto di Jeju', hangul: '제주공항역', target: [0.32, 0.375], lines: ['Airport', 'Jeju-1'] },
-  { id: 'aewol', name: 'Aewol Station', label: 'Stazione costiera di Aewol', hangul: '애월역', target: [0.14, 0.42], lines: ['West Coast'] },
-  { id: 'hallasan', name: 'Hallasan Trailhead', label: 'Capolinea sentieri Hallasan', hangul: '한라산입구', target: [0.5, 0.37], lines: ['Mountain'] },
-  { id: 'seogwipo', name: 'Seogwipo Terminal', label: 'Terminal degli autobus di Seogwipo', hangul: '서귀포버스터미널', target: [0.56, 0.78], lines: ['Jeju-Express'] },
-  { id: 'seongsan', name: 'Seongsan Station', label: 'Stazione Seongsan', hangul: '성산역', target: [0.86, 0.36], lines: ['East Coast'] },
+  { id: 'jeju-city', name: 'Jeju City Station', label: 'Jeju City Station', hangul: '제주시청역', target: [0.44, 0.27], lines: ['Jeju-1'] },
+  { id: 'dongmun', name: 'Dongmun Market Station', label: 'Dongmun Market Station', hangul: '동문시장역', target: [0.5, 0.26], lines: ['Jeju-1', 'Port'] },
+  { id: 'jeju-airport', name: 'Jeju Airport Station', label: 'Jeju Airport Station', hangul: '제주공항역', target: [0.32, 0.375], lines: ['Airport', 'Jeju-1'] },
+  { id: 'aewol', name: 'Aewol Station', label: 'Aewol coastal station', hangul: '애월역', target: [0.14, 0.42], lines: ['West Coast'] },
+  { id: 'hallasan', name: 'Hallasan Trailhead', label: 'Hallasan trailhead stop', hangul: '한라산입구', target: [0.5, 0.37], lines: ['Mountain'] },
+  { id: 'seogwipo', name: 'Seogwipo Terminal', label: 'Seogwipo bus terminal', hangul: '서귀포버스터미널', target: [0.56, 0.78], lines: ['Jeju-Express'] },
+  { id: 'seongsan', name: 'Seongsan Station', label: 'Seongsan Station', hangul: '성산역', target: [0.86, 0.36], lines: ['East Coast'] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -259,7 +259,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   const byId = Object.fromEntries(districts.map((d) => [d.id, d]));
   const city = {
     w: W, h: H, margin: JEJU_WORLD.margin, seed, region: { id: 'jeju', name: 'Jeju', hangul: '제주' }, name: 'Jeju', nameIt: 'Jeju', hangul: '제주',
-    vLines: [], hLines: [], river: { id: 'hancheon-stream', name: 'Hancheon Stream', hangul: '한천', label: 'Torrente Hancheon', y0: 0, y1: 0, bridges: [] },
+    vLines: [], hLines: [], river: { id: 'hancheon-stream', name: 'Hancheon Stream', hangul: '한천', label: 'Hancheon Stream', y0: 0, y1: 0, bridges: [] },
     blocks: [], buildings: [], props: [], landmarks: [], crosswalks: [], intersections: [], runways: [], taxiways: [], aprons: [], helipads: [], piers: [], airSpots: [], boatSpots: [], stairs: [],
     districts, districtById: byId, getDistrict: (id) => byId[id] || null, oreums: [],
   };
@@ -494,8 +494,8 @@ export function createJejuCity(seed = JEJU_SEED) {
 
   // --- luoghi nominati --------------------------------------------------------
   kit.addLandmarks(city, LANDMARKS, REGION);
-  city.landmarks.push({ id: 'jeju-international-airport', name: 'Jeju International Airport', hangul: '제주국제공항', label: 'Aeroporto Internazionale di Jeju', kind: 'airport', district: 'gimpo', region: REGION, x: AP.x + AP.w / 2, y: AP.y + 240 });
-  city.landmarks.push({ id: 'jeju-port', name: 'Jeju Port Ferry Terminal', hangul: '제주항 여객터미널', label: 'Terminale dei traghetti di Jeju', kind: 'port', district: 'docks', region: REGION, x: 4960, y: scan.north(5000) + 60 });
+  city.landmarks.push({ id: 'jeju-international-airport', name: 'Jeju International Airport', hangul: '제주국제공항', label: 'Jeju International Airport', kind: 'airport', district: 'gimpo', region: REGION, x: AP.x + AP.w / 2, y: AP.y + 240 });
+  city.landmarks.push({ id: 'jeju-port', name: 'Jeju Port Ferry Terminal', hangul: '제주항 여객터미널', label: 'Jeju Ferry Terminal', kind: 'port', district: 'docks', region: REGION, x: 4960, y: scan.north(5000) + 60 });
   city.regionalLandmarks = city.landmarks;
   city.regionLandmarks = city.landmarks;
   kit.addTransit(city, TRANSIT, REGION);
@@ -503,7 +503,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   kit.placeShops(city, districts);
   kit.placeGarages(city, districts);
   kit.placeTurfs(city, GANGS, [
-    ['baekho', 'hongdae', 'Il cortile dietro il mercato'], ['hwangso', 'myeongdong'], ['heuksa', 'docks', 'Il piazzale dei container'],
+    ['baekho', 'hongdae', 'The yard behind the market'], ['hwangso', 'myeongdong'], ['heuksa', 'docks', 'The container yard'],
     ['cheolma', 'gangnam'], ['heuksa', 'itaewon'], ['hwangso', 'hongdae'],
   ]);
 
@@ -516,11 +516,11 @@ export function createJejuCity(seed = JEJU_SEED) {
   city.riverCell = -1;
   city.doglegs = 0;
   city.port = { x: 4700, y: 700, w: 700, h: 450, district: 'docks' };
-  city.water = { id: 'jeju-coast', name: 'Jeju Coast', hangul: '제주 해안', label: 'Costa di Jeju', kind: 'island', type: 'island', isIsland: true, island: true, region: REGION, x: city.waterX, coastAt: city.coastAt };
+  city.water = { id: 'jeju-coast', name: 'Jeju Coast', hangul: '제주 해안', label: 'Jeju coast', kind: 'island', type: 'island', isIsland: true, island: true, region: REGION, x: city.waterX, coastAt: city.coastAt };
   city.sea = city.water; city.coast = city.water; city.coastline = city.water;
-  city.island = { id: 'jeju-do', name: 'Jeju Island', hangul: '제주도', label: 'Isola di Jeju', kind: 'island', type: 'island', isIsland: true, island: true, region: REGION };
+  city.island = { id: 'jeju-do', name: 'Jeju Island', hangul: '제주도', label: 'Jeju Island', kind: 'island', type: 'island', isIsland: true, island: true, region: REGION };
   city.isIsland = true;
-  city.waterIdentity = { id: 'jeju-do', name: 'Jeju Island', hangul: '제주도', label: 'Isola di Jeju', island: city.island, coast: city.water, river: city.river };
+  city.waterIdentity = { id: 'jeju-do', name: 'Jeju Island', hangul: '제주도', label: 'Jeju Island', island: city.island, coast: city.water, river: city.river };
   city.waterBoundary = { type: 'polygon-mask', res: mask.res };
   city.spawn = { x: city.transitStations[0].arrivalX, y: city.transitStations[0].arrivalY, angle: 0 };
   kit.indexCity(city, city.elevationAt);

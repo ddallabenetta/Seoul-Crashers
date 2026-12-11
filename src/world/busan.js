@@ -85,7 +85,7 @@ export const HILLS = [
 // non scrivono mai nei distretti condivisi di Seoul.
 const DISTRICTS = [
   {
-    id: 'hongdae', name: 'Seomyeon', hangul: '서면', subtitle: 'Nightlife, neon e il crocevia del metro',
+    id: 'hongdae', name: 'Seomyeon', hangul: '서면', subtitle: 'Nightlife, neon and the subway crossroads',
     seed: { x: 0.55, y: 0.36 }, block: { minLot: 58, maxLot: 116, gapChance: 0.12 }, grid: { step: [128, 222], superblock: 0.12, jog: 0.32 },
     heights: [70, 230], styles: ['brick', 'concrete', 'panel', 'glass'], facade: ['#6e5a8c', '#8f4f70', '#4f7f9c', '#9a7b50', '#5a6a9a'], roof: '#3c3846',
     accent: '#ff4fa8', accent2: '#4fe0ff', ground: '#2c2d36', sidewalk: '#565a66', signDensity: 0.95, treeDensity: 0.12,
@@ -97,7 +97,7 @@ const DISTRICTS = [
     trafficDensity: 1.15, pedDensity: 1.8, pedMix: ['student', 'student', 'office', 'tourist', 'gangster', 'civil'], vehicleMix: ['hatch', 'sedan', 'taxi', 'scooter', 'van', 'bus'],
   },
   {
-    id: 'myeongdong', name: 'Gwangalli', hangul: '광안리', subtitle: 'Spiaggia, caffè e il ponte illuminato',
+    id: 'myeongdong', name: 'Gwangalli', hangul: '광안리', subtitle: 'Beach, cafés and the lit-up bridge',
     seed: { x: 0.575, y: 0.66 }, block: { minLot: 72, maxLot: 150, gapChance: 0.1 }, grid: { step: [150, 248], superblock: 0.16, jog: 0.24 },
     heights: [48, 170], styles: ['panel', 'concrete', 'glass'], facade: ['#e4d0b8', '#b6d4e4', '#e4b6c2', '#c6e4b6', '#d8c8e8'], roof: '#46424a',
     accent: '#ffcb48', accent2: '#ff5d72', ground: '#2d2c33', sidewalk: '#5d5a60', signDensity: 0.95, treeDensity: 0.1,
@@ -109,7 +109,7 @@ const DISTRICTS = [
     trafficDensity: 1.1, pedDensity: 1.85, pedMix: ['tourist', 'tourist', 'office', 'civil', 'student'], vehicleMix: ['sedan', 'taxi', 'suv', 'sport', 'bus', 'scooter'],
   },
   {
-    id: 'itaewon', name: 'Nampo-dong', hangul: '남포동', subtitle: 'Busan Tower, il porto vecchio e i mercati',
+    id: 'itaewon', name: 'Nampo-dong', hangul: '남포동', subtitle: 'Busan Tower, the old port and the markets',
     seed: { x: 0.37, y: 0.705 }, block: { minLot: 62, maxLot: 136, gapChance: 0.16 }, grid: { step: [134, 236], superblock: 0.2, jog: 0.4 },
     heights: [34, 120], styles: ['brick', 'concrete', 'brick', 'panel'], facade: ['#8b684e', '#7d5e50', '#94735a', '#6b6258', '#a07a5a'], roof: '#473a31',
     accent: '#ff922d', accent2: '#49e0a9', ground: '#2e2a27', sidewalk: '#554d46', signDensity: 0.88, treeDensity: 0.15,
@@ -121,7 +121,7 @@ const DISTRICTS = [
     trafficDensity: 0.9, pedDensity: 1.6, pedMix: ['tourist', 'civil', 'civil', 'gangster', 'student', 'worker'], vehicleMix: ['sedan', 'suv', 'hatch', 'taxi', 'van', 'scooter'],
   },
   {
-    id: 'gangnam', name: 'Haeundae', hangul: '해운대', subtitle: 'Spiaggia, hotel e le torri di Centum City',
+    id: 'gangnam', name: 'Haeundae', hangul: '해운대', subtitle: 'Beach, hotels and the towers of Centum City',
     seed: { x: 0.78, y: 0.47 }, block: { minLot: 118, maxLot: 254, gapChance: 0.06 }, grid: { step: [264, 420], superblock: 0.28, jog: 0.08 },
     heights: [92, 360], styles: ['glass', 'glass', 'panel', 'concrete'], facade: ['#3f6c8c', '#3a5f82', '#5a8aa8', '#4a8a9a', '#2f5878'], roof: '#2a3e4e',
     accent: '#48ddff', accent2: '#b78cff', ground: '#252a31', sidewalk: '#4e5964', signDensity: 0.58, treeDensity: 0.2,
@@ -133,7 +133,7 @@ const DISTRICTS = [
     trafficDensity: 1.3, pedDensity: 1.2, pedMix: ['office', 'office', 'civil', 'tourist', 'tourist'], vehicleMix: ['sedan', 'sedan', 'suv', 'sport', 'taxi', 'bus'],
   },
   {
-    id: 'docks', name: 'Jagalchi', hangul: '자갈치', subtitle: 'Il mercato del pesce, i moli e il contrabbando',
+    id: 'docks', name: 'Jagalchi', hangul: '자갈치', subtitle: 'The fish market, the piers and the smuggling',
     seed: { x: 0.27, y: 0.58 }, block: { minLot: 190, maxLot: 350, gapChance: 0.3 }, grid: { step: [320, 540], superblock: 0.44, jog: 0.1 },
     heights: [24, 72], styles: ['warehouse', 'warehouse', 'panel'], facade: ['#59676a', '#4f5e61', '#6b7066', '#555b58', '#5f7d86'], roof: '#394443',
     accent: '#ffd34c', accent2: '#49d7a0', ground: '#24282b', sidewalk: '#494f50', signDensity: 0.3, treeDensity: 0.035,
@@ -142,7 +142,7 @@ const DISTRICTS = [
     trafficDensity: 0.62, pedDensity: 0.55, pedMix: ['worker', 'worker', 'gangster', 'civil'], vehicleMix: ['truck', 'truck', 'van', 'suv', 'sedan'],
   },
   {
-    id: 'gimpo', name: 'Sasang', hangul: '사상', subtitle: 'Il Nakdong, le officine e lo scalo ferroviario',
+    id: 'gimpo', name: 'Sasang', hangul: '사상', subtitle: 'The Nakdong, the workshops and the rail yard',
     seed: { x: 0.34, y: 0.2 }, block: { minLot: 90, maxLot: 190, gapChance: 0.2 }, grid: { step: [310, 520], superblock: 0.38, jog: 0.08 },
     heights: [22, 62], styles: ['warehouse', 'panel', 'warehouse', 'concrete'], facade: ['#65727a', '#586872', '#727a7d', '#7a6a58', '#8a5a48'], roof: '#424d55',
     accent: '#59c9ff', accent2: '#ffe879', ground: '#2b322f', sidewalk: '#505856', signDensity: 0.22, treeDensity: 0.2,
@@ -151,7 +151,7 @@ const DISTRICTS = [
     trafficDensity: 0.68, pedDensity: 0.6, pedMix: ['worker', 'worker', 'civil', 'office', 'gangster'], vehicleMix: ['van', 'truck', 'sedan', 'bus', 'suv'],
   },
   {
-    id: 'gyeonggi', name: 'Dongnae', hangul: '동래', subtitle: 'Colline, terme e case basse',
+    id: 'gyeonggi', name: 'Dongnae', hangul: '동래', subtitle: 'Hills, hot springs and low houses',
     seed: { x: 0.56, y: 0.14 }, block: { minLot: 80, maxLot: 170, gapChance: 0.2 }, grid: { step: [300, 560], superblock: 0.46, jog: 0.12 },
     heights: [22, 80], styles: ['panel', 'brick', 'concrete', 'stone'], facade: ['#7f745d', '#6d6c57', '#857963', '#596a55', '#8a7a68'], roof: '#494638',
     accent: '#a6df52', accent2: '#ffbd4c', ground: '#333722', sidewalk: '#504f43', signDensity: 0.2, treeDensity: 0.45,
@@ -169,18 +169,18 @@ const GANGS = [
 ];
 
 const LANDMARKS = [
-  { id: 'busan-tower', name: 'Busan Tower', hangul: '부산타워', label: 'Torre di Busan', kind: 'tower', district: 'itaewon', target: [0.385, 0.675], style: 'tower', w: 82, h: 82, h3d: 490, color: '#8e929b', roofColor: '#c9ccd5', types: ['urban', 'park'] },
+  { id: 'busan-tower', name: 'Busan Tower', hangul: '부산타워', label: 'Busan Tower', kind: 'tower', district: 'itaewon', target: [0.385, 0.675], style: 'tower', w: 82, h: 82, h3d: 490, color: '#8e929b', roofColor: '#c9ccd5', types: ['urban', 'park'] },
   { id: 'centum-city', name: 'Centum City', hangul: '센텀시티', label: 'Centum City', kind: 'district', district: 'gangnam', target: [0.77, 0.47], style: 'glass', w: 150, h: 150, h3d: 372, color: '#4e7996', roofColor: '#2d4659', types: ['urban'] },
 ];
 
 const TRANSIT = [
-  { id: 'busan-nampo', name: 'Nampo Station', label: 'Stazione Nampo', hangul: '남포역', target: [0.37, 0.69], lines: ['1'] },
-  { id: 'busan-jagalchi', name: 'Jagalchi Station', label: 'Stazione Jagalchi', hangul: '자갈치역', target: [0.325, 0.655], lines: ['1'] },
-  { id: 'busan-seomyeon', name: 'Seomyeon Station', label: 'Stazione Seomyeon', hangul: '서면역', target: [0.55, 0.36], lines: ['1', '2'] },
-  { id: 'busan-gwangalli', name: 'Gwangalli Station', label: 'Stazione Gwangalli', hangul: '광안역', target: [0.575, 0.66], lines: ['2'] },
-  { id: 'busan-haeundae', name: 'Haeundae Station', label: 'Stazione Haeundae', hangul: '해운대역', target: [0.82, 0.5], lines: ['2'] },
-  { id: 'busan-centum', name: 'Centum City Station', label: 'Stazione Centum City', hangul: '센텀시티역', target: [0.76, 0.46], lines: ['2', 'Donghae'] },
-  { id: 'busan-sasang', name: 'Sasang Station', label: 'Stazione Sasang', hangul: '사상역', target: [0.34, 0.2], lines: ['2', 'Gimhae'] },
+  { id: 'busan-nampo', name: 'Nampo Station', label: 'Nampo Station', hangul: '남포역', target: [0.37, 0.69], lines: ['1'] },
+  { id: 'busan-jagalchi', name: 'Jagalchi Station', label: 'Jagalchi Station', hangul: '자갈치역', target: [0.325, 0.655], lines: ['1'] },
+  { id: 'busan-seomyeon', name: 'Seomyeon Station', label: 'Seomyeon Station', hangul: '서면역', target: [0.55, 0.36], lines: ['1', '2'] },
+  { id: 'busan-gwangalli', name: 'Gwangalli Station', label: 'Gwangalli Station', hangul: '광안역', target: [0.575, 0.66], lines: ['2'] },
+  { id: 'busan-haeundae', name: 'Haeundae Station', label: 'Haeundae Station', hangul: '해운대역', target: [0.82, 0.5], lines: ['2'] },
+  { id: 'busan-centum', name: 'Centum City Station', label: 'Centum City Station', hangul: '센텀시티역', target: [0.76, 0.46], lines: ['2', 'Donghae'] },
+  { id: 'busan-sasang', name: 'Sasang Station', label: 'Sasang Station', hangul: '사상역', target: [0.34, 0.2], lines: ['2', 'Gimhae'] },
 ];
 
 /** Spiagge e rive: sabbia a Haeundae e a Gwangalli, cemento e roccia scura altrove. */
@@ -328,7 +328,7 @@ export function createBusanCity(seed = BUSAN_SEED) {
   const city = {
     w: W, h: H, margin: M, seed, region: { id: 'busan', name: 'Busan', hangul: '부산' }, name: 'Busan', nameIt: 'Busan', hangul: '부산',
     districts, districtById: byId, getDistrict: (id) => byId[id] || null,
-    vLines: [], hLines: [], river: { id: 'nakdong-river', name: 'Nakdong River', hangul: '낙동강', label: 'Fiume Nakdong', y0: 0, y1: 0, bridges: [], region: REGION },
+    vLines: [], hLines: [], river: { id: 'nakdong-river', name: 'Nakdong River', hangul: '낙동강', label: 'Nakdong River', y0: 0, y1: 0, bridges: [], region: REGION },
     blocks: [], buildings: [], props: [], landmarks: [], crosswalks: [], intersections: [], runways: [], taxiways: [], aprons: [], helipads: [], piers: [], airSpots: [], boatSpots: [], stairs: [], bridges: [],
   };
   const mask = makeBusanCoast(seed);
@@ -462,19 +462,19 @@ export function createBusanCity(seed = BUSAN_SEED) {
   // --- luoghi nominati --------------------------------------------------------
   kit.addLandmarks(city, LANDMARKS, REGION);
   kit.addLandmarks(city, [
-    { id: 'jagalchi-market', name: 'Jagalchi Market', hangul: '자갈치시장', label: 'Mercato di Jagalchi', kind: 'market', district: 'docks', rect: MARKET, style: 'warehouse', h3d: 78, color: '#a96950', roofColor: '#4e4039' },
-    { id: 'busan-ferry-terminal', name: 'Busan Port International Ferry Terminal', hangul: '부산항 국제여객터미널', label: 'Terminal dei traghetti di Busan', kind: 'port', district: 'docks', rect: FERRY, style: 'glass', h3d: 58, color: '#7d97a6', roofColor: '#34505e' },
+    { id: 'jagalchi-market', name: 'Jagalchi Market', hangul: '자갈치시장', label: 'Jagalchi Market', kind: 'market', district: 'docks', rect: MARKET, style: 'warehouse', h3d: 78, color: '#a96950', roofColor: '#4e4039' },
+    { id: 'busan-ferry-terminal', name: 'Busan Port International Ferry Terminal', hangul: '부산항 국제여객터미널', label: 'Busan Ferry Terminal', kind: 'port', district: 'docks', rect: FERRY, style: 'glass', h3d: 58, color: '#7d97a6', roofColor: '#34505e' },
   ], REGION);
   const lm = (id, name, hangul, label, kind, district, x, y) => city.landmarks.push({ id, name, hangul, label, kind, district, region: REGION, x, y });
-  lm('haeundae-beach', 'Haeundae Beach', '해운대해수욕장', 'Spiaggia di Haeundae', 'beach', 'gangnam', 5560, 2800);
-  lm('gwangalli-beach', 'Gwangalli Beach', '광안리해수욕장', 'Spiaggia di Gwangalli', 'beach', 'myeongdong', 4030, 3560);
+  lm('haeundae-beach', 'Haeundae Beach', '해운대해수욕장', 'Haeundae Beach', 'beach', 'gangnam', 5560, 2800);
+  lm('gwangalli-beach', 'Gwangalli Beach', '광안리해수욕장', 'Gwangalli Beach', 'beach', 'myeongdong', 4030, 3560);
   const gb = city.bridges.find((b) => b.w > 500 && b.y > 4000 && b.y < 4200);
-  lm('gwangan-bridge', 'Gwangan Bridge', '광안대교', 'Ponte Gwangan', 'bridge', 'myeongdong', gb ? gb.x + gb.w / 2 : 4500, 4120);
-  lm('busan-bay', 'Busan Bay', '부산만', 'La baia sotto il ponte', 'bay', 'myeongdong', gb ? gb.x + gb.w / 2 : 4500, 4420);
-  lm('busan-checkpoint', 'Busan Checkpoint', '부산 톨게이트', 'Ingresso di Busan', 'checkpoint', 'gyeonggi', 3700, 300);
-  lm('nampo-piers', 'Nampo Piers', '남포동 부두', 'I moli di Nampo', 'pier', 'itaewon', piers.nampo.x + piers.nampo.w / 2, piers.nampo.y + piers.nampo.h / 2);
-  lm('busan-container-port', 'Busan Container Terminal', '부산 컨테이너부두', 'Il porto dei container', 'port', 'docks', piers.container1.x + piers.container1.w - 120, piers.container1.y + piers.container1.h / 2);
-  if (plaza) lm('seomyeon-square', 'Seomyeon Square', '서면 광장', 'Il piazzale di Seomyeon', 'square', 'hongdae', plaza.x + plaza.w / 2, plaza.y + plaza.h / 2);
+  lm('gwangan-bridge', 'Gwangan Bridge', '광안대교', 'Gwangan Bridge', 'bridge', 'myeongdong', gb ? gb.x + gb.w / 2 : 4500, 4120);
+  lm('busan-bay', 'Busan Bay', '부산만', 'The bay under the bridge', 'bay', 'myeongdong', gb ? gb.x + gb.w / 2 : 4500, 4420);
+  lm('busan-checkpoint', 'Busan Checkpoint', '부산 톨게이트', 'Busan entrance', 'checkpoint', 'gyeonggi', 3700, 300);
+  lm('nampo-piers', 'Nampo Piers', '남포동 부두', 'The Nampo piers', 'pier', 'itaewon', piers.nampo.x + piers.nampo.w / 2, piers.nampo.y + piers.nampo.h / 2);
+  lm('busan-container-port', 'Busan Container Terminal', '부산 컨테이너부두', 'The container port', 'port', 'docks', piers.container1.x + piers.container1.w - 120, piers.container1.y + piers.container1.h / 2);
+  if (plaza) lm('seomyeon-square', 'Seomyeon Square', '서면 광장', 'Seomyeon square', 'square', 'hongdae', plaza.x + plaza.w / 2, plaza.y + plaza.h / 2);
   city.regionalLandmarks = city.landmarks;
   city.regionLandmarks = city.landmarks;
   kit.addTransit(city, TRANSIT, REGION);
@@ -482,12 +482,12 @@ export function createBusanCity(seed = BUSAN_SEED) {
   kit.placeShops(city, districts);
   kit.placeGarages(city, districts);
   kit.placeTurfs(city, GANGS, [
-    ['heuksa', 'docks', 'Il piazzale dei container'], ['cheolma', 'gimpo', 'Il cortile dell’officina'], ['baekho', 'hongdae'],
+    ['heuksa', 'docks', 'The container yard'], ['cheolma', 'gimpo', 'The workshop yard'], ['baekho', 'hongdae'],
     ['hwangso', 'itaewon'], ['heuksa', 'myeongdong'], ['baekho', 'gangnam'],
   ]);
   // L'officina di Ko Eun-bi (철마파, Sasang): la porta della piazzola di Sasang.
   const workshop = city.garages.find((g) => g.district === 'gimpo');
-  if (workshop) lm('sasang-workshop', 'Sasang Workshop', '사상 정비소', 'L’officina di Sasang', 'workshop', 'gimpo', workshop.door.x, workshop.door.y);
+  if (workshop) lm('sasang-workshop', 'Sasang Workshop', '사상 정비소', 'The Sasang workshop', 'workshop', 'gimpo', workshop.door.x, workshop.door.y);
 
   // Eliporto: sul prato più grande di Haeundae.
   const heliBlock = city.blocks.filter((b) => b.type === 'park' && b.district === 'gangnam' && b.w >= 150 && b.h >= 150).sort((a, b) => b.w * b.h - a.w * a.h)[0];
@@ -508,9 +508,9 @@ export function createBusanCity(seed = BUSAN_SEED) {
   city.doglegs = 0;
   city.airport = null;
   city.port = { x: PORT.x0, y: PORT.y0, w: PORT.x1 - PORT.x0, h: PORT.y1 - PORT.y0, district: 'docks', name: 'Busan Port' };
-  const bay = { id: 'busan-bay', name: 'Busan Bay', hangul: '부산만', label: 'Baia di Busan', kind: 'bay', type: 'bay', region: REGION, x: city.waterX, coastAt: city.coastAt };
+  const bay = { id: 'busan-bay', name: 'Busan Bay', hangul: '부산만', label: 'Busan Bay', kind: 'bay', type: 'bay', region: REGION, x: city.waterX, coastAt: city.coastAt };
   city.water = bay; city.sea = bay; city.coast = bay; city.coastline = bay;
-  city.waterIdentity = { id: bay.id, name: bay.name, hangul: bay.hangul, label: bay.label, river: { id: 'nakdong-river', name: 'Nakdong River', hangul: '낙동강', label: 'Fiume Nakdong' }, coast: bay };
+  city.waterIdentity = { id: bay.id, name: bay.name, hangul: bay.hangul, label: bay.label, river: { id: 'nakdong-river', name: 'Nakdong River', hangul: '낙동강', label: 'Nakdong River' }, coast: bay };
   city.waterBoundary = { type: 'polygon-mask', res: mask.res };
   const stSeo = city.transitStations.find((s) => s.id === 'busan-seomyeon') || city.transitStations[0];
   city.spawn = { x: stSeo.arrivalX, y: stSeo.arrivalY, angle: 0 };

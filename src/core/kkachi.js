@@ -78,7 +78,7 @@ function truthy(fn, game, k) {
   try {
     return !!fn(game, k);
   } catch (err) {
-    console.error('[kkachi] predicato in errore:', err);
+    console.error('[kkachi] predicate failed:', err);
     return false;
   }
 }

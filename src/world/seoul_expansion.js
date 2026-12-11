@@ -365,7 +365,7 @@ function appendMarker(city, marker, extra = {}) {
  * SpatialGrid: il chiamante può reindicizzare una sola volta a fine bootstrap.
  */
 export function expandSeoul(city) {
-  if (!city || typeof city !== 'object') throw new TypeError('expandSeoul richiede una città generata');
+  if (!city || typeof city !== 'object') throw new TypeError('expandSeoul needs a generated city');
   if (!Array.isArray(city.buildings)) city.buildings = [];
   if (!Array.isArray(city.landmarks)) city.landmarks = [];
 

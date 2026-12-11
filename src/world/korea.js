@@ -268,17 +268,17 @@ function countryDistricts() {
   };
   return [
     {
-      ...base, name: 'Chungcheong', hangul: '충청', subtitle: 'Il corridoio della Gyeongbu, fra risaie e caselli',
+      ...base, name: 'Chungcheong', hangul: '충청', subtitle: 'The Gyeongbu corridor, between paddies and toll gates',
       accent: '#a7e45a', accent2: '#ffd05a', ground: '#4d5d33', sidewalk: '#4f5542',
       seed: { x: 7600 / KOREA.w, y: 9200 / KOREA.h },
     },
     {
-      ...base, name: 'Honam', hangul: '호남', subtitle: 'Pianure, serre e strade bianche verso il mare',
+      ...base, name: 'Honam', hangul: '호남', subtitle: 'Plains, greenhouses and dirt roads to the sea',
       accent: '#8fd07a', accent2: '#ffc04c', ground: '#4a5b30', sidewalk: '#4c5240',
       seed: { x: 3200 / KOREA.w, y: 12200 / KOREA.h },
     },
     {
-      ...base, name: 'Gangwon', hangul: '강원', subtitle: 'La dorsale dei Taebaek e i passi verso l’est',
+      ...base, name: 'Gangwon', hangul: '강원', subtitle: 'The Taebaek ridge and the passes to the east',
       accent: '#7fd3c0', accent2: '#e0e6a0', ground: '#44593a', sidewalk: '#4a5347',
       seed: { x: 12600 / KOREA.w, y: 4200 / KOREA.h },
     },
@@ -582,8 +582,8 @@ function addRestStops(korea, route, district) {
     korea.props.push({ type: 'vending', x: cx + 140, y, rot: 0, z: 34, solid: true, r: 12 });
     korea.props.push({ type: 'bin', x: cx + 168, y, rot: 0, z: 22, solid: false, r: 9 });
     korea.landmarks.push({
-      id: `gyeongbu-rest-${t}`, name: 'Area di servizio Gyeongbu', hangul: '경부고속도로 휴게소',
-      label: 'Area di servizio', kind: 'service', district: district.id, region: 'korea', x: cx, y,
+      id: `gyeongbu-rest-${t}`, name: 'Gyeongbu Rest Area', hangul: '경부고속도로 휴게소',
+      label: 'Rest area', kind: 'service', district: district.id, region: 'korea', x: cx, y,
     });
   }
 }

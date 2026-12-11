@@ -449,7 +449,7 @@ export function placeTurfs(city, gangs, anchors) {
     const t = {
       x: by.x, y: by.y, w: by.w, h: by.h, cx: by.x + by.w / 2, cy: by.y + by.h / 2,
       gang: g.id, name: g.name, hangul: g.hangul, color: g.color, trade: g.trade,
-      place: place || (best.type === 'dock' ? 'Il piazzale dei container' : 'Il cortile dietro il locale'),
+      place: place || (best.type === 'dock' ? 'The container yard' : 'The yard behind the venue'),
       district: districtId, tag: rng.int(0, 3),
     };
     best.turf = t;
@@ -520,7 +520,7 @@ export function landmarkSite(city, spec) {
       if (found) return found;
     }
   }
-  throw new Error(`Nessun lotto libero per il landmark ${spec.id}`);
+  throw new Error(`No free lot for landmark ${spec.id}`);
 }
 
 export function addLandmarks(city, specs, region) {

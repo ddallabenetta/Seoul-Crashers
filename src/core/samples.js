@@ -28,7 +28,7 @@ export class SampleBank {
         this.buffers.set(name, buf);
       } catch {
         this.failed.push(name);
-        console.warn(`suono mancante: ${entry.src}`);
+        console.warn(`missing sound: ${entry.src}`);
       }
     };
     this.loading = Promise.all(Object.entries(SOUNDS).map(one));

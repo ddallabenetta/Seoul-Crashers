@@ -54,7 +54,7 @@ export class Events {
       try {
         fn(...args);
       } catch (err) {
-        console.error(`[events] "${name}" ha alzato un'eccezione:`, err);
+        console.error(`[events] "${name}" threw an exception:`, err);
       }
     }
   }

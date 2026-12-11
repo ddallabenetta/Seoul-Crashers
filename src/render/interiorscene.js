@@ -143,7 +143,7 @@ export class InteriorScene {
     ctx.fillRect(cam.viewW / 2 - 108, 18, 216, 30);
     ctx.fillStyle = `rgba(255,214,206,${0.75 + 0.25 * puls})`;
     ctx.font = '700 14px system-ui, "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText(`112 — stanno chiamando · ${left.toFixed(0)}s`, cam.viewW / 2, 38);
+    ctx.fillText(`112 — calling the police · ${left.toFixed(0)}s`, cam.viewW / 2, 38);
     ctx.restore();
   }
 

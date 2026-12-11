@@ -37,7 +37,7 @@ function reindex(city) {
     if (building.solid === false || building.isBelt || building.isBank
       || (building.style === 'wall' && building.flat)) continue;
     if (!rectIntersectsRoad(city, building, 0)) continue;
-    if (building.landmark) throw new Error(`Landmark sulla carreggiata: ${building.name || building.style}`);
+    if (building.landmark) throw new Error(`Landmark on the roadway: ${building.name || building.style}`);
     removedBuildings.add(building);
   }
   if (removedBuildings.size) {
@@ -149,7 +149,7 @@ function reindex(city) {
         if (dryRect(x, y, W, H)) return { x: x + W / 2, y: y + H / 2, w: W, h: H, rot: Math.sin(a) > 0 ? Math.PI : 0, flip: false };
       }
     }
-    throw new Error(`Nessun marciapiede libero per l'accesso ${station.id}`);
+    throw new Error(`No free pavement for entrance ${station.id}`);
   };
   for (const station of city.transitStations || []) {
     const spot = entranceSpot(station);

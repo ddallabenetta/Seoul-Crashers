@@ -255,13 +255,13 @@ export class MetroScene {
     ctx.fillText(`${f.station.hangul}  ${f.station.name}`, f.w / 2, 190);
     ctx.fillStyle = '#48c8ff';
     ctx.font = '700 13px system-ui, sans-serif';
-    ctx.fillText(`METRO ${(f.station.lines || []).join(' · ')}  ·  개찰구 TORNELLI`, f.w / 2, 212);
+    ctx.fillText(`SUBWAY ${(f.station.lines || []).join(' · ')}  ·  개찰구 GATES`, f.w / 2, 212);
     ctx.fillStyle = '#f2cf43';
     ctx.font = '800 14px system-ui, sans-serif';
     ctx.fillText('승강장  PLATFORM  ↓', f.w / 2, 462);
     ctx.fillStyle = 'rgba(235,244,250,0.72)';
     ctx.font = '700 12px system-ui, sans-serif';
-    ctx.fillText('USCITA · EXIT', f.w / 2, 66);
+    ctx.fillText('EXIT · 출구', f.w / 2, 66);
   }
 
   drawFixture(ctx, o, cam, pal, game) {
@@ -325,7 +325,7 @@ export class MetroScene {
       }
       ctx.fillStyle = '#e6edf2';
       ctx.font = '800 9px system-ui, sans-serif';
-      ctx.fillText('김밥  COFFEE  ₩2.500', p.x + o.w / 2, p.y + o.h - 9);
+      ctx.fillText('김밥  COFFEE  ₩2,500', p.x + o.w / 2, p.y + o.h - 9);
     }
   }
 }

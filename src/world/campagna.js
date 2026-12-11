@@ -23,13 +23,13 @@ const sm = (t) => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 *
 // ---------------------------------------------------------------------------
 
 export const BIOMI = {
-  campi: { name: 'Campi e serre', ground: '#57613a', map: '#3c4527' },
-  risaie: { name: 'Risaie', ground: '#4a6648', map: '#30503c' },
-  frutteti: { name: 'Frutteti', ground: '#4d5c33', map: '#3a482a' },
-  foresta: { name: 'Pinete', ground: '#304a2e', map: '#1f3822' },
-  altura: { name: 'Creste', ground: '#5b6152', map: '#4b5148' },
-  gaetbeol: { name: 'Piane di marea', ground: '#5f5949', map: '#4e4a3e' },
-  te: { name: 'Piantagioni di tè', ground: '#4f7239', map: '#3f602c' },
+  campi: { name: 'Fields and greenhouses', ground: '#57613a', map: '#3c4527' },
+  risaie: { name: 'Rice paddies', ground: '#4a6648', map: '#30503c' },
+  frutteti: { name: 'Orchards', ground: '#4d5c33', map: '#3a482a' },
+  foresta: { name: 'Pine forests', ground: '#304a2e', map: '#1f3822' },
+  altura: { name: 'Ridges', ground: '#5b6152', map: '#4b5148' },
+  gaetbeol: { name: 'Tidal flats', ground: '#5f5949', map: '#4e4a3e' },
+  te: { name: 'Tea plantations', ground: '#4f7239', map: '#3f602c' },
 };
 const BIOME_KEYS = Object.keys(BIOMI);
 
@@ -93,43 +93,43 @@ export function makeBiomes(geo, noise, towns = []) {
 export const PAESI = [
   {
     id: 'wonju', name: 'Wonju', hangul: '원주', kind: 'cittadina', x: 9000, y: 3900, w: 1300, h: 1000,
-    subtitle: 'La cittadina all’imbocco della valle verso est', porte: { w: W_BLVD, e: W_STREET, s: W_STREET },
+    subtitle: 'The town at the mouth of the valley to the east', porte: { w: W_BLVD, e: W_STREET, s: W_STREET },
   },
   {
     id: 'pyeongchang', name: 'Pyeongchang', hangul: '평창', kind: 'villaggio', x: 11300, y: 2600, w: 820, h: 660,
-    subtitle: 'Un villaggio d’altura fra le pinete', porte: { w: W_STREET, e: W_STREET, s: W_STREET }, hanok: 0.3,
+    subtitle: 'A highland village among the pines', porte: { w: W_STREET, e: W_STREET, s: W_STREET }, hanok: 0.3,
   },
   {
     id: 'gangneung', name: 'Gangneung', hangul: '강릉', kind: 'cittadina', x: 13230, y: 4400, w: 900, h: 800,
-    subtitle: 'La costa est, oltre il passo', porte: { w: W_STREET },
+    subtitle: 'The east coast, beyond the pass', porte: { w: W_STREET },
   },
   {
     id: 'andong', name: 'Andong', hangul: '안동', kind: 'villaggio', x: 10800, y: 7300, w: 880, h: 700,
-    subtitle: 'Case col tetto di tegole e frutteti di mele', porte: { n: W_STREET, s: W_STREET, e: W_STREET }, hanok: 0.85,
+    subtitle: 'Tiled-roof houses and apple orchards', porte: { n: W_STREET, s: W_STREET, e: W_STREET }, hanok: 0.85,
   },
   {
     id: 'icheon', name: 'Icheon', hangul: '이천', kind: 'villaggio', x: 8300, y: 6300, w: 820, h: 640,
-    subtitle: 'Fornaci di ceramica e campi di riso', porte: { w: W_BLVD, s: W_STREET }, hanok: 0.25,
+    subtitle: 'Pottery kilns and rice fields', porte: { w: W_BLVD, s: W_STREET }, hanok: 0.25,
   },
   {
     id: 'cheonan', name: 'Cheonan', hangul: '천안', kind: 'villaggio', x: 5950, y: 8150, w: 780, h: 600,
-    subtitle: 'L’ultimo paese prima del casello', porte: { n: W_STREET, s: W_STREET, w: W_STREET },
+    subtitle: 'The last town before the toll gate', porte: { n: W_STREET, s: W_STREET, w: W_STREET },
   },
   {
     id: 'daejeon', name: 'Daejeon', hangul: '대전', kind: 'cittadina', x: 7400, y: 10300, w: 1300, h: 1000,
-    subtitle: 'Lo snodo a metà della Gyeongbu', porte: { n: W_STREET, w: W_STREET, s: W_STREET },
+    subtitle: 'The junction halfway down the Gyeongbu', porte: { n: W_STREET, w: W_STREET, s: W_STREET },
   },
   {
     id: 'jeonju', name: 'Jeonju', hangul: '전주', kind: 'cittadina', x: 4300, y: 11600, w: 1200, h: 1000,
-    subtitle: 'Il borgo dei hanok in mezzo alle risaie', porte: { e: W_STREET, w: W_STREET, s: W_STREET, n: W_STREET }, hanok: 0.4,
+    subtitle: 'The hanok village among the rice paddies', porte: { e: W_STREET, w: W_STREET, s: W_STREET, n: W_STREET }, hanok: 0.4,
   },
   {
     id: 'buan', name: 'Buan', hangul: '부안', kind: 'villaggio', x: 2550, y: 10500, w: 780, h: 640,
-    subtitle: 'Pescatori di vongole sulle piane di marea', porte: { n: W_STREET, e: W_STREET },
+    subtitle: 'Clam diggers on the tidal flats', porte: { n: W_STREET, e: W_STREET },
   },
   {
     id: 'boseong', name: 'Boseong', hangul: '보성', kind: 'villaggio', x: 6000, y: 13200, w: 780, h: 620,
-    subtitle: 'Terrazze di tè verso il mare del sud', porte: { w: W_STREET, e: W_STREET }, biome: 'te',
+    subtitle: 'Tea terraces facing the southern sea', porte: { w: W_STREET, e: W_STREET }, biome: 'te',
   },
 ];
 
@@ -373,24 +373,24 @@ function fillVillage(city, rng, block, d, hanok) {
 // forma più vicino e il lato da cui la strada parte). `via` sono i punti di
 // controllo, smussati come quelli della Gyeongbu.
 export const STRADE = [
-  { id: 'r6', name: 'Statale 6', hangul: '국도 6호선', width: W_BLVD, from: { seoul: [6928, 3930] }, to: { paese: 'wonju', lato: 'w' }, via: [[7700, 3760], [8050, 3900]] },
-  { id: 'yeongdong', name: 'Vecchia strada di Yeongdong', hangul: '영동 옛길', from: { paese: 'wonju', lato: 'e' }, to: { paese: 'pyeongchang', lato: 'w' }, via: [[10050, 3780], [10350, 3250], [10750, 2950]] },
-  { id: 'daegwallyeong', name: 'Passo di Daegwallyeong', hangul: '대관령', from: { paese: 'pyeongchang', lato: 'e' }, to: { paese: 'gangneung', lato: 'w' }, via: [[11900, 2700], [12050, 3150], [11900, 3500], [12200, 3800], [12100, 4150], [12450, 4400]] },
-  { id: 'wonju-andong', name: 'Statale 5', hangul: '국도 5호선', from: { paese: 'wonju', lato: 's' }, to: { paese: 'andong', lato: 'n' }, via: [[9100, 5000], [9600, 5700], [10300, 6300], [10750, 6750]] },
-  { id: 'pyeongchang-andong', name: 'Strada dei crinali', hangul: '능선길', from: { paese: 'pyeongchang', lato: 's' }, to: { paese: 'andong', lato: 'e' }, via: [[11350, 3500], [11050, 4400], [11300, 5300], [11500, 6200], [11450, 7000]] },
-  { id: 'andong-gyeongbu', name: 'Raccordo di Andong', hangul: '안동 나들목', from: { paese: 'andong', lato: 's' }, to: { gyeongbu: [11300, 9200], verso: [0, -1] }, via: [[10850, 8200], [11200, 8600]] },
-  { id: 'daejeon-gyeongbu', name: 'Raccordo di Daejeon', hangul: '대전 나들목', from: { gyeongbu: [7300, 9200], verso: [0, 1] }, to: { paese: 'daejeon', lato: 'n' }, via: [] },
-  { id: 'honam', name: 'Strada del Honam', hangul: '호남로', from: { paese: 'daejeon', lato: 'w' }, to: { paese: 'jeonju', lato: 'e' }, via: [[6250, 10600], [5650, 11100], [5250, 11500]] },
-  { id: 'jeonju-buan', name: 'Strada delle risaie', hangul: '들녘길', from: { paese: 'jeonju', lato: 'w' }, to: { paese: 'buan', lato: 'e' }, via: [[3300, 11500], [3200, 10950]] },
-  { id: 'costa-ovest', name: 'Litoranea occidentale', hangul: '서해안로', from: { seoul: [2104, 6928] }, to: { paese: 'buan', lato: 'n' }, via: [[2200, 7800], [2500, 8700], [2350, 9500], [2650, 9900]] },
-  { id: 'jeonju-boseong', name: 'Strada del tè', hangul: '차밭길', from: { paese: 'jeonju', lato: 's' }, to: { paese: 'boseong', lato: 'w' }, via: [[4350, 12600], [4900, 13050], [5400, 13200]] },
-  { id: 'boseong-daejeon', name: 'Strada delle colline', hangul: '고갯길', from: { paese: 'boseong', lato: 'e' }, to: { paese: 'daejeon', lato: 's' }, via: [[6800, 13100], [7350, 12400], [7150, 11700], [7400, 11200]] },
-  { id: 'seoul-cheonan', name: 'Vecchia statale 1', hangul: '옛 국도 1호선', from: { seoul: [5520, 6928] }, to: { paese: 'cheonan', lato: 'n' }, via: [[5650, 7500]] },
-  { id: 'cheonan-gyeongbu', name: 'Raccordo di Cheonan', hangul: '천안 나들목', from: { paese: 'cheonan', lato: 's' }, to: { gyeongbu: [6000, 9200], verso: [0, -1] }, via: [] },
-  { id: 'seoul-icheon', name: 'Statale 3', hangul: '국도 3호선', width: W_BLVD, from: { seoul: [6928, 4844] }, to: { paese: 'icheon', lato: 'w' }, via: [[7500, 5300], [7650, 6100]] },
+  { id: 'r6', name: 'Route 6', hangul: '국도 6호선', width: W_BLVD, from: { seoul: [6928, 3930] }, to: { paese: 'wonju', lato: 'w' }, via: [[7700, 3760], [8050, 3900]] },
+  { id: 'yeongdong', name: 'Old Yeongdong Road', hangul: '영동 옛길', from: { paese: 'wonju', lato: 'e' }, to: { paese: 'pyeongchang', lato: 'w' }, via: [[10050, 3780], [10350, 3250], [10750, 2950]] },
+  { id: 'daegwallyeong', name: 'Daegwallyeong Pass', hangul: '대관령', from: { paese: 'pyeongchang', lato: 'e' }, to: { paese: 'gangneung', lato: 'w' }, via: [[11900, 2700], [12050, 3150], [11900, 3500], [12200, 3800], [12100, 4150], [12450, 4400]] },
+  { id: 'wonju-andong', name: 'Route 5', hangul: '국도 5호선', from: { paese: 'wonju', lato: 's' }, to: { paese: 'andong', lato: 'n' }, via: [[9100, 5000], [9600, 5700], [10300, 6300], [10750, 6750]] },
+  { id: 'pyeongchang-andong', name: 'Ridge Road', hangul: '능선길', from: { paese: 'pyeongchang', lato: 's' }, to: { paese: 'andong', lato: 'e' }, via: [[11350, 3500], [11050, 4400], [11300, 5300], [11500, 6200], [11450, 7000]] },
+  { id: 'andong-gyeongbu', name: 'Andong Interchange', hangul: '안동 나들목', from: { paese: 'andong', lato: 's' }, to: { gyeongbu: [11300, 9200], verso: [0, -1] }, via: [[10850, 8200], [11200, 8600]] },
+  { id: 'daejeon-gyeongbu', name: 'Daejeon Interchange', hangul: '대전 나들목', from: { gyeongbu: [7300, 9200], verso: [0, 1] }, to: { paese: 'daejeon', lato: 'n' }, via: [] },
+  { id: 'honam', name: 'Honam Road', hangul: '호남로', from: { paese: 'daejeon', lato: 'w' }, to: { paese: 'jeonju', lato: 'e' }, via: [[6250, 10600], [5650, 11100], [5250, 11500]] },
+  { id: 'jeonju-buan', name: 'Paddy Road', hangul: '들녘길', from: { paese: 'jeonju', lato: 'w' }, to: { paese: 'buan', lato: 'e' }, via: [[3300, 11500], [3200, 10950]] },
+  { id: 'costa-ovest', name: 'West Coast Road', hangul: '서해안로', from: { seoul: [2104, 6928] }, to: { paese: 'buan', lato: 'n' }, via: [[2200, 7800], [2500, 8700], [2350, 9500], [2650, 9900]] },
+  { id: 'jeonju-boseong', name: 'Tea Road', hangul: '차밭길', from: { paese: 'jeonju', lato: 's' }, to: { paese: 'boseong', lato: 'w' }, via: [[4350, 12600], [4900, 13050], [5400, 13200]] },
+  { id: 'boseong-daejeon', name: 'Hill Road', hangul: '고갯길', from: { paese: 'boseong', lato: 'e' }, to: { paese: 'daejeon', lato: 's' }, via: [[6800, 13100], [7350, 12400], [7150, 11700], [7400, 11200]] },
+  { id: 'seoul-cheonan', name: 'Old Route 1', hangul: '옛 국도 1호선', from: { seoul: [5520, 6928] }, to: { paese: 'cheonan', lato: 'n' }, via: [[5650, 7500]] },
+  { id: 'cheonan-gyeongbu', name: 'Cheonan Interchange', hangul: '천안 나들목', from: { paese: 'cheonan', lato: 's' }, to: { gyeongbu: [6000, 9200], verso: [0, -1] }, via: [] },
+  { id: 'seoul-icheon', name: 'Route 3', hangul: '국도 3호선', width: W_BLVD, from: { seoul: [6928, 4844] }, to: { paese: 'icheon', lato: 'w' }, via: [[7500, 5300], [7650, 6100]] },
   // La Statale 1 vera, da Cheonan verso Jeonju: scavalca la Gyeongbu (§5.53).
-  { id: 'cheonan-jeonju', name: 'Statale 1', hangul: '국도 1호선', from: { paese: 'cheonan', lato: 'w' }, to: { paese: 'jeonju', lato: 'n' }, via: [[5050, 8550], [4990, 9150], [4850, 9800], [4500, 10400]] },
-  { id: 'icheon-gyeongbu', name: 'Raccordo di Icheon', hangul: '이천 나들목', from: { paese: 'icheon', lato: 's' }, to: { gyeongbu: [8700, 9200], verso: [0, -1] }, via: [[8400, 7600], [8750, 8300]] },
+  { id: 'cheonan-jeonju', name: 'Route 1', hangul: '국도 1호선', from: { paese: 'cheonan', lato: 'w' }, to: { paese: 'jeonju', lato: 'n' }, via: [[5050, 8550], [4990, 9150], [4850, 9800], [4500, 10400]] },
+  { id: 'icheon-gyeongbu', name: 'Icheon Interchange', hangul: '이천 나들목', from: { paese: 'icheon', lato: 's' }, to: { gyeongbu: [8700, 9200], verso: [0, -1] }, via: [[8400, 7600], [8750, 8300]] },
 ];
 
 const LEAD = 240;
@@ -555,7 +555,7 @@ export function addCampagna(korea, { geo, base, h }) {
 function cavalcavia(korea, r, curve, own) {
   const ex = korea.curves.find((c) => c.expressway);
   if (!ex) return;
-  for (const ov of findOverpasses(curve, ex, { id: `cavalcavia-${r.id}`, name: `Cavalcavia della ${r.name}` })) {
+  for (const ov of findOverpasses(curve, ex, { id: `cavalcavia-${r.id}`, name: `${r.name} Overpass` })) {
     let s = 0;
     for (let i = 0; i < curve.pts.length - 1; i++) {
       const p = curve.pts[i], q = curve.pts[i + 1];

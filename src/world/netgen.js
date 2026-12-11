@@ -34,7 +34,7 @@ export function pathLegs(pts, arterial = false) {
     if (Math.abs(x0 - x1) < 0.5 && Math.abs(y0 - y1) < 0.5) continue;
     if (Math.abs(x0 - x1) < 0.5) legs.push({ axis: 'v', c: x0, a: Math.min(y0, y1), b: Math.max(y0, y1), arterial });
     else if (Math.abs(y0 - y1) < 0.5) legs.push({ axis: 'h', c: y0, a: Math.min(x0, x1), b: Math.max(x0, x1), arterial });
-    else throw new Error(`lato non assiale: ${x0},${y0} → ${x1},${y1}`);
+    else throw new Error(`side is not axis-aligned: ${x0},${y0} → ${x1},${y1}`);
   }
   return legs;
 }
