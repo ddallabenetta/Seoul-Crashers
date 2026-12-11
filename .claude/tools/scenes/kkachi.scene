@@ -140,12 +140,12 @@ game.police.standDown(game, true);
 while (K.talking) await wait(0.3);
 R.off(game);
 await wait(0.4);
-K.say(game, { kkachi: true, text: '«Bene. Adesso mettiamo in ordine. Guida.»' });
+K.say(game, { kkachi: true, text: '“Good. Now let\'s put things in order. Drive.”' });
 await wait(2);
 out.storiaTaceARadioSpenta = !K.talking && K.direct.length === 1;
 R.next(game);
 out.storiaEsceQuandoAccendi = await ascolta(4)
-  && /mettiamo in ordine/.test(K.line?.text || '');
+  && /put things in order/.test(K.line?.text || '');
 out.storiaNonContaFraLeVentiquattro = K.heard === 0;
 
 // ---- 8. IL SALVATAGGIO ------------------------------------------------------------
@@ -206,7 +206,7 @@ try {
   porta(b.approach.x, b.approach.y);
   K.serviceT = 0;
   out.a3BusanPrimaVolta = await ascolta(5) && K.call?.id === 'a3-busan';
-  out.a3BusanSiCorreggeAlContrario = K.call?.lines?.[2]?.text === '«Dice.»' && K.call?.lines?.[1]?.text === '«Diceva.»';
+  out.a3BusanSiCorreggeAlContrario = K.call?.lines?.[2]?.text === '“Says.”' && K.call?.lines?.[1]?.text === '“Used to say.”';
   while (K.talking) await wait(0.3);
 }
 

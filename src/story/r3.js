@@ -186,7 +186,7 @@ export const PANNELLI = [
       const f = figure(P, 'mirae', px(P, 0.16), py(P, 0.7), unitScale(P, 0.5, 36), 'stand', { crop: 36, mood: 'fermo' });
       cuffie(P, f);
       vignette(P, 0.45);
-      narrator(P, 'Nove hard disk, collegati male. Sopra, un ventilatore da tavolo.');
+      narrator(P, 'Nine hard drives, badly wired. On top, a desk fan.');
     },
   },
   {
@@ -199,8 +199,8 @@ export const PANNELLI = [
       monitor(P);
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Jae-min', text: '«Chi è?»' },
-        { who: 'Mi-rae', text: '«Non è un chi. Sono trent\'anni di roba registrata: citofoni, cimici, telefonate al minimarket, videocassette di famiglia.»' },
+        { who: 'Jae-min', text: '“Who is it?”' },
+        { who: 'Mi-rae', text: '“It isn\'t a who. It\'s thirty years of recordings: intercoms, bugs, calls to the convenience store, family videotapes.”' },
       ]);
     },
   },
@@ -211,8 +211,8 @@ export const PANNELLI = [
       monitor(P);
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Mi-rae', text: '«Qualcuno l\'ha messa insieme e le ha insegnato a rispondere. Io la tengo accesa e ogni tanto le spiego le cose nuove.»' },
-        { who: 'Jae-min', text: '«E la voce di chi è?»' },
+        { who: 'Mi-rae', text: '“Someone put it all together and taught it to answer. I keep it running and now and then I explain new things to it.”' },
+        { who: 'Jae-min', text: '“And whose voice is it?”' },
       ]);
     },
   },
@@ -228,9 +228,9 @@ export const PANNELLI = [
       cuffie(P, f);
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Mi-rae', text: '«Di quello che parlava di più.»' },
-        { who: 'Jae-min', text: '«Cioè?»' },
-        { who: 'Mi-rae', text: '«Cioè tuo padre. Lo sapevi già, secondo me.»' },
+        { who: 'Mi-rae', text: '“The one who talked the most.”' },
+        { who: 'Jae-min', text: '“Meaning?”' },
+        { who: 'Mi-rae', text: '“Meaning your father. I think you already knew.”' },
       ]);
     },
   },
@@ -245,7 +245,7 @@ export const PANNELLI = [
       glow(P, px(P, 0.5), py(P, 0.4), P.h * 0.55, AMBER, 0.12);
       dial(P, px(P, 0.16), py(P, 0.28), P.w * 0.68, P.h * 0.3, { from: 90, to: 93, mark: 91.45, label: '91.45' });
       vignette(P, 0.45);
-      narrator(P, 'Fine del secondo atto.');
+      narrator(P, 'End of Act Two.');
     },
   },
 ];
@@ -254,14 +254,14 @@ export const PANNELLI = [
 
 export const R3 = {
   id: 'r3',
-  title: 'I nove dischi',
+  title: 'The Nine Drives',
   hangul: '아홉 개의 디스크',
   act: 2,
 
   phases: [
     {
       id: 'viaggio',
-      hint: 'Il 피시방 di Hongdae — stanotte',
+      hint: 'The Hongdae 피시방 — tonight',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pc) { ctx.next(); return; }
@@ -278,12 +278,12 @@ export const R3 = {
     {
       // La notte. Come M6: il blip porta dove si aspetta, e l'ora non si guarda girare.
       id: 'notte',
-      hint: 'Aspetta la notte: Mi-rae risponde dopo le 23:00',
+      hint: 'Wait for nightfall: Mi-rae answers after 23:00',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pc.x, s.pc.y, { label: '피시방' });
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta che sia notte', reach: 230,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait for nightfall', reach: 230,
           x: s.pc.x, y: s.pc.y,
           run: (c) => {
             c.waitUntil(NOTTE);
@@ -299,7 +299,7 @@ export const R3 = {
 
     {
       id: 'pcbang',
-      hint: 'Il 피시방: entra',
+      hint: 'The 피시방: go in',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -324,6 +324,6 @@ export const R3 = {
     // **L'Atto II è finito.** Nessuna missione resta in corso: la prossima è dell'Atto III.
     game.missions.setFlag('dischi');
     game.missions.setFlag('atto2');
-    game.hud.toast('이름 — Atto II completato', 4);
+    game.hud.toast('이름 — Act II complete', 4);
   },
 };

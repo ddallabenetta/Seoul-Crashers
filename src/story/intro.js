@@ -87,8 +87,8 @@ export const INTRO = [
       ctx.textAlign = 'left';
       // Senza questa riga il gioco si apre su una voce che conta al buio e nessuno
       // sa che sta guardando una radio.
-      narrator(P, 'Nessuna immagine. Una radio accesa, e una voce che conta in coreano:\nzero, uno, uno, quattro, nove.');
-      speech(P, [{ who: '', kkachi: true, text: '«…quattro. Nove. Non toccare la manopola.»' }]);
+      narrator(P, 'No picture. A radio is on, and a voice is counting in Korean:\nzero, one, one, four, nine.');
+      speech(P, [{ who: '', kkachi: true, text: '“…four. Nine. Don\'t touch the dial.”' }]);
     },
   },
   {
@@ -96,7 +96,7 @@ export const INTRO = [
     draw(P) {
       flat(P, '#000000');
       grain(P, 0.03);
-      slate(P, 'Dodici anni fa un uomo ha venduto un quartiere che non era suo.\nGli hanno dato dodici anni di tempo.\nMartedì il tempo è finito.');
+      slate(P, 'Twelve years ago a man sold a neighbourhood that wasn\'t his.\nThey gave him twelve years.\nOn Tuesday his time ran out.');
     },
   },
   {
@@ -146,7 +146,7 @@ export const INTRO = [
       vignette(P, 0.55);
       // «Fra un'ora», non due: al pannello 5 è alle 08:10 in sala arrivi, e con
       // due ore ci sarebbe prima dell'atterraggio.
-      narrator(P, '06:41 · 12.000 metri sopra il Mar Giallo.\nVolo da Los Angeles. Atterra fra un\'ora.');
+      narrator(P, '06:41 · 12,000 metres above the Yellow Sea.\nFlight from Los Angeles. Landing in an hour.');
     },
   },
   {
@@ -193,7 +193,7 @@ export const INTRO = [
       vignette(P, 0.5);
       // Qui il gioco dice per la prima volta chi si sta guardando. Prima era
       // sottinteso per ventotto pannelli, e restava sottinteso.
-      narrator(P, 'Seoul. Ventitré milioni di persone, tre ponti.\nSeo Jae-min ci è nato. Manca da dodici anni.');
+      narrator(P, 'Seoul. Twenty-three million people, three bridges.\nSeo Jae-min was born here. He has been gone for twelve years.');
     },
   },
 
@@ -225,7 +225,7 @@ export const INTRO = [
       // il proprio personaggio per la prima volta, e deve poterlo guardare.
       figure(P, 'jaemin', px(P, 0.52), py(P, 1.04), unitScale(P, 0.86, FIGURE_UNITS), 'stand');
       vignette(P, 0.45);
-      narrator(P, 'Aeroporto di Gimpo, 08:10. Nessuno è venuto a prenderlo.');
+      narrator(P, 'Gimpo Airport, 08:10. Nobody has come to pick him up.');
     },
   },
   {
@@ -260,8 +260,8 @@ export const INTRO = [
       ctx.fillText('오면 알아본다.', sx + sw * 0.11, sy + sh * 0.31);
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Zio', text: '«La camera ardente è a Hongdae. Se vieni, sanno chi sei.»' },
-        { note: true, text: 'Tre giorni fa, e non c\'è altro: niente sopra, niente sotto. In rubrica ha quattro nomi.' },
+        { who: 'Uncle', text: '“The wake is in Hongdae. If you come, they\'ll know who you are.”' },
+        { note: true, text: 'Three days ago, and nothing else: nothing before it, nothing after. He has four names in his contacts.' },
       ]);
     },
   },
@@ -318,10 +318,10 @@ export const INTRO = [
       bust(P, 'tassista', 0.24, { frac: 0.42, base: 0.6, mood: 'parla' });
       bust(P, 'jaemin', 0.75, { frac: 0.42, base: 0.6, mood: 'giu', flip: true });
       speech(P, [
-        { who: 'Tassista', text: '«Da quanto tempo è via?»' },
-        { who: 'Jae-min', text: '«Dodici anni.»' },
-        { who: 'Tassista', text: '«Allora non riconosce più niente.»' },
-        { who: 'Jae-min', text: '«Riconosco l\'odore.»' },
+        { who: 'Taxi driver', text: '“How long have you been away?”' },
+        { who: 'Jae-min', text: '“Twelve years.”' },
+        { who: 'Taxi driver', text: '“Then you won\'t recognize a thing.”' },
+        { who: 'Jae-min', text: '“I recognize the smell.”' },
       ]);
     },
   },
@@ -347,10 +347,10 @@ export const INTRO = [
         ctx.fillRect(px(P, 0.14 + hash(i * 7.7) * 0.72), py(P, 0.3 + k * 0.34), 2, 1.5);
       }
       vignette(P, 0.55);
-      narrator(P, 'La lancetta scorre e si ferma fra 91.4 e 91.5. Fra due tacche.');
+      narrator(P, 'The needle slides and stops between 91.4 and 91.5. Between two marks.');
       speech(P, [
-        { who: 'Tassista', text: '«Fa così da anni. È rotta.»' },
-        { note: true, text: 'Non si volta a guardare.' },
+        { who: 'Taxi driver', text: '“It\'s been doing that for years. It\'s broken.”' },
+        { note: true, text: 'He doesn\'t turn to look.' },
       ]);
     },
   },
@@ -385,7 +385,7 @@ export const INTRO = [
       vignette(P, 0.5);
       // La traduzione del manifesto è la trama di tutto il gioco: senza, resta un
       // rettangolo bianco con dei segni sopra.
-      narrator(P, '홍대, Hongdae. Piove da tre giorni.\nSul muro un manifesto nuovo: 철거예정 — demolizione prevista.');
+      narrator(P, '홍대, Hongdae. It has been raining for three days.\nA new poster on the wall: 철거예정 — scheduled for demolition.');
     },
   },
   {
@@ -403,7 +403,7 @@ export const INTRO = [
         ], { tilt: 0.03 });
       rain(P, 0.5, { angle: 0.24 });
       vignette(P, 0.45);
-      narrator(P, '한성개발 · Hanseong Development.\nDemolizione prevista: 21 settembre. Fra sei settimane.');
+      narrator(P, '한성개발 · Hanseong Development.\nDemolition scheduled: 21 September. Six weeks from now.');
     },
   },
 
@@ -483,7 +483,7 @@ export const INTRO = [
       vignette(P, 0.5);
       // «Suo padre» va detto qui. Nella prima stesura la parola non compariva in
       // tutta la scena, e il funerale poteva essere di chiunque.
-      narrator(P, '서동혁 · Seo Dong-hyeok. 1968-2026.\nSuo padre. Incidente sul lavoro, molo 7, porto di Incheon.');
+      narrator(P, '서동혁 · Seo Dong-hyeok. 1968-2026.\nHis father. An accident at work, pier 7, Incheon port.');
     },
   },
   {
@@ -527,7 +527,7 @@ export const INTRO = [
       // Tre buste bianche su un tavolino non dicono niente a chi non è mai stato a
       // un funerale coreano. Che la più spessa sia di chi demolisce il quartiere,
       // invece, si capisce ovunque.
-      narrator(P, 'Buste di condoglianze. Sono tre.\nLa più spessa è di 한성개발.');
+      narrator(P, 'Condolence envelopes. Three of them.\nThe thickest is from 한성개발.');
     },
   },
   {
@@ -547,10 +547,10 @@ export const INTRO = [
       bust(P, 'chunsik', 0.33, { pose: 'hug', frac: 0.54, base: 0.63, mood: 'ride' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Lo zio Chun-sik', text: '«Ragazzo. Ragazzo. Guardati. Mangi?»' },
-        { who: 'Jae-min', text: '«Zio.»' },
-        { who: 'Chun-sik', text: '«Tuo padre dice sempre che in America si mangia male.»' },
-        { note: true, text: 'Dice. Al presente. Nessuno lo corregge.' },
+        { who: 'Uncle Chun-sik', text: '“Boy. Boy. Look at you. Are you eating?”' },
+        { who: 'Jae-min', text: '“Uncle.”' },
+        { who: 'Chun-sik', text: '“Your father always says the food in America is bad.”' },
+        { note: true, text: 'Says. Present tense. Nobody corrects him.' },
       ]);
     },
   },
@@ -583,10 +583,10 @@ export const INTRO = [
       bust(P, 'chunsik', 0.74, { frac: 0.46, base: 0.6, mood: 'giu', flip: true });
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Jae-min', text: '«Com\'è successo?»' },
-        { who: 'Chun-sik', text: '«Un container, al molo 7. Di notte lì non c\'è nessuno.»' },
-        { who: 'Jae-min', text: '«E allora lui cosa ci faceva, al molo 7, di notte?»' },
-        { note: true, text: 'Chun-sik non risponde. Versa il tè.' },
+        { who: 'Jae-min', text: '“How did it happen?”' },
+        { who: 'Chun-sik', text: '“A container, at pier 7. Nobody\'s there at night.”' },
+        { who: 'Jae-min', text: '“Then what was he doing at pier 7, at night?”' },
+        { note: true, text: 'Chun-sik doesn\'t answer. He pours the tea.' },
       ]);
     },
   },
@@ -616,8 +616,8 @@ export const INTRO = [
       cup(0.5, true);
       cup(0.72, true);
       vignette(P, 0.5);
-      narrator(P, 'Tre tazze. Al tavolo sono in due.');
-      speech(P, [{ note: true, text: 'Chun-sik se ne accorge a metà. Non toglie la terza.' }]);
+      narrator(P, 'Three cups. There are two of them at the table.');
+      speech(P, [{ note: true, text: 'Chun-sik notices halfway through. He doesn\'t take the third away.' }]);
     },
   },
   {
@@ -645,7 +645,7 @@ export const INTRO = [
       ctx.fillText('편의점', px(P, 0.62), py(P, 0.4));
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Chun-sik', text: '«Prendi. Era di tuo padre. A me non entra da vent\'anni.»' },
+        { who: 'Chun-sik', text: '“Take it. It was your father\'s. It hasn\'t fit me for twenty years.”' },
       ]);
     },
   },
@@ -697,11 +697,11 @@ export const INTRO = [
       vignette(P, 0.45);
       // Senza questa riga lo scambio dopo non ha senso: è un giubbotto qualunque, e
       // non si capisce perché a Gangnam dovrebbero riconoscerlo.
-      narrator(P, 'Sulla schiena, l\'artigliata della tigre bianca:\nil segno del 백호파, la banda di suo padre.');
+      narrator(P, 'On the back, the white tiger\'s claw marks:\nthe sign of the 백호파, his father\'s gang.');
       speech(P, [
-        { who: 'Chun-sik', text: '«Non metterlo a Gangnam.»' },
-        { who: 'Jae-min', text: '«Perché?»' },
-        { who: 'Chun-sik', text: '«Perché a Gangnam sanno cos\'è.»' },
+        { who: 'Chun-sik', text: '“Don\'t wear it in Gangnam.”' },
+        { who: 'Jae-min', text: '“Why?”' },
+        { who: 'Chun-sik', text: '“Because in Gangnam they know what it is.”' },
       ]);
     },
   },
@@ -723,7 +723,7 @@ export const INTRO = [
       car(P, px(P, 0.87), py(P, 0.91), P.w * 0.34, '#07080c', { lights: true, wipers: true, glass: '#1b2531' });
       rain(P, 0.9, { angle: 0.26, speed: 2.2 });
       vignette(P, 0.5);
-      narrator(P, 'Fuori dalla camera ardente, in doppia fila.\nTre berline nere, motore acceso. Non scende nessuno.');
+      narrator(P, 'Outside the funeral hall, double-parked.\nThree black sedans, engines running. Nobody gets out.');
     },
   },
   {
@@ -761,9 +761,9 @@ export const INTRO = [
       wetFloor(P, py(P, 0.74), ['#9fb4cc', AMBER], { alpha: 0.16, seed: 31 });
       rain(P, 0.6, { angle: 0.3 });
       vignette(P, 0.55);
-      narrator(P, 'Un vetro scende di dieci centimetri. Dentro non si vede una faccia.');
+      narrator(P, 'A window rolls down ten centimetres. No face can be seen inside.');
       speech(P, [
-        { note: true, text: 'Una mano regge la cartellina di 한성개발. L\'altra resta in tasca. Il vetro risale, e le tre auto partono insieme.' },
+        { note: true, text: 'One hand holds a 한성개발 folder. The other stays in a pocket. The window goes back up, and the three cars pull away together.' },
       ]);
     },
   },
@@ -794,7 +794,7 @@ export const INTRO = [
       vignette(P, 0.55);
       // 편의점 torna in quattro pannelli e in tutto il gioco: si traduce qui, una
       // volta sola, e da qui in poi è una parola che il giocatore conosce.
-      narrator(P, '01:12. Un vicolo di Hongdae, con il bomber addosso.\nL\'unica insegna accesa è quella del 편의점, il minimarket.');
+      narrator(P, '01:12. An alley in Hongdae, wearing the bomber jacket.\nThe only lit sign belongs to the 편의점, the convenience store.');
     },
   },
   {
@@ -827,10 +827,10 @@ export const INTRO = [
         { coat: '#141118' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Commesso', text: '«…di nuovo?»' },
-        { who: 'Jae-min', text: '«Come, scusi?»' },
-        { who: 'Commesso', text: '(torna al telefono) «Niente. Mi scusi. Milleottocento.»' },
-        { note: true, text: 'Ha detto «di nuovo» a uno sceso da un aereo stamattina.' },
+        { who: 'Clerk', text: '“…again?”' },
+        { who: 'Jae-min', text: '“Sorry, what?”' },
+        { who: 'Clerk', text: '(back to his phone) “Nothing. Sorry. That\'s eighteen hundred.”' },
+        { note: true, text: 'He said “again” to a man who got off a plane this morning.' },
       ]);
     },
   },
@@ -862,7 +862,7 @@ export const INTRO = [
         [{ text: '철거예정' }, { text: '한성개발' }], { tilt: -0.05 });
       wetFloor(P, py(P, 0.7), [GREEN, CYAN], { alpha: 0.22, seed: 19 });
       vignette(P, 0.5);
-      narrator(P, 'Mangia seduto sul cordolo. Passa una volante, rallenta, non si ferma.');
+      narrator(P, 'He eats sitting on the kerb. A squad car goes by, slows down, doesn\'t stop.');
     },
   },
   {
@@ -890,7 +890,7 @@ export const INTRO = [
       ctx.fillText('서울 12 나 3104', tx + P.w * 0.08, ty + P.h * 0.042);
       ctx.textAlign = 'left';
       vignette(P, 0.5);
-      narrator(P, 'L\'auto di suo padre, ferma da mesi.\nLe chiavi erano nel sacchetto. Il bollo è scaduto da undici.');
+      narrator(P, 'His father\'s car, parked for months.\nThe keys were in the bag. The road tax ran out eleven months ago.');
     },
   },
   {
@@ -943,7 +943,7 @@ export const INTRO = [
       vignette(P, 0.55);
       // La lancetta si muove di mezza tacca su un quadrante largo un terzo di
       // pannello: è vero che si vede, ma solo se qualcuno ha detto di guardare.
-      narrator(P, 'Chiave girata. Il quadro si accende, e con lui la radio: 91.3.\nPoi la lancetta si sposta di mezza tacca. Nessuno la tocca.');
+      narrator(P, 'Key turned. The dashboard lights up, and the radio with it: 91.3.\nThen the needle moves half a mark. Nobody touches it.');
     },
   },
   {
@@ -974,11 +974,11 @@ export const INTRO = [
       // La rivelazione va capita **qui**, non a M4: il referto dice da dove viene
       // il numero, e i due numeri messi in fila dicono il resto senza spiegarlo.
       speech(P, [
-        { who: '91.45', kkachi: true, text: '«Seo Jae-min. Sei in Corea da diciotto ore e quaranta minuti.»' },
-        { who: 'Jae-min', text: '«Chi parla?»' },
-        { who: '91.45', kkachi: true, text: '«Ho detto qualcosa di sbagliato? No. Allora non è quella la domanda.»' },
-        { who: 'Jae-min', text: '«…Chi parla.»' },
-        { who: '91.45', kkachi: true, text: '«Uno che ha letto il referto.\nNella bara c\'è un uomo di un metro e settantuno. Tuo padre era alto un metro e ottantatré.»' },
+        { who: '91.45', kkachi: true, text: '“Seo Jae-min. You\'ve been in Korea for eighteen hours and forty minutes.”' },
+        { who: 'Jae-min', text: '“Who is this?”' },
+        { who: '91.45', kkachi: true, text: '“Did I say anything wrong? No. Then that\'s not the question.”' },
+        { who: 'Jae-min', text: '“…Who is this.”' },
+        { who: '91.45', kkachi: true, text: '“Someone who read the autopsy report.\nThe man in the coffin is one metre seventy-one. Your father was one metre eighty-three.”' },
       ]);
     },
   },
@@ -1007,7 +1007,7 @@ export const INTRO = [
       dog(P, px(P, u), py(P, 0.66), Math.max(1, Math.round(P.h * 0.011)));
       rain(P, 0.6, { angle: 0.24 });
       vignette(P, 0.55);
-      narrator(P, 'La frequenza cade. Sulla 91.3 torna una canzone del 1994.\nI fari sono accesi. L\'auto non parte.');
+      narrator(P, 'The frequency drops out. A song from 1994 comes back on 91.3.\nThe headlights are on. The car doesn\'t move.');
     },
   },
   {
@@ -1050,7 +1050,7 @@ export const INTRO = [
       ctx.fillText('CRASHERS', px(P, 0.5), py(P, 0.68));
       ctx.fillStyle = hexA(CYAN, 0.85);
       ctx.font = `600 ${Math.round(P.h * 0.042)}px system-ui, "Apple SD Gothic Neo", sans-serif`;
-      ctx.fillText('백호 없는 산 — la montagna senza tigre', px(P, 0.5), py(P, 0.85));
+      ctx.fillText('백호 없는 산 — the mountain without a tiger', px(P, 0.5), py(P, 0.85));
       ctx.textAlign = 'left';
     },
   },
@@ -1085,7 +1085,7 @@ export function handoff(game) {
     // `91.45` come tutte le altre, e **chi non ha acceso la radio non la sente**.
     // È la regola 2 del copione, e vale anche per la trama: la scena insegna che
     // quella voce sta nel cruscotto solo se il prezzo di non cercarla è reale.
-    game.kkachi.say(game, { kkachi: true, text: '«Bene. Adesso mettiamo in ordine. Guida.»' });
+    game.kkachi.say(game, { kkachi: true, text: '“Good. Now let\'s put things in order. Drive.”' });
   };
   const offRadio = game.on('radioOn', (inCar) => { if (inCar) say(); });
   const offCar = game.on('enterVehicle', say);

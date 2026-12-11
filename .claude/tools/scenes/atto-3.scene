@@ -300,7 +300,7 @@ out.g1bChunsikSiPuoParlare = M.actions.some((a) => a.id === 'chunsik-visita');
 visita.run(M.context(game));
 await wait(0.1);
 const righe = (game.dialogue.lines || []).map((l) => l.text).join(' ');
-out.g1bChunsikOrdinaPerUno = /Uno solo/.test(righe) && /Adesso lo posso dire/.test(righe) && /prendeva/.test(righe);
+out.g1bChunsikOrdinaPerUno = /Just one/.test(righe) && /I can say that now/.test(righe) && /used to have it/.test(righe);
 await chiudiDialogo();
 game.shops.leave(game);
 nota('chunsik dopo m9');

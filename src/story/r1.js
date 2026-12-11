@@ -87,7 +87,7 @@ export const PANNELLI = [
       tazza(P, 0.4, 0.75, P.h * 0.11, false);
       tazza(P, 0.74, 0.73, P.h * 0.11, true);
       vignette(P, 0.3);
-      narrator(P, 'Retro del 당구장, 09:05. Tre tazze.\nDue sono vuote da ieri sera. La terza è piena, e fredda.');
+      narrator(P, 'Back room of the 당구장, 09:05. Three cups.\nTwo have been empty since last night. The third is full, and cold.');
     },
   },
   {
@@ -124,9 +124,9 @@ export const PANNELLI = [
       ctx.restore();
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Jae-min', text: '«Sapevi che non era lui.»' },
-        { who: 'Chun-sik', text: '«Sapevo che dovevo seppellire qualcuno. Chi fosse non me l\'hanno detto e non l\'ho chiesto.»' },
-        { who: 'Jae-min', text: '«Zio.»' },
+        { who: 'Jae-min', text: '“You knew it wasn\'t him.”' },
+        { who: 'Chun-sik', text: '“I knew I had to bury someone. They didn\'t tell me who, and I didn\'t ask.”' },
+        { who: 'Jae-min', text: '“Uncle.”' },
       ]);
     },
   },
@@ -152,11 +152,11 @@ export const PANNELLI = [
       tazza(P, 0.62, 0.7, P.h * 0.13, true);
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Chun-sik', text: '«Ragazzo, tuo padre dice sempre una cosa: che a Seoul si mente per rispetto.»' },
-        { who: 'Jae-min', text: '(molto piano) «Dice.»' },
-        { text: 'È la terza volta in tre giorni che ne parla al presente.', note: true },
+        { who: 'Chun-sik', text: '“Boy, your father always says one thing: in Seoul, people lie out of respect.”' },
+        { who: 'Jae-min', text: '(very quietly) “Says.”' },
+        { text: 'It\'s the third time in three days he has spoken of him in the present tense.', note: true },
       ]);
-      narrator(P, 'Fine del primo atto.');
+      narrator(P, 'End of Act One.');
     },
   },
 ];
@@ -165,7 +165,7 @@ export const PANNELLI = [
 
 export const R1 = {
   id: 'r1',
-  title: 'Il tè freddo',
+  title: 'Cold Tea',
   hangul: '식은 차',
   act: 1,
 
@@ -179,7 +179,7 @@ export const R1 = {
   phases: [
     {
       id: 'ritrovo',
-      hint: 'Chun-sik aspetta dietro al 당구장',
+      hint: 'Chun-sik is waiting behind the 당구장',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pool) { ctx.next(); return; }
@@ -199,6 +199,6 @@ export const R1 = {
   finish(game) {
     game.carry.clear();
     game.missions.setFlag('atto1');
-    game.hud.toast('상속 — Atto I completato', 4);
+    game.hud.toast('상속 — Act I complete', 4);
   },
 };

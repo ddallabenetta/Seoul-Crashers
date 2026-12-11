@@ -62,7 +62,7 @@ const LONTANO = 130;
 /** Da quanto si è liberi, in secondi, prima che Ha-eun mandi la riga sola. */
 const ATTESA_HAEUN = 45;
 const CELLA = 'm7-cella';
-const NUMERI = ['', 'una', 'due', 'tre', 'quattro'];
+const NUMERI = ['', 'one', 'two', 'three', 'four'];
 
 function sites(game) {
   if (M7._sites) return M7._sites;
@@ -83,7 +83,7 @@ function cella(game) {
   return {
     id: CELLA, x: st.x, y: st.y - 16, nx: 0, ny: 1, edge: 'bottom',
     w: 210, h: 150, building: null, district: st.district,
-    biz: ['jail'], name: 'Camera di sicurezza', hangul: '유치장', blip: null, seed: 0x7e11a,
+    biz: ['jail'], name: 'Holding cell', hangul: '유치장', blip: null, seed: 0x7e11a,
   };
 }
 
@@ -138,7 +138,7 @@ export const APERTURA = [
       wetFloor(P, py(P, 0.64), ['#4aa3ff', '#dfe8f5'], { alpha: 0.2, seed: 4 });
       [0.15, 0.39, 0.63, 0.87].forEach((u, i) => volante(P, px(P, u), py(P, 0.9 - (i % 2) * 0.03), P.w * 0.23, i % 2 === 1));
       vignette(P, 0.5);
-      narrator(P, 'Commissariato. Quattro volanti in fila, tutte con la barra spenta.');
+      narrator(P, 'Police station. Four squad cars in a row, all with their light bars off.');
     },
   },
   {
@@ -152,9 +152,9 @@ export const APERTURA = [
       dial(P, px(P, 0.16), py(P, 0.14), P.w * 0.68, P.h * 0.26, { from: 90, to: 93, mark: 91.45, label: '91.45' });
       vignette(P, 0.4);
       speech(P, [
-        { who: '91.45', kkachi: true, text: '«Ti lascio qui.»' },
-        { who: 'Jae-min', text: '«Non entri?»' },
-        { who: '91.45', kkachi: true, text: '«Là dentro non c\'è una macchina accesa. Io sto dove c\'è una radio accesa: non è una scelta mia.»' },
+        { who: '91.45', kkachi: true, text: '“I\'ll leave you here.”' },
+        { who: 'Jae-min', text: '“You\'re not coming in?”' },
+        { who: '91.45', kkachi: true, text: '“There\'s no car running in there. I stay where there\'s a radio on: it isn\'t my choice.”' },
       ]);
     },
   },
@@ -170,9 +170,9 @@ export const APERTURA = [
       dial(P, px(P, 0.16), py(P, 0.14), P.w * 0.68, P.h * 0.26, { from: 90, to: 93, mark: 91.45, label: '91.45' });
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Jae-min', text: '«E se ti chiedessi di aspettarmi?»' },
-        { note: true, text: 'Due secondi di fruscio.' },
-        { who: '91.45', kkachi: true, text: '«Non me l\'ha mai chiesto nessuno.»' },
+        { who: 'Jae-min', text: '“And if I asked you to wait for me?”' },
+        { note: true, text: 'Two seconds of static.' },
+        { who: '91.45', kkachi: true, text: '“Nobody has ever asked me that.”' },
       ]);
     },
   },
@@ -232,7 +232,7 @@ export const CHIUSURA = [
       ctx.lineTo(bx + P.w * 0.047, by + P.h * 0.016);
       ctx.stroke();
       vignette(P, 0.35);
-      narrator(P, 'Effetti personali restituiti: un orologio.\nIl resto è sotto sequestro.');
+      narrator(P, 'Personal effects returned: one watch.\nEverything else has been confiscated.');
     },
   },
   {
@@ -312,7 +312,7 @@ export const CHIUSURA = [
       ctx.fill();
       vignette(P, 0.4);
       speech(P, [
-        { note: true, text: 'Un\'auto nera esce dal cancello, dietro di lui. Al finestrino posteriore, una mano destra in tasca. La stessa mano della berlina davanti alla camera ardente.' },
+        { note: true, text: 'A black car comes out of the gate behind him. At the rear window, a right hand in a pocket. The same hand as the sedan outside the funeral hall.' },
       ]);
     },
   },
@@ -344,7 +344,7 @@ export const CHIUSURA = [
       ctx.fillText('속보', x + w * 0.06, y + h * 0.065);
       ctx.fillStyle = '#15181e';
       ctx.font = `800 ${Math.round(P.h * 0.04)}px system-ui, sans-serif`;
-      const righe = ['Detenuto', 'trovato morto', 'in cella.', 'Cause naturali.'];
+      const righe = ['Detainee', 'found dead', 'in his cell.', 'Natural causes.'];
       righe.forEach((t, i) => ctx.fillText(t, x + w * 0.07, y + h * (0.24 + i * 0.11)));
       ctx.fillStyle = 'rgba(21,24,30,0.4)';
       for (let i = 0; i < 4; i++) ctx.fillRect(x + w * 0.07, y + h * (0.74 + i * 0.05), w * (0.86 - i * 0.12), 3);
@@ -352,7 +352,7 @@ export const CHIUSURA = [
       ctx.font = `600 ${Math.round(P.h * 0.03)}px ui-monospace, monospace`;
       ctx.fillText('09:00', x + w * 0.07, y + h * 0.955);
       vignette(P, 0.5);
-      narrator(P, 'Ora del decesso: 06:40.\nSeo Jae-min è uscito da quel cancello alle 06:10.');
+      narrator(P, 'Time of death: 06:40.\nSeo Jae-min walked out of that gate at 06:10.');
     },
   },
 ];
@@ -361,7 +361,7 @@ export const CHIUSURA = [
 
 export const M7 = {
   id: 'm7',
-  title: 'Sei ore',
+  title: 'Six Hours',
   hangul: '여섯 시간',
   act: 2,
 
@@ -370,20 +370,20 @@ export const M7 = {
       // **Un messaggio**, e non un luogo. Ha-eun non può interrogare Byeon (le hanno tolto
       // il fascicolo) e lo dice con i numeri, come parla lei: il nome, l'ora, il perché.
       id: 'messaggio',
-      hint: 'Un messaggio di Ha-eun',
+      hint: 'A message from Ha-eun',
       enter(ctx) {
         ctx.unmark();
         ctx.talk([
-          { who: 'Ha-eun', text: '«Byeon Gi-tae, 변기태. Capocantiere di 한성개발. È in camera di sicurezza a 종로 per il crollo del mercato del ventidue luglio: due operai morti.»' },
-          { who: 'Ha-eun', text: '«Domattina alle nove lo tirano fuori gli avvocati. A me hanno tolto il fascicolo: non posso interrogarlo.»' },
-          { who: 'Ha-eun', text: '«Lei sì, se ci finisce dentro. Stasera.»' },
+          { who: 'Ha-eun', text: '“Byeon Gi-tae, 변기태. Site manager for 한성개발. He\'s in a holding cell in 종로 for the market collapse on the twenty-second of July: two workers dead.”' },
+          { who: 'Ha-eun', text: '“Tomorrow at nine the lawyers get him out. They took the case away from me: I can\'t question him.”' },
+          { who: 'Ha-eun', text: '“You can, if you end up in there. Tonight.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'commissariato',
-      hint: 'Il commissariato, a 종로 — questa sera',
+      hint: 'The police station, in 종로 — tonight',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.st.x, s.st.y, { label: '경찰서' });
@@ -400,7 +400,7 @@ export const M7 = {
       // La sera. Come M6 aspetta le 14:00, e per la stessa ragione: il blip porta dove si
       // aspetta, e chi arriva alle tre del pomeriggio non guarda l'orologio girare.
       id: 'sera',
-      hint: 'Aspetta la sera: il fermo si fa dopo le 20:00',
+      hint: 'Wait for the evening: arrests go in after 20:00',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.st.x, s.st.y, { label: '경찰서' });
@@ -408,7 +408,7 @@ export const M7 = {
           id: 'aspetta',
           key: 'F',
           onFoot: false,
-          text: 'aspetta che sia sera',
+          text: 'wait for the evening',
           reach: 230,
           x: s.st.x,
           y: s.st.y,
@@ -431,7 +431,7 @@ export const M7 = {
       // §5.16 già fa — una o due stelle e niente pistola in mano — e dice solo questo: tutto
       // il resto è la sequenza di §5.35, che termina in `busted` e che questa fase prende.
       id: 'arresto',
-      hint: 'Fatti arrestare: una o due stelle, a mani nude — lasciati ammanettare',
+      hint: 'Get yourself arrested: one or two stars, bare-handed — let them cuff you',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.st.x, s.st.y, { label: '경찰서' });
@@ -445,7 +445,7 @@ export const M7 = {
         // Oltre mezzanotte il fermo è chiuso: le sei ore di cella finirebbero dopo le 06:10, e
         // l'ora in cui esce Jae-min è un numero della storia. Si riparte da domani sera.
         if (dc.hour < SERA) {
-          ctx.toast('Per stanotte il fermo è chiuso. Domani sera.', 4.4);
+          ctx.toast('No more arrests tonight. Tomorrow evening.', 4.4);
           ctx.goto('sera');
           return;
         }
@@ -454,7 +454,7 @@ export const M7 = {
           st.avvisata = true;
           const left = Math.max(1, Math.min(4, Math.round(24 - dc.hour)));
           // **Una riga sola**, come dice il copione.
-          ctx.toast(`Ha-eun: «Le mancano ${NUMERI[left]} ore.»`, 4.6);
+          ctx.toast(`Ha-eun: “You have ${NUMERI[left]} ${left === 1 ? 'hour' : 'hours'} left.”`, 4.6);
         }
       },
       // L'arresto è stato **fatto**: `bustPlayer` ha già tolto l'arsenale, pagato la cauzione e
@@ -488,24 +488,24 @@ export const M7 = {
         game.shops.placeOnFloor(game, { x: Math.round(f.w / 2) - 56, y: WALL + 86, angle: 0 });
         const b = BYEON(f);
         ctx.point({
-          id: 'byeon', shop: CELLA, level: 0, key: 'E', text: 'parla con l\'uomo della cella accanto',
+          id: 'byeon', shop: CELLA, level: 0, key: 'E', text: 'talk to the man in the next cell',
           reach: 52, x: Math.round(f.w / 2) - 30, y: b.y,
           run: (c) => {
             if (c.state.parlato) return;
             c.talk([
-              { text: '변기태 · Byeon Gi-tae, capocantiere di 한성개발. È dentro per il crollo del mercato: due operai morti. Domattina alle nove lo tirano fuori gli avvocati.' },
-              { who: 'Byeon', text: '«Non parlo senza l\'avvocato. E non parlo con chi mi mettono in cella accanto.»' },
+              { text: '변기태 · Byeon Gi-tae, site manager for 한성개발. He\'s inside for the market collapse: two workers dead. Tomorrow at nine the lawyers get him out.' },
+              { who: 'Byeon', text: '“I don\'t talk without my lawyer. And I don\'t talk to whoever they put in the next cell.”' },
               // **Origine della chiamata 9** (`story/kkachi.js`): il copione la dà a Ryu, che in
               // M6 non la dice; un capocantiere che rifiuta di parlare è il posto giusto.
-              { who: 'Byeon', text: '«Il muro non è crollato. Qui si demolisce senza gru: basta smettere di riparare le strade e aspettare sei anni. Il mio muro aveva sei anni.»' },
-              { who: 'Byeon', text: '(guarda meglio, e smette di parlare di muri) «Lei era al cantiere. Il ventidue luglio. Con la cartellina.»' },
-              { who: 'Jae-min', text: '«Non ero io.»' },
-              { who: 'Byeon', text: '«Era lei. Ha firmato il verbale e ha detto ai ragazzi di scendere sotto il muro. Poi il muro è venuto giù e lei era già in macchina.»' },
-              { who: 'Jae-min', text: '«Che macchina.»' },
+              { who: 'Byeon', text: '“The wall didn\'t collapse. Here you demolish without a crane: you just stop repairing the streets and wait six years. My wall was six years old.”' },
+              { who: 'Byeon', text: '(takes a closer look, and stops talking about walls) “You were at the site. On the twenty-second of July. With the folder.”' },
+              { who: 'Jae-min', text: '“That wasn\'t me.”' },
+              { who: 'Byeon', text: '“It was you. You signed the report and told the lads to go down under the wall. Then the wall came down and you were already in the car.”' },
+              { who: 'Jae-min', text: '“What car.”' },
               {
                 who: 'Byeon',
-                text: '«Una nera, con l\'autista. E teneva la mano destra in tasca, così, tutto il tempo. Anche mentre firmava.»',
-                note: 'Il ventidue luglio Jae-min era a Los Angeles. È atterrato il dieci agosto.',
+                text: '“A black one, with a driver. And you kept your right hand in your pocket, like this, the whole time. Even while you were signing.”',
+                note: 'On the twenty-second of July Jae-min was in Los Angeles. He landed on the tenth of August.',
               },
             ], () => {
               c.state.parlato = true;
@@ -527,7 +527,7 @@ export const M7 = {
       // Fuori, all'alba. Non c'è un blip: il copione dice «il ritorno a piedi verso l'auto,
       // all'alba, è parte della scena», e l'auto è dove ti hanno preso.
       id: 'alba',
-      hint: 'È l\'alba. Esci dal cancello e torna alla macchina',
+      hint: 'It\'s dawn. Walk out of the gate and go back to the car',
       enter(ctx) { ctx.unmark(); },
       tick(dt, ctx) {
         const s = sites(ctx.game);
@@ -549,7 +549,7 @@ export const M7 = {
       game.shops.fade = 2.4;
     }
     game.missions.setFlag('cella');
-    game.hud.toast('여섯 시간 — completata', 3.4);
+    game.hud.toast('여섯 시간 — complete', 3.4);
   },
 };
 
@@ -560,10 +560,10 @@ export const M7 = {
  */
 function apparecchiaBranda(ctx) {
   const game = ctx.game;
-  ctx.say('Aspetta l\'alba, sulla branda');
+  ctx.say('Wait for dawn on the bunk');
   ctx.drop('branda');
   ctx.point({
-    id: 'branda', shop: CELLA, level: 0, key: 'E', text: 'siediti sulla branda e aspetta l\'alba',
+    id: 'branda', shop: CELLA, level: 0, key: 'E', text: 'sit on the bunk and wait for dawn',
     reach: 44, x: WALL + 36, y: WALL + 34,
     run: (c) => {
       if (c.state.alba) return;
@@ -572,8 +572,8 @@ function apparecchiaBranda(ctx) {
       c.waitUntil(USCITA);
       game.audio?.ui('move');
       c.talk([
-        { who: 'Agente', text: '«Seo Jae-min. Cauzione versata. Le restituiamo i suoi effetti personali.»' },
-        { text: 'Una busta di carta marrone. Dentro c\'è un orologio, e basta.', note: 'L\'arsenale resta sotto sequestro, come da regolamento.' },
+        { who: 'Officer', text: '“Seo Jae-min. Bail has been paid. Here are your personal effects.”' },
+        { text: 'A brown paper envelope. Inside there\'s a watch, and nothing else.', note: 'Your weapons stay confiscated, as per regulations.' },
       ], () => {
         game.shops.leave(game);
         c.next();

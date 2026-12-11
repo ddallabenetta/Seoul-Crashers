@@ -97,7 +97,7 @@ export class Radio {
 
   /** Etichetta per l'HUD: dice sempre a che punto è, anche quando non suona. */
   get label() {
-    if (!this.on) return 'spenta';
+    if (!this.on) return 'off';
     if (this.state === 'cerco') return 'searching for stations…';
     const s = this.stations[this.pending];
     if (!s) return this.note || 'no station';
@@ -348,7 +348,7 @@ export class Radio {
     // in un errore invece che in musica (e non serve, perché non passiamo da
     // WebAudio).
     el.addEventListener('error', () => this.fail('is not responding'));
-    el.addEventListener('ended', () => this.fail('interrotta'));
+    el.addEventListener('ended', () => this.fail('was cut off'));
     this.el = el;
   }
 

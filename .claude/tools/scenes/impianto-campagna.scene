@@ -117,10 +117,10 @@ out.ricaricaLoRimetteMorto = game.actors.isDead('prova');
 const shop = game.city.shops[0];
 game.dayCycle.hour = 13;      // ora di apertura piena
 out.apertaPrima = game.shops.shopOpen(shop, game);
-game.shops.seal(shop.id, 'Sigillo di perizia 한성개발');
+game.shops.seal(shop.id, 'Appraisal seal 한성개발');
 out.chiusaDopoSigillo = !game.shops.shopOpen(shop, game);
 out.entrataRifiutata = game.shops.enter(shop, game) === false;
-out.messaggioSigillo = game.hud.messages.some((m) => String(m.text).includes('perizia'));
+out.messaggioSigillo = game.hud.messages.some((m) => String(m.text).includes('Appraisal'));
 game.shops.unseal(shop.id);
 out.riapreTolto = game.shops.shopOpen(shop, game);
 

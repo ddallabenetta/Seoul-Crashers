@@ -35,7 +35,7 @@ export function attachVisite(game) {
   const punto = {
     id: 'jo-visita',
     key: 'E',
-    text: 'parla con Jo',
+    text: 'talk to Jo',
     reach: 56,
     x: 0,
     y: 0,
@@ -49,21 +49,21 @@ export function attachVisite(game) {
       if (!M.isDone('m6')) {
         // La stessa riga con cui ci si congeda in M2, e **non una spiegazione**: Jo non
         // dice che non sa. Dice che la domanda è un'altra.
-        ctx.talk([{ who: 'Jo', text: '«Torna quando sai fare la domanda giusta.»' }]);
+        ctx.talk([{ who: 'Jo', text: '“Come back when you know the right question.”' }]);
         return;
       }
       if (M.flag('accendino')) {
-        ctx.talk([{ who: 'Jo', text: '«Quello che dovevo darti te l\'ho dato. Il resto è sugli scaffali, e lo sai dove.»' }]);
+        ctx.talk([{ who: 'Jo', text: '“I gave you what I had to give you. The rest is on the shelves, and you know where.”' }]);
         return;
       }
       ctx.talk([
-        { who: 'Jae-min', text: '«구만기. È inciso sul retro del mio orologio.»' },
-        { who: 'Jo', text: '«Adesso sì.» (si volta e va allo scaffale giusto, senza tastare)' },
-        { text: 'Jo mette sul banco un accendino. Sul fondo, una scritta a punta: 구만기.' },
-        { who: 'Jo', text: '«Tuo padre lo ha impegnato il giorno che ti ha preso. Non è mai tornato a riprenderlo.»' },
+        { who: 'Jae-min', text: '“구만기. It\'s engraved on the back of my watch.”' },
+        { who: 'Jo', text: '“Now you do.” (turns and goes to the right shelf without feeling her way)' },
+        { text: 'Jo puts a lighter on the counter. On the bottom, scratched in with a point: 구만기.' },
+        { who: 'Jo', text: '“Your father pawned it the day he took you in. He never came back for it.”' },
       ], () => {
         M.setFlag('accendino');
-        game.hud.toast('Un accendino inciso: 구만기', 4);
+        game.hud.toast('An engraved lighter: 구만기', 4);
         game.audio?.ui('ok');
       });
     },
@@ -84,8 +84,8 @@ export function attachVisite(game) {
     if (!conv || shop.id !== conv.id || idx !== conv.level) return;
     M.setFlag('commesso');
     game.dialogue.play(game, [
-      { who: 'Commesso', text: '«Ah, lei è l\'altro.»' },
-      { text: 'Alza gli occhi dal telefono, lo guarda un secondo, e li riabbassa.' },
+      { who: 'Clerk', text: '“Oh, you\'re the other one.”' },
+      { text: 'He looks up from his phone, looks at him for a second, and looks back down.' },
     ]);
   });
 
@@ -103,7 +103,7 @@ export function attachVisite(game) {
   game.on('missionStart', chunsik);
   game.on('missionDone', chunsik);
   const ordine = {
-    id: 'chunsik-visita', key: 'E', text: 'parla con Chun-sik', reach: 50, x: 0, y: 0,
+    id: 'chunsik-visita', key: 'E', text: 'talk to Chun-sik', reach: 50, x: 0, y: 0,
     when: () => {
       const s = poolSite(game);
       if (s) { ordine.shop = s.id; ordine.level = s.level; }
@@ -112,14 +112,14 @@ export function attachVisite(game) {
     run: (ctx) => {
       if (!M.isDone('m9')) {
         ctx.talk([
-          { text: 'Chun-sik ordina al telefono: due 짜장면, uno senza cipolla.' },
-          { who: 'Chun-sik', text: '«Quello senza cipolla è di tuo padre. Lo prende sempre così.»' },
+          { text: 'Chun-sik orders on the phone: two 짜장면, one without onion.' },
+          { who: 'Chun-sik', text: '“The one without onion is your father\'s. He always has it like that.”' },
         ]);
         return;
       }
       ctx.talk([
-        { text: 'Chun-sik ordina al telefono un 짜장면. Uno solo, e riattacca.' },
-        { who: 'Chun-sik', text: '«Tuo padre lo prendeva senza cipolla.» (pausa) «Adesso lo posso dire.»' },
+        { text: 'Chun-sik orders a 짜장면 on the phone. Just one, and hangs up.' },
+        { who: 'Chun-sik', text: '“Your father used to have it without onion.” (pause) “I can say that now.”' },
       ]);
     },
   };

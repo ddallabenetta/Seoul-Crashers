@@ -548,7 +548,7 @@ export class MobileControls {
       return {
         icon: this._iconForAction(contextual.action.text, contextual.source),
         available: ready,
-        label: contextual.action.text || 'Interagisci',
+        label: contextual.action.text || 'Interact',
       };
     }
 

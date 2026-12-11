@@ -29,7 +29,7 @@ import { figure, unitScale } from '../render/pixelkit.js';
 
 const PIZZO_BILIARDO = 210000;
 const PIZZO_BAR = 260000;
-const SIGILLO = '한성개발 · 감정 중 — perizia in corso';
+const SIGILLO = '한성개발 · 감정 중 — appraisal in progress';
 
 /**
  * I tre indirizzi, cercati una volta per sessione.
@@ -108,7 +108,7 @@ export const APERTURA = [
       wetFloor(P, py(P, 0.68), ['#b9c4d2', '#7b6478'], { alpha: 0.3 });
       car(P, px(P, 0.5), py(P, 0.92), P.w * 0.46, '#2f3742', { glass: '#5a6d80' });
       vignette(P, 0.4);
-      narrator(P, '백호파, la Tigre Bianca. È la banda di suo padre,\ne riscuote in questo quartiere da trent\'anni.');
+      narrator(P, '백호파, the White Tiger. His father\'s gang,\ncollecting in this neighbourhood for thirty years.');
     },
   },
   {
@@ -122,9 +122,9 @@ export const APERTURA = [
         from: 90, to: 93, mark: 91.45, label: '91.45',
       });
       speech(P, [
-        { who: '91.45', kkachi: true, text: '«Il 백호파 riscuote il pizzo di martedì, sempre negli stessi tre posti.\nOggi è martedì e non è andato nessuno.»' },
-        { who: 'Jae-min', text: '«Non sono affari miei.»' },
-        { who: '91.45', kkachi: true, text: '«Hai addosso il giubbotto di chi li riscuoteva. Per il quartiere basta quello.»' },
+        { who: '91.45', kkachi: true, text: '“The 백호파 collects protection money on Tuesdays, always at the same three places.\nToday is Tuesday and nobody has gone.”' },
+        { who: 'Jae-min', text: '“That\'s none of my business.”' },
+        { who: '91.45', kkachi: true, text: '“You\'re wearing the jacket of the man who collected it. That\'s enough for the neighbourhood.”' },
       ]);
     },
   },
@@ -190,7 +190,7 @@ export const APERTURA = [
       ctx.font = `800 ${Math.round(P.h * 0.11)}px system-ui, "Apple SD Gothic Neo", sans-serif`;
       ctx.fillText('화요일', 0, 0);
       ctx.restore();
-      narrator(P, '당구장, sala biliardo. 술집, bar.\nIn fondo al foglio: 화요일, martedì.');
+      narrator(P, '당구장, pool hall. 술집, bar.\nAt the bottom of the sheet: 화요일, Tuesday.');
     },
   },
 ];
@@ -238,7 +238,7 @@ export const CHIUSURA = [
         }
       }
       vignette(P, 0.6);
-      narrator(P, `Contati sul panno: ${won(PIZZO_BILIARDO + PIZZO_BAR)}.\nDei tre posti sul foglio, uno non ha aperto.`);
+      narrator(P, `Counted out on the felt: ${won(PIZZO_BILIARDO + PIZZO_BAR)}.\nOf the three places on the sheet, one didn't open.`);
     },
   },
   {
@@ -270,9 +270,9 @@ export const CHIUSURA = [
       ctx.fillRect(px(P, 0.632), py(P, 0.45), P.w * 0.056, P.h * 0.014);
       vignette(P, 0.55);
       speech(P, [
-        { who: 'Chun-sik', text: '«Funziona così: prima mettono il sigillo, poi sgomberano, poi arriva la gru.\nTre anni fa erano due strade. L\'anno scorso sei. Adesso è il mercato.»' },
-        { who: 'Jae-min', text: '«E il 백호파 che fa?»' },
-        { who: 'Chun-sik', text: '«Il 백호파 riscuote il martedì, ragazzo.»' },
+        { who: 'Chun-sik', text: '“It goes like this: first they put the seal on, then they clear people out, then the crane arrives.\nThree years ago it was two streets. Last year, six. Now it\'s the market.”' },
+        { who: 'Jae-min', text: '“And what does the 백호파 do?”' },
+        { who: 'Chun-sik', text: '“The 백호파 collects on Tuesdays, boy.”' },
       ]);
     },
   },
@@ -282,7 +282,7 @@ export const CHIUSURA = [
 
 export const M1 = {
   id: 'm1',
-  title: 'Il cappotto di un altro',
+  title: 'Another Man\'s Coat',
   hangul: '남의 옷',
   act: 1,
 
@@ -295,7 +295,7 @@ export const M1 = {
     const s = sites(game);
     if (s.pool) game.shops.hold(s.pool.id);
     if (s.bar) game.shops.hold(s.bar.id);
-    if (s.stall) game.shops.seal(s.stall.id, `Serranda sigillata · ${SIGILLO}`);
+    if (s.stall) game.shops.seal(s.stall.id, `Shutter sealed · ${SIGILLO}`);
   },
 
   phases: [
@@ -304,7 +304,7 @@ export const M1 = {
       // motore acceso. Chi scende e va a piedi non comincia niente, ed è il modo
       // in cui il gioco insegna che quella voce sta nel cruscotto.
       id: 'motore',
-      hint: 'L\'auto di tuo padre è lì davanti',
+      hint: 'Your father\'s car is right out front',
       enter(ctx) {
         ctx.unmark();
         ctx.on('enterVehicle', () => ctx.next());
@@ -316,7 +316,7 @@ export const M1 = {
 
     {
       id: 'biliardo',
-      hint: 'Il 당구장 di Hongdae — oggi è martedì',
+      hint: 'The Hongdae 당구장 — today is Tuesday',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pool.x, s.pool.y, { label: '당구장' });
@@ -330,23 +330,23 @@ export const M1 = {
         ctx.state.t += dt;
         if (ctx.state.t < 14 || ctx.state.said) return;
         ctx.state.said = 1;
-        ctx.radio({ kkachi: true, text: '«Tre ponti da qui a Myeongdong. Hongdae l\'hanno periziata a marzo.»' });
+        ctx.radio({ kkachi: true, text: '“Three bridges from here to Myeongdong. They appraised Hongdae in March.”' });
       },
     },
 
     {
       id: 'pizzo1',
-      hint: 'Sali in sala e riscuoti',
+      hint: 'Go up to the hall and collect',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pool.x, s.pool.y, { label: '당구장' });
-        tillPoint(ctx, 'pizzo1', s.pool, 'riscuoti il pizzo di martedì', () => {
+        tillPoint(ctx, 'pizzo1', s.pool, 'collect the Tuesday protection money', () => {
           ctx.talk([
-            { text: 'Quattro giocano e non alzano gli occhi dal tavolo. Il quinto posa la stecca, apre un cassetto sotto il bancone e conta.' },
-            { who: 'Il quinto', text: '«Martedì.»' },
-            { who: 'Jae-min', text: '«Martedì.»' },
+            { text: 'Four of them play and don\'t look up from the table. The fifth puts down his cue, opens a drawer under the counter and counts.' },
+            { who: 'The fifth man', text: '“Tuesday.”' },
+            { who: 'Jae-min', text: '“Tuesday.”' },
           ], () => {
-            pay(ctx, PIZZO_BILIARDO, '당구장 — riscosso');
+            pay(ctx, PIZZO_BILIARDO, '당구장 — collected');
             ctx.next();
           });
         });
@@ -355,7 +355,7 @@ export const M1 = {
 
     {
       id: 'bar',
-      hint: 'Il 술집 di Myeongdong',
+      hint: 'The Myeongdong 술집',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.bar.x, s.bar.y, { label: '술집' });
@@ -365,21 +365,21 @@ export const M1 = {
 
     {
       id: 'pizzo2',
-      hint: 'Il padrone è al bancone',
+      hint: 'The owner is at the counter',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.bar.x, s.bar.y, { label: '술집' });
-        tillPoint(ctx, 'pizzo2', s.bar, 'riscuoti il pizzo di martedì', () => {
+        tillPoint(ctx, 'pizzo2', s.bar, 'collect the Tuesday protection money', () => {
           ctx.talk([
-            { who: 'Padrone', text: '«Ma ha già ritirato ieri sera. Lei. Ieri. Stesso giubbotto.»' },
-            { who: 'Jae-min', text: '«Ieri sera ero al funerale di mio padre.»' },
+            { who: 'Owner', text: '“But you already collected last night. You. Yesterday. Same jacket.”' },
+            { who: 'Jae-min', text: '“Last night I was at my father\'s funeral.”' },
             {
-              who: 'Padrone',
-              text: '«Certo, certo.» (ride) «…Certo.»',
-              note: 'Ieri sera qualcuno con quel giubbotto ha riscosso a Myeongdong.',
+              who: 'Owner',
+              text: '“Sure, sure.” (laughs) “…Sure.”',
+              note: 'Last night someone in that jacket collected in Myeongdong.',
             },
           ], () => {
-            pay(ctx, PIZZO_BAR, '술집 — riscosso');
+            pay(ctx, PIZZO_BAR, '술집 — collected');
             ctx.next();
           });
         });
@@ -388,20 +388,20 @@ export const M1 = {
 
     {
       id: 'mercato',
-      hint: 'Il terzo posto: il banco al mercato',
+      hint: 'The third place: the market stall',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.stall.x, s.stall.y, { label: '시장' });
         ctx.point({
           id: 'sigillo',
           key: 'E',
-          text: 'leggi il sigillo sulla serranda',
+          text: 'read the seal on the shutter',
           reach: 46,
           x: s.stall.x,
           y: s.stall.y,
           run: () => {
             ctx.talk([
-              { text: 'Sulla serranda un sigillo di 한성개발: 감정 중 — perizia in corso.\nIl banco è chiuso da nove giorni.' },
+              { text: 'A 한성개발 seal on the shutter: 감정 중 — appraisal in progress.\nThe stall has been shut for nine days.' },
             ], () => ctx.next());
           },
         });
@@ -410,7 +410,7 @@ export const M1 = {
 
     {
       id: 'ritorno',
-      hint: 'Torna al 당구장: Chun-sik aspetta',
+      hint: 'Go back to the 당구장: Chun-sik is waiting',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -427,6 +427,6 @@ export const M1 = {
 
   /** Fine. Il pizzo è in tasca, il mercato resta sigillato, e M2 parte da sé. */
   finish(game) {
-    game.hud.toast('남의 옷 — completata', 3.2);
+    game.hud.toast('남의 옷 — complete', 3.2);
   },
 };

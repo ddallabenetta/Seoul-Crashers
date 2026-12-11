@@ -35,20 +35,24 @@ const PIENO = 60000;
 // cortile perso sotto gli occhi l'ha già visto, e il cartello glielo dice.
 const LONTANO = 1200;
 
-const ORE = [null, 'l\'una', 'le due', 'le tre', 'le quattro', 'le cinque', 'le sei',
-  'le sette', 'le otto', 'le nove', 'le dieci', 'le undici'];
+const ORE = [null, 'one', 'two', 'three', 'four', 'five', 'six',
+  'seven', 'eight', 'nine', 'ten', 'eleven'];
 
 /**
- * L'ora come la direbbe una radio. Il copione scrive «Le sei e dieci», che è
- * giusto alle 06:10 e falso alle 07:40: una riga di servizio deve dire **un
- * fatto**, quindi l'ora è quella vera e il resto della battuta no.
+ * The time as a radio would say it. The script writes "Ten past six", which is
+ * right at 06:10 and wrong at 07:40: a service line has to state **a fact**, so
+ * the time is the real one and the rest of the line is not.
  */
 function oraDetta(dc) {
   const h = Math.floor(dc.hour);
   const m = dc.minutes;
-  const nome = h === 0 ? 'mezzanotte' : h === 12 ? 'mezzogiorno' : ORE[h % 12];
-  const min = m === 0 ? '' : m === 15 ? ' e un quarto' : m === 30 ? ' e mezza' : ` e ${m}`;
-  const s = nome + min;
+  const nome = (hh) => (hh % 24 === 0 ? 'midnight' : hh % 24 === 12 ? 'noon' : ORE[hh % 12]);
+  let s;
+  if (m === 0) s = h % 12 === 0 ? nome(h) : `${nome(h)} o'clock`;
+  else if (m === 15) s = `quarter past ${nome(h)}`;
+  else if (m === 30) s = `half past ${nome(h)}`;
+  else if (m === 45) s = `quarter to ${nome(h + 1)}`;
+  else s = `${h % 12 || 12}:${String(m).padStart(2, '0')}`;
   return s[0].toUpperCase() + s.slice(1);
 }
 
@@ -148,9 +152,9 @@ export const CHIAMATE = [
     id: 'a1-ponte',
     when: (game) => sulPonte(game),
     lines: [
-      { kkachi: true, text: '«Tre ponti per ventitré milioni di persone. Quando ne chiudono uno, per due giorni la città è un\'altra città.»' },
-      { who: 'Jae-min', text: '«E chi li chiude?»' },
-      { kkachi: true, text: '«Quelli che hanno bisogno che tu passi da dove dicono loro.»' },
+      { kkachi: true, text: '“Three bridges for twenty-three million people. When they close one, for two days the city is a different city.”' },
+      { who: 'Jae-min', text: '“And who closes them?”' },
+      { kkachi: true, text: '“The people who need you to go the way they tell you.”' },
     ],
   },
   {
@@ -159,9 +163,9 @@ export const CHIAMATE = [
     id: 'a1-pioggia',
     when: (game) => game.dayCycle.rain > 0.2,
     lines: [
-      { kkachi: true, text: '«Con l\'acqua la gente compra di più e ruba di meno. È l\'unica statistica del quartiere che non ha mai sbagliato.»' },
-      { who: 'Jae-min', text: '«Chi la teneva?»' },
-      { kkachi: true, text: '«Uno che stava sempre alla finestra.»' },
+      { kkachi: true, text: '“When it rains people buy more and steal less. It\'s the only statistic in the neighbourhood that has never been wrong.”' },
+      { who: 'Jae-min', text: '“Who kept it?”' },
+      { kkachi: true, text: '“Someone who was always at the window.”' },
     ],
   },
   {
@@ -169,7 +173,7 @@ export const CHIAMATE = [
     id: 'a1-armeria',
     when: (game, k) => k.since('armeria', game) < 300,
     lines: [
-      { kkachi: true, text: '«Non ti serve. Ti serve che si veda che ce l\'hai. Sono due mestieri diversi e li paghi allo stesso prezzo.»' },
+      { kkachi: true, text: '“You don\'t need it. You need people to see you have it. Those are two different jobs and you pay the same price for both.”' },
     ],
   },
   {
@@ -178,9 +182,9 @@ export const CHIAMATE = [
     id: 'a1-ospedale',
     when: (game, k) => game.stats.deaths >= 3 && k.since('ospedale', game) < 600,
     lines: [
-      { kkachi: true, text: '«Ti hanno rimesso insieme in fretta. Ci sono posti dove non ti rimettono insieme per niente.»' },
-      { who: 'Jae-min', text: '«Chi paga?»' },
-      { kkachi: true, text: '«Chi ha bisogno che tu cammini.»' },
+      { kkachi: true, text: '“They put you back together in a hurry. There are places that wouldn\'t put you back together at all.”' },
+      { who: 'Jae-min', text: '“Who\'s paying?”' },
+      { kkachi: true, text: '“Whoever needs you walking.”' },
     ],
   },
   {
@@ -190,9 +194,9 @@ export const CHIAMATE = [
     id: 'a1-gangnam',
     when: (game) => game.player.outfit === 0 && distretto(game, 'gangnam'),
     lines: [
-      { kkachi: true, text: '«Non metterlo qui.»' },
-      { who: 'Jae-min', text: '«Me l\'hanno già detto.»' },
-      { kkachi: true, text: '«Allora ero io.»' },
+      { kkachi: true, text: '“Don\'t wear it here.”' },
+      { who: 'Jae-min', text: '“I\'ve been told.”' },
+      { kkachi: true, text: '“Then it was me.”' },
     ],
   },
   {
@@ -200,10 +204,10 @@ export const CHIAMATE = [
     id: 'a1-nottefonda',
     when: (game) => game.dayCycle.hour >= 3 && game.dayCycle.hour < 4.8,
     lines: [
-      { kkachi: true, text: '«A quest\'ora in strada ci sono tre categorie: chi torna, chi non è mai andato a casa e chi lavora. Tu di quale sei?»' },
-      { who: 'Jae-min', text: '«Della quarta.»' },
-      { kkachi: true, text: '«Non esiste una quarta.»' },
-      { who: 'Jae-min', text: '«Appunto.»' },
+      { kkachi: true, text: '“At this hour there are three kinds of people on the street: those heading home, those who never went home, and those working. Which are you?”' },
+      { who: 'Jae-min', text: '“The fourth.”' },
+      { kkachi: true, text: '“There is no fourth.”' },
+      { who: 'Jae-min', text: '“Exactly.”' },
     ],
   },
   {
@@ -212,9 +216,9 @@ export const CHIAMATE = [
     id: 'a1-furto',
     when: (game, k) => k.since('furtoVisto', game) < 45,
     lines: [
-      { kkachi: true, text: '«Adesso quella signora racconterà di un uomo alto un metro e ottantatré.»' },
-      { who: 'Jae-min', text: '«Sono un metro e settantotto.»' },
-      { kkachi: true, text: '«Sì. Ma è l\'altezza che dicono sempre.»' },
+      { kkachi: true, text: '“Now that lady will tell everyone about a man one metre eighty-three tall.”' },
+      { who: 'Jae-min', text: '“I\'m one metre seventy-eight.”' },
+      { kkachi: true, text: '“Yes. But that\'s the height they always give.”' },
     ],
   },
   {
@@ -223,9 +227,9 @@ export const CHIAMATE = [
     id: 'a1-itaewon',
     when: (game) => game.missions.isDone('m3') && distretto(game, 'itaewon'),
     lines: [
-      { kkachi: true, text: '«I martedì e i venerdì. Dodici anni. Se moltiplichi, fa una cifra che in una busta non ci sta.»' },
-      { who: 'Jae-min', text: '«E dove va a finire?»' },
-      { kkachi: true, text: '«Nelle perizie. Le paga qualcuno, e quel qualcuno siete voi.»' },
+      { kkachi: true, text: '“Tuesdays and Fridays. Twelve years. Multiply it out and you get a sum that won\'t fit in an envelope.”' },
+      { who: 'Jae-min', text: '“And where does it end up?”' },
+      { kkachi: true, text: '“In the appraisals. Somebody pays for them, and that somebody is you.”' },
     ],
   },
 
@@ -245,10 +249,10 @@ export const CHIAMATE = [
     id: 'a2-riga',
     when: (game, k) => k.since('riga1992', game) < 900,
     lines: [
-      { who: 'Jae-min', text: '«Cos\'è un\'acquisizione?»' },
-      { kkachi: true, text: '«Una voce di bilancio.»' },
-      { who: 'Jae-min', text: '«E un bambino?»' },
-      { kkachi: true, text: '«Una voce di bilancio.»' },
+      { who: 'Jae-min', text: '“What\'s an acquisition?”' },
+      { kkachi: true, text: '“A line on a balance sheet.”' },
+      { who: 'Jae-min', text: '“And a child?”' },
+      { kkachi: true, text: '“A line on a balance sheet.”' },
     ],
   },
   {
@@ -259,9 +263,9 @@ export const CHIAMATE = [
     id: 'a2-pyo',
     when: (game) => game.missions.isDone('m5') && davantiAlCortile(game, 'hwangso'),
     lines: [
-      { kkachi: true, text: '«Il vecchio Pyo ti ha chiamato con un altro nome.»' },
-      { who: 'Jae-min', text: '«Come lo sai?»' },
-      { kkachi: true, text: '«Perché l\'ha detto ad alta voce.»' },
+      { kkachi: true, text: '“Old Pyo called you by another name.”' },
+      { who: 'Jae-min', text: '“How do you know?”' },
+      { kkachi: true, text: '“Because he said it out loud.”' },
     ],
   },
   {
@@ -272,9 +276,9 @@ export const CHIAMATE = [
     id: 'a2-completo',
     when: (game) => game.missions.isDone('m3') && HERO_OUTFITS[game.player.outfit]?.id === 'suit',
     lines: [
-      { kkachi: true, text: '«Ti sta male.»' },
-      { who: 'Jae-min', text: '«È della mia taglia.»' },
-      { kkachi: true, text: '«Non ho detto che è piccolo. Ho detto che ti sta male.»' },
+      { kkachi: true, text: '“It doesn\'t suit you.”' },
+      { who: 'Jae-min', text: '“It\'s my size.”' },
+      { kkachi: true, text: '“I didn\'t say it\'s too small. I said it doesn\'t suit you.”' },
     ],
   },
 
@@ -291,7 +295,7 @@ export const CHIAMATE = [
     id: 'a2-campagna',
     when: (game) => game.missions.isDone('m7') && inCampagna(game),
     lines: [
-      { kkachi: true, text: '«Qui si demolisce senza gru. Basta smettere di riparare le strade e aspettare sei anni.»' },
+      { kkachi: true, text: '“Here you demolish without a crane. You just stop repairing the streets and wait six years.”' },
     ],
   },
   {
@@ -302,9 +306,9 @@ export const CHIAMATE = [
     id: 'a2-volo',
     when: (game) => game.missions.isDone('r1') && !!game.player.vehicle && airborne(game.player.vehicle),
     lines: [
-      { kkachi: true, text: '«Da lassù non si vede chi deve cosa a chi. È per questo che a loro piace guardare da lassù.»' },
-      { who: 'Jae-min', text: '«Chi, loro?»' },
-      { kkachi: true, text: '«…Quelli che guardano da lassù.»' },
+      { kkachi: true, text: '“From up there you can\'t see who owes what to whom. That\'s why they like looking down from up there.”' },
+      { who: 'Jae-min', text: '“Who\'s they?”' },
+      { kkachi: true, text: '“…The ones looking down from up there.”' },
     ],
   },
   {
@@ -316,7 +320,7 @@ export const CHIAMATE = [
     id: 'a2-metro',
     when: (game) => game.missions.isDone('m7') && !(game.stats.metro > 0) && vicinoAllaMetro(game),
     lines: [
-      { kkachi: true, text: '«Sotto non ti sento. È l\'unico posto della città dove sei solo.»' },
+      { kkachi: true, text: '“I can\'t hear you down there. It\'s the only place in the city where you\'re alone.”' },
     ],
   },
   {
@@ -333,9 +337,9 @@ export const CHIAMATE = [
       return game.missions.isDone('m2') && h < 5 && calmo.da !== null && ora - calmo.da >= DIECI_MINUTI;
     },
     lines: [
-      { kkachi: true, text: '«Adesso non ti cerca nessuno. Goditelo, dura poco e non torna.»' },
+      { kkachi: true, text: '“Nobody is looking for you now. Enjoy it, it won\'t last and it won\'t come back.”' },
       { who: 'Jae-min', text: '…' },
-      { kkachi: true, text: '«Bravo.»' },
+      { kkachi: true, text: '“Well done.”' },
     ],
   },
   {
@@ -352,7 +356,7 @@ export const CHIAMATE = [
       return !!f && !!pl.vehicle && !pl.onFoot && dist(pl.x, pl.y, f.x, f.y) < 260;
     },
     lines: [
-      { kkachi: true, text: '«Le buste bianche si contano il giorno dopo. Chi ha messo di più, di solito, è chi ha più da farsi perdonare.»' },
+      { kkachi: true, text: '“White envelopes get counted the next day. Whoever put in the most usually has the most to be forgiven for.”' },
     ],
   },
 
@@ -364,7 +368,7 @@ export const CHIAMATE = [
     id: 'a3-gyeongbu',
     when: (game) => game.missions.isDone('m10') && sullaGyeongbu(game),
     lines: [
-      { kkachi: true, text: '«Quattrocento chilometri e non cambia niente. È tutto lo stesso paese, e questo è il problema: non c\'è un posto dove non arrivano.»' },
+      { kkachi: true, text: '“Four hundred kilometres and nothing changes. It\'s all the same country, and that\'s the problem: there\'s nowhere they don\'t reach.”' },
     ],
   },
   {
@@ -378,9 +382,9 @@ export const CHIAMATE = [
         && game.areaAt(pl.x, pl.y)?.id === 'busan';
     },
     lines: [
-      { kkachi: true, text: '«Qui parlano diverso. Tuo padre diceva che a Busan si mente più forte ma meno spesso.»' },
-      { who: 'Jae-min', text: '«Diceva.»' },
-      { kkachi: true, text: '«Dice.»' },
+      { kkachi: true, text: '“They talk differently here. Your father used to say that in Busan people lie louder but less often.”' },
+      { who: 'Jae-min', text: '“Used to say.”' },
+      { kkachi: true, text: '“Says.”' },
     ],
   },
 ];
@@ -411,7 +415,7 @@ export const SERVIZIO = [
     id: 'cella',
     when: (game, k) => k.since('cella', game) < 600,
     rest: 3600,
-    line: 'Sei ore. Ti hanno preso l\'arsenale e un quinto dei contanti. Il quartiere l\'ha saputo prima di te.',
+    line: 'Six hours. They took your weapons and a fifth of your cash. The neighbourhood knew before you did.',
   },
   {
     // Il debito che i cortili avevano lasciato aperto (§5.31): una guerra ti
@@ -422,7 +426,7 @@ export const SERVIZIO = [
     rest: 600,
     line: (game, k) => {
       const p = k.value('cortile');
-      return p ? `Al ${p.place} hanno rifatto il muro. Adesso il tag è del ${p.hangul}.` : null;
+      return p ? `${p.place}: they've repainted the wall. The tag belongs to the ${p.hangul} now.` : null;
     },
   },
   {
@@ -431,20 +435,20 @@ export const SERVIZIO = [
     id: 'rete',
     when: (game) => game.radio.discovered && !game.radio.stations.some((s) => !s.kkachi),
     rest: 1800,
-    line: 'Stanotte la città è muta. Torna domani.',
+    line: 'The city is silent tonight. Come back tomorrow.',
   },
   {
     id: 'fermo',
     when: (game, k) => k.idleT > 120,
     rest: 240,
-    line: 'Se ti sei addormentato, va bene. Se stai pensando, dimmelo che sto zitto.',
+    line: 'If you\'ve fallen asleep, that\'s fine. If you\'re thinking, tell me and I\'ll keep quiet.',
   },
 
   {
     id: 's10-rubata',
     boarding: true,
     when: (game, k) => k.since('furto', game) < 30,
-    line: 'Il proprietario sta già telefonando. Gli servono nove minuti per farsi credere.',
+    line: 'The owner is already on the phone. He needs nine minutes to be believed.',
   },
   {
     id: 's9-malandata',
@@ -453,43 +457,43 @@ export const SERVIZIO = [
       const v = game.player.vehicle;
       return !!v && (v.flatTires || v.hp < v.maxHp * 0.5);
     },
-    line: 'Questa macchina fa un rumore che due giorni fa non faceva. Non è un problema finché non ti fermi.',
+    line: 'This car is making a noise it wasn\'t making two days ago. It\'s not a problem until you stop.',
   },
   {
     id: 's8-volante',
     boarding: true,
     when: (game) => volanteFerma(game),
-    line: 'C\'è una volante ferma due strade più in là. Da venti minuti.',
+    line: 'There\'s a squad car parked two streets over. Has been for twenty minutes.',
   },
   {
     id: 's12-distretto',
     boarding: true,
     when: (game, k) => k.since('distrettoNuovo', game) < 90,
-    line: 'Qui non ci sei mai stato. Si capisce da come guardi i numeri civici.',
+    line: 'You\'ve never been here. It shows in the way you look at the house numbers.',
   },
   {
     id: 's11-contanti',
     boarding: true,
     when: (game) => game.player.money < PIENO,
-    line: 'Hai in tasca meno di quanto costa un pieno. Non è un giudizio, è un\'informazione.',
+    line: 'You have less in your pocket than a full tank costs. That\'s not a judgement, it\'s information.',
   },
   {
     id: 's7-temporale',
     boarding: true,
     when: (game) => game.dayCycle.rain > 0.85,
-    line: 'Con questo tempo le volanti stanno sotto i cavalcavia. Tu sai dove sono, loro sanno dove sei.',
+    line: 'In this weather the squad cars wait under the overpasses. You know where they are, they know where you are.',
   },
   {
     id: 's6-pioggia',
     boarding: true,
     when: (game) => game.dayCycle.rain > 0.2,
-    line: 'Piove da tre ore. Frena prima.',
+    line: 'It\'s been raining for three hours. Brake earlier.',
   },
   {
     id: 's1-mattina',
     boarding: true,
     when: (game) => game.dayCycle.hour >= 5 && game.dayCycle.hour < 8,
-    line: (game) => `${oraDetta(game.dayCycle)}. Il traffico va da sud: a quest\'ora chi entra a Seoul ci viene a lavorare.`,
+    line: (game) => `${oraDetta(game.dayCycle)}. Traffic is coming in from the south: at this hour, whoever drives into Seoul is coming to work.`,
   },
   {
     id: 's2-punta',
@@ -498,19 +502,19 @@ export const SERVIZIO = [
       const h = game.dayCycle.hour;
       return (h >= 8 && h < 9.5) || (h >= 18 && h < 19.5);
     },
-    line: 'Adesso non si guida, si sta in fila. Se prendi i vicoli fai prima e sbagli lo stesso.',
+    line: 'Right now nobody drives, they queue. Take the alleys and you\'ll get there faster and still go wrong.',
   },
   {
     id: 's5-notte',
     boarding: true,
     when: (game) => game.dayCycle.hour >= 2 && game.dayCycle.hour < 5,
-    line: 'Tre auto in tutta la strada, e due sono ferme.',
+    line: 'Three cars on the whole street, and two are parked.',
   },
   {
     id: 's4-insegne',
     boarding: true,
     when: (game) => game.dayCycle.hour >= 18.5 && game.dayCycle.hour < 24,
-    line: 'Le insegne si accendono a scaglioni: prima i 편의점, poi i 술집, per ultimo chi è indietro con la corrente.',
+    line: 'The signs come on in waves: first the 편의점, then the 술집, and last whoever is behind on the electricity bill.',
   },
   {
     id: 's3-pomeriggio',
@@ -519,7 +523,7 @@ export const SERVIZIO = [
       const h = game.dayCycle.hour;
       return h >= 12 && h < 18 && game.dayCycle.rain < 0.05 && game.dayCycle.weather.cloud < 0.3;
     },
-    line: 'Bella giornata. Si vede tutto il quartiere, e tutto il quartiere vede te.',
+    line: 'Nice day. You can see the whole neighbourhood, and the whole neighbourhood can see you.',
   },
 ];
 
@@ -552,7 +556,7 @@ export function attachKkachi(game) {
   game.on('metroDwell', () => {
     if (!k.done.has('a2-metro') || k.done.has('a2-metro-vuoto')) return;
     k.done.add('a2-metro-vuoto');
-    game.hud.toast('Jae-min: «…Kkachi?» — nessuna risposta', 4.6);
+    game.hud.toast('Jae-min: “…Kkachi?” — no answer', 4.6);
   });
   calmo = { da: null, ultimo: 0 };
   _funerale = undefined;

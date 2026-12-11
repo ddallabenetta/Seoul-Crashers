@@ -73,7 +73,7 @@ function sala(game) {
       shop = {
         id: SALA, x: l.x, y: l.y, nx: l.nx, ny: l.ny, edge: l.edge,
         w: 280, h: 230, building: null, district: 'docks',
-        biz: ['waiting'], name: 'Sala d\'attesa', hangul: '대합실', blip: null, seed: 0x5ed1e,
+        biz: ['waiting'], name: 'Waiting room', hangul: '대합실', blip: null, seed: 0x5ed1e,
       };
     }
   }
@@ -108,7 +108,7 @@ export function attachTerminale(game) {
 
   // La porta. Sempre aperta: è un terminal, e di notte c'è la luce accesa.
   const porta = {
-    id: 'sala-porta', key: 'E', text: 'entra nel 대합실 · sala d\'attesa', reach: 44, x: 0, y: 0,
+    id: 'sala-porta', key: 'E', text: 'go into the 대합실 · waiting room', reach: 44, x: 0, y: 0,
     when: (g) => {
       const s = sala(g);
       if (!s) return false;
@@ -127,7 +127,7 @@ export function attachTerminale(game) {
   M.standing(porta);
 
   const posto = {
-    id: 'sala-sedia', shop: SALA, level: 0, key: 'E', text: 'siediti ad aspettare', reach: 26, x: 0, y: 0,
+    id: 'sala-sedia', shop: SALA, level: 0, key: 'E', text: 'sit down and wait', reach: 26, x: 0, y: 0,
     when: (g) => possibile(g) && !via.d,
     run: () => {
       const f = game.shops.floor;
@@ -298,7 +298,7 @@ export const PANNELLI = [
       figure(P, 'jaemin', posto(4), yy + w * 0.1, k, 'seat', { crop: 40, mood: 'fermo' });
       filaSedie(P, x0 - w * 0.4, py(P, 0.95), 6, w * 1.2, gap * 1.2);
       vignette(P, 0.45);
-      narrator(P, '03:31. Il traghetto delle 04:10 è l\'unico della giornata.');
+      narrator(P, '03:31. The 04:10 ferry is the only one of the day.');
     },
   },
   {
@@ -318,10 +318,10 @@ export const PANNELLI = [
       figure(P, 'jaemin', px(P, 0.87), py(P, 0.52), k, 'stand', { crop: 34, mood: 'fermo' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Jae-min', text: '«Mi hai seguito.»' },
-        { who: 'Dulchae', text: '«Sapevo l\'orario. Non è la stessa cosa.»' },
-        { who: 'Jae-min', text: '«E come lo sapevi.»' },
-        { who: 'Dulchae', text: '«Perché è l\'unico traghetto, hyung. Chi va là va con quello.»' },
+        { who: 'Jae-min', text: '“You followed me.”' },
+        { who: 'Dulchae', text: '“I knew the timetable. That\'s not the same thing.”' },
+        { who: 'Jae-min', text: '“And how did you know.”' },
+        { who: 'Dulchae', text: '“Because it\'s the only ferry, hyung. Anyone going there takes this one.”' },
       ]);
     },
   },
@@ -351,11 +351,11 @@ export const PANNELLI = [
       braccio(P, px(P, 0.94), y2, a, true);
       vignette(P, 0.4);
       speech(P, [
-        { note: true, text: 'Nessuna delle due destre è in tasca.' },
-        { who: 'Jae-min', text: '«Perché non mi fermi?»' },
-        { who: 'Dulchae', text: '«Perché quando torni avrai visto una cosa che io vedo da dodici anni.» (pausa) «E per la prima volta la sapremo in due.»' },
-        { who: 'Jae-min', text: '«E se poi la racconto?»' },
-        { who: 'Dulchae', text: '«A chi? Il nome che serve per raccontarla ce l\'ho io.»' },
+        { note: true, text: 'Neither right hand is in a pocket.' },
+        { who: 'Jae-min', text: '“Why don\'t you stop me?”' },
+        { who: 'Dulchae', text: '“Because when you come back you\'ll have seen something I\'ve been seeing for twelve years.” (pause) “And for the first time, two of us will know it.”' },
+        { who: 'Jae-min', text: '“And what if I tell people?”' },
+        { who: 'Dulchae', text: '“Tell who? I\'m the one with the name you\'d need to tell it.”' },
       ]);
     },
   },
@@ -386,8 +386,8 @@ export const PANNELLI = [
       figure(P, 'jaemin', x0 + 4 * (w + gap) + w / 2, yy + w * 0.1, unitScale(P, 0.3, 40), 'seat', { crop: 40, mood: 'giu' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Dulchae', text: '(senza voltarsi) «Portati una giacca. A Jeju piove poco, ma di notte tira.»' },
-        { note: true, text: 'Jae-min non ha detto dove va.' },
+        { who: 'Dulchae', text: '(without turning round) “Take a jacket. It doesn\'t rain much in Jeju, but it gets windy at night.”' },
+        { note: true, text: 'Jae-min hasn\'t said where he\'s going.' },
       ]);
     },
   },

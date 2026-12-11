@@ -53,7 +53,7 @@ import {
 import { figure, crowd, unitScale } from '../render/pixelkit.js';
 
 /** L'oggetto che si porta in mano. */
-export const CARICO = { id: 'cassa', label: 'la cassa di Nam' };
+export const CARICO = { id: 'cassa', label: 'Nam\'s crate' };
 
 /** Ko riceve fra le 15:30 e le 17:00: «sono le quattro». */
 const KO_DA = 15.5;
@@ -191,7 +191,7 @@ export const APERTURA = [
       // La gente, a mezza altezza: sagome senza faccia che urlano un prezzo.
       crowd(P, px(P, 0.5), py(P, 1.04), unitScale(P, 0.3, 36), 9, { tint: '#3c3022', spread: 17, seed: 9, crop: 30 });
       vignette(P, 0.4);
-      narrator(P, 'Il mercato del pesce di 자갈치, a Busan.');
+      narrator(P, 'The 자갈치 fish market, in Busan.');
     },
   },
   {
@@ -215,10 +215,10 @@ export const APERTURA = [
       ctx.fillStyle = '#9a7a4a';
       ctx.fillRect(f.x + k * 14, f.y + k * 35.4, k * 4, k * 2.4);
       vignette(P, 0.5);
-      narrator(P, '남지욱 · Nam Ji-uk, 흑사파, il Serpente Nero.\nA Busan il contrabbando è suo.');
+      narrator(P, '남지욱 · Nam Ji-uk, 흑사파, the Black Snake.\nIn Busan, smuggling belongs to him.');
       speech(P, [
-        { who: 'Nam', text: '«Suo padre mi ha mandato una cassa nove anni fa e mi ha detto di non aprirla.»' },
-        { who: 'Jae-min', text: '«L\'ha aperta?»' },
+        { who: 'Nam', text: '“Your father sent me a crate nine years ago and told me not to open it.”' },
+        { who: 'Jae-min', text: '“Did you open it?”' },
       ]);
     },
   },
@@ -233,7 +233,7 @@ export const APERTURA = [
       figure(P, 'nam', px(P, 0.5), py(P, 0.55), k, 'stand', { crop: 36, mood: 'parla' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Nam', text: '«Certo che l\'ho aperta. Sono un contrabbandiere, non un santo. L\'ho aperta, ho letto, l\'ho richiusa e da nove anni dormo peggio.»' },
+        { who: 'Nam', text: '“Of course I opened it. I\'m a smuggler, not a saint. I opened it, I read it, I closed it again, and for nine years I\'ve slept worse.”' },
       ]);
     },
   },
@@ -265,8 +265,8 @@ export const APERTURA = [
         oggetto(P, x + w * (0.08 + col * 0.31), y + h * (0.07 + row * 0.3), ow, oh, i);
       }
       vignette(P, 0.45);
-      narrator(P, 'Nove oggetti. Sono i gemelli dei nove che Jo Ok-bun tiene in fondo allo scaffale, a Hongdae.');
-      speech(P, [{ text: 'Uno per uno non valgono niente. Sono diciotto in tutto, e nessuno dei due mazzi da solo si legge.', note: true }]);
+      narrator(P, 'Nine objects. They\'re the twins of the nine Jo Ok-bun keeps at the back of her shelf in Hongdae.');
+      speech(P, [{ text: 'One by one they\'re worthless. There are eighteen in all, and neither set can be read on its own.', note: true }]);
     },
   },
 ];
@@ -326,7 +326,7 @@ export const CHIUSURA = [
         ctx.fill();
       }
       vignette(P, 0.4);
-      narrator(P, `${ORA}. La darsena sotto il 광안대교.`);
+      narrator(P, `${ORA}. The marina under the 광안대교.`);
     },
   },
   {
@@ -357,7 +357,7 @@ export const CHIUSURA = [
         ctx.fillRect(x, y + 2, w, h * 0.5);
       }
       vignette(P, 0.5);
-      narrator(P, 'Nove oggetti sul cemento. Sono bagnati.');
+      narrator(P, 'Nine objects on the concrete. They\'re wet.');
     },
   },
   {
@@ -381,10 +381,10 @@ export const CHIUSURA = [
       vignette(P, 0.4);
       speech(P, [
         // origine: Jo, M2 — «Mi ricordo chi, quanto, e a chi». Il peso, e l'ordine, sono suoi: Kkachi li ripete.
-        { who: '91.45', kkachi: true, text: '«Mettili in fila. Prima quello che pesa meno.»' },
-        { who: 'Jae-min', text: '«E in fila cosa vengono?»' },
+        { who: '91.45', kkachi: true, text: '“Line them up. The lightest one first.”' },
+        { who: 'Jae-min', text: '“And what do they make in a line?”' },
         // origine: Jo, M2 («Nel quartiere non c\'è un libro dei debiti: ci sono gli scaffali, e ci sono io»).
-        { who: '91.45', kkachi: true, text: '«Un indirizzo. È così che si tiene un registro che non si può sequestrare: gli oggetti stanno da una parte e l\'ordine sta in testa a qualcuno.»' },
+        { who: '91.45', kkachi: true, text: '“An address. That\'s how you keep a ledger nobody can seize: the objects are in one place and the order is in someone\'s head.”' },
       ]);
     },
   },
@@ -400,11 +400,11 @@ export const CHIUSURA = [
       dial(P, px(P, 0.16), py(P, 0.1), P.w * 0.68, P.h * 0.26, { from: 90, to: 93, mark: 91.45, label: '91.45' });
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Jae-min', text: '«E l\'ordine come lo sai tu?»' },
+        { who: 'Jae-min', text: '“And how do you know the order?”' },
         // origine: Dong-hyeok, 12 visite al banco di Jo — i nove oggetti li ha portati lui (`01-personaggi.md`).
-        { who: '91.45', kkachi: true, text: '«Perché li ho portati io.»' },
-        { text: '(pausa)', note: true },
-        { who: '91.45', kkachi: true, text: '«Perché li ha portati lui.»' },
+        { who: '91.45', kkachi: true, text: '“Because I\'m the one who brought them.”' },
+        { text: '(pause)', note: true },
+        { who: '91.45', kkachi: true, text: '“Because he\'s the one who brought them.”' },
       ]);
     },
   },
@@ -422,7 +422,7 @@ function partiti(ctx) {
   const s = sites(game);
   game.wanted.add(Math.max(0, 92 - game.wanted.heat), game);
   game.audio?.ui('deny');
-  ctx.toast('경비정 — le motovedette ti hanno visto', 3.4);
+  ctx.toast('경비정 — the patrol boats have spotted you', 3.4);
   ctx.mark(s.darsena.x, s.darsena.y, { label: '부두' });
 }
 
@@ -449,21 +449,21 @@ export const M10 = {
     {
       // Il messaggio. **Una cassa che non è pesce**: è il copione, parola per parola.
       id: 'messaggio',
-      hint: 'Un messaggio di Nam Ji-uk',
+      hint: 'A message from Nam Ji-uk',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!ok(s)) { ctx.next(); return; }
         ctx.unmark();
         ctx.talk([
-          { text: 'Un messaggio, da un numero di Busan. Nessun nome.' },
-          { who: 'Messaggio', text: '«Ho una cassa che non è pesce. 자갈치, quando vuole. N.»' },
+          { text: 'A message, from a Busan number. No name.' },
+          { who: 'Message', text: '“I have a crate that isn\'t fish. 자갈치, whenever you like. N.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'viaggio',
-      hint: 'Il mercato di 자갈치',
+      hint: 'The 자갈치 market',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.mercato.approach.x, s.mercato.approach.y, { label: '자갈치' });
@@ -485,11 +485,11 @@ export const M10 = {
       enter(ctx) {
         ctx.unmark();
         ctx.talk([
-          { who: 'Nam', text: '«Non voglio soldi, signor Seo. Voglio che il carico di stasera arrivi.»' },
-          { who: 'Jae-min', text: '«Dove?»' },
-          { who: 'Nam', text: '«Dal molo di 남포동 alla darsena sotto il ponte. Poche miglia d\'acqua e un ponte in mezzo: la guardia costiera lo sa quanto lo so io.»' },
-          { who: 'Nam', text: '«La cassa di suo padre viaggia con il resto. La ritira là, e non prima.»' },
-          { who: 'Nam', text: '«Prima passi da Ko, a 사상. Monta le gomme come vende le notizie: a chiunque. Non le dica niente che non vuole sapere a Seoul.»' },
+          { who: 'Nam', text: '“I don\'t want money, Mr Seo. I want tonight\'s cargo to arrive.”' },
+          { who: 'Jae-min', text: '“Where?”' },
+          { who: 'Nam', text: '“From the 남포동 pier to the marina under the bridge. A few miles of water with a bridge in the middle: the coast guard knows that as well as I do.”' },
+          { who: 'Nam', text: '“Your father\'s crate travels with the rest. You collect it there, and not before.”' },
+          { who: 'Nam', text: '“First stop by Ko\'s, in 사상. She fits tyres the way she sells news: to anyone. Don\'t tell her anything you don\'t want known in Seoul.”' },
         ], () => ctx.next());
       },
     },
@@ -498,7 +498,7 @@ export const M10 = {
       // **Ko Eun-bi.** L'officina che smonta un'auto in undici minuti e che non tradisce nessuno — il che
       // la rende inutilizzabile: vende a tutti, quindi entro sera anche Hanseong sa che Jae-min è a Busan.
       id: 'officina',
-      hint: 'L\'officina di Ko Eun-bi, a 사상 — alle quattro',
+      hint: 'Ko Eun-bi\'s workshop, in 사상 — at four',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -506,23 +506,23 @@ export const M10 = {
         const nellaFinestra = (g) => g.dayCycle.hour >= KO_DA && g.dayCycle.hour < KO_A;
         // Si aspetta l'ora con un tasto, come per Mi-rae e per Ryu: il blip porta dove si aspetta.
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta che sia ora: Ko riceve alle quattro', reach: 360,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait until it\'s time: Ko sees people at four', reach: 360,
           x: s.officina.x, y: s.officina.y,
           when: (g) => !nellaFinestra(g),
           // `waitUntil` porta sempre **alla prossima** ora indicata: dopo le cinque è quella di domani.
           run: (c) => { c.waitUntil(KO_ORA); },
         });
         ctx.point({
-          id: 'ko', key: 'E', text: 'parla con Ko', reach: 96,
+          id: 'ko', key: 'E', text: 'talk to Ko', reach: 96,
           x: s.officina.x + 46, y: s.officina.y + 56,
           when: nellaFinestra,
           run: (c) => {
             c.talk([
-              { text: '고은비 · Ko Eun-bi, 철마파. Compra e vende informazioni come le gomme: a chiunque paghi.' },
-              { text: 'Ha già sollevato la berlina sul ponte e smonta una ruota prima che si dica niente.' },
+              { text: '고은비 · Ko Eun-bi, 철마파. She buys and sells information like tyres: to anyone who pays.' },
+              { text: 'She already has the sedan up on the lift and takes a wheel off before a word is said.' },
               // Origine della chiamata 17 (`story/kkachi.js`): il copione la dà a Ko, e Ko non la diceva.
-              { who: 'Ko', text: '«Viene da Seoul. Quattrocento chilometri e non cambia niente: è tutto lo stesso paese, e questo è il problema. Non c\'è un posto dove non arrivano.»' },
-              { who: 'Ko', text: '«Alle sei devo dire a 한성개발 che lei è a Busan. Pagano come paga lei, e io non scelgo.» (avvita) «Sono le quattro. Vada piano verso una cosa veloce.»' },
+              { who: 'Ko', text: '“You\'ve come from Seoul. Four hundred kilometres and nothing changes: it\'s all the same country, and that\'s the problem. There\'s nowhere they don\'t reach.”' },
+              { who: 'Ko', text: '“At six I have to tell 한성개발 you\'re in Busan. They pay the same as you do, and I don\'t pick sides.” (tightens a nut) “It\'s four o\'clock. Go slowly towards something fast.”' },
             ], () => {
               c.flag('hanseongSa');
               c.next();
@@ -535,19 +535,19 @@ export const M10 = {
     {
       // **Il carico.** Il molo di Nampo, la cassa: si carica a piedi e si porta in mano, come i fogli di M4.
       id: 'carico',
-      hint: 'Il carico di stasera, al molo di 남포동',
+      hint: 'Tonight\'s cargo, at the 남포동 pier',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         const dropped = game.carry.dropped;
         if (dropped && dropped.item.id === CARICO.id) {
           ctx.mark(dropped.x, dropped.y, { label: '상자' });
-          ctx.say('La cassa è rimasta a riva: torna a prenderla');
+          ctx.say('The crate is still on the shore: go back for it');
           return;
         }
         ctx.mark(s.moli.x, s.moli.y, { label: '남포동' });
         ctx.point({
-          id: 'carica', key: 'E', text: 'carica la cassa', reach: MOLO,
+          id: 'carica', key: 'E', text: 'load the crate', reach: MOLO,
           x: s.moli.x, y: s.moli.y,
           run: (c) => {
             if (c.game.carry.has(CARICO.id)) return;
@@ -564,7 +564,7 @@ export const M10 = {
     {
       // La barca. Un motoscafo ormeggiato lì vicino; se non c'è, ne spunta uno alla testata del molo.
       id: 'barca',
-      hint: 'Prendi una barca: la cassa è in mano',
+      hint: 'Take a boat: you\'re carrying the crate',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -597,7 +597,7 @@ export const M10 = {
       // **La corsa in baia.** Niente dialoghi, solo motori. Sotto il ponte, con le motovedette dietro e
       // l'elicottero sopra. Chi perde la cassa (morendo) torna al molo.
       id: 'corsa',
-      hint: 'Alla darsena sotto il ponte: passa sotto il 광안대교',
+      hint: 'To the marina under the bridge: pass under the 광안대교',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -625,8 +625,8 @@ export const M10 = {
           st.risata = 1;
           st.t = 0;
           game.passenger.say([
-            { who: 'Chun-sik', text: '«Ragazzo. Hai mangiato?»' },
-            { who: 'Jae-min', text: '(ride)', hold: 3.2 },
+            { who: 'Chun-sik', text: '“Boy. Have you eaten?”' },
+            { who: 'Jae-min', text: '(laughs)', hold: 3.2 },
           ], { phone: true, front: true });
         } else if (st.risata === 1) {
           st.t += dt;
@@ -661,6 +661,6 @@ export const M10 = {
     game.carry.clear();
     game.actors.undefine('ko');
     game.missions.setFlag('nove');
-    game.hud.toast('자갈치 — completata', 3.4);
+    game.hud.toast('자갈치 — complete', 3.4);
   },
 };

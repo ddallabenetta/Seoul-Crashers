@@ -51,9 +51,9 @@ export function sites(game) {
 // caselle da spuntare. Il blip si sposta sul più vicino di quelli che restano.
 
 const PEGNI = [
-  { id: 'giradischi', label: 'un giradischi', hangul: '노래방' },
-  { id: 'cassetta', label: 'una cassetta di attrezzi', hangul: '철마파' },
-  { id: 'scatola', label: 'una scatola di latta', hangul: '철거예정' },
+  { id: 'giradischi', label: 'a record player', hangul: '노래방' },
+  { id: 'cassetta', label: 'a toolbox', hangul: '철마파' },
+  { id: 'scatola', label: 'a tin box', hangul: '철거예정' },
 ];
 
 function taken(ctx, id) {
@@ -66,7 +66,7 @@ function collect(ctx, id, label) {
   ctx.drop(id);
   ctx.state.pegni = [...(ctx.state.pegni || []), id];
   const n = ctx.state.pegni.length;
-  ctx.toast(`Pegno recuperato: ${label} · ${n}/3`, 3);
+  ctx.toast(`Pledge recovered: ${label} · ${n}/3`, 3);
   ctx.game.audio?.ui('ok');
   if (n >= PEGNI.length) { ctx.next(); return; }
   aimAtNext(ctx);
@@ -92,7 +92,7 @@ function aimAtNext(ctx) {
   if (!best) return;
   ctx.mark(best.w.x, best.w.y, { label: best.p.hangul });
   const left = PEGNI.filter((p) => !taken(ctx, p.id)).map((p) => p.label).join(', ');
-  ctx.say(`Tre pegni scaduti — mancano: ${left}`);
+  ctx.say(`Three expired pledges — still missing: ${left}`);
 }
 
 // --- i pannelli --------------------------------------------------------------------
@@ -128,7 +128,7 @@ export const APERTURA = [
       ctx.fillStyle = 'rgba(6,8,11,0.55)';
       ctx.fillRect(P.x, py(P, 0.84), P.w, P.h * 0.16);
       vignette(P, 0.5);
-      narrator(P, '전당포, il banco dei pegni.');
+      narrator(P, '전당포, the pawnshop.');
     },
   },
   {
@@ -161,12 +161,12 @@ export const APERTURA = [
       ctx.fillStyle = '#8a6c2e';
       ctx.fillRect(px(P, 0.645), py(P, 0.605), P.w * 0.028, P.h * 0.012);
       vignette(P, 0.55);
-      narrator(P, '조옥분 · Jo Ok-bun, 78 anni. Tiene questo banco\nda quarantun anni. Cieca da nove.');
+      narrator(P, '조옥분 · Jo Ok-bun, 78. She has run this counter\nfor forty-one years. Blind for nine.');
       speech(P, [
-        { who: 'Jo', text: '«Passo pesante a destra. Scarpa nuova. Uomo di novanta chili che ne dichiara ottanta.»' },
-        { who: 'Jae-min', text: '«Sono—»' },
-        { who: 'Jo', text: '«So chi sei. Cammini come tuo padre e ti fermi come un altro.»' },
-        { note: true, text: 'Non ha alzato la testa e non ha aperto gli occhi.' },
+        { who: 'Jo', text: '“Heavy on the right foot. New shoes. A ninety-kilo man who claims eighty.”' },
+        { who: 'Jae-min', text: '“I\'m—”' },
+        { who: 'Jo', text: '“I know who you are. You walk like your father and stop like someone else.”' },
+        { note: true, text: 'She hasn\'t raised her head or opened her eyes.' },
       ]);
     },
   },
@@ -233,7 +233,7 @@ export const CHIUSURA = [
       ctx.lineTo(px(P, 0.562), py(P, 0.64));
       ctx.stroke();
       vignette(P, 0.6);
-      narrator(P, 'L\'orologio che ha impegnato qui a diciannove anni\nper quattrocentomila won.');
+      narrator(P, 'The watch he pawned here at nineteen\nfor four hundred thousand won.');
     },
   },
   {
@@ -271,7 +271,7 @@ export const CHIUSURA = [
       ctx.fillStyle = '#2b251c';
       ctx.fillText('구만기', px(P, 0.5), py(P, 0.53));
       ctx.textAlign = 'left';
-      narrator(P, 'Un nome inciso sul retro: 구만기 · Ku Man-gi.\nNon è Seo.');
+      narrator(P, 'A name engraved on the back: 구만기 · Ku Man-gi.\nNot Seo.');
     },
   },
   {
@@ -310,11 +310,11 @@ export const CHIUSURA = [
       figure(P, 'jo', px(P, 0.84), py(P, 1.06), unitScale(P, 0.62, 40), 'back');
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Jae-min', text: '«Chi è 구만기?»' },
-        { who: 'Jo', text: '«Uno che ha smesso di poter pagare.»' },
-        { who: 'Jae-min', text: '«Quando?»' },
-        { who: 'Jo', text: '«Tanto tempo fa. Torna quando sai fare la domanda giusta.»' },
-        { note: true, text: 'Non ha detto che non sa. Ha detto che la domanda è un\'altra.' },
+        { who: 'Jae-min', text: '“Who is 구만기?”' },
+        { who: 'Jo', text: '“Someone who could no longer pay.”' },
+        { who: 'Jae-min', text: '“When?”' },
+        { who: 'Jo', text: '“A long time ago. Come back when you know the right question.”' },
+        { note: true, text: 'She didn\'t say she doesn\'t know. She said it\'s a different question.' },
       ]);
     },
   },
@@ -324,7 +324,7 @@ export const CHIUSURA = [
 
 export const M2 = {
   id: 'm2',
-  title: 'Quello che resta in pegno',
+  title: 'What Stays Pawned',
   hangul: '저당',
   act: 1,
 
@@ -341,11 +341,11 @@ export const M2 = {
     {
       // Kkachi, in macchina. Una riga sola, e la missione comincia da lì.
       id: 'innesco',
-      hint: 'Rimettiti in strada',
+      hint: 'Get back on the road',
       enter(ctx) {
         ctx.unmark();
         const go = () => {
-          ctx.radio({ kkachi: true, text: '«Prima di chiedere a un vivo, chiedi a uno scaffale.»' });
+          ctx.radio({ kkachi: true, text: '“Before you ask the living, ask a shelf.”' });
           ctx.next();
         };
         ctx.on('enterVehicle', go);
@@ -355,7 +355,7 @@ export const M2 = {
 
     {
       id: 'banco',
-      hint: 'Il 전당포 di Hongdae',
+      hint: 'The Hongdae 전당포',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pawn.x, s.pawn.y, { label: '전당포' });
@@ -369,18 +369,18 @@ export const M2 = {
       // La scena del registro. È l'unica volta in tutto il gioco in cui si dice in
       // chiaro cos'è, e non si ripete mai più (regola 4).
       id: 'richiesta',
-      hint: 'Parla con Jo Ok-bun',
+      hint: 'Talk to Jo Ok-bun',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pawn.x, s.pawn.y, { label: '전당포' });
-        joPoint(ctx, 'chiedi del molo 7', () => {
+        joPoint(ctx, 'ask about pier 7', () => {
           ctx.talk([
-            { who: 'Jae-min', text: '«Voglio sapere del molo 7.»' },
-            { who: 'Jo', text: '«Io non so. Io tengo.» (batte la mano sullo scaffale) «Ogni cosa qui sopra è uno che a un certo punto non ha più potuto pagare. Mi ricordo chi, quanto, e a chi.»' },
-            { who: 'Jae-min', text: '«E sta scritto dove?»' },
-            { who: 'Jo', text: '«Da nessuna parte. Nel quartiere non c\'è un libro dei debiti: ci sono gli scaffali, e ci sono io. Chi si ricorda comanda, ed è per questo che sono ancora aperta.»' },
-            { who: 'Jae-min', text: '«E il molo 7?»' },
-            { who: 'Jo', text: '«Il molo 7 non è roba mia. Riportami tre cose e vediamo di chi è.»' },
+            { who: 'Jae-min', text: '“I want to know about pier 7.”' },
+            { who: 'Jo', text: '“I don\'t know. I keep.” (pats the shelf) “Everything up here is someone who at some point couldn\'t pay any more. I remember who, how much, and to whom.”' },
+            { who: 'Jae-min', text: '“And where is that written?”' },
+            { who: 'Jo', text: '“Nowhere. There\'s no debt ledger in this neighbourhood: there are the shelves, and there\'s me. Whoever remembers is in charge, and that\'s why I\'m still open.”' },
+            { who: 'Jae-min', text: '“And pier 7?”' },
+            { who: 'Jo', text: '“Pier 7 isn\'t my business. Bring me back three things and we\'ll see whose it is.”' },
           ], () => ctx.next());
         });
       },
@@ -390,7 +390,7 @@ export const M2 = {
       // I tre recuperi. Una fase sola con tre caselle: l'ordine lo sceglie chi
       // gioca, e il blip segue quello che gli è rimasto più vicino.
       id: 'pegni',
-      hint: 'Tre pegni scaduti, in giro per Hongdae',
+      hint: 'Three expired pledges, scattered around Hongdae',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -398,13 +398,13 @@ export const M2 = {
         aimAtNext(ctx);
 
         // 1 · il giradischi, al 노래방. Il padrone ha imparato la canzone.
-        floorPoint(ctx, 'giradischi', s.nore, 'riprenditi il giradischi', () => {
+        floorPoint(ctx, 'giradischi', s.nore, 'take back the record player', () => {
           if (taken(ctx, 'giradischi')) return;
           ctx.talk([
-            { who: 'Padrone', text: '«Me lo riprende adesso? Adesso che ho imparato la canzone?»' },
-            { who: 'Jae-min', text: '«Quale canzone?»' },
-            { who: 'Padrone', text: '(piange) «Una sola. Sempre quella.»' },
-          ], () => collect(ctx, 'giradischi', 'il giradischi'));
+            { who: 'Owner', text: '“You\'re taking it back now? Now that I\'ve learned the song?”' },
+            { who: 'Jae-min', text: '“What song?”' },
+            { who: 'Owner', text: '(crying) “Just one. Always the same one.”' },
+          ], () => collect(ctx, 'giradischi', 'the record player'));
         });
 
         // 2 · la cassetta, nel cortile del 철마파. Tre strade, stesso esito: si
@@ -413,7 +413,7 @@ export const M2 = {
           ctx.point({
             id: 'cassetta',
             key: 'E',
-            text: 'la cassetta di attrezzi del cortile',
+            text: 'the toolbox in the yard',
             reach: 70,
             x: s.yard.x,
             y: s.yard.y,
@@ -424,23 +424,23 @@ export const M2 = {
                 || game.peds.some((p) => p.turf === s.yard.turf && (p.dead || p.state === 'hostile'));
               if (ostile) {
                 ctx.talk([
-                  { text: 'Nel cortile non c\'è più nessuno con cui trattare. La cassetta è dove l\'hanno lasciata.' },
-                ], () => collect(ctx, 'cassetta', 'la cassetta'));
+                  { text: 'There\'s nobody left in the yard to deal with. The toolbox is where they left it.' },
+                ], () => collect(ctx, 'cassetta', 'the toolbox'));
                 return;
               }
               const paga = pl.money >= PREZZO_CASSETTA;
               ctx.talk([
-                { who: 'Capocortile', hangul: '철마파', text: '«Quella cassetta è di uno che non viene più a prendersela.»' },
-                { who: 'Jae-min', text: '«Infatti vengo io.»' },
+                { who: 'Yard boss', hangul: '철마파', text: '“That toolbox belongs to someone who isn\'t coming for it any more.”' },
+                { who: 'Jae-min', text: '“Right. So I\'m here instead.”' },
                 paga
-                  ? { who: 'Capocortile', text: `«E allora costa ${won(PREZZO_CASSETTA)}. Se la porti via prima che cambi idea.»` }
-                  : { who: 'Capocortile', text: '«…Con quel giubbotto addosso, prenditela e vattene. Non è roba che vale una serata.»' },
+                  ? { who: 'Yard boss', text: `“Then it costs ${won(PREZZO_CASSETTA)}. Take it before I change my mind.”` }
+                  : { who: 'Yard boss', text: '“…In that jacket, just take it and go. It isn\'t worth an evening.”' },
               ], () => {
                 if (paga) {
                   pl.money -= PREZZO_CASSETTA;
-                  ctx.toast(`Pagata al 철마파 · ${won(PREZZO_CASSETTA)}`, 2.8);
+                  ctx.toast(`Paid to the 철마파 · ${won(PREZZO_CASSETTA)}`, 2.8);
                 }
-                collect(ctx, 'cassetta', 'la cassetta');
+                collect(ctx, 'cassetta', 'the toolbox');
               });
             },
           });
@@ -448,18 +448,18 @@ export const M2 = {
 
         // 3 · la scatola di latta, nell'appartamento vuoto. Nessuno con cui
         // parlare: è il punto della scena, quindi il pannello è una riga sola.
-        floorPoint(ctx, 'scatola', s.flat, 'la scatola di latta sul davanzale', () => {
+        floorPoint(ctx, 'scatola', s.flat, 'the tin box on the windowsill', () => {
           if (taken(ctx, 'scatola')) return;
           ctx.talk([
-            { text: 'Sulla porta un adesivo di 한성개발: 철거예정 — demolizione prevista. Dentro non è rimasto niente, tranne una scatola di latta sul davanzale.' },
-          ], () => collect(ctx, 'scatola', 'la scatola'));
+            { text: 'A 한성개발 sticker on the door: 철거예정 — scheduled for demolition. Nothing is left inside except a tin box on the windowsill.' },
+          ], () => collect(ctx, 'scatola', 'the tin box'));
         });
       },
     },
 
     {
       id: 'consegna',
-      hint: 'Riporta i tre pegni al 전당포',
+      hint: 'Bring the three pledges back to the 전당포',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pawn.x, s.pawn.y, { label: '전당포' });
@@ -473,7 +473,7 @@ export const M2 = {
       // fare — e i due se ne vanno comunque, perché la scena non è la rapina: è
       // quello che Jo dice dopo.
       id: 'rapina',
-      hint: 'Consegna a Jo',
+      hint: 'Hand them over to Jo',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(ctx.game);
@@ -512,7 +512,7 @@ export const M2 = {
         if (two.some((p) => !p.dead && f.people.includes(p))) return;
         M2._robbers = null;
         ctx.talk([
-          { who: 'Jo', text: '«Hanno preso i soldi del cassetto e non hanno guardato gli scaffali. Sanno cosa vale. Qui non è mai venuto nessuno a caso.»' },
+          { who: 'Jo', text: '“They took the money from the drawer and didn\'t look at the shelves. They know what\'s valuable. Nobody has ever come in here by chance.”' },
         ], () => ctx.next());
       },
       leave() { M2._robbers = null; },
@@ -520,16 +520,16 @@ export const M2 = {
 
     {
       id: 'pagamento',
-      hint: 'Jo tira fuori qualcosa dal fondo',
+      hint: 'Jo pulls something out from the back',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pawn.x, s.pawn.y, { label: '전당포' });
-        joPoint(ctx, 'consegna i tre pegni', () => {
+        joPoint(ctx, 'hand over the three pledges', () => {
           ctx.talk([
-            { text: 'Jo pesa le tre cose una per volta, poi si volta verso il fondo e ne tira fuori una quarta che nessuno le ha chiesto.' },
-            { who: 'Jo', text: '«Quindici anni sullo scaffale. Nessuno l\'ha chiesto e io non l\'ho dato.»' },
-            { who: 'Jae-min', text: '«Perché?»' },
-            { who: 'Jo', text: '«Perché era già di qualcuno.»' },
+            { text: 'Jo weighs the three things one at a time, then turns to the back and pulls out a fourth that nobody asked her for.' },
+            { who: 'Jo', text: '“Fifteen years on the shelf. Nobody asked for it and I didn\'t give it.”' },
+            { who: 'Jae-min', text: '“Why?”' },
+            { who: 'Jo', text: '“Because it already belonged to someone.”' },
           ], () => ctx.next());
         });
       },
@@ -542,7 +542,7 @@ export const M2 = {
     // Il nome inciso è la sola cosa che questa missione lascia in mano, ed è un
     // fatto della storia: da qui in poi altre scene possono chiedere se lo si sa.
     game.missions.setFlag('kumangi');
-    game.hud.toast('저당 — completata', 3.2);
+    game.hud.toast('저당 — complete', 3.2);
   },
 };
 
@@ -623,6 +623,6 @@ function spawnRobbers(game, f) {
   f.robbed = true;
   game.pedGrid.rebuild(game.peds);
   game.audio?.ui('deny');
-  game.hud.toast('Due entrano dietro di te, e non guardano gli scaffali', 3.4);
+  game.hud.toast('Two men come in behind you, and they don\'t look at the shelves', 3.4);
   return out;
 }

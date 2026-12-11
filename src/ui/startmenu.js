@@ -222,13 +222,13 @@ export class StartMenu {
       const px = w - size - 64;
       const py = (h - size) / 2;
       if (this.tab === 'controls') {
-        panelCard(ctx, px, py, size, size, 'Comandi');
+        panelCard(ctx, px, py, size, size, 'Controls');
         drawControlsList(ctx, px + 24, py + 80);
       } else if (this.tab === 'audio') {
         panelCard(ctx, px, py, size, size, 'Audio');
         this.mixer.draw(ctx, game, px + 28, py + 92, size - 90, this.focus === 'audio');
       } else {
-        panelCard(ctx, px, py, size, size, 'Salvataggi');
+        panelCard(ctx, px, py, size, size, 'Saves');
         ctx.fillStyle = 'rgba(235,240,250,0.4)';
         ctx.font = '500 12px system-ui, sans-serif';
         ctx.fillText('Stored in the browser, not on disk: clearing site data deletes them.', px + 28, py + 64);

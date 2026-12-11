@@ -267,7 +267,7 @@ class Game {
 
     this.stats.districts.add(this.districtKey(this.player.district));
 
-    await onProgress('Pronti.', 1);
+    await onProgress('Ready.', 1);
     this.loop = new Loop((dt) => this.update(dt), () => this.render());
     this.loop.start();
     // `?autostart` salta il menu iniziale: è come `probe.mjs` (§9) e le scene di

@@ -41,7 +41,7 @@ const ZOOM_GRU = 0.5;
 const ZOOM_T = 7;
 
 /** I due fogli. Un oggetto solo: sono spillati insieme dal momento in cui li prendi. */
-export const FOGLI = { id: 'fogli', label: 'il referto e il registro della gru' };
+export const FOGLI = { id: 'fogli', label: 'the autopsy report and the crane log' };
 
 function sites(game) {
   if (M4._sites) return M4._sites;
@@ -93,8 +93,8 @@ function barcaVicina(game, near) {
 function foglioPerso(ctx) {
   const held = ctx.game.carry.dropped;
   if (!held) return false;
-  ctx.mark(held.x, held.y, { label: 'i fogli' });
-  ctx.say('Sono rimasti dove sei caduto: torna a prenderli');
+  ctx.mark(held.x, held.y, { label: 'the papers' });
+  ctx.say('They\'re where you fell: go back for them');
   return true;
 }
 
@@ -181,7 +181,7 @@ export const APERTURA = [
       glow(P, px(P, 0.32), py(P, 0.5), P.h * 0.3, '#c8d8ea', 0.14);
       glow(P, px(P, 0.72), py(P, 0.62), P.h * 0.28, '#c8d8ea', 0.12);
       vignette(P, 0.6);
-      narrator(P, '인천항, molo 7. 22:40.\nDi notte al porto non lavora nessuno, e i cancelli restano aperti.');
+      narrator(P, '인천항, pier 7. 22:40.\nNobody works at the port at night, and the gates stay open.');
     },
   },
   {
@@ -217,7 +217,7 @@ export const APERTURA = [
       ctx.fillStyle = '#0a0d11';
       ctx.fillRect(P.x, py(P, 0.86), P.w, P.h * 0.14);
       vignette(P, 0.62);
-      narrator(P, '오세중 · Oh Se-jung, medico legale.\nL\'autopsia di martedì l\'ha firmata lui. Il porto non è il suo posto di lavoro.');
+      narrator(P, '오세중 · Oh Se-jung, medical examiner.\nHe signed Tuesday\'s autopsy. The port is not where he works.');
     },
   },
   {
@@ -283,7 +283,7 @@ export const APERTURA = [
       }
       ctx.restore();
       vignette(P, 0.55);
-      narrator(P, 'Sul tavolo, due fogli. Uno è il referto dell\'autopsia.\nL\'altro è il registro dei movimenti della gru: cosa ha spostato, e a che ora.');
+      narrator(P, 'Two sheets on the table. One is the autopsy report.\nThe other is the crane\'s movement log: what it moved, and when.');
     },
   },
   {
@@ -314,9 +314,9 @@ export const APERTURA = [
       ctx.restore();
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Oh', text: '«Il container del molo 7, quella notte, non è mai stato movimentato. Lo dice il registro della gru. Non lo dico io.»' },
-        { who: 'Jae-min', text: '«Sul referto c\'è scritto che l\'ha schiacciato un container.»' },
-        { who: 'Oh', text: '«Sul referto c\'è scritto quello che mi hanno fatto scrivere. Quell\'uomo è morto annegato.» (gli gira il foglio) «E era alto un metro e settantuno.»' },
+        { who: 'Oh', text: '“The container on pier 7 was never moved that night. The crane log says so. Not me.”' },
+        { who: 'Jae-min', text: '“The report says a container crushed him.”' },
+        { who: 'Oh', text: '“The report says what they made me write. That man drowned.” (turns the sheet towards him) “And he was one metre seventy-one.”' },
       ]);
     },
   },
@@ -360,7 +360,7 @@ export const CHIUSURA = [
       ctx.fillStyle = '#39434f';
       ctx.fillRect(px(P, 0.42), py(P, 0.665), P.w * 0.05, P.h * 0.04);
       vignette(P, 0.35);
-      narrator(P, '05:12, foce del Han. Il motore è spento da un\'ora.\nL\'acqua batte sotto la prua ogni due secondi.');
+      narrator(P, '05:12, the mouth of the Han. The engine has been off for an hour.\nThe water slaps under the bow every two seconds.');
     },
   },
   {
@@ -410,7 +410,7 @@ export const CHIUSURA = [
       for (let i = 0; i < 3; i++) ctx.fillRect(-w * 0.42, h * 0.24 + i * h * 0.1, w * (i ? 0.5 : 0.66), h * 0.02);
       ctx.restore();
       vignette(P, 0.45);
-      narrator(P, '신장 171 cm — statura, un metro e settantuno.\nSulla patente di Seo Dong-hyeok: un metro e ottantatré.');
+      narrator(P, '신장 171 cm — height, one metre seventy-one.\nOn Seo Dong-hyeok\'s driving licence: one metre eighty-three.');
     },
   },
   {
@@ -452,7 +452,7 @@ export const CHIUSURA = [
       foto(0.28, false, '11. 8.');
       foto(0.72, true, '3. 12. — 12년 전');
       vignette(P, 0.5);
-      narrator(P, 'Nel ritratto del funerale la cicatrice sta a destra. In questa foto sta a sinistra.\nLa stampa del funerale è specchiata, e farne una così costa mille won.');
+      narrator(P, 'In the funeral portrait the scar is on the right. In this photo it\'s on the left.\nThe funeral print is mirrored, and making one like that costs a thousand won.');
     },
   },
   {
@@ -468,8 +468,8 @@ export const CHIUSURA = [
         from: 90, to: 93, mark: 91.45, label: '91.45',
       });
       speech(P, [
-        { who: 'Jae-min', text: '«Chi c\'è nella bara.»' },
-        { who: '91.45', kkachi: true, text: '«Uno che il 12 marzo è entrato in acqua e il 14 ne è uscito. Cinque mesi in un cassetto dell\'obitorio, e nessuno che lo cercasse.»' },
+        { who: 'Jae-min', text: '“Who\'s in the coffin.”' },
+        { who: '91.45', kkachi: true, text: '“Someone who went into the water on 12 March and came out on the 14th. Five months in a morgue drawer, and nobody looking for him.”' },
       ]);
     },
   },
@@ -492,9 +492,9 @@ export const CHIUSURA = [
         ctx.fillRect(px(P, 0.22 + hash(i * 1.7) * 0.56), py(P, 0.46 + hash(i * 5.3) * 0.06), 2, 2);
       }
       speech(P, [
-        { who: 'Jae-min', text: '«E mio padre dov\'è?»' },
-        { who: '91.45', kkachi: true, text: '(fruscio, tre secondi) «Non ho detto niente di sbagliato, quindi non è quella la domanda.»' },
-        { text: 'Parola per parola, la stessa frase della prima notte in macchina.', note: true },
+        { who: 'Jae-min', text: '“And where is my father?”' },
+        { who: '91.45', kkachi: true, text: '(static, three seconds) “I didn\'t say anything wrong, so that\'s not the question.”' },
+        { text: 'Word for word, the same line as the first night in the car.', note: true },
       ]);
     },
   },
@@ -520,7 +520,7 @@ export const CHIUSURA = [
       ], { tilt: 0.02 });
       sign(P, '7번 부두', px(P, 0.8), py(P, 0.9), { size: P.h * 0.07, color: '#3a4148', glowR: 0 });
       vignette(P, 0.3);
-      narrator(P, 'Perizia in corso. Demolizione prevista: 21 settembre.\nÈ la stessa data del manifesto di Hongdae.');
+      narrator(P, 'Appraisal in progress. Demolition scheduled: 21 September.\nThe same date as the poster in Hongdae.');
     },
   },
 ];
@@ -529,7 +529,7 @@ export const CHIUSURA = [
 
 export const M4 = {
   id: 'm4',
-  title: 'Molo 7',
+  title: 'Pier 7',
   hangul: '7번 부두',
   act: 1,
 
@@ -551,20 +551,20 @@ export const M4 = {
       // Chun-sik chiama e chiede di **non** andare. Il giocatore ci va: è l'unica
       // missione dell'atto che comincia con qualcuno che prova a fermarlo.
       id: 'chiamata',
-      hint: 'Chun-sik al telefono',
+      hint: 'Chun-sik on the phone',
       enter(ctx) {
         ctx.unmark();
         ctx.talk([
-          { who: 'Chun-sik', text: '«Al porto non ci vai.»' },
-          { who: 'Jae-min', text: '«Non ti ho detto del porto.»' },
-          { who: 'Chun-sik', text: '(pausa) «Al porto non ci vai lo stesso.»', note: 'Non ha chiesto quale molo.' },
+          { who: 'Chun-sik', text: '“You\'re not going to the port.”' },
+          { who: 'Jae-min', text: '“I didn\'t tell you about the port.”' },
+          { who: 'Chun-sik', text: '(pause) “You\'re still not going to the port.”', note: 'He didn\'t ask which pier.' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'porto',
-      hint: 'Il molo 7, al porto di 인천 — dopo le dieci e mezza',
+      hint: 'Pier 7, at the 인천 port — after half past ten',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.office) { ctx.next(); return; }
@@ -575,7 +575,7 @@ export const M4 = {
           id: 'notte',
           key: 'F',
           onFoot: false,
-          text: 'aspetta che faccia notte',
+          text: 'wait for nightfall',
           reach: 260,
           x: s.office.x, y: s.office.y,
           run: (c) => { c.waitUntil(APPUNTAMENTO); },
@@ -595,7 +595,7 @@ export const M4 = {
       // I due fogli. Da qui in poi il giocatore ha qualcosa in mano che può
       // perdere, ed è la prima volta in tutta la campagna.
       id: 'registro',
-      hint: 'Prendi il referto e il registro',
+      hint: 'Take the report and the log',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -605,15 +605,15 @@ export const M4 = {
         ctx.point({
           id: 'fogli',
           key: 'E',
-          text: 'prendi i due fogli',
+          text: 'take the two sheets',
           reach: 70,
           x: p ? p.x : s.office.x,
           y: p ? p.y + 20 : s.office.y,
           run: (c) => {
             c.talk([
-              { who: 'Oh', text: '«Li porti via tutti e due. Uno solo non vale niente: è la differenza fra i due che è un reato.»' },
-              { who: 'Jae-min', text: '«E lei?»' },
-              { who: 'Oh', text: '«Io ho firmato. Non è la stessa cosa che sapere.»' },
+              { who: 'Oh', text: '“Take both of them. One alone is worthless: the crime is the difference between the two.”' },
+              { who: 'Jae-min', text: '“And you?”' },
+              { who: 'Oh', text: '“I signed. That isn\'t the same as knowing.”' },
             ], () => {
               c.game.carry.take(c.game, FOGLI);
               c.next();
@@ -628,7 +628,7 @@ export const M4 = {
       // una scena scritta a mano, sono pedoni ostili normali — quindi mischia,
       // raggi, coperture e onda d'urto li trovano senza sapere niente di M4.
       id: 'sparatoria',
-      hint: 'Fuori si sono accesi sei fari',
+      hint: 'Six headlights have come on outside',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -671,7 +671,7 @@ export const M4 = {
           M4._agguato = out;
           game.pedGrid.rebuild(game.peds);
           game.audio?.ui('deny');
-          ctx.toast('Sei fari si accendono in fondo al piazzale', 3.6);
+          ctx.toast('Six headlights come on at the far end of the yard', 3.6);
           return;
         }
         // Lontano dal molo la scena si mette in pausa invece di risolversi da sé.
@@ -684,7 +684,7 @@ export const M4 = {
         if (!ctx.state.caduto && ctx.state.t > CADE) {
           ctx.state.caduto = 1;
           game.actors.die('sejung', game, 0.2, 0.6);
-          ctx.toast('Un tonfo fra due container, alle tue spalle. Poi niente.', 4);
+          ctx.toast('A thud between two containers, behind you. Then nothing.', 4);
         }
         if (vivi.length > 1 && ctx.state.t < 150) return;
         ctx.next();
@@ -696,7 +696,7 @@ export const M4 = {
       // il copione voleva da lassù è *vedere quanto è grande il posto*, e quello
       // la camera lo sa fare: si allarga al minimo consentito per sette secondi.
       id: 'gru',
-      hint: 'La gru in fondo al molo: da lassù si vede il varco',
+      hint: 'The crane at the end of the pier: from up there you can see the way out',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -708,13 +708,13 @@ export const M4 = {
         ctx.point({
           id: 'gru',
           key: 'E',
-          text: 'sali sulla gru',
+          text: 'climb the crane',
           reach: 80,
           x: at.x, y: at.y,
           run: (c) => {
             c.talk([
-              { text: 'La scaletta di servizio sale per quindici metri e finisce in una cabina di vetro con il vetro rotto.' },
-              { text: 'Da quassù il porto finisce dove comincia il mare, e il mare non finisce.', note: 'Il varco è là in fondo: la testa del molo, e una barca all\'ormeggio.' },
+              { text: 'The service ladder climbs fifteen metres and ends at a glass cab with a broken window.' },
+              { text: 'From up here the port ends where the sea begins, and the sea doesn\'t end.', note: 'The way out is down there: the head of the pier, and a boat at its mooring.' },
             ], () => {
               c.game.camera.holdZoom(ZOOM_GRU, ZOOM_T + 1);
               c.state.zoom = ZOOM_T;
@@ -739,7 +739,7 @@ export const M4 = {
       // mette in acqua le motovedette e in aria l'elicottero (§5.5), cioè la
       // scena. Da tre stelle in su non si viene ammanettati, ed è voluto.
       id: 'barca',
-      hint: 'Prendi la barca e scendi alla foce del Han',
+      hint: 'Take the boat down to the mouth of the Han',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -782,6 +782,6 @@ export const M4 = {
   finish(game) {
     sgombera(game);
     game.missions.setFlag('bara');
-    game.hud.toast('7번 부두 — completata', 3.2);
+    game.hud.toast('7번 부두 — complete', 3.2);
   },
 };

@@ -148,7 +148,7 @@ export const APERTURA = [
       wetFloor(P, py(P, 0.753), ['#4ad98a'], { alpha: 0.16 });
       rain(P, 0.7);
       vignette(P, 0.62);
-      narrator(P, '03:20. Itaewon, l\'incrocio del minimarket.\nÈ l\'unica insegna accesa in tutta la strada.');
+      narrator(P, '03:20. Itaewon, the crossroads with the convenience store.\nIt\'s the only lit sign on the whole street.');
     },
   },
   {
@@ -196,9 +196,9 @@ export const APERTURA = [
       }
       rain(P, 0.75);
       vignette(P, 0.6);
-      narrator(P, 'Dall\'altra parte della strada, un\'auto ferma.\nMotore spento. I vetri sono appannati da dentro.');
+      narrator(P, 'Across the street, a parked car.\nEngine off. The windows are fogged up from inside.');
       speech(P, [
-        { text: 'È lì da un pezzo, e guarda lo stesso posto che stai guardando tu.', note: true },
+        { text: 'It has been there a while, watching the same spot you\'re watching.', note: true },
       ]);
     },
   },
@@ -229,7 +229,7 @@ export const CHIUSURA = [
       wetFloor(P, py(P, 0.7), ['#ffb163', '#dfe8f5'], { alpha: 0.3 });
       rain(P, 0.5, { angle: 0.5 });
       vignette(P, 0.66);
-      narrator(P, 'Rampa del parcheggio, 04:41. L\'uscita è larga una macchina.');
+      narrator(P, 'Car park ramp, 04:41. The exit is one car wide.');
     },
   },
   {
@@ -279,12 +279,12 @@ export const CHIUSURA = [
       ctx.fillRect(px(P, 0.325), py(P, 0.29), P.w * 0.03, P.h * 0.06);
       rain(P, 0.35);
       vignette(P, 0.55);
-      narrator(P, '윤하은 · Yoon Ha-eun, omicidi di 종로.\nDiciassette anni di servizio.');
+      narrator(P, '윤하은 · Yoon Ha-eun, 종로 homicide.\nSeventeen years on the force.');
       speech(P, [
-        { who: 'Ha-eun', text: '«Bel giubbotto. Le sta grande.»' },
-        { who: 'Jae-min', text: '«Era di mio padre.»' },
-        { who: 'Ha-eun', text: '«Lo so di chi era. E so che il giorno del funerale era a Myeongdong, addosso a uno che camminava.» (risale il vetro) «Se ne vada.»' },
-        { text: 'Il giorno del funerale quel giubbotto era in un sacchetto, alla camera ardente di Hongdae, e gliel\'ha messo in mano suo zio.', note: true },
+        { who: 'Ha-eun', text: '“Nice jacket. It\'s too big for you.”' },
+        { who: 'Jae-min', text: '“It was my father\'s.”' },
+        { who: 'Ha-eun', text: '“I know whose it was. And I know that on the day of the funeral it was in Myeongdong, on someone who was walking around.” (the window goes back up) “Go away.”' },
+        { text: 'On the day of the funeral that jacket was in a bag at the Hongdae funeral hall, and his uncle put it in his hands.', note: true },
       ]);
     },
   },
@@ -344,9 +344,9 @@ export const CHIUSURA = [
       ctx.fillRect(-w / 2 + w * 0.03, -h / 2 + h * 0.05, w * 0.94, Math.max(2, h * 0.014));
       ctx.restore();
       vignette(P, 0.5);
-      narrator(P, 'Dentro la cartellina, una planimetria di Hongdae.\nStrada per strada, con i numeri civici e i nomi di chi ci abita.');
+      narrator(P, 'Inside the folder, a site plan of Hongdae.\nStreet by street, with house numbers and the names of the people who live there.');
       speech(P, [
-        { text: 'Non è una mappa di reati. È una mappa di case.', note: true },
+        { text: 'It isn\'t a map of crimes. It\'s a map of homes.', note: true },
       ]);
     },
   },
@@ -356,7 +356,7 @@ export const CHIUSURA = [
 
 export const M3 = {
   id: 'm3',
-  title: 'Il turno di notte',
+  title: 'The Night Shift',
   hangul: '야간 근무',
   act: 1,
 
@@ -373,12 +373,12 @@ export const M3 = {
       // legge lo stesso dove andare nel riquadro della missione: la voce commenta,
       // non comanda (§5.32).
       id: 'innesco',
-      hint: 'Itaewon, l\'incrocio del minimarket — per le quattro',
+      hint: 'Itaewon, the convenience store crossroads — by four',
       enter(ctx) {
         ctx.unmark();
         const go = () => {
           ctx.radio([
-            { kkachi: true, text: '«Alle quattro, all\'incrocio di Itaewon, quello del minimarket. Guarda e basta: non entrare.»' },
+            { kkachi: true, text: '“At four, at the Itaewon crossroads, the one with the convenience store. Just watch: don\'t go in.”' },
           ]);
           ctx.next();
         };
@@ -389,7 +389,7 @@ export const M3 = {
 
     {
       id: 'incrocio',
-      hint: 'L\'incrocio di Itaewon',
+      hint: 'The Itaewon crossroads',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.conv) { ctx.next(); return; }
@@ -408,7 +408,7 @@ export const M3 = {
       // L'appuntamento. Chi ci arriva di notte non aspetta niente; chi ci arriva
       // di giorno si siede e passa la notte lì — è un punto, quindi lo decide lui.
       id: 'ora',
-      hint: 'Aspetta l\'ora: le quattro',
+      hint: 'Wait for the time: four o\'clock',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.conv) ctx.mark(s.conv.x, s.conv.y, { label: '편의점' });
@@ -418,7 +418,7 @@ export const M3 = {
           // Si aspetta anche seduti in macchina: il copione dice esplicitamente
           // che quei quaranta minuti si passano come si vuole.
           onFoot: false,
-          text: 'aspetta qui che sia l\'ora',
+          text: 'wait here until it\'s time',
           reach: 170,
           x: s.conv ? s.conv.x : ctx.game.player.x,
           y: s.conv ? s.conv.y : ctx.game.player.y,
@@ -448,21 +448,21 @@ export const M3 = {
       // possono passare come si vuole, e chi entra a comprare un caffè si sente
       // dire dal commesso la seconda «ma se l'ho vista ieri» della storia.
       id: 'attesa',
-      hint: 'Guarda e basta — non entrare',
+      hint: 'Just watch — don\'t go in',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.conv) ctx.mark(s.conv.x, s.conv.y, { label: '편의점' });
-        tillPoint(ctx, 'caffe', s.conv, 'un caffè caldo', (c) => {
+        tillPoint(ctx, 'caffe', s.conv, 'a hot coffee', (c) => {
           if (c.state.caffe) return;
           c.state.caffe = 1;
           c.game.player.money = Math.max(0, c.game.player.money - CAFFE);
           c.talk([
-            { who: 'Commesso', text: '«Il caffè caldo l\'ha già preso stanotte, no? Alle due.»' },
-            { who: 'Jae-min', text: '«Alle due dormivo.»' },
+            { who: 'Clerk', text: '“You already had your hot coffee tonight, didn\'t you? At two.”' },
+            { who: 'Jae-min', text: '“At two I was asleep.”' },
             {
-              who: 'Commesso',
-              text: '«Sì sì.» (pausa) «Comunque uguale, sono milleduecento.»',
-              note: 'Stanotte, alle due, qualcuno con quel giubbotto ha comprato un caffè qui.',
+              who: 'Clerk',
+              text: '“Sure, sure.” (pause) “Same as before anyway, that\'s twelve hundred.”',
+              note: 'Tonight at two, someone in that jacket bought a coffee here.',
             },
           ]);
         });
@@ -476,7 +476,7 @@ export const M3 = {
       // Le quattro: arriva il furgone del 백호파 e lascia la busta sul banco.
       // Nessuno dice niente, ed è il punto — è una consegna, non un incontro.
       id: 'consegna',
-      hint: 'Sono le quattro',
+      hint: 'It\'s four o\'clock',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -493,8 +493,8 @@ export const M3 = {
         if (!arrivata(M3._furgone, s.conv) && ctx.state.t < 70) return;
         ctx.state.t = -999;
         ctx.talk([
-          { text: 'Il furgone accosta col motore acceso. Scende un uomo con un giubbotto uguale al tuo, entra nel 편의점, appoggia una busta sul banco e torna fuori.' },
-          { text: 'Non ha detto niente al commesso, e il commesso non ha alzato la testa.', note: 'Nessuno dei due ha guardato l\'altro. Lo fanno da un pezzo.' },
+          { text: 'The van pulls up with the engine running. A man in a jacket just like yours gets out, walks into the 편의점, leaves an envelope on the counter and comes back out.' },
+          { text: 'He didn\'t say a word to the clerk, and the clerk didn\'t look up.', note: 'Neither looked at the other. They\'ve been doing this a long time.' },
         ], () => ctx.next());
       },
       leave() { M3._furgone = null; },
@@ -503,7 +503,7 @@ export const M3 = {
     {
       // 04:06. La berlina nera, la donna in completo, il caffè pagato con la carta.
       id: 'ritiro',
-      hint: 'Qualcuno viene a ritirarla',
+      hint: 'Someone comes to pick it up',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -525,8 +525,8 @@ export const M3 = {
         if (!arrivata(M3._berlina, s.conv) && ctx.state.t < 90) return;
         ctx.state.t = -999;
         ctx.talk([
-          { text: 'Berlina nera, pulita, targa nuova. Scende una donna in completo, entra, prende la busta dal banco e paga un caffè con la carta.' },
-          { who: 'Jae-min', text: '«Con la carta.»', note: 'Chi ritira una busta al buio non lascia il proprio nome sullo scontrino. Lei sì.' },
+          { text: 'A black sedan, clean, new plates. A woman in a suit gets out, walks in, takes the envelope from the counter and pays for a coffee by card.' },
+          { who: 'Jae-min', text: '“By card.”', note: 'Someone who collects an envelope in the dark doesn\'t leave their name on the receipt. She does.' },
         ], () => ctx.next());
       },
     },
@@ -540,7 +540,7 @@ export const M3 = {
       // la stessa regola dell'impianto (si riprende dall'ultima fase), detta con
       // una battuta invece che con una schermata.
       id: 'pedinamento',
-      hint: 'Stalle dietro — e a fari spenti',
+      hint: 'Stay behind her — with your lights off',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -557,11 +557,11 @@ export const M3 = {
           game.tail.stop();
           sgombera(game);
           ctx.toast(perche, 4);
-          ctx.radio([{ kkachi: true, text: '«Martedì e venerdì. Ne passa un\'altra: rimettiti all\'incrocio.»' }]);
+          ctx.radio([{ kkachi: true, text: '“Tuesdays and Fridays. Another one will come by: get back to the crossroads.”' }]);
           game.missions.replay(game);
         };
-        ctx.on('tailLost', () => fallito('L\'hai persa di vista'));
-        ctx.on('tailSpotted', () => fallito('Ti ha visto: ha cambiato strada'));
+        ctx.on('tailLost', () => fallito('You lost sight of her'));
+        ctx.on('tailSpotted', () => fallito('She saw you: she changed route'));
       },
       tick(dt, ctx) {
         const game = ctx.game;
@@ -586,14 +586,14 @@ export const M3 = {
             return;
           }
           ctx.state.via = 1;
-          game.tail.begin(game, v, { label: 'la berlina nera' });
+          game.tail.begin(game, v, { label: 'the black sedan' });
           // «Abbassa.» La manopola scende adesso, che la radio sia accesa o no:
           // Kkachi lo chiede, ma il volume è un fatto del mondo e non una battuta.
           abbassa(game);
           ctx.radio([
-            { kkachi: true, text: '«Abbassa.»' },
-            { who: 'Jae-min', text: '«Sei una radio. Non ti sente nessuno.»' },
-            { kkachi: true, text: '«Abbassa lo stesso.»' },
+            { kkachi: true, text: '“Turn it down.”' },
+            { who: 'Jae-min', text: '“You\'re a radio. Nobody can hear you.”' },
+            { kkachi: true, text: '“Turn it down anyway.”' },
           ]);
           return;
         }
@@ -608,7 +608,7 @@ export const M3 = {
       // La torre. Qui la missione dice la sua unica cosa importante, e la dice
       // piana: la busta parte da noi e arriva a loro.
       id: 'torre',
-      hint: 'La torre di vetro: guarda dove entra la busta',
+      hint: 'The glass tower: see where the envelope goes',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.torre) { ctx.next(); return; }
@@ -617,19 +617,19 @@ export const M3 = {
           id: 'rampa',
           key: 'E',
           onFoot: false,
-          text: 'guarda dove scende la berlina',
+          text: 'see where the sedan goes down',
           reach: 90,
           x: s.torre.x,
           y: s.torre.y,
           run: (c) => {
             c.talk([
-              { text: 'La berlina scende la rampa del parcheggio interrato. Sopra l\'ingresso, l\'insegna della torre: 한성개발.' },
-              { who: 'Jae-min', text: '«Il 백호파 non gli sta chiedendo il pizzo.»' },
-              { who: '91.45', text: '«No.»' },
-              { who: 'Jae-min', text: '«Glielo sta pagando. La busta parte da noi e arriva a loro.»' },
-              { who: '91.45', text: '«Ogni martedì e ogni venerdì. Da dodici anni.»' },
-              { who: 'Jae-min', text: '«Perché?»' },
-              { who: '91.45', text: '«Perché quello che paga non lo demoliscono.»' },
+              { text: 'The sedan drives down the ramp into the underground car park. Above the entrance, the tower\'s sign: 한성개발.' },
+              { who: 'Jae-min', text: '“The 백호파 isn\'t squeezing them for protection money.”' },
+              { who: '91.45', text: '“No.”' },
+              { who: 'Jae-min', text: '“It\'s paying them. The envelope starts with us and ends up with them.”' },
+              { who: '91.45', text: '“Every Tuesday and every Friday. For twelve years.”' },
+              { who: 'Jae-min', text: '“Why?”' },
+              { who: '91.45', text: '“Because whoever pays doesn\'t get demolished.”' },
             ], () => c.next());
           },
         });
@@ -647,6 +647,6 @@ export const M3 = {
   finish(game) {
     sgombera(game);
     game.missions.setFlag('busta');
-    game.hud.toast('야간 근무 — completata', 3.2);
+    game.hud.toast('야간 근무 — complete', 3.2);
   },
 };

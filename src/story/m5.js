@@ -112,7 +112,7 @@ function mira(ctx) {
   if (!t) return;
   ctx.mark(t.cx, t.cy, { label: '철마파' });
   const n = (ctx.state.presi || []).length;
-  ctx.say(`Tre cortili del 철마파: con la forza, comprandoli o portandogli via le auto — ${n}/${CORTILI}`);
+  ctx.say(`Three 철마파 yards: by force, by buying them or by taking their cars — ${n}/${CORTILI}`);
 }
 
 // --- le auto da smontare (la terza strada) ----------------------------------------------
@@ -400,12 +400,12 @@ export const APERTURA = [
       figure(P, 'pyo', px(P, 0.76), py(P, 0.58), unitScale(P, 0.42, 30), 'seat', { crop: 30, mood: 'parla' });
       ventaglio(P, px(P, 0.6), py(P, 0.52), P.h * 0.15, 0.9, 0.15);
       vignette(P, 0.38);
-      narrator(P, '표만덕 · Pyo Man-deok, 66 anni. Presta soldi a Gangnam da trentaquattro.\n황소파, il Bue Giallo: è l\'usura.');
+      narrator(P, '표만덕 · Pyo Man-deok, 66. He has been lending money in Gangnam for thirty-four years.\n황소파, the Yellow Ox: loan sharking.');
       speech(P, [
-        { who: 'Pyo', text: '«Il cane che torna al villaggio abbaia con l\'accento sbagliato.»' },
-        { who: 'Jae-min', text: '«Non è così che fa il proverbio.»' },
-        { who: 'Pyo', text: '(soddisfatto) «No. Ma tu lo sai, e questo è già qualcosa.»' },
-        { text: 'Li sbaglia apposta. È il modo in cui conta chi lo sta ascoltando davvero.', note: true },
+        { who: 'Pyo', text: '“The dog that comes back to the village barks with the wrong accent.”' },
+        { who: 'Jae-min', text: '“That\'s not how the proverb goes.”' },
+        { who: 'Pyo', text: '(pleased) “No. But you know that, and that\'s something.”' },
+        { text: 'He gets them wrong on purpose. It\'s how he counts who is really listening.', note: true },
       ]);
     },
   },
@@ -519,7 +519,7 @@ export const CHIUSURA = [
         ctx.stroke();
       }
       vignette(P, 0.5);
-      narrator(P, 'L\'uomo nella foto non ha cicatrici. Non è Seo Dong-hyeok.');
+      narrator(P, 'The man in the photo has no scars. He isn\'t Seo Dong-hyeok.');
     },
   },
 ];
@@ -528,7 +528,7 @@ export const CHIUSURA = [
 
 export const M5 = {
   id: 'm5',
-  title: 'Il cortile del Bue Giallo',
+  title: 'The Yellow Ox\'s Yard',
   hangul: '황소의 마당',
   act: 2,
   /** Le auto da smontare, per cortile. Stato di scena: non va nel salvataggio. */
@@ -557,7 +557,7 @@ export const M5 = {
       // Chun-sik, dove l'atto I è finito. Se il giocatore è già dentro — ed è così
       // quando R1 si chiude — la scena parte subito, altrimenti parte entrando.
       id: 'chunsik',
-      hint: 'Chun-sik ti aspetta al 당구장',
+      hint: 'Chun-sik is waiting for you at the 당구장',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -567,11 +567,11 @@ export const M5 = {
           if (ctx.state.parlato) return;
           ctx.state.parlato = true;
           ctx.talk([
-            { who: 'Chun-sik', text: '«Ragazzo, la busta di martedì non si riempie. Il 백호파 non ha più i soldi.»' },
-            { who: 'Jae-min', text: '«Quella che va a 한성개발.»' },
-            { who: 'Chun-sik', text: '«Quella. Se martedì il furgone parte vuoto, la torre se lo ricorda.»' },
-            { who: 'Jae-min', text: '«E chi presta a chi non può restituire?»' },
-            { who: 'Chun-sik', text: '«Uno solo, a Gangnam: Pyo Man-deok. Non fargli fretta.»' },
+            { who: 'Chun-sik', text: '“Boy, Tuesday\'s envelope won\'t fill up. The 백호파 is out of money.”' },
+            { who: 'Jae-min', text: '“The one that goes to 한성개발.”' },
+            { who: 'Chun-sik', text: '“That one. If the van leaves empty on Tuesday, the tower will remember.”' },
+            { who: 'Jae-min', text: '“And who lends to people who can\'t pay back?”' },
+            { who: 'Chun-sik', text: '“Only one man, in Gangnam: Pyo Man-deok. Don\'t rush him.”' },
           ], () => ctx.next());
         };
         // Basta l'edificio, non il piano: R1 si chiude appena si entra dalla porta, e
@@ -584,7 +584,7 @@ export const M5 = {
 
     {
       id: 'viaggio',
-      hint: 'Il cortile del 황소파 — a mani vuote e senza stelle',
+      hint: 'The 황소파 yard — empty-handed and with no stars',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pyo) { ctx.next(); return; }
@@ -605,21 +605,21 @@ export const M5 = {
       // cambio» è la frase che mette in moto la fase dopo, e **non** dice come: i tre
       // modi sono del giocatore.
       id: 'prezzo',
-      hint: 'Parla con Pyo',
+      hint: 'Talk to Pyo',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.pyo) ctx.mark(s.pyo.x, s.pyo.y, { label: '황소파' });
         ctx.talk([
-          { who: 'Pyo', text: '«Soldi non te ne do, non li rivedrei. Ti do un mese in cui nessuno viene a bussare. Un mese, qui dentro, è la cosa più cara che c\'è.»' },
-          { who: 'Jae-min', text: '«E in cambio?»' },
-          { who: 'Pyo', text: '«Tre cortili. Erano miei fino al 2025. Adesso ci lavora il 철마파, quelli che smontano le auto, e me li sono lasciati prendere mentre guardavo da un\'altra parte.»' },
+          { who: 'Pyo', text: '“I won\'t give you money, I\'d never see it again. I\'ll give you a month in which nobody comes knocking. In here, a month is the most expensive thing there is.”' },
+          { who: 'Jae-min', text: '“And in return?”' },
+          { who: 'Pyo', text: '“Three yards. They were mine until 2025. Now the 철마파 works them, the ones who strip cars, and I let them take them while I was looking the other way.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'cortili',
-      hint: 'Tre cortili del 철마파',
+      hint: 'Three 철마파 yards',
       enter(ctx) {
         const game = ctx.game;
         const st = ctx.state;
@@ -638,7 +638,7 @@ export const M5 = {
           st.presi.push(t.key);
           sgombera(game, t.key);
           const n = st.presi.length;
-          ctx.toast(`Pyo — cortili ripresi: ${n}/${CORTILI}`, 3.2);
+          ctx.toast(`Pyo — yards taken back: ${n}/${CORTILI}`, 3.2);
           if (n >= CORTILI) ctx.next();
           else mira(ctx);
         });
@@ -653,10 +653,10 @@ export const M5 = {
           const t = bersagli(game, st).find((q) => q.key === key);
           if (!t) return;
           if (st.pezzi[key] >= AUTO_PER_CORTILE) {
-            ctx.toast(`${t.place} — il 철마파 non ha più niente da smontare`, 3.4);
+            ctx.toast(`${t.place} — the 철마파 has nothing left to strip`, 3.4);
             game.turfs.claim(t, PLAYER_GANG, game, 'work');
           } else {
-            ctx.toast(`${t.place} — auto portate via: ${st.pezzi[key]}/${AUTO_PER_CORTILE}`, 3);
+            ctx.toast(`${t.place} — cars taken: ${st.pezzi[key]}/${AUTO_PER_CORTILE}`, 3);
           }
         });
 
@@ -672,7 +672,7 @@ export const M5 = {
 
     {
       id: 'ritorno',
-      hint: 'Torna da Pyo',
+      hint: 'Go back to Pyo',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pyo) { ctx.next(); return; }
@@ -688,11 +688,11 @@ export const M5 = {
         ctx.state.pagato = true;
         const tardi = (ctx.state.persi || 0) >= MORTI_PER_PYO;
         ctx.talk([
-          tardi && { who: 'Pyo', text: '«Ci hai messo più del previsto. Ho dovuto contare i giorni due volte.»' },
-          { text: 'Pyo firma una ricevuta e la fa scivolare sul tavolo: un mese, trenta giorni, nessuno che bussa.' },
-          { who: 'Pyo', text: '«Tieni, figlio di Man-gi.» (mezzo secondo) «…di Dong-hyeok. Figlio di Dong-hyeok.»' },
-          { who: 'Jae-min', text: '«Chi è Man-gi?»' },
-          { who: 'Pyo', text: '«Uno che comandava qui prima di me. Morto prima che tu nascessi.» (chiude il ventaglio) «Quasi prima.»', note: 'Si è corretto sul nome. Non sulla data.' },
+          tardi && { who: 'Pyo', text: '“You took longer than expected. I had to count the days twice.”' },
+          { text: 'Pyo signs a receipt and slides it across the table: one month, thirty days, nobody knocking.' },
+          { who: 'Pyo', text: '“Here, son of Man-gi.” (half a second) “…of Dong-hyeok. Son of Dong-hyeok.”' },
+          { who: 'Jae-min', text: '“Who is Man-gi?”' },
+          { who: 'Pyo', text: '“Someone who ran things here before me. Died before you were born.” (closes his fan) “Almost before.”', note: 'He corrected himself on the name. Not on the date.' },
         ].filter(Boolean), () => ctx.next());
       },
     },
@@ -702,7 +702,7 @@ export const M5 = {
       // un ragazzo che saluta con la mano. Parte quando si esce dal cortile, non
       // prima, perché è quello che dice il copione — «all'uscita».
       id: 'uscita',
-      hint: 'Esci dal cortile',
+      hint: 'Leave the yard',
       enter(ctx) {
         ctx.unmark();
         ctx.state.visto = false;
@@ -715,8 +715,8 @@ export const M5 = {
         if (dist(pl.x, pl.y, s.pyo.x, s.pyo.y) < USCITA) return;
         ctx.state.visto = true;
         ctx.talk([
-          { who: 'Ragazzo', text: '«Ci vediamo giovedì come sempre, hyung!»' },
-          { who: 'Jae-min', text: '«…Giovedì.»', note: 'Hyung è «fratello maggiore», e lo si dice a chi si vede spesso. Jae-min non ha mai visto questo ragazzo.' },
+          { who: 'Boy', text: '“See you Thursday as usual, hyung!”' },
+          { who: 'Jae-min', text: '“…Thursday.”', note: 'Hyung means “big brother”, and you say it to someone you see often. Jae-min has never seen this kid.' },
         ], () => ctx.next());
       },
     },
@@ -730,6 +730,6 @@ export const M5 = {
     // storia, come `busta` e `bara`, e per ora lo legge solo chi vuole sapere se è stato
     // fatto.
     game.missions.setFlag('proroga');
-    game.hud.toast('황소의 마당 — completata', 3.2);
+    game.hud.toast('황소의 마당 — complete', 3.2);
   },
 };

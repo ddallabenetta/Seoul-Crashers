@@ -1161,7 +1161,7 @@ async function arrestoVero(at) {
     out.kkachi10NoFermoAlSuolo = !riga('a2-volo').when(game, K);
     h.z = 60;
     out.kkachi10SiInVolo = !!riga('a2-volo').when(game, K);
-    out.kkachi10HaLaRispostaVuota = riga('a2-volo').lines.at(-1).text.startsWith('«…');
+    out.kkachi10HaLaRispostaVuota = riga('a2-volo').lines.at(-1).text.startsWith('“…');
     h.z = 0;
     await salePerOra('sedan');
   }
@@ -1201,7 +1201,7 @@ async function arrestoVero(at) {
     out.kkachi13DopoLaPrimaVoltaNo = !riga('a2-metro').when(game, K);
     game.hud.messages.length = 0;
     await wait(9);
-    out.kkachi13SetteSecondiNessunaRisposta = game.hud.messages.some((m) => /nessuna risposta/.test(m.text)) && K.done.has('a2-metro-vuoto');
+    out.kkachi13SetteSecondiNessunaRisposta = game.hud.messages.some((m) => /no answer/.test(m.text)) && K.done.has('a2-metro-vuoto');
     out.kkachi13NonContaPerIlFinale = K.heard >= 0 && !KK.CHIAMATE.some((c) => c.id === 'a2-metro-vuoto');
     game.metro.leaveStation(game);
     await wait(0.3);
@@ -1232,7 +1232,7 @@ async function arrestoVero(at) {
     riga('a2-mezzanotte').when(game, K);
     game.time = t0 + 5700;
     out.kkachi15NoDiGiorno = !riga('a2-mezzanotte').when(game, K);
-    out.kkachi15UltimaRigaEBravo = riga('a2-mezzanotte').lines.at(-1).text === '«Bravo.»';
+    out.kkachi15UltimaRigaEBravo = riga('a2-mezzanotte').lines.at(-1).text === '“Well done.”';
     game.time = t0 + 6000;
     game.dayCycle.hour = 12;
   }

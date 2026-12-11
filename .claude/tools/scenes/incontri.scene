@@ -28,12 +28,12 @@ out.passanteTrovato = !!p;
 pl.x = p.x + 20; pl.y = p.y;
 game.camera.snapTo(pl.x, pl.y);
 await wait(120);
-out.offreParla = E.actions.some((a) => a.key === 'F' && a.text === 'parla');
+out.offreParla = E.actions.some((a) => a.key === 'F' && a.text === 'talk');
 out.offreRapinaConLaPistola = E.actions.some((a) => a.key === 'G');
 await press('KeyF');
 await wait(150);
 out.siFermaEParla = p.state === 'idle' && p.talkT > 0;
-out.battutaNellHud = /«.+»/.test((game.hud.messages.at(-1) || {}).text || '');
+out.battutaNellHud = /“.+”/.test((game.hud.messages.at(-1) || {}).text || '');
 if (window.__shot) await window.__shot('incontri-1-parla');
 
 // 2. A mani nude non si rapina; con la pistola sì, e costa una stella.
@@ -65,7 +65,7 @@ if (sn) {
   out.borsaRecuperata = sn.bag === true;
   pl.x = sn.victim.x + 20; pl.y = sn.victim.y;
   await wait(150);
-  out.offreRestituisci = E.actions.some((a) => a.text === 'restituisci la borsa');
+  out.offreRestituisci = E.actions.some((a) => a.text === 'return the bag');
   const m1 = pl.money;
   await press('KeyF');
   await wait(150);
@@ -81,7 +81,7 @@ if (br) {
   game.camera.snapTo(pl.x, pl.y);
   await wait(1200);
   if (window.__shot) await window.__shot('incontri-3-panne');
-  out.offreAiuto = E.actions.some((a) => a.text === 'dai una mano col motore');
+  out.offreAiuto = E.actions.some((a) => a.text === 'help with the engine');
   const m2 = pl.money;
   await press('KeyF');
   await wait(3400);

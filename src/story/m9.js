@@ -103,18 +103,18 @@ let ORA = '09:40';
  * fino a qui, e che questa tratta rende — con la confessione — una cosa che si capisce.
  */
 const NEBBIA = [
-  { text: '«Trent\'anni fa il quartiere era due strade e un cane. Il cane comandava, ragazzo.»' },
-  { text: '«Tuo padre dice che il cane aveva più autorità del sindaco, e che il sindaco lo sapeva.»' },
-  { text: '«Una volta gli ha dato del lei. Al cane. Per rispetto. Il cane gli ha mangiato una scarpa.»' },
-  { text: '«Il giorno dopo il cane gli ha riportato la scarpa. Una. Tuo padre dice che è così che si tratta: ti restituiscono metà e tu sei grato.»' },
-  { text: '«Il cane è morto vecchio, d\'inverno. Sono venuti in trecento al funerale e metà non sapeva di chi.»' },
+  { text: '“Thirty years ago the neighbourhood was two streets and a dog. The dog was in charge, boy.”' },
+  { text: '“Your father says the dog had more authority than the mayor, and the mayor knew it.”' },
+  { text: '“Once he called it sir. The dog. Out of respect. The dog ate one of his shoes.”' },
+  { text: '“The next day the dog brought the shoe back. Just the one. Your father says that\'s how you negotiate: they give you back half and you\'re grateful.”' },
+  { text: '“The dog died old, in winter. Three hundred people came to the funeral and half of them didn\'t know whose it was.”' },
 ];
 
 const CONVOGLIO = [
-  { text: '«Eccoli. Tre furgoni e uno che li accompagna per sentirsi utile.»' },
-  { text: '«Dicevo. Il fornaio di 마포 aveva un figlio che sapeva a memoria tutti i prezzi, e nessuno gli ha mai chiesto di fare le divisioni.»' },
-  { text: '«Abbassati un po\', ragazzo. Il parabrezza costa meno di te.»' },
-  { text: '«Tuo padre dice che a un furgone non si spara al motore. Si spara a chi sta guidando, e si dice scusi.»' },
+  { text: '“Here they are. Three vans and one tagging along to feel useful.”' },
+  { text: '“As I was saying. The baker in 마포 had a son who knew every price by heart, and nobody ever asked him to do division.”' },
+  { text: '“Keep your head down a bit, boy. The windscreen costs less than you do.”' },
+  { text: '“Your father says you don\'t shoot a van in the engine. You shoot the driver, and you say sorry.”' },
 ];
 
 /**
@@ -124,18 +124,18 @@ const CONVOGLIO = [
  * un pannello, non c'è musica: c'è la coda del passeggero e il silenzio che `hush` fa fare al resto.
  */
 const CONFESSIONE = [
-  { text: '«L\'ho consegnato io, tuo padre. A loro. Dodici anni fa.»' },
-  { who: 'Jae-min', text: '(non risponde)', hold: 2.6 },
-  { text: '«Vuoi sapere quanto mi hanno dato? Niente. Non ho preso niente, ragazzo, e questa è la parte che nessuno mi crede da dodici anni.»' },
-  { text: '«Me lo ha chiesto lui. In un parcheggio a 김포, di notte, con la macchina accesa. Mi ha detto: consegnami a Hanseong, e loro lasciano stare il quartiere finché io resto sparito. Gli ho detto di no per due ore. Poi ho detto di sì.»' },
-  { who: 'Jae-min', text: '«E la gente cosa ha capito?»' },
-  { text: '«Che ho venduto il mio capo. Va bene così: per difendermi dovevo spiegare, e a spiegarlo il patto si rompeva. Quel patto ha tenuto in piedi tremila persone per dodici anni.»' },
-  { who: 'Jae-min', text: '«Perché me lo dici adesso?»' },
-  { text: '«Perché i dodici anni sono finiti martedì. E perché tu mi credi una carogna, e io ti ho tenuto in braccio.»' },
+  { text: '“I was the one who handed your father over. To them. Twelve years ago.”' },
+  { who: 'Jae-min', text: '(no answer)', hold: 2.6 },
+  { text: '“Want to know how much they gave me? Nothing. I took nothing, boy, and that\'s the part nobody has believed for twelve years.”' },
+  { text: '“He asked me to. In a car park in 김포, at night, with the engine running. He said: hand me over to Hanseong, and they\'ll leave the neighbourhood alone as long as I stay gone. I said no for two hours. Then I said yes.”' },
+  { who: 'Jae-min', text: '“And what did people think?”' },
+  { text: '“That I sold out my boss. That\'s fine: to defend myself I\'d have had to explain, and explaining it would have broken the deal. That deal kept three thousand people on their feet for twelve years.”' },
+  { who: 'Jae-min', text: '“Why are you telling me now?”' },
+  { text: '“Because the twelve years ran out on Tuesday. And because you think I\'m a rat, and I held you in my arms.”' },
 ];
 
 /** Quello che Chun-sik dice di una stazione che trova accesa. Una volta sola, e a tratta pulita. */
-const RADIO = { text: '«Questa la conosco. La mettevano al 당구장 quando il padrone voleva che la gente andasse a casa.»' };
+const RADIO = { text: '“I know this one. They played it at the 당구장 when the owner wanted people to go home.”' };
 
 /** Il passeggero dice una coda di righe, dall'inizio: è la punizione del tratto. */
 function parla(ctx, righe) {
@@ -224,7 +224,7 @@ function comune(dt, ctx) {
   if (M9._auto && M9._auto.dead && !pl.dying) {
     st.crollo = (st.crollo || 0) + dt;
     if (st.crollo > RIPARTE_DOPO) {
-      riparti(ctx, 'L\'auto è andata: se ne trova un\'altra, e Chun-sik ricomincia dal tratto');
+      riparti(ctx, 'The car is wrecked: you find another one, and Chun-sik picks up from that stretch');
       game.missions.replay(game);
     }
   }
@@ -238,7 +238,7 @@ function ripresa(ctx) {
   const game = ctx.game;
   const st = ctx.state;
   const n = (game.stats.deaths || 0) + (game.stats.busted || 0);
-  if (st.morti !== undefined && st.morti !== n) riparti(ctx, 'Si ricomincia dall\'ultima area di servizio');
+  if (st.morti !== undefined && st.morti !== n) riparti(ctx, 'Starting again from the last rest area');
   st.morti = n;
   st.crollo = 0;
   const pl = game.player;
@@ -400,7 +400,7 @@ export const APERTURA = [
       bicchiere(P, px(P, 0.282), py(P, 0.97) - s * 0.335, P.h * 0.045);
       bicchiere(P, px(P, 0.336), py(P, 0.97) - s * 0.335, P.h * 0.045);
       vignette(P, 0.45);
-      narrator(P, '05:10. 휴게소, area di servizio sulla Seoul-Busan.');
+      narrator(P, '05:10. 휴게소, a rest area on the Seoul-Busan expressway.');
     },
   },
   {
@@ -441,7 +441,7 @@ export const APERTURA = [
       ctx.ellipse(px(P, 0.22), py(P, 0.9), P.w * 0.15, P.h * 0.07, 0, 0, Math.PI * 2);
       ctx.stroke();
       vignette(P, 0.55);
-      speech(P, [{ text: 'Non se la mette mai.', note: true }]);
+      speech(P, [{ text: 'He never wears it.', note: true }]);
     },
   },
   {
@@ -484,9 +484,9 @@ export const APERTURA = [
       ctx.fillRect(P.x, py(P, 0.2), P.w, P.h * 0.22);
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Chun-sik', text: '«Quattrocento chilometri. Sei ore. Alla fine ti dico una cosa e mi lasci a Busan.»' },
-        { who: 'Jae-min', text: '«Dimmela adesso.»' },
-        { who: 'Chun-sik', text: '«No. Adesso guidi.»' },
+        { who: 'Chun-sik', text: '“Four hundred kilometres. Six hours. At the end I\'ll tell you something and you\'ll drop me in Busan.”' },
+        { who: 'Jae-min', text: '“Tell me now.”' },
+        { who: 'Chun-sik', text: '“No. Now you drive.”' },
       ]);
     },
   },
@@ -557,8 +557,8 @@ export const CHIUSURA = [
       ctx.fillRect(f.x - k * 2, f.y + k * 30, k * 8, k * 1.4);
       vignette(P, 0.3);
       speech(P, [
-        { who: 'Jae-min', text: '«Chi devi vedere?»' },
-        { who: 'Chun-sik', text: '«Nessuno. Ti ho chiesto io di portarmi via da Seoul.»' },
+        { who: 'Jae-min', text: '“Who are you meeting?”' },
+        { who: 'Chun-sik', text: '“Nobody. I\'m the one who asked you to get me out of Seoul.”' },
       ]);
     },
   },
@@ -588,7 +588,7 @@ export const CHIUSURA = [
       figure(P, 'chunsik', cx + rx * 0.05, cy + ry * 0.7, k, 'stand', { crop: 50 });
       ctx.restore();
       vignette(P, 0.5);
-      narrator(P, 'Nello specchietto, il piazzale. Non si è mosso.');
+      narrator(P, 'In the mirror, the forecourt. He hasn\'t moved.');
     },
   },
 ];
@@ -608,7 +608,7 @@ export const M9 = {
     {
       // La prima area di servizio sulla Gyeongbu. Il blip porta lì, e lì si aspetta l'alba.
       id: 'viaggio',
-      hint: 'L\'area di servizio sulla Gyeongbu — all\'alba',
+      hint: 'The rest area on the Gyeongbu — at dawn',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!ok(s)) { ctx.next(); return; }
@@ -627,12 +627,12 @@ export const M9 = {
       // L'alba. Come M6 e R3 il blip porta dove si aspetta, e l'ora non si guarda girare. **Serve
       // un'auto**: Chun-sik si siede accanto a chi guida.
       id: 'alba',
-      hint: 'Aspetta l\'alba: Chun-sik arriva alle 05:10',
+      hint: 'Wait for dawn: Chun-sik arrives at 05:10',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.A.x, s.A.y, { label: '휴게소' });
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta l\'alba', reach: 440,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait for dawn', reach: 440,
           x: s.A.x, y: s.A.y,
           run: (c) => { c.waitUntil(ALBA); c.next(); },
         });
@@ -653,7 +653,7 @@ export const M9 = {
       // **Tratta 1 — la nebbia.** Guida pulita, nessun nemico. Chun-sik racconta il quartiere di
       // trent'anni fa, comico e lungo.
       id: 'nebbia',
-      hint: 'Gyeongbu, prima tratta: guida, e ascolta',
+      hint: 'Gyeongbu, first stretch: drive, and listen',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -682,7 +682,7 @@ export const M9 = {
       // **Tratta 2 — il convoglio.** Tre furgoni e una scorta: superarli, affiancarli, farsi speronare.
       // La conversazione continua come se niente fosse, ed è il pezzo di tono dell'atto.
       id: 'convoglio',
-      hint: 'Il convoglio di 한성개발: superalo',
+      hint: 'The 한성개발 convoy: get past it',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -724,7 +724,7 @@ export const M9 = {
       // **La confessione** — il quarto ribaltamento, detto senza pannello e senza musica, con l'auto
       // che corre. Sei battute, ognuna con una cosa sola.
       id: 'confessione',
-      hint: 'Ascolta',
+      hint: 'Listen',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -749,7 +749,7 @@ export const M9 = {
       // **Tratta 3 — il blocco.** Il posto di blocco all'ingresso di Busan, a quattro stelle: passare,
       // aggirare, o lasciare l'auto e proseguire in campagna. Finisce al piazzale di 서면.
       id: 'blocco',
-      hint: 'Posto di blocco all\'ingresso di Busan: passa, aggira, o lascia l\'auto',
+      hint: 'Roadblock at the entrance to Busan: get through, go around, or ditch the car',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -769,7 +769,7 @@ export const M9 = {
           st.blocco = 1;
           game.wanted.add(Math.max(0, 92 - game.wanted.heat), game);
           game.audio?.ui('deny');
-          ctx.toast('Posto di blocco — 부산 입구', 3.2);
+          ctx.toast('Roadblock — 부산 입구', 3.2);
         } else if (st.blocco === 1) {
           // Il tempo che la polizia si accorga di te, e la strada davanti ha già il suo blocco.
           st.bloccoT = (st.bloccoT || 0) + dt;
@@ -799,6 +799,6 @@ export const M9 = {
     game.dayCycle.fogTarget = 0;
     game.missions.setFlag('confessione');
     game.missions.setFlag('gyeongbu');
-    game.hud.toast('경부 — completata', 3.4);
+    game.hud.toast('경부 — complete', 3.4);
   },
 };

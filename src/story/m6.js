@@ -101,14 +101,14 @@ function avviaGiro(ctx) {
     // Le strade non ci arrivano: non si mente al giocatore e non lo si blocca. La
     // sbarra si alza e basta.
     st.passa = true;
-    ctx.toast('La sbarra della rampa è alzata', 3.2);
+    ctx.toast('The ramp barrier is up', 3.2);
     return;
   }
   M6._berlina = v;
   st.via = 1;
   st.t = 0;
-  game.tail.begin(game, v, { label: 'la berlina della torre' });
-  ctx.toast('Una berlina nera esce dalla rampa: seguila', 4);
+  game.tail.begin(game, v, { label: 'the tower\'s sedan' });
+  ctx.toast('A black sedan is coming out of the ramp: follow it', 4);
 }
 
 function fallitoGiro(ctx, perche) {
@@ -140,51 +140,51 @@ function ammesso(ctx) {
 const DOCS = [
   {
     id: 'perizia', chiave: true,
-    text: 'perizia del mercato di Myeongdong',
+    text: 'the Myeongdong market appraisal',
     lines: () => [
-      { text: 'Perizia del mercato di Myeongdong, quella dei sigilli. Firma di un dirigente, e sotto una controfirma.' },
-      { text: 'Controfirma del privato: 서재민 · Seo Jae-min. Data: 14 settembre 2025.', note: 'Il 14 settembre 2025 Jae-min era a Los Angeles.' },
+      { text: 'The Myeongdong market appraisal, the one with the seals. An executive\'s signature, and a countersignature below it.' },
+      { text: 'Countersigned by the private party: 서재민 · Seo Jae-min. Date: 14 September 2025.', note: 'On 14 September 2025 Jae-min was in Los Angeles.' },
     ],
   },
   {
     id: 'cessione', chiave: true,
-    text: 'atto di cessione di crediti',
+    text: 'a deed of assignment of debts',
     lines: () => [
-      { text: 'Atto di cessione di crediti. Nove anni fa 한성개발 ha comprato i libri dei debiti dello 황소파.' },
-      { text: 'Millequattrocento posizioni, dal 1988 al 2010, pagate in contanti.', note: 'Il registro del quartiere non è stato rubato. È stato comprato, con una fattura.' },
+      { text: 'A deed of assignment of debts. Nine years ago 한성개발 bought the 황소파\'s debt ledgers.' },
+      { text: 'Fourteen hundred accounts, from 1988 to 2010, paid for in cash.', note: 'The neighbourhood\'s ledger wasn\'t stolen. It was bought, with an invoice.' },
     ],
   },
   {
     id: 'pagina', chiave: true, dopo: 'cessione',
-    text: 'la pagina fotocopiata allegata all\'atto',
+    text: 'the photocopied page attached to the deed',
     lines: () => [
-      { text: 'Allegata come prova, una pagina fotocopiata del vecchio libro dello 황소파. Tre righe. L\'ultima:' },
+      { text: 'Attached as evidence, a photocopied page from the old 황소파 ledger. Three lines. The last one:' },
       { text: '구만기 · 미수금 정리 · 유아 1 · 백호 인수' },
-      { text: 'Ku Man-gi · saldo del credito · un bambino · rilevato dal 백호파.' },
-      { text: 'Libro dello 황소파, 1992. Seo Jae-min ha trentaquattro anni.' },
+      { text: 'Ku Man-gi · debt settled · one child · taken over by the 백호파.' },
+      { text: '황소파 ledger, 1992. Seo Jae-min is thirty-four.' },
     ],
   },
   {
     id: 'firma',
-    text: 'un contratto di cantiere',
+    text: 'a building contract',
     lines: () => [
-      { text: 'Contratto di cantiere, Hongdae. Firmato a penna, non a timbro. Data: 8 agosto.', note: 'Anche gli altri cinque contratti del faldone sono firmati a penna.' },
+      { text: 'Building contract, Hongdae. Signed in pen, not stamped. Date: 8 August.', note: 'The other five contracts in the binder are signed in pen too.' },
     ],
   },
   {
     id: 'ascensori',
-    text: 'manutenzione degli ascensori',
-    lines: () => [{ text: 'Manutenzione degli ascensori, secondo trimestre. Tutto in regola.' }],
+    text: 'the lift maintenance records',
+    lines: () => [{ text: 'Lift maintenance, second quarter. All in order.' }],
   },
   {
     id: 'mensa',
-    text: 'il menù della mensa',
-    lines: () => [{ text: 'Menù della mensa aziendale: riso, zuppa di alghe, kimchi. Il giovedì c\'è il pesce.' }],
+    text: 'the canteen menu',
+    lines: () => [{ text: 'Staff canteen menu: rice, seaweed soup, kimchi. Fish on Thursdays.' }],
   },
   {
     id: 'condominio',
-    text: 'un verbale di condominio',
-    lines: () => [{ text: 'Verbale di condominio: il parcheggio interrato chiude alle 22.' }],
+    text: 'a building meeting report',
+    lines: () => [{ text: 'Building meeting report: the underground car park closes at 22:00.' }],
   },
 ];
 
@@ -237,7 +237,7 @@ function apparecchia(ctx, f) {
       shop: s.torre.id,
       level: s.torre.level,
       key: 'E',
-      text: `leggi ${d.text}`,
+      text: `read ${d.text}`,
       reach: 48,
       x: spots[i].x,
       y: spots[i].y,
@@ -270,7 +270,7 @@ function registraLetto(ctx, d) {
     ctx.say('…');
   } else {
     const mancano = chiave.filter((q) => !letto(st, q.id)).map((q) => q.text).join(', ');
-    ctx.say(`Faldoni dell'archivio, 8층 — manca: ${mancano}`);
+    ctx.say(`Archive binders, 8층 — still missing: ${mancano}`);
   }
 }
 
@@ -414,9 +414,9 @@ export const APERTURA = [
       ctx.restore();
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Ha-eun', text: '«Diciassette anni di indagini. Sa dove vanno a finire?»' },
-        { who: 'Jae-min', text: '«Nei fascicoli.»' },
-        { who: 'Ha-eun', text: '«Nei fascicoli di 한성개발. Per interrogare la gente devo prima sapere chi abita dove, chi possiede cosa, chi deve a chi.»' },
+        { who: 'Ha-eun', text: '“Seventeen years of investigations. Do you know where they end up?”' },
+        { who: 'Jae-min', text: '“In the case files.”' },
+        { who: 'Ha-eun', text: '“In 한성개발\'s files. To question people I first have to know who lives where, who owns what, who owes whom.”' },
       ]);
     },
   },
@@ -447,7 +447,7 @@ export const APERTURA = [
       ctx.beginPath(); ctx.arc(px(P, 0.5), y + h + P.h * 0.07, P.h * 0.028, 0, Math.PI * 2); ctx.fill();
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Ha-eun', text: '«Quando ho finito, loro comprano la perizia e si portano via il mio lavoro già fatto.» (fotografa di nuovo lo stesso soffitto) «Ho censito mezza Seoul per chi la deve buttare giù. Sono il loro geometra.»' },
+        { who: 'Ha-eun', text: '“When I\'m done, they buy the appraisal and walk off with my finished work.” (photographs the same ceiling again) “I\'ve surveyed half of Seoul for the people who want to knock it down. I\'m their surveyor.”' },
       ]);
     },
   },
@@ -498,7 +498,7 @@ export const APERTURA = [
       ctx.textAlign = 'left';
       ctx.restore();
       vignette(P, 0.5);
-      narrator(P, 'In fondo alla planimetria una sigla sola: 윤 · Yoon. La sua.');
+      narrator(P, 'At the bottom of the site plan, a single set of initials: 윤 · Yoon. Hers.');
     },
   },
 ];
@@ -583,10 +583,10 @@ export const CHIUSURA = [
         from: 90, to: 93, mark: 91.45, label: '91.45',
       });
       speech(P, [
-        { who: 'Jae-min', text: '«Tu lo sapevi.»' },
-        { who: '91.45', kkachi: true, text: '«So quello che è stato detto ad alta voce.»' },
-        { who: 'Jae-min', text: '«E che io sono stato comprato è stato detto ad alta voce?»' },
-        { who: '91.45', kkachi: true, text: '«Una volta. In cucina. C\'era la radio accesa.»' },
+        { who: 'Jae-min', text: '“You knew.”' },
+        { who: '91.45', kkachi: true, text: '“I know what was said out loud.”' },
+        { who: 'Jae-min', text: '“And was it said out loud that I was bought?”' },
+        { who: '91.45', kkachi: true, text: '“Once. In the kitchen. The radio was on.”' },
       ]);
     },
   },
@@ -596,7 +596,7 @@ export const CHIUSURA = [
 
 export const M6 = {
   id: 'm6',
-  title: 'Chi ha firmato per te',
+  title: 'Who Signed for You',
   hangul: '누가 네 이름을 썼나',
   act: 2,
   _berlina: null,
@@ -606,13 +606,13 @@ export const M6 = {
       // Ha-eun lascia un biglietto sul parabrezza: un piano e un'ora, niente firma. Si
       // scopre salendo in macchina, e non c'è altro modo di scoprirlo.
       id: 'biglietto',
-      hint: 'Un biglietto sul parabrezza — sali in macchina',
+      hint: 'A note on the windscreen — get in the car',
       enter(ctx) {
         ctx.unmark();
         const go = () => {
           ctx.talk([
-            { text: 'Sul parabrezza c\'è un biglietto piegato in quattro. Una riga a penna, senza firma: 8층 · 14:00. Ottavo piano, le due del pomeriggio.' },
-            { text: 'Sul retro, l\'indirizzo della torre di 한성개발.' },
+            { text: 'There\'s a note folded in four on the windscreen. One line in pen, unsigned: 8층 · 14:00. Eighth floor, two in the afternoon.' },
+            { text: 'On the back, the address of the 한성개발 tower.' },
           ], () => ctx.next());
         };
         if (ctx.game.player.vehicle) { go(); return; }
@@ -622,7 +622,7 @@ export const M6 = {
 
     {
       id: 'torre',
-      hint: 'La torre di 한성개발, a Gangnam — alle 14:00',
+      hint: 'The 한성개발 tower, in Gangnam — at 14:00',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.torre) { ctx.next(); return; }
@@ -641,7 +641,7 @@ export const M6 = {
       // mette lì e passa il tempo che manca (`ctx.waitUntil`). Chi ha fallito l'archivio
       // sparando deve aspettare **il giorno dopo**, non la prossima volta che sono le 14.
       id: 'ora',
-      hint: 'Aspetta le 14:00 — ore d\'ufficio',
+      hint: 'Wait for 14:00 — office hours',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.torre) ctx.mark(s.torre.x, s.torre.y, { label: '한성개발' });
@@ -649,7 +649,7 @@ export const M6 = {
           id: 'aspetta',
           key: 'F',
           onFoot: false,
-          text: 'aspetta che sia l\'ora',
+          text: 'wait until it\'s time',
           reach: 210,
           x: s.torre ? s.torre.x : ctx.game.player.x,
           y: s.torre ? s.torre.y : ctx.game.player.y,
@@ -673,7 +673,7 @@ export const M6 = {
 
     {
       id: 'ingresso',
-      hint: 'La torre: dalla porta in completo, o dal parcheggio dietro una berlina',
+      hint: 'The tower: through the front door in a suit, or through the car park behind a sedan',
       enter(ctx) {
         const game = ctx.game;
         const st = ctx.state;
@@ -692,7 +692,7 @@ export const M6 = {
           id: 'rampa',
           key: 'E',
           onFoot: false,
-          text: 'aspetta una berlina della torre e seguila',
+          text: 'wait for one of the tower\'s sedans and follow it',
           reach: 190,
           x: s.torre.x,
           y: s.torre.y,
@@ -707,8 +707,8 @@ export const M6 = {
           if (!ammesso(ctx)) { st.cacciato = true; return; }
           if (idx === s.torre.level) ctx.next();
         });
-        ctx.on('tailLost', () => fallitoGiro(ctx, 'L\'hai persa di vista'));
-        ctx.on('tailSpotted', () => fallitoGiro(ctx, 'Ti ha visto: non ti aspetta nessuno'));
+        ctx.on('tailLost', () => fallitoGiro(ctx, 'You lost sight of it'));
+        ctx.on('tailSpotted', () => fallitoGiro(ctx, 'It saw you: nobody is waiting for you'));
       },
       tick(dt, ctx) {
         const game = ctx.game;
@@ -718,9 +718,9 @@ export const M6 = {
           st.cacciato = false;
           game.shops.leave(game);
           ctx.talk([
-            { who: 'Portiere', text: '«Lei è atteso?»' },
-            { who: 'Jae-min', text: '«All\'ottavo.»' },
-            { who: 'Portiere', text: '«Con quel giubbotto no. All\'ottavo si sale in completo, o dal parcheggio.»' },
+            { who: 'Doorman', text: '“Are you expected?”' },
+            { who: 'Jae-min', text: '“On the eighth.”' },
+            { who: 'Doorman', text: '“Not in that jacket. You go up to the eighth in a suit, or through the car park.”' },
           ]);
           return;
         }
@@ -742,7 +742,7 @@ export const M6 = {
             game.tail.stop();
             sgomberaBerlina(game);
             st.passa = true;
-            ctx.toast('La sbarra della rampa è alzata', 3.2);
+            ctx.toast('The ramp barrier is up', 3.2);
           }
         } else if (st.via === 3) {
           if (!arrivata(v, s.torre)) return;
@@ -751,7 +751,7 @@ export const M6 = {
           sgomberaBerlina(game);
           st.via = 4;
           st.passa = true;
-          ctx.toast('La sbarra si alza per la berlina, e per chi la segue', 3.6);
+          ctx.toast('The barrier rises for the sedan, and for whoever follows it', 3.6);
         }
       },
       leave(ctx) {
@@ -763,7 +763,7 @@ export const M6 = {
     {
       // La lettura. Qui il gioco **rallenta**: sette faldoni sul piano, tre inutili.
       id: 'archivio',
-      hint: 'Archivio contratti, 8층 — sette faldoni',
+      hint: 'Contracts archive, 8층 — seven binders',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -791,19 +791,19 @@ export const M6 = {
       // L'allarme parte, e non per colpa del giocatore. Il narratore dice solo quello che
       // si vede dal piano: dove suona, e cosa fanno gli ascensori.
       id: 'allarme',
-      hint: 'L\'allarme è partito',
+      hint: 'The alarm has gone off',
       enter(ctx) {
         const game = ctx.game;
         game.audio?.ui('deny');
         ctx.talk([
-          { text: 'Un allarme, dal piano terra. Tutti gli ascensori scendono, e uno solo sale.' },
+          { text: 'An alarm, from the ground floor. All the lifts go down, and only one comes up.' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'stanza',
-      hint: 'In fondo al corridoio una porta è rimasta aperta',
+      hint: 'At the end of the corridor a door has been left open',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -813,17 +813,17 @@ export const M6 = {
           const p = mettiRyu(game, f);
           ctx.drop('ryu');
           ctx.point({
-            id: 'ryu', shop: s.torre.id, level: s.torre.level, key: 'E', text: 'entra nella stanza con la porta aperta',
+            id: 'ryu', shop: s.torre.id, level: s.torre.level, key: 'E', text: 'go into the room with the open door',
             reach: 64, x: p.x, y: p.y + 24,
             run: (c) => {
               c.talk([
-                { text: '류광호 · Ryu Gwang-ho, presidente di 한성개발.' },
-                { who: 'Ryu', text: '«Lei è più basso di come la immaginavo.»' },
-                { who: 'Jae-min', text: '«Ci siamo già visti?»' },
+                { text: '류광호 · Ryu Gwang-ho, chairman of 한성개발.' },
+                { who: 'Ryu', text: '“You\'re shorter than I imagined.”' },
+                { who: 'Jae-min', text: '“Have we met?”' },
                 {
                   who: 'Ryu',
-                  text: '«Lei firma le nostre carte da dodici anni, signor Seo. Sempre in fondo a destra, e senza mai leggere la seconda pagina.» (rimette gli occhiali) «Prenda l\'ascensore di servizio. Quello grande ha le telecamere, e io preferisco non doverla far cercare.»',
-                  note: 'Si è tolto gli occhiali per la prima frase e li ha rimessi per l\'ultima.',
+                  text: '“You\'ve been signing our papers for twelve years, Mr Seo. Always bottom right, and never reading the second page.” (puts his glasses back on) “Take the service lift. The big one has cameras, and I\'d rather not have to send people looking for you.”',
+                  note: 'He took his glasses off for the first sentence and put them back on for the last.',
                 },
               ], () => c.next());
             },
@@ -838,7 +838,7 @@ export const M6 = {
 
     {
       id: 'uscita',
-      hint: 'L\'ascensore di servizio: esci dalla torre',
+      hint: 'The service lift: get out of the tower',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.torre.x, s.torre.y, { label: '한성개발' });
@@ -858,7 +858,7 @@ export const M6 = {
   finish(game) {
     sgomberaBerlina(game);
     game.tail.stop();
-    game.hud.toast('누가 네 이름을 썼나 — completata', 3.4);
+    game.hud.toast('누가 네 이름을 썼나 — complete', 3.4);
   },
 };
 
@@ -874,7 +874,7 @@ function controllaTorre(ctx) {
   if (!game.indoors || !it || it.shop.id !== s.torre.id || game.wanted.level < 3) return false;
   ctx.state.chiuso = game.dayCycle.day;
   delete ctx.state.fine;
-  ctx.toast('L\'archivio è chiuso per oggi: torna domani alle 14:00', 4.4);
+  ctx.toast('The archive is closed for today: come back tomorrow at 14:00', 4.4);
   torna(game, 'ora');
   return true;
 }

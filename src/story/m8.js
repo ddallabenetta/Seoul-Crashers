@@ -96,7 +96,7 @@ function cortile(shop) {
     ...shop,
     // Senza `building`: la pianta non ha l'uscita sul retro, ed è **cieca** — è il suo nome.
     building: null,
-    biz: ['yard'], w: 200, h: 170, name: 'Cortile cieco', hangul: '막다른 골목',
+    biz: ['yard'], w: 200, h: 170, name: 'Blind yard', hangul: '막다른 골목',
     seed: (shop.seed ^ 0xc07715) >>> 0,
   };
 }
@@ -374,11 +374,11 @@ export const APERTURA = [
       const f = figure(P, 'mirae', px(P, 0.8), py(P, 0.64), unitScale(P, 0.5, 32), 'stand', { crop: 32, mood: 'parla' });
       cuffie(P, f);
       figure(P, 'jaemin', px(P, 0.5), py(P, 0.62), unitScale(P, 0.42, 36), 'back', { crop: 36 });
-      narrator(P, '서미래 · Seo Mi-rae, 19 anni. Tiene questo 피시방 — la sala computer — e ci fa il turno di notte.');
+      narrator(P, '서미래 · Seo Mi-rae, 19. She runs this 피시방 — the PC room — and works the night shift here.');
       speech(P, [
-        { who: 'Mi-rae', text: '«Sei più vecchio della foto.»' },
-        { who: 'Jae-min', text: '«Quale foto.»' },
-        { who: 'Mi-rae', text: '«Quella del ventidue luglio. Quella dell\'anno scorso. E quella di due anni fa a Busan.»' },
+        { who: 'Mi-rae', text: '“You\'re older than the photo.”' },
+        { who: 'Jae-min', text: '“What photo.”' },
+        { who: 'Mi-rae', text: '“The one from the twenty-second of July. The one from last year. And the one from two years ago in Busan.”' },
       ]);
     },
   },
@@ -419,7 +419,7 @@ export const APERTURA = [
         ctx.fillRect(x + cw * 0.38, y - P.h * 0.012, cw * 0.24, P.h * 0.03);
       });
       vignette(P, 0.4);
-      narrator(P, 'Nove fotogrammi, nove date.');
+      narrator(P, 'Nine frames, nine dates.');
     },
   },
   {
@@ -477,7 +477,7 @@ export const APERTURA = [
         ctx.fillText(FOTOGRAMMI[6 + i][0].slice(0, 10), fx + w * 0.012, y0 + h * 0.74 + h * 0.2 - P.h * 0.008);
       }
       vignette(P, 0.4);
-      narrator(P, 'In tre di quelle date era a Los Angeles. Ci sono i timbri.');
+      narrator(P, 'On three of those dates he was in Los Angeles. The passport stamps prove it.');
     },
   },
   {
@@ -501,8 +501,8 @@ export const APERTURA = [
       ctx.fillStyle = '#7fb2d8';
       ctx.fillRect(f.x - 21 * k, f.y + 25 * k, 6 * k, 10 * k);
       speech(P, [
-        { who: 'Mi-rae', text: '«Oggi è il nove. Alle due del pomeriggio uno con il tuo giubbotto ritira una busta a 명동. Lo fa il nove di ogni mese, da sempre.»' },
-        { who: 'Jae-min', text: '«Perché mi aiuti?»' },
+        { who: 'Mi-rae', text: '“Today is the ninth. At two in the afternoon someone in your jacket picks up an envelope in 명동. He does it on the ninth of every month, always has.”' },
+        { who: 'Jae-min', text: '“Why are you helping me?”' },
       ]);
     },
   },
@@ -515,7 +515,7 @@ export const APERTURA = [
       cuffie(P, f);
       figure(P, 'jaemin', px(P, 0.28), py(P, 0.5), unitScale(P, 0.3, 32), 'back', { crop: 32 });
       speech(P, [
-        { who: 'Mi-rae', text: '«Perché il nove di ogni mese arrivavano dei soldi anche a me, sempre dallo stesso conto. Il mese scorso non sono arrivati. O mio padre è morto, o ha smesso di volermi bene, e voglio sapere quale delle due.»' },
+        { who: 'Mi-rae', text: '“Because on the ninth of every month money came to me too, always from the same account. Last month it didn\'t come. Either my father is dead or he stopped loving me, and I want to know which.”' },
       ]);
     },
   },
@@ -530,8 +530,8 @@ export const APERTURA = [
       cuffieInTesta(P, f);
       figure(P, 'jaemin', px(P, 0.28), py(P, 0.5), unitScale(P, 0.3, 32), 'back', { crop: 32 });
       speech(P, [
-        { who: 'Jae-min', text: '«Tuo padre.»' },
-        { who: 'Mi-rae', text: '«Seo Dong-hyeok. Non mi ha mai riconosciuta e io non gliel\'ho mai chiesto.» (si rimette le cuffie) «Quindi sì: buongiorno, ciao, sono tua sorella. Vai che sono le undici e mezza.»' },
+        { who: 'Jae-min', text: '“Your father.”' },
+        { who: 'Mi-rae', text: '“Seo Dong-hyeok. He never acknowledged me and I never asked him to.” (puts her headphones back on) “So yes: good morning, hi, I\'m your sister. Go, it\'s half past eleven.”' },
       ]);
     },
   },
@@ -548,7 +548,7 @@ export const CHIUSURA = [
       const k = unitScale(P, 0.6, 50);
       figure(P, 'dulchae', px(P, 0.34), py(P, 0.97), k, 'back', { crop: 50, pocket: 1 });
       figure(P, 'jaemin', px(P, 0.66), py(P, 0.97), k, 'stand', { crop: 50, mood: 'giu' });
-      narrator(P, 'Stesso bomber. Stessa altezza.');
+      narrator(P, 'Same bomber jacket. Same height.');
     },
   },
   {
@@ -578,7 +578,7 @@ export const CHIUSURA = [
       ctx.fillStyle = '#232a35';
       ctx.fillRect(px(P, 0.54), py(P, 0.86), P.w * 0.3, P.h * 0.14);
       vignette(P, 0.4);
-      narrator(P, 'Stesso nome, stessa data di nascita, stesso numero di registro.');
+      narrator(P, 'Same name, same date of birth, same registration number.');
     },
   },
   {
@@ -602,7 +602,7 @@ export const CHIUSURA = [
       ctx.fillText('=', px(P, 0.505), py(P, 0.555));
       ctx.textAlign = 'left';
       vignette(P, 0.45);
-      narrator(P, 'Due carte d\'identità. Un numero solo, per due persone.');
+      narrator(P, 'Two ID cards. A single number, for two people.');
     },
   },
   {
@@ -612,12 +612,12 @@ export const CHIUSURA = [
       vignette(P, 0.4);
       figure(P, 'dulchae', px(P, 0.3), py(P, 0.5), unitScale(P, 0.3, 38), 'back', { crop: 38, pocket: 1 });
       figure(P, 'jaemin', px(P, 0.74), py(P, 0.5), unitScale(P, 0.3, 38), 'stand', { crop: 38, mood: 'giu' });
-      narrator(P, 'A 한성개발 lo chiamano 둘째 · Dulchae, «il secondo». Un nome suo non ce l\'ha.');
+      narrator(P, 'At 한성개발 they call him 둘째 · Dulchae, “the second one”. He has no name of his own.');
       speech(P, [
-        { who: 'Dulchae', text: '«Hyung.»' },
-        { who: 'Jae-min', text: '«Non chiamarmi così.»' },
-        { who: 'Dulchae', text: '«È l\'unica parola che ho di mio. Il resto è tuo, e non l\'ho chiesto io.»' },
-        { note: true, text: 'Hyung è «fratello maggiore». Chi lo dice sta dicendo anche chi dei due è il maggiore.' },
+        { who: 'Dulchae', text: '“Hyung.”' },
+        { who: 'Jae-min', text: '“Don\'t call me that.”' },
+        { who: 'Dulchae', text: '“It\'s the only word I have that\'s mine. The rest is yours, and I didn\'t ask for it.”' },
+        { note: true, text: 'Hyung means “big brother”. Whoever says it is also saying which of the two is older.' },
       ]);
     },
   },
@@ -629,7 +629,7 @@ export const CHIUSURA = [
       figure(P, 'dulchae', px(P, 0.3), py(P, 0.5), unitScale(P, 0.3, 38), 'back', { crop: 38, pocket: 1 });
       figure(P, 'jaemin', px(P, 0.74), py(P, 0.5), unitScale(P, 0.3, 38), 'stand', { crop: 38, mood: 'giu' });
       speech(P, [
-        { who: 'Dulchae', text: '«Ti hanno mandato in America perché non ricordassi niente. Hanno tenuto me perché qualcuno doveva esserci, quando serviva una firma. Tu sei il nome pulito. Io sono il nome usato. Siamo la stessa riga su due fogli.»' },
+        { who: 'Dulchae', text: '“They sent you to America so you wouldn\'t remember anything. They kept me because someone had to be there when a signature was needed. You\'re the clean name. I\'m the used one. We\'re the same line on two sheets of paper.”' },
       ]);
     },
   },
@@ -641,8 +641,8 @@ export const CHIUSURA = [
       figure(P, 'dulchae', px(P, 0.3), py(P, 0.54), unitScale(P, 0.34, 38), 'back', { crop: 38, pocket: 1 });
       figure(P, 'jaemin', px(P, 0.74), py(P, 0.54), unitScale(P, 0.34, 38), 'stand', { crop: 38, mood: 'parla' });
       speech(P, [
-        { who: 'Jae-min', text: '«Chi ti ha tenuto?»' },
-        { who: 'Dulchae', text: '«Gli stessi che ogni mese mandano i soldi a tua sorella. Chiedi a lei da che conto arrivano, poi guarda l\'intestazione.»' },
+        { who: 'Jae-min', text: '“Who kept you?”' },
+        { who: 'Dulchae', text: '“The same people who send your sister money every month. Ask her which account it comes from, then look at whose name is on it.”' },
       ]);
     },
   },
@@ -656,8 +656,8 @@ export const CHIUSURA = [
       figure(P, 'dulchae', px(P, 0.26), py(P, 0.46), unitScale(P, 0.24, 38), 'back', { crop: 38, pocket: 1 });
       figure(P, 'jaemin', px(P, 0.74), py(P, 0.5), unitScale(P, 0.3, 38), 'stand', { crop: 38, mood: 'giu' });
       speech(P, [
-        { note: true, text: 'Potrebbe sparare: sono soli, e non c\'è nessuno. Non lo fa. Se ne va camminando.' },
-        { who: 'Dulchae', text: '(di spalle, senza voltarsi) «Se muori tu, sul registro resta solo un nome. E un nome da solo non è nessuno.»' },
+        { note: true, text: 'He could shoot: they\'re alone, and nobody is around. He doesn\'t. He walks away.' },
+        { who: 'Dulchae', text: '(his back turned, without looking round) “If you die, only one name is left on the register. And a name on its own is nobody.”' },
       ]);
     },
   },
@@ -674,7 +674,7 @@ export const CHIUSURA = [
       telecamera(P, px(P, 0.76), py(P, 0.38), c);
       figure(P, 'jaemin', c.x, py(P, 0.84), unitScale(P, 0.36, 50), 'stand', { crop: 50, mood: 'giu' });
       vignette(P, 0.5);
-      speech(P, [{ note: true, text: 'Nessuno dei due è arrivato in questo cortile per caso.' }]);
+      speech(P, [{ note: true, text: 'Neither of them came to this yard by chance.' }]);
     },
   },
 ];
@@ -683,7 +683,7 @@ export const CHIUSURA = [
 
 export const M8 = {
   id: 'm8',
-  title: 'Il volto in mezzo alla folla',
+  title: 'The Face in the Crowd',
   hangul: '인파 속의 얼굴',
   act: 2,
   _d: null,
@@ -700,19 +700,19 @@ export const M8 = {
       // **Un numero che non è in rubrica**, e una cosa che sa: cos'ha mangiato. Il copione la
       // dice così, e il giocatore non ha modo di capire come.
       id: 'messaggio',
-      hint: 'Un messaggio da un numero sconosciuto',
+      hint: 'A message from an unknown number',
       enter(ctx) {
         ctx.unmark();
         ctx.talk([
-          { who: 'Numero sconosciuto', text: '«Non mi conosci. Stamattina hai mangiato un 삼각김밥 in piedi, davanti a un 편의점.»' },
-          { who: 'Numero sconosciuto', text: '«Non ti sto seguendo: ho solo la tua faccia, e ne ho nove. Vieni al 피시방 di Hongdae.»' },
+          { who: 'Unknown number', text: '“You don\'t know me. This morning you ate a 삼각김밥 standing up outside a 편의점.”' },
+          { who: 'Unknown number', text: '“I\'m not following you: I just have your face, nine times over. Come to the Hongdae 피시방.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'viaggio-pc',
-      hint: 'Il 피시방 di Hongdae',
+      hint: 'The Hongdae 피시방',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pc) { ctx.next(); return; }
@@ -730,12 +730,12 @@ export const M8 = {
       // Le undici. **Non apre prima**: come M6, chi arriva alle tre del pomeriggio aspetta
       // l'orario senza guardare l'orologio girare.
       id: 'mattina',
-      hint: 'Aspetta le 11:00: Mi-rae non apre prima',
+      hint: 'Wait for 11:00: Mi-rae doesn\'t open before then',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.pc.x, s.pc.y, { label: '피시방' });
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta che sia mattina', reach: 220,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait for the morning', reach: 220,
           x: s.pc.x, y: s.pc.y,
           run: (c) => {
             c.waitUntil(MATTINA);
@@ -751,12 +751,12 @@ export const M8 = {
 
     {
       id: 'pcbang',
-      hint: 'Il 피시방 di Hongdae',
+      hint: 'The Hongdae 피시방',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         ctx.mark(s.pc.x, s.pc.y, { label: '피시방' });
-        ctx.say(`Il 피시방 di Hongdae, ${['primo', 'secondo', 'terzo', 'quarto'][s.pc.level] || 'terzo'} piano`);
+        ctx.say(`The Hongdae 피시방, ${['ground', '2nd', '3rd', '4th'][s.pc.level] || '3rd'} floor`);
         ctx.on('floorShown', (shop, idx) => {
           if (shop.id === s.pc.id && idx === s.pc.level) ctx.next();
         });
@@ -769,7 +769,7 @@ export const M8 = {
 
     {
       id: 'viaggio',
-      hint: 'Myeongdong, le due del pomeriggio',
+      hint: 'Myeongdong, two in the afternoon',
       enter(ctx) {
         const s = sites(ctx.game);
         const g = s.giro;
@@ -790,13 +790,13 @@ export const M8 = {
 
     {
       id: 'ora',
-      hint: 'Aspetta le 14:00: la busta si ritira alle due',
+      hint: 'Wait for 14:00: the envelope is picked up at two',
       enter(ctx) {
         const g = sites(ctx.game).giro;
         const b = g.block;
         ctx.mark(b.x + b.w / 2, b.y + b.h / 2, { label: '명동' });
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta che sia ora', reach: 280,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait until it\'s time', reach: 280,
           x: b.x + b.w / 2, y: b.y + b.h / 2,
           run: (c) => {
             c.waitUntil(BUSTA);
@@ -815,7 +815,7 @@ export const M8 = {
       // banda rossa su una schiena nera. Dulchae fa il giro dell'isolato, e tutt'attorno ci
       // sono quattro in nero senza la banda.
       id: 'cerca',
-      hint: 'Cerca il bomber con la banda rossa sulla schiena: fa il giro dell\'isolato',
+      hint: 'Look for the bomber jacket with the red stripe on the back: he\'s walking round the block',
       enter(ctx) {
         const game = ctx.game;
         ctx.unmark();
@@ -835,7 +835,7 @@ export const M8 = {
         if (game.indoors) return;
         const pl = game.player;
         if (dist(pl.x, pl.y, d.x, d.y) < IN_VISTA) {
-          game.tail.begin(game, d, { label: 'il bomber con la banda rossa', lose: LOSE, spot: SPOT });
+          game.tail.begin(game, d, { label: 'the bomber jacket with the red stripe', lose: LOSE, spot: SPOT });
           ctx.next();
         }
       },
@@ -846,16 +846,16 @@ export const M8 = {
       // è un'altra scena (`cerca`, di nuovo); farsi vedere, o stare dietro fino in fondo, è la
       // rottura.
       id: 'pedina',
-      hint: 'Stagli dietro: non troppo lontano, non troppo vicino',
+      hint: 'Stay behind him: not too far, not too close',
       enter(ctx) {
         const game = ctx.game;
         ctx.state.t = 0;
         apparecchia(game);
         if (!game.tail.active && dulchae(game)) {
-          game.tail.begin(game, dulchae(game), { label: 'il bomber con la banda rossa', lose: LOSE, spot: SPOT });
+          game.tail.begin(game, dulchae(game), { label: 'the bomber jacket with the red stripe', lose: LOSE, spot: SPOT });
         }
         ctx.on('tailLost', () => {
-          ctx.toast('L\'hai perso nella folla', 3.6);
+          ctx.toast('You lost him in the crowd', 3.6);
           ctx.goto('cerca');
         });
         ctx.on('tailSpotted', () => rottura(ctx));
@@ -877,7 +877,7 @@ export const M8 = {
       // La corsa. **La polizia arriva su di lui e resta addosso a te**: due stelle, e le radio
       // dicono il nome.
       id: 'inseguimento',
-      hint: 'Non farlo scappare: segui il bomber fino al portone',
+      hint: 'Don\'t let him get away: follow the bomber jacket to the doorway',
       enter(ctx) {
         ctx.state.lag = 0;
         apparecchia(ctx.game);
@@ -908,7 +908,7 @@ export const M8 = {
         if (dist(pl.x, pl.y, d.x, d.y) > SFUGGITO) st.lag += dt;
         else st.lag = Math.max(0, st.lag - dt * 2);
         if (st.lag > SFUGGITO_TEMPO) {
-          ctx.toast('Ti è sfuggito', 3.6);
+          ctx.toast('He got away from you', 3.6);
           ctx.goto('cerca');
         }
       },
@@ -918,7 +918,7 @@ export const M8 = {
       // Il portone. **Dentro c'è il cortile cieco** (`shops.stageShop`): quando il giocatore ci
       // mette piede, dopo un secondo per guardarsi attorno, comincia la scena.
       id: 'portone',
-      hint: 'È entrato nel portone: seguilo',
+      hint: 'He went through the doorway: follow him',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -961,7 +961,7 @@ export const M8 = {
       // a chi è entrato. Adesso è un uomo qualunque, con le ferite di un uomo qualunque, e **il gioco non
       // dice niente**. Arrivato alla porta sparisce — non esce in strada: lì c'è la polizia, e cerca te.
       id: 'fuori',
-      hint: 'Esci dal cortile: fuori c\'è la polizia',
+      hint: 'Get out of the yard: the police are outside',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -1012,7 +1012,7 @@ export const M8 = {
     if (s.pc) game.shops.release(s.pc.id);
     game.missions.setFlag('dulchae');
     game.missions.setFlag('sorella');
-    game.hud.toast('인파 속의 얼굴 — completata', 3.4);
+    game.hud.toast('인파 속의 얼굴 — complete', 3.4);
   },
 };
 
@@ -1030,7 +1030,7 @@ function rottura(ctx) {
   d.state = 'goto';
   game.wanted.add(26 - game.wanted.heat, game);
   game.audio?.ui('deny');
-  ctx.toast('Radio della polizia: «…ricercato Seo Jae-min, trentaquattro anni, bomber nero con la fascia rossa. È a piedi, in 명동…»', 6);
+  ctx.toast('Police radio: “…wanted, Seo Jae-min, thirty-four, black bomber jacket with a red stripe. On foot, in 명동…”', 6);
   ctx.next();
 }
 

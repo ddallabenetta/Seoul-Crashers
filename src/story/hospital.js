@@ -43,21 +43,21 @@ function count(game) {
 // Le righe che escono nel messaggio dell'ospedale, in ordine di risveglio. Il 1,
 // il 3 e il 10 non sono qui: sono pannelli.
 const RIGHE = {
-  2: '«Bentornato. Non è un modo di dire.»',
-  4: '«Ha una milza sola. Glielo dico perché la tratta come se ne avesse due.»',
-  5: '«Il caffè della macchina al secondo piano è pessimo. Glielo dico perché ormai lo conosce.»',
-  6: '«Di lato è meglio che davanti. Non è una consolazione, è una statistica.»',
-  7: '«La signora del letto accanto ha chiesto se lei è un poliziotto. Le ho detto di no e mi ha risposto: peccato.»',
-  8: '«I suoi vestiti li buttiamo ogni volta. Quello nero con la tigre no: quello me lo fanno rimettere a posto. Non ho chiesto da chi.»',
-  9: '«Ho smesso di scrivere la causa per esteso. Adesso scrivo *come sopra*.»',
+  2: '“Welcome back. That\'s not just a figure of speech.”',
+  4: '“You have only one spleen. I\'m telling you because you treat it as if you had two.”',
+  5: '“The coffee from the machine on the second floor is terrible. I\'m telling you because by now you know it.”',
+  6: '“From the side is better than from the front. That\'s not consolation, it\'s a statistic.”',
+  7: '“The lady in the next bed asked if you\'re a policeman. I said no and she said: shame.”',
+  8: '“We throw your clothes out every time. Not the black one with the tiger: that one they make me get mended. I didn\'t ask who.”',
+  9: '“I\'ve stopped writing out the cause in full. Now I write *as above*.”',
 };
 
 // Dopo M12 le battute non tornano quelle di prima: restano tre, in rotazione, e
 // sono tutte e tre la stessa cosa detta in tre modi.
 const DOPO = [
-  (n) => `«${n}. L'indirizzo l'ho sbagliato di nuovo.»`,
-  () => '«Le hanno telefonato per chiedere se lei era passato. Ho detto che non mi risulta.»',
-  () => '«Vada. Qui dentro lei non risulta più, e le assicuro che è la cosa più cara che le ho dato.»',
+  (n) => `“${n}. I got the address wrong again.”`,
+  () => '“Someone phoned asking whether you\'d been in. I said not as far as I know.”',
+  () => '“Go. As far as this place is concerned you don\'t exist any more, and I assure you that\'s the most expensive thing I\'ve given you.”',
 ];
 
 // --- la corsia ---------------------------------------------------------------------
@@ -134,31 +134,31 @@ function ward(id, lines, opts = {}) {
 }
 
 export const PRIMO = [ward('osp-1', [
-  { who: 'Jeong', text: '«Signor Seo. Le spiego come funziona qui: lei arriva, noi la rimettiamo insieme, lei paga, e poi ci ripensiamo tutti e due.»' },
+  { who: 'Jeong', text: '“Mr Seo. Let me explain how it works here: you arrive, we put you back together, you pay, and then we both think it over.”' },
 ], {
   beds: 3,
-  narrator: '병원 «성심» · Jeong Han-su, direttore.',
+  narrator: '병원 “성심” · Jeong Han-su, director.',
 })];
 
 export const TERZO = [ward('osp-3', [
-  { who: 'Jeong', text: '«Tre. Da medico le dico una cosa sola, poi non gliela ripeto: il corpo tiene il conto anche quando lo dimentica lei.»' },
+  { who: 'Jeong', text: '“Three. As a doctor I\'ll tell you one thing, and I won\'t repeat it: the body keeps count even when you forget.”' },
 ], { beds: 2, close: true })];
 
 export const DECIMO = [ward('osp-10', [
-  { who: 'Jeong', text: '«Signor Seo. Dieci.»' },
-  { who: 'Jae-min', text: '«Lo sta contando?»' },
-  { who: 'Jeong', text: '«Lo conta qualcun altro. Io lo leggo.» (guarda la cartellina, poi lui) «Non glielo dico per rimproverarla. Glielo dico perché io le voglio bene, e qualcuno le vuole bene meno di me e paga lo stesso.»' },
+  { who: 'Jeong', text: '“Mr Seo. Ten.”' },
+  { who: 'Jae-min', text: '“You\'re counting?”' },
+  { who: 'Jeong', text: '“Somebody else is counting. I just read it.” (looks at the chart, then at him) “I\'m not telling you to scold you. I\'m telling you because I care about you, and someone cares about you less than I do and pays all the same.”' },
 ], { beds: 2, close: true, hold: 11 })];
 
 // La scena dopo M12. Due pannelli, e il secondo è la cartellina da sola: da lì in
 // poi il giocatore sa chi paga, e le battute dei risvegli non tornano più indietro.
 export const DOPO_M12 = [
   ward('osp-m12-1', [
-    { who: 'Jeong', text: '«Lo ha scoperto.»' },
-    { who: 'Jae-min', text: '«Da quanto lo sa lei?»' },
-    { who: 'Jeong', text: '«Da sempre. Sono le fatture: non è che uno le nasconda, uno le manda.»' },
-    { who: 'Jae-min', text: '«E ha continuato.»' },
-    { who: 'Jeong', text: '«Ho continuato a rimetterla in piedi, sì. Non mi hanno mai chiesto di fare altro, e se me lo avessero chiesto avrei detto di no.» (pausa) «Credo.»' },
+    { who: 'Jeong', text: '“You\'ve found out.”' },
+    { who: 'Jae-min', text: '“How long have you known?”' },
+    { who: 'Jeong', text: '“Always. It\'s the invoices: you don\'t hide them, you send them.”' },
+    { who: 'Jae-min', text: '“And you carried on.”' },
+    { who: 'Jeong', text: '“I carried on putting you back on your feet, yes. They never asked me to do anything else, and if they had I would have said no.” (pause) “I think.”' },
   ], { beds: 2, close: true, mood: 'fermo', hold: 13 }),
   {
     id: 'osp-m12-2',
@@ -180,7 +180,7 @@ export const DOPO_M12 = [
       ctx.fillText('한성개발', px(P, 0.5), py(P, 0.215));
       ctx.font = `600 ${Math.round(P.h * 0.038)}px ui-monospace, monospace`;
       ctx.fillStyle = 'rgba(35,40,48,0.7)';
-      ctx.fillText('병원 «성심» · 청구서', px(P, 0.5), py(P, 0.29));
+      ctx.fillText('병원 “성심” · 청구서', px(P, 0.5), py(P, 0.29));
       ctx.textAlign = 'left';
       // Le righe della fattura: quante ne servono, e non si leggono.
       for (let i = 0; i < 7; i++) {
@@ -190,8 +190,8 @@ export const DOPO_M12 = [
       }
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Jae-min', text: '«Può smettere di mandarle?»' },
-        { who: 'Jeong', text: '«No.» (la riprende) «Posso sbagliare l\'indirizzo.»' },
+        { who: 'Jae-min', text: '“Can you stop sending them?”' },
+        { who: 'Jeong', text: '“No.” (picks it up again) “I can get the address wrong.”' },
       ]);
     },
   },
@@ -221,7 +221,7 @@ export function attachHospital(game) {
     if (n === 10 && m.playOnce(game, 'ospedale-10', DECIMO)) return;
     // Dal decimo in poi dice il numero, e basta. È il momento in cui smette di
     // far finta, e da lì la riga è sempre la stessa forma con il numero vero.
-    say(game, n >= 10 ? `«Signor Seo. ${n}.»` : (RIGHE[n] || `«Signor Seo. ${n}.»`));
+    say(game, n >= 10 ? `“Mr Seo. ${n}.”` : (RIGHE[n] || `“Mr Seo. ${n}.”`));
   });
 }
 

@@ -175,11 +175,11 @@ export const PANNELLI = [
     draw(P) {
       cucina(P, true);
       vignette(P, 0.4);
-      narrator(P, 'L\'uomo di spalle ha la cicatrice sulla guancia destra.');
+      narrator(P, 'The man with his back turned has a scar on his right cheek.');
       speech(P, [
-        { who: 'Voce', text: '«Il conto di Man-gi è chiuso. Il bambino l\'ho preso io.»' },
-        { text: '«…No. Non lo tocca nessuno. Cresce qui.»' },
-        { text: '«…Perché se cresce qui, un giorno vale.»' },
+        { who: 'Voice', text: '“Man-gi\'s account is closed. I took the child.”' },
+        { text: '“…No. Nobody touches him. He grows up here.”' },
+        { text: '“…Because if he grows up here, one day he\'ll be worth something.”' },
       ]);
     },
   },
@@ -198,7 +198,7 @@ export const PANNELLI = [
 
 export const R2 = {
   id: 'r2',
-  title: 'La cucina',
+  title: 'The Kitchen',
   hangul: '부엌',
   act: 2,
 
