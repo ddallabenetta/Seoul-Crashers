@@ -1,142 +1,127 @@
-# Mappa unica della Corea
+# A single map of Korea
 
-> §5.25 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.25 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.25 — Una mappa sola: Seoul, Busan e Jeju nello stesso spazio
+### 5.25 — One map: Seoul, Busan and Jeju in the same space
 
-Fino al §5.24 le tre città erano tre mondi che si escludevano a vicenda: si passava da una
-all'altra ricostruendo tutto — scena, traffico, polizia, negozi, HUD — e il collegamento
-interurbano era una voce di menu, non un posto. Adesso sono **tre porzioni dello stesso spazio
-di coordinate**, disposte come stanno davvero.
+Up to §5.24 the three cities were three mutually exclusive worlds: you went from one to the other by rebuilding
+everything — scene, traffic, police, shops, HUD — and the intercity link was a menu entry, not a place. Now they're
+**three portions of the same coordinate space**, laid out as they really are.
 
 ```
  (0,0)                                              (16800, 0)
    ┌───────────────┬──────────────────────────────────┐
    │    SEOUL      │            강원 GANGWON           │
-   │   7200×7200   │        (dorsale dei Taebaek)      │
+   │   7200×7200   │        (Taebaek ridge)            │
    ├───────────────┴──────┐                            │
    │   충청 CHUNGCHEONG    │  ── 경부고속도로 ──────┐    │
    │      호남 HONAM       │                      │    │
    │                      └──────────┬───────────┘    │
-   │  ~~~~~~~ mare del sud ~~~~~~~   │  BUSAN 6400×5600│
+   │  ~~~~~~~ southern sea ~~~~~~~   │  BUSAN 6400×5600│
    │        ~~~~~~~~~~~~~~~~~~~~~~~~~└─────────────────┤
    │    ┌──────────┐   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ │
-   │    │   JEJU   │  5400×5400 — isola                │
+   │    │   JEJU   │  5400×5400 — island               │
    │    └──────────┘                                   │
    └───────────────────────────────────────────────────┘
                                               (16800, 24000)
 ```
 
-Origini: Seoul `(0, 0)`, Busan `(9600, 10400)`, Jeju `(3200, 17800)`. Le distanze sono
-compresse — come tutto il resto del gioco, dove dodici pixel valgono un metro — ma i rapporti
-reggono su una carta: Busan è a sud-est, Jeju è a sud-ovest di Busan e staccata dalla costa.
+Origins: Seoul `(0, 0)`, Busan `(9600, 10400)`, Jeju `(3200, 17800)`. The distances are compressed — like everything
+else in the game, where twelve pixels make a metre — but the proportions hold on a map: Busan is to the south-east,
+Jeju is south-west of Busan and detached from the coast.
 
-**Si arriva a Busan guidando.** L'autostrada Gyeongbu (경부고속도로) non è una scorciatoia fra
-due menu: è fatta di tre rettilinei ortogonali con carreggiata disegnata, corsie e archi del
-grafo come tutti gli altri, quindi ci passano il traffico civile, le volanti e chiunque
-insegua qualcuno. Esce dal margine sud di Seoul, corre a quota `y = 9200` in aperta campagna e
-rientra dal margine nord di Busan. Ha due aree di servizio (휴게소) su cui accostare, perché
-settemila pixel senza niente da guardare sono un corridoio, non un viaggio.
+**You reach Busan by driving.** The Gyeongbu expressway (경부고속도로) isn't a shortcut between two menus: it's made
+of three orthogonal straights with a drawn carriageway, lanes and graph edges like all the others, so civilian
+traffic, squad cars and anyone chasing anyone else use it. It leaves Seoul's southern edge, runs at `y = 9200`
+through open countryside and comes back in at Busan's northern edge. It has two service areas (휴게소) to pull into,
+because seven thousand pixels with nothing to look at is a corridor, not a journey.
 
-**Jeju resta un'isola.** Non c'è nessun arco che la raggiunga: ci si arriva via mare dalle
-banchine di Busan o in volo dagli scali. È l'unica delle tre a non essere collegata su gomma,
-ed è una proprietà della geografia — non un divieto scritto da qualche parte.
+**Jeju stays an island.** No edge reaches it: you get there by sea from Busan's quays or by air from the airfields.
+It's the only one of the three not linked by road, and that's a property of the geography — not a ban written
+somewhere.
 
-#### Come sta insieme
+#### How it fits together
 
-Il pezzo nuovo è `world/korea.js`. I tre generatori restano intatti e continuano a lavorare in
-coordinate locali; `korea.js` fa quattro cose.
+The new piece is `world/korea.js`. The three generators stay intact and keep working in local coordinates; `korea.js`
+does four things.
 
-**Trasla i dati, non i riferimenti.** Edifici, isolati, props, maglia, grafo, negozi,
-territori, fermate: tutto viene spostato nello spazio di mondo. Restano invece **locali**
-`piers`, `river`, `coastAt`, `waterX`/`quayX`, `w`/`h`: sono i campi che le closure geografiche
-di ogni regione (`isWater`, `elevationAt`) leggono *per riferimento a ogni chiamata*, e
-traslarli le romperebbe in silenzio. È l'unico modo di riusare quelle funzioni invece di
-riscriverle: le funzioni composte convertono mondo → locale e delegano. Il grafo di oggetti è
-pieno di alias — il cortile di un isolato è anche uno dei suoi `yards`, il territorio di una
-banda è il cortile su cui è dipinto — quindi la traslazione passa da un `WeakSet`: spostare
-due volte lo stesso rettangolo lo manderebbe altrove.
+**It translates the data, not the references.** Buildings, blocks, props, grid, graph, shops, territories, stops:
+everything is moved into world space. What stays **local** is `piers`, `river`, `coastAt`, `waterX`/`quayX`, `w`/`h`:
+these are the fields that each region's geographic closures (`isWater`, `elevationAt`) read *by reference on every
+call*, and translating them would break them silently. It's the only way to reuse those functions instead of
+rewriting them: the composite functions convert world → local and delegate. The object graph is full of aliases — a
+block's courtyard is also one of its `yards`, a gang's territory is the yard it's painted on — so translation goes
+through a `WeakSet`: moving the same rectangle twice would send it somewhere else.
 
-**Compone i campi geografici.** `isWater`, `elevationAt`, `urbanAt` e `districtAt` cercano
-prima in quale dei tre rettangoli cade il punto e delegano; fuori rispondono la maschera delle
-coste e il rilievo di campagna. Le curve delle coste sono scritte a mano e scelte perché
-**combacino con il bordo delle città**: la costa occidentale riprende esattamente la battigia
-di Seoul dove la mappa della capitale finisce, la baia di Jinhae prolunga verso ovest l'acqua
-che Busan ha già sul proprio bordo, e il Han non si interrompe sul lato di un rettangolo — si
-assottiglia fino a sparire fra le colline. Vale la regola del §3: *a valle nessuno sa niente di
-forme, si legge solo il campo*.
+**It composes the geographic fields.** `isWater`, `elevationAt`, `urbanAt` and `districtAt` first look for which of
+the three rectangles the point falls in and delegate; outside, the coastline mask and the countryside relief answer.
+The coastline curves are written by hand and chosen so that they **match the edge of the cities**: the west coast
+picks up Seoul's shoreline exactly where the capital's map ends, Jinhae Bay extends westwards the water Busan already
+has on its edge, and the Han doesn't break off at the side of a rectangle — it narrows until it vanishes among the
+hills. The §3 rule applies: *downstream nobody knows anything about shapes, only the field is read*.
 
-**Fonde i grafi.** I tre grafi regionali vengono rinumerati e messi insieme, poi ci si
-attaccano i nodi e gli archi dell'autostrada. `nearestNode` non scandisce più l'elenco: passa
-da un indice spaziale, perché su un mondo lungo 24.000 px una scansione lineare comincia a
-pesare.
+**It merges the graphs.** The three regional graphs are renumbered and put together, then the expressway's nodes and
+edges are attached. `nearestNode` no longer scans the list: it goes through a spatial index, because on a world
+24,000 px long a linear scan starts to weigh.
 
-**Dà un'identità alla campagna.** Tre distretti — 충청 Chungcheong (il corridoio), 호남 Honam
-(le pianure a sud-ovest), 강원 Gangwon (la dorsale a est) — con l'`id` canonico `gyeonggi`,
-perché è la chiave con cui mercati e statistiche indicizzano il mondo: quello che cambia è il
-nome che il giocatore legge sul cartello.
+**It gives the countryside an identity.** Three districts — 충청 Chungcheong (the corridor), 호남 Honam (the plains
+to the south-west), 강원 Gangwon (the ridge to the east) — with the canonical `id` `gyeonggi`, because that's the key
+markets and statistics index the world by: what changes is the name the player reads on the sign.
 
-#### Quello che è cambiato attorno
+#### What changed around it
 
-- **`main.js` non ricostruisce più niente al viaggio.** `travelTo` sposta il giocatore fra due
-  fermate della stessa mappa: niente `regionCache`, niente `new Scene`, niente sistemi
-  ricreati. Restano lo svuotamento del mondo attorno, la camera riagganciata e il
-  ripopolamento dello streaming dove si arriva.
-- **`ground.js` disegna l'acqua da `isWater` ovunque**, e il disegno editoriale del Han e della
-  costa di Seoul (lungofiume, piana di marea, banchina) passa **sopra**, ritagliato sul
-  rettangolo della capitale. La segnaletica non si ricava più da `l.on[j]`: quell'indice
-  individuava una perpendicolare, e con tre maglie nello stesso array non individua più niente.
-  I tratti da segnare (`l.marks`) si calcolano al momento della fusione, finché gli indici sono
-  ancora quelli della regione.
-- **La tinta di fondo di un tile si interpola sui quattro angoli.** Con la campagna attaccata al
-  bordo di Seoul, il riempimento piatto col colore del distretto centrale produceva una riga
-  dritta lunga tutta la mappa.
-- **La carta non è più quadrata.** `MAP_W`/`MAP_H` conservano il rapporto della penisola;
-  minimappa e mappa piena usano due scale separate.
-- **La rete metro è una sola**, ordinata per area: prima le fermate della città in cui si è,
-  poi le altre. Il servizio interurbano resta la via rapida, non più l'unica.
-- **I salvataggi vecchi si migrano.** Uno slot scritto prima di questa tappa contiene coordinate
-  *locali alla sua regione*: un salvataggio a Busan diceva `3000/2000`, che nel mondo nuovo è un
-  cortile di Seoul. Il campo `world` distingue i due formati e le origini fanno il resto.
-- **`DynamicGrid` svuota solo le celle toccate** invece di riallocare l'array. Finché il mondo
-  era una città sola le celle erano un paio di migliaia e non si notava; qui sono decine di
-  migliaia per griglia, e quella riallocazione sessanta volte al secondo da sola valeva più
-  della metà del frame rate.
+- **`main.js` no longer rebuilds anything when travelling.** `travelTo` moves the player between two stops on the
+  same map: no `regionCache`, no `new Scene`, no recreated systems. What remains is emptying the world around,
+  reattaching the camera and repopulating the streaming at the destination.
+- **`ground.js` draws water from `isWater` everywhere**, and the editorial drawing of the Han and Seoul's coast
+  (riverside, tidal flat, quay) goes **on top**, clipped to the capital's rectangle. Road markings are no longer
+  derived from `l.on[j]`: that index identified a perpendicular line, and with three grids in the same array it
+  no longer identifies anything. The stretches to mark (`l.marks`) are computed at merge time, while the indices
+  are still the region's.
+- **A tile's background colour is interpolated over the four corners.** With the countryside attached to Seoul's
+  edge, a flat fill with the central district's colour produced a straight line the length of the map.
+- **The map is no longer square.** `MAP_W`/`MAP_H` keep the peninsula's proportions; the minimap and the full map use
+  two separate scales.
+- **There's a single metro network**, sorted by area: first the stops of the city you're in, then the others. The
+  intercity service remains the fast way, no longer the only one.
+- **Old saves are migrated.** A slot written before this stage contains coordinates *local to its region*: a save in
+  Busan said `3000/2000`, which in the new world is a yard in Seoul. The `world` field tells the two formats apart
+  and the origins do the rest.
+- **`DynamicGrid` only clears the cells it touched** instead of reallocating the array. While the world was a single
+  city the cells were a couple of thousand and it went unnoticed; here there are tens of thousands per grid, and that
+  reallocation sixty times a second on its own was worth more than half the frame rate.
 
-#### Tre difetti trovati provandolo, non leggendolo
+#### Three defects found by trying it, not by reading it
 
-Sono la ragione per cui `korea-census.scene` contiene tre controlli che devono restare a zero.
+They're the reason `korea-census.scene` contains three checks that must stay at zero.
 
-- **Non si usciva da Seoul in auto.** `citygen` chiude la capitale con una cintura di volumi
-  solidi sui quattro margini: era il bordo giocabile quando Seoul *era* il mondo. Con la
-  campagna attaccata a quel bordo diventava un muro invisibile, e a schermo era una fascia
-  verde con le auto incolonnate contro. La cintura viene tolta alla fusione.
-- **Segnaletica sparsa sul mare.** `shiftCity` traslava `l.segments` ma non `l.marks`: le righe
-  bianche, le linee gialle e le scritte 버스 di Busan e Jeju finivano nello spazio dove quelle
-  città *erano*, cioè sopra Seoul e sull'acqua, senza un pixel di asfalto sotto. Nessun errore
-  in console: ogni singolo pezzo era formalmente valido.
-- **La giunzione dell'autostrada era sfasata.** Il tratto orizzontale cominciava sull'asse del
-  verticale invece che sul suo bordo esterno, lasciando all'angolo un quadrante di terra grande
-  quanto un quarto di incrocio; e l'innesto poteva capitare su una via secondaria da 76 px,
-  attaccata a una carreggiata da 144. Adesso ogni tratto sborda di mezza carreggiata dentro
-  l'altro, l'innesto pretende un'arteria e la larghezza la detta la città a cui si attacca.
+- **You couldn't drive out of Seoul.** `citygen` closes the capital with a belt of solid volumes along the four edges:
+  it was the playable edge when Seoul *was* the world. With the countryside attached to that edge it became an
+  invisible wall, and on screen it was a green strip with cars queued against it. The belt is removed at merge time.
+- **Road markings scattered over the sea.** `shiftCity` translated `l.segments` but not `l.marks`: Busan's and Jeju's
+  white lines, yellow lines and 버스 lettering ended up in the space where those cities *had been*, i.e. over Seoul
+  and on the water, without a pixel of tarmac underneath. No console error: every single piece was formally valid.
+- **The expressway junction was misaligned.** The horizontal stretch started on the vertical one's axis instead of on
+  its outer edge, leaving at the corner a quadrant of earth the size of a quarter of a junction; and the connection
+  could land on a 76 px minor street, attached to a 144 carriageway. Now each stretch overshoots into the other by
+  half a carriageway, the connection insists on an arterial and the width is dictated by the city it attaches to.
 
-#### Verifica
+#### Check
 
-Headless, con `probe.mjs`:
+Headless, with `probe.mjs`:
 
-| Cosa | Risultato |
+| What | Result |
 | --- | --- |
-| Mondo | 16.800 × 24.000 px · 1962 edifici · 4847 props · 612 isolati · 30 fermate |
-| Grafo | 779 nodi utili, 1207 archi |
-| Raggiungibilità su gomma da Seoul | Seoul 306/306 · Busan 177/177 · **Jeju 0/294** · campagna 2/2 |
-| Acqua | corridoio asciutto · autostrada asciutta · mare del sud, canale Busan–Jeju e Mar dell'Est bagnati |
-| Autostrada | 10 veicoli in transito, tutti in movimento · **60 fps** |
-| Viaggi metro Seoul → Busan → Jeju → Seoul | distretti corretti, nessun errore in console |
-| Salvataggio, ricarica, slot vecchio di Busan | `3000/2000` → `12562/12400`, Seomyeon |
-| Segnaletica senza asfalto sotto · strada in acqua · muri sul percorso Seoul–Busan | 0 · 0 · 0 |
-| Uscita da Seoul guidando | dall'innesto a `y = 7451`, in campagna, con i comandi del gioco |
+| World | 16,800 × 24,000 px · 1,962 buildings · 4,847 props · 612 blocks · 30 stops |
+| Graph | 779 useful nodes, 1,207 edges |
+| Reachability by road from Seoul | Seoul 306/306 · Busan 177/177 · **Jeju 0/294** · countryside 2/2 |
+| Water | corridor dry · expressway dry · southern sea, Busan–Jeju channel and East Sea wet |
+| Expressway | 10 vehicles in transit, all moving · **60 fps** |
+| Metro journeys Seoul → Busan → Jeju → Seoul | correct districts, no console errors |
+| Save, reload, old Busan slot | `3000/2000` → `12562/12400`, Seomyeon |
+| Markings with no tarmac underneath · road in the water · walls on the Seoul–Busan route | 0 · 0 · 0 |
+| Driving out of Seoul | from the connection at `y = 7451`, into the countryside, with the game's controls |
 
-Il frame rate in container headless senza GPU sta fra 25 e 26 fps **anche sul ramo
-precedente**: è il costo della composizione software, non della mappa. In campagna, dove il
-disegno è leggero, si misurano 60 fps pieni.
+The frame rate in a headless container without a GPU sits between 25 and 26 fps **on the previous branch too**: it's
+the cost of software compositing, not of the map. In the countryside, where drawing is light, a full 60 fps is
+measured.
