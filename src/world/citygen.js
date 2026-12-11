@@ -22,6 +22,22 @@ export const SIDEWALK = 20; // profondità marciapiede attorno a ogni isolato
 const RURAL_U = 0.26;
 // Larghezza della banchina fra l'ultima strada e l'acqua, sulla costa ovest.
 const QUAY_W = 128;
+// Probabilità di una campata larga fra due vie secondarie (`genLines`).
+const WIDE_SPAN = 0.24;
+// Quanto l'orientamento del quartiere sbilancia i superblocchi verso un asse
+// (`carveMesh`): 0 li rende indifferenti all'asse, 1 li toglie da uno solo.
+const GRAIN = 0.85;
+// Moltiplica la probabilità di disassamento dei distretti: con la sola `jog` su
+// tutta Seoul ne nascevano uno o tre, e la scacchiera restava intatta.
+const JOG_BOOST = 1.9;
+// Probabilità che un isolato urbano grande diventi composto (`splitComposite`).
+const COMPOSITE = 0.36;
+// Lato massimo della parte aperta: su un isolato enorme un parcheggio di 700 px è un deserto.
+const OPEN_MAX = 340;
+// Quota dell'impalcato dei ponti sul Han e lunghezza della rampa sulle rive (§5.48).
+const BRIDGE_DECK = 30;
+const BRIDGE_RAMP = 300;
+const BRIDGE_SIDE = 60;
 
 // ---------------------------------------------------------------------------
 // RILIEVO
@@ -137,7 +153,11 @@ function genLines(rng, extent, margin, axis) {
     const width = arterial ? 144 : 76;
     lines.push({ c: pos + width / 2, width, arterial, segments: [], on: null });
     const m = meshAt(pos / extent, axis);
-    const step = rng.range(m.lo, m.hi);
+    let step = rng.range(m.lo, m.hi);
+    // Ritmo irregolare: ogni tanto una campata larga. Con passi tutti simili nelle
+    // due direzioni gli isolati venivano quadrati; la campata larga dà isolati
+    // lunghi e lascia il varco che serve a un disassamento.
+    if (!arterial && rng.chance(WIDE_SPAN)) step *= rng.range(1.55, 1.9);
     pos += width + (arterial ? step * 1.24 : step);
     i++;
   }
@@ -162,7 +182,7 @@ function planDoglegs(rng, lines, extent, axis, forbid) {
   for (let i = 1; i < lines.length - 1; i++) {
     const l = lines[i];
     if (l.arterial) continue;
-    if (!rng.chance(meshAt(l.c / extent, axis).jog)) continue;
+    if (!rng.chance(Math.min(0.85, meshAt(l.c / extent, axis).jog * JOG_BOOST))) continue;
     const gapNext = lines[i + 1].c - lines[i + 1].width / 2 - (l.c + l.width / 2);
     const gapPrev = l.c - l.width / 2 - (lines[i - 1].c + lines[i - 1].width / 2);
     // Si prova prima il lato più largo, poi l'altro.
@@ -188,6 +208,7 @@ function planDoglegs(rng, lines, extent, axis, forbid) {
  * fra la perpendicolare j e la j+1; da qui derivano segmenti, isolati e grafo.
  */
 function carveMesh(rng, city, W, H) {
+  const grainSeed = (city.seed >> 7) & 0xffff;
   const ry0 = city.river.y0;
   const ry1 = city.river.y1;
 
@@ -267,7 +288,14 @@ function carveMesh(rng, city, W, H) {
         const d = districtAtNorm(cx / W, cy / H);
         // La periferia si dirada per gradi: senza questo il confine fra città e
         // campagna sarebbe una riga netta, che dall'alto si legge come un errore.
-        const p = clamp(d.grid.superblock + (RURAL_U + 0.34 - u) * 0.9, 0, 0.9);
+        // Ogni quartiere ha una "grana": dove le vie si spengono di preferenza su
+        // un asse solo, gli isolati si fondono in fila e diventano strisce lunghe
+        // invece di quadrati più grandi. La grana è un campo di rumore, non rng:
+        // non sposta niente a valle.
+        const grain = clamp((valueNoise(cx / 1700, cy / 1700, grainSeed) - 0.5) * 3.2, -1, 1) * GRAIN;
+        const along = axis === 'v' ? grain : -grain; // > 0: quest'asse è quello che si spegne
+        const base = d.grid.superblock + (RURAL_U + 0.34 - u) * 0.9;
+        const p = clamp(along > 0 ? base + 0.42 * along : base * (1 + along), 0, 0.9);
         if (rng.chance(p)) {
           const run = rng.chance(0.3) ? 2 : 1;
           for (let k = 0; k < run && j + k < cells; k++) l.on[j + k] = false;
@@ -633,6 +661,97 @@ function fillUrbanArea(rng, city, block, district, area) {
         push(col.a, row.a, col.len - 3, row.len - 3, edges, edges.length >= 2);
       }
     }
+  }
+}
+
+/**
+ * Isolato composto: il rettangolo della maglia si divide in due o tre rettangoli
+ * senza strada in mezzo, e uno di loro non è costruito — un giardino, un
+ * parcheggio, una piazza. Dall'alto gli edifici disegnano una L o una fascia, e
+ * l'isolato smette di essere un quadrato pieno. Restano tutti rettangoli: fra due
+ * pezzi c'è il marciapiede di entrambi, cioè un passaggio pedonale.
+ */
+function splitComposite(rng, x, y, w, h) {
+  const use = rng.pick(['park', 'park', 'parking', 'plaza']);
+  const open = (r) => ({ ...r, type: use === 'park' ? 'park' : 'urban', use: use === 'park' ? null : use });
+  const built = (r) => ({ ...r, type: 'urban', use: null });
+  if (rng.chance(0.6)) {
+    // Angolo: l'aperto prende un angolo, il costruito gli gira attorno a L.
+    const ow = Math.min(OPEN_MAX, Math.max(130, w * rng.range(0.36, 0.5)));
+    const oh = Math.min(OPEN_MAX, Math.max(130, h * rng.range(0.36, 0.55)));
+    const left = rng.chance(0.5);
+    const top = rng.chance(0.5);
+    const ox = left ? x : x + w - ow;
+    const oy = top ? y : y + h - oh;
+    // Il braccio lungo della L è sul lato lungo dell'isolato.
+    if (w >= h) {
+      return [
+        open({ x: ox, y: oy, w: ow, h: oh }),
+        built({ x: left ? x + ow : x, y: oy, w: w - ow, h: oh }),
+        built({ x, y: top ? y + oh : y, w, h: h - oh }),
+      ];
+    }
+    return [
+      open({ x: ox, y: oy, w: ow, h: oh }),
+      built({ x: ox, y: top ? y + oh : y, w: ow, h: h - oh }),
+      built({ x: left ? x + ow : x, y, w: w - ow, h }),
+    ];
+  }
+  // Fascia: l'aperto prende un lato intero, sul lato lungo dell'isolato.
+  if (w >= h) {
+    const oh = Math.min(OPEN_MAX, Math.max(120, h * rng.range(0.32, 0.45)));
+    const top = rng.chance(0.5);
+    return [
+      open({ x, y: top ? y : y + h - oh, w, h: oh }),
+      built({ x, y: top ? y + oh : y, w, h: h - oh }),
+    ];
+  }
+  const ow = Math.min(OPEN_MAX, Math.max(120, w * rng.range(0.32, 0.45)));
+  const left = rng.chance(0.5);
+  return [
+    open({ x: left ? x : x + w - ow, y, w: ow, h }),
+    built({ x: left ? x + ow : x, y, w: w - ow, h }),
+  ];
+}
+
+/** Parcheggio a raso (주차장): un piazzale con gli stalli, aperto sulla strada. */
+function fillParkingBlock(rng, city, block) {
+  const lot = { x: block.x + SIDEWALK, y: block.y + SIDEWALK, w: block.w - SIDEWALK * 2, h: block.h - SIDEWALK * 2 };
+  if (lot.w < 40 || lot.h < 40) return;
+  block.yards.push(lot);
+  block.courtyard = lot;
+  block.reachable = true;
+  // Il gabbiotto del custode, in un angolo.
+  city.props.push({ type: 'kiosk', x: lot.x + 20, y: lot.y + 20, rot: 0, z: 40, solid: true, r: 18, word: '주차', accent: '#ffd24a' });
+}
+
+/** Piazza lastricata: alberi in filare lungo il bordo e panchine sotto. */
+function fillPlazaBlock(rng, city, block, district) {
+  const m = SIDEWALK + 16;
+  const x0 = block.x + m, y0 = block.y + m;
+  const x1 = block.x + block.w - m, y1 = block.y + block.h - m;
+  if (x1 - x0 < 40 || y1 - y0 < 40) return;
+  const step = 64;
+  for (let x = x0; x <= x1; x += step) {
+    for (const y of [y0, y1]) city.props.push({ type: 'tree', x, y, rot: rng.range(0, 6.28), z: rng.range(52, 74), solid: false, r: 12, tint: rng.int(0, 2) });
+  }
+  for (let y = y0 + step; y < y1 - step * 0.5; y += step) {
+    for (const x of [x0, x1]) city.props.push({ type: 'tree', x, y, rot: rng.range(0, 6.28), z: rng.range(52, 74), solid: false, r: 12, tint: rng.int(0, 2) });
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const n = rng.int(2, 4);
+  for (let i = 0; i < n; i++) {
+    const horiz = x1 - x0 >= y1 - y0;
+    const t = (i + 0.5) / n;
+    city.props.push({
+      type: 'bench',
+      x: horiz ? x0 + (x1 - x0) * t : cx + 24,
+      y: horiz ? cy + 24 : y0 + (y1 - y0) * t,
+      rot: horiz ? 0 : Math.PI / 2, z: 14, solid: false, r: 14,
+    });
+  }
+  if (district.signDensity > 0.6 && rng.chance(0.5)) {
+    city.props.push({ type: 'kiosk', x: cx, y: cy - 20, rot: 0, z: 40, solid: true, r: 18, word: rng.pick(SIGN_WORDS).ko, accent: district.accent });
   }
 }
 
@@ -1218,7 +1337,9 @@ function placeTurfs(city) {
   // vuole un posto dove non passa nessuno, non una piazza.
   const spots = [];
   for (const b of city.blocks) {
-    if (b.turf || b.type === 'airport') continue;
+    // Parcheggi e piazze degli isolati composti sono aperti sulla strada: il piazzale
+    // grande vincerebbe la gara dell'area, e una banda si prenderebbe un posto pubblico.
+    if (b.turf || b.type === 'airport' || b.use) continue;
     if (b.type === 'urban') {
       if (b.courtyard && b.courtyard.w > 110 && b.courtyard.h > 80) spots.push({ block: b, area: b.courtyard });
       else {
@@ -1227,8 +1348,12 @@ function placeTurfs(city) {
         }
       }
     } else if (b.type === 'dock' || b.type === 'port' || b.type === 'rural') {
+      // In campagna basta l'aia di una cascina: con la grana dei quartieri (§5.47)
+      // Gyeonggi può restare senza un solo piazzale da moli, e la banda finirebbe in città.
+      const [mw, mh] = b.type === 'rural' ? [100, 74] : [200, 150];
       for (const y of b.yards) {
-        if (y.w > 200 && y.h > 150) { spots.push({ block: b, area: y }); break; }
+        // Un isolato rurale attraversa più distretti: le sue aie sono tutte candidate.
+        if (y.w > mw && y.h > mh) { spots.push({ block: b, area: y }); if (b.type !== 'rural') break; }
       }
     }
   }
@@ -1243,13 +1368,18 @@ function placeTurfs(city) {
     // non può ritrovarsi con un cortile di Gangnam perché era due metri più vicino.
     // Solo se in quel distretto non c'è proprio niente si allarga la ricerca.
     let best = null;
-    for (const strict of [true, false]) {
+    // 2: isolato e cortile nel distretto; 1: almeno il cortile; 0: il più vicino.
+    for (const strict of [2, 1, 0]) {
       let bestD = Infinity;
       for (const s of spots) {
         if (s.taken) continue;
-        if (strict && s.block.district !== a.district) continue;
         const cx = s.area.x + s.area.w / 2;
         const cy = s.area.y + s.area.h / 2;
+        // Conta dove sta il cortile, non il centro dell'isolato: un isolato rurale
+        // enorme è "di Gyeonggi" anche quando il suo piazzale cade già nei moli.
+        const here = districtAtNorm(cx / city.w, cy / city.h).id === a.district;
+        if (strict === 2 && (s.block.district !== a.district || !here)) continue;
+        if (strict === 1 && !here) continue;
         // A parità di distanza vince lo spazio più grande: in un fazzoletto di
         // cento pixel non ci sta né il tag a terra né chi dovrebbe difenderlo.
         const dd = ((cx - ax) ** 2 + (cy - ay) ** 2) / (1 + (s.area.w * s.area.h) / 26000);
@@ -1284,6 +1414,38 @@ function placeTurfs(city) {
     }
     city.props.push({ type: 'brazier', x: turf.cx + rng.range(-30, 30), y: turf.cy + rng.range(-30, 30), rot: 0, z: 26, solid: false, r: 10 });
   }
+}
+
+/**
+ * I ponti sul Han hanno un impalcato vero (§5.48): sull'acqua la quota è zero, e un
+ * ponte a quota zero si legge come una strada dipinta sul fiume. Qui la quota dei
+ * ponti sale con una rampa dalla riva fino a `BRIDGE_DECK` sopra l'acqua: la
+ * fisica della pendenza la sente (si rallenta salendo, si prende velocità
+ * scendendo), l'ombreggiatura la disegna, e la scena ci appoggia l'ombra sull'acqua.
+ * Va fatto in fondo: prima della maglia non si sa dove stanno i ponti.
+ */
+function raiseBridges(city) {
+  const base = city.elevationAt;
+  const r = city.river;
+  if (!r || !r.bridges.length) return;
+  const spans = r.bridges.map((b) => ({ x0: b.x - b.w / 2, x1: b.x + b.w / 2 }));
+  const y0 = r.y0 - BRIDGE_RAMP;
+  const y1 = r.y1 + BRIDGE_RAMP;
+  city.elevationAt = (x, y) => {
+    const e = base(x, y);
+    if (y <= y0 || y >= y1) return e;
+    for (const s of spans) {
+      const out = x < s.x0 ? s.x0 - x : x > s.x1 ? x - s.x1 : 0;
+      if (out > BRIDGE_SIDE) continue;
+      // Rampa morbida dalla quota della riva a quella dell'impalcato; ai lati della
+      // rampa la quota cala in `BRIDGE_SIDE` px, come la scarpata di un terrapieno.
+      const d = Math.min(y - y0, y1 - y);
+      const t = smoothstep(clamp(d / BRIDGE_RAMP, 0, 1)) * (y > r.y0 && y < r.y1 ? (out ? 0 : 1) : smoothstep(1 - out / BRIDGE_SIDE));
+      return Math.max(e, e + (BRIDGE_DECK - e) * t);
+    }
+    return e;
+  };
+  city.bridgeDeck = BRIDGE_DECK;
 }
 
 export function generateCity(seed = 20260730) {
@@ -1503,24 +1665,36 @@ export function generateCity(seed = 20260730) {
       else if (district.id === 'docks' && (nearRiver || rng.chance(0.55))) type = 'dock';
       else if (rng.chance(0.045)) type = 'park';
 
-      const block = { x, y, w, h, type, district: district.id, onArterial, yards: [], alleys: [] };
-      city.blocks.push(block);
+      const emit = (x, y, w, h, type, use, composite = false) => {
+        const block = { x, y, w, h, type, district: district.id, onArterial, yards: [], alleys: [] };
+        if (use) block.use = use;
+        if (composite) block.composite = true;
+        city.blocks.push(block);
 
-      if (type === 'urban') fillUrbanBlock(rng, city, block, district);
-      else if (type === 'dock') fillDockBlock(rng, city, block, district);
-      else if (type === 'rural') fillRuralBlock(rng, city, block, district);
-      else if (type === 'airport') fillAirportBlock(rng, city, block, district);
-      else if (type === 'port') fillPortBlock(rng, city, block, district);
-      else {
-        const isTower = inNamsan && !towerAssigned && Math.hypot(cx - namsanCx, cy - namsanCy) < namsanR * 0.45;
-        if (isTower) towerAssigned = true;
-        fillParkBlock(rng, city, block, district, isTower);
+        if (use === 'parking') fillParkingBlock(rng, city, block);
+        else if (use === 'plaza') fillPlazaBlock(rng, city, block, district);
+        else if (type === 'urban') fillUrbanBlock(rng, city, block, district);
+        else if (type === 'dock') fillDockBlock(rng, city, block, district);
+        else if (type === 'rural') fillRuralBlock(rng, city, block, district);
+        else if (type === 'airport') fillAirportBlock(rng, city, block, district);
+        else if (type === 'port') fillPortBlock(rng, city, block, district);
+        else {
+          const isTower = inNamsan && !towerAssigned && Math.hypot(cx - namsanCx, cy - namsanCy) < namsanR * 0.45;
+          if (isTower) towerAssigned = true;
+          fillParkBlock(rng, city, block, district, isTower);
+        }
+
+        // Lampioni, panchine e chioschi vogliono un marciapiede: sulla pista, in
+        // mezzo alle risaie e sul piazzale container non ci sono marciapiedi.
+        if (type !== 'airport' && type !== 'rural') decorateBlockEdges(rng, city, block, district);
+        if (type !== 'airport' && use !== 'plaza') decorateYards(rng, city, block);
+      };
+
+      if (type === 'urban' && w >= 230 && h >= 230 && rng.chance(COMPOSITE)) {
+        for (const part of splitComposite(rng, x, y, w, h)) emit(part.x, part.y, part.w, part.h, part.type, part.use, true);
+      } else {
+        emit(x, y, w, h, type);
       }
-
-      // Lampioni, panchine e chioschi vogliono un marciapiede: sulla pista, in
-      // mezzo alle risaie e sul piazzale container non ci sono marciapiedi.
-      if (type !== 'airport' && type !== 'rural') decorateBlockEdges(rng, city, block, district);
-      if (type !== 'airport') decorateYards(rng, city, block);
     }
   }
 
@@ -1908,6 +2082,8 @@ export function generateCity(seed = 20260730) {
     if (d < bestD) { bestD = d; spawnNode = n; }
   }
   city.spawn = { x: spawnNode.x + 30, y: spawnNode.y + 30, angle: 0 };
+
+  raiseBridges(city);
 
   city.stats = {
     buildings: city.buildings.length,

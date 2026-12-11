@@ -71,6 +71,8 @@ for (const l of city.hLines) for (const [a, b] of l.segments) {
   for (let x = a; x <= b; x += 120) if (city.isWater(x, l.c)) stradaInAcqua++;
 }
 
+for (const c of city.curves || []) for (const p of c.pts) if (city.isWater(p.x, p.y)) stradaInAcqua++;
+
 const muri = [];
 const sonda = (x, y) => {
   for (const o of city.solidGrid.queryCircle(x, y, 40)) {
@@ -80,11 +82,14 @@ const sonda = (x, y) => {
   }
 };
 const exp = city.expressway;
-for (let y = exp.exit.y; y <= exp.y; y += 40) sonda(exp.exit.x, y);
-const xa = Math.min(exp.exit.x, exp.entry.x);
-const xb = Math.max(exp.exit.x, exp.entry.x);
-for (let x = xa; x <= xb; x += 40) sonda(x, exp.y);
-for (let y = exp.y; y <= exp.entry.y; y += 40) sonda(exp.entry.x, y);
+// Dal §5.49 la Gyeongbu è una spezzata (`city.curves`): la sonda ne segue le corde.
+for (const c of city.curves || []) {
+  for (let i = 0; i < c.pts.length - 1; i++) {
+    const p = c.pts[i], q = c.pts[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 40));
+    for (let k = 0; k < n; k++) sonda(p.x + (q.x - p.x) * k / n, p.y + (q.y - p.y) * k / n);
+  }
+}
 
 return {
   mondo: `${city.w} × ${city.h}`,

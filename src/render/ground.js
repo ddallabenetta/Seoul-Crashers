@@ -11,7 +11,17 @@ const MAX_TILES = 96;
 // Hillshade: griglia di campioni per tile (33 punti = un campione ogni 16 px) e
 // pendenza che satura l'ombreggiatura.
 const RELIEF_N = 33;
-const RELIEF_SLOPE = 0.062;
+const RELIEF_SLOPE = 0.042;
+// §5.48: quanto pesa la pendenza nell'ombreggiatura, e quanto la quota assoluta
+// schiarisce le alture (e scurisce i fondovalle): è la «fascia di quota» che fa
+// leggere una collina anche dove il versante è dolce.
+const RELIEF_GAIN = 58;
+const RELIEF_HEIGHT = 18;
+// Dislivello fra il centro di un isolato e la strada oltre il quale compare un muro
+// di contenimento (옹벽), e il suo spessore massimo.
+const TERRACE_MIN = 9;
+const TERRACE_MAX_W = 12;
+const SIDEWALK_PX = 20; // come `citygen.SIDEWALK`
 // Sfumatura del terreno dal bordo di una città alla campagna (px) e campioni per
 // tile del campo che la disegna (17 = uno ogni 32 px).
 const GROUND_BLEND = 80;
@@ -48,6 +58,54 @@ function rgbOf(hex) {
   v = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   RGB_CACHE.set(hex, v);
   return v;
+}
+
+// --- strade curve (§5.49) ---------------------------------------------------------
+function curveBox(c) {
+  if (c.box) return c.box;
+  const pad = c.width / 2 + 4;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of c.pts) {
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+  }
+  return (c.box = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad });
+}
+
+function tracePts(g, pts) {
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+}
+
+/** La spezzata spostata di `off` px a destra del senso di percorrenza. */
+function offsetPts(pts, off) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const l = Math.hypot(dx, dy) || 1;
+    out.push({ x: pts[i].x - dy / l * off, y: pts[i].y + dx / l * off });
+  }
+  return out;
+}
+
+/** La spezzata senza i primi `from` e gli ultimi `to` px. */
+function trimPts(pts, from, to) {
+  const cut = (p, d) => {
+    const out = [];
+    let left = d;
+    for (let i = 0; i < p.length - 1; i++) {
+      const l = Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y);
+      if (out.length === 0 && left >= l) { left -= l; continue; }
+      if (out.length === 0) {
+        const t = left / l;
+        out.push({ x: p[i].x + (p[i + 1].x - p[i].x) * t, y: p[i].y + (p[i + 1].y - p[i].y) * t });
+      }
+      out.push(p[i + 1]);
+    }
+    return out.length > 1 ? out : p.slice();
+  };
+  return cut(cut(pts, from).reverse(), to).reverse();
 }
 
 export class GroundRenderer {
@@ -412,6 +470,27 @@ export class GroundRenderer {
       };
       bank(r.y0, false);
       bank(r.y1, true);
+      // §5.48: l'impalcato sta sopra l'acqua. Ombra a valle del sole e testate dei piloni
+      // che sporgono dai lati: la carreggiata, dipinta dopo, copre il resto del pilone.
+      for (const b of r.bridges) {
+        const x0 = b.x - b.w / 2;
+        if (x0 > ox + TILE + 60 || x0 + b.w < ox - 60) continue;
+        const sx = x0 + b.w;
+        const sg = g.createLinearGradient(sx, 0, sx + 46, 0);
+        sg.addColorStop(0, 'rgba(0,4,8,0.75)');
+        sg.addColorStop(1, 'rgba(0,4,8,0)');
+        g.fillStyle = sg;
+        g.fillRect(sx, r.y0, 46, r.y1 - r.y0);
+        for (let y = r.y0 + 70; y < r.y1 - 50; y += 120) {
+          // pilone: la testata in cemento sporge dai due lati, l'ombra lo stacca dall'acqua
+          g.fillStyle = 'rgba(0,4,8,0.5)';
+          g.fillRect(x0 - 20, y + 6, b.w + 46, 16);
+          g.fillStyle = '#8a9199';
+          g.fillRect(x0 - 22, y, b.w + 44, 16);
+          g.fillStyle = 'rgba(230,235,240,0.45)';
+          g.fillRect(x0 - 22, y, b.w + 44, 2);
+        }
+      }
     }
 
     // --- Mare (서해), piana di marea e banchina --------------------------------
@@ -445,6 +524,28 @@ export class GroundRenderer {
         if (b < ox || a > ox + TILE) continue;
         drawRoadRect(a, y, b - a, l.width);
       }
+    }
+
+    // Strade curve (§5.49): la stessa pittura, stesa lungo una spezzata.
+    for (const c of city.curves || []) {
+      const bb = curveBox(c);
+      if (bb.x0 > ox + TILE || bb.x1 < ox || bb.y0 > oy + TILE || bb.y1 < oy) continue;
+      g.save();
+      g.lineJoin = 'round';
+      g.lineWidth = c.width;
+      tracePts(g, c.pts);
+      g.strokeStyle = '#34373d';
+      g.stroke();
+      const tex = textureFor('asfalto');
+      if (tex) {
+        g.globalCompositeOperation = 'overlay';
+        g.strokeStyle = g.createPattern(tex, 'repeat');
+        g.stroke();
+      } else if (noise) {
+        g.strokeStyle = noise;
+        g.stroke();
+      }
+      g.restore();
     }
 
     // --- Accessi pedonali al lungofiume --------------------------------------
@@ -978,6 +1079,61 @@ export class GroundRenderer {
     return RELIEF_EDGE_MIN + (1 - RELIEF_EDGE_MIN) * u * u * (3 - 2 * u);
   }
 
+  /**
+   * Muri di contenimento (옹벽, §5.48). L'isolato è un ripiano: sta alla quota del suo
+   * centro, mentre la strada segue il terreno. Dove i due si staccano di più di
+   * `TERRACE_MIN`, fra marciapiede e lotto corre un muro di pietra, con l'ombra che
+   * cade dal lato basso. È solo pittura: chi cammina sul marciapiede non lo sente.
+   */
+  drawTerraces(g, b) {
+    const el = this.city.elevationAt;
+    if (!el || b.w < 60 || b.h < 60) return;
+    const c = el(b.x + b.w / 2, b.y + b.h / 2);
+    const m = Math.min(SIDEWALK_PX, Math.max(7, (Math.min(b.w, b.h) - 46) / 2));
+    const sides = [
+      { e: el(b.x + b.w / 2, b.y - 30), x: b.x + m, y: b.y + m, w: b.w - m * 2, h: 0, nx: 0, ny: -1 },
+      { e: el(b.x + b.w / 2, b.y + b.h + 30), x: b.x + m, y: b.y + b.h - m, w: b.w - m * 2, h: 0, nx: 0, ny: 1 },
+      { e: el(b.x - 30, b.y + b.h / 2), x: b.x + m, y: b.y + m, w: 0, h: b.h - m * 2, nx: -1, ny: 0 },
+      { e: el(b.x + b.w + 30, b.y + b.h / 2), x: b.x + b.w - m, y: b.y + m, w: 0, h: b.h - m * 2, nx: 1, ny: 0 },
+    ];
+    for (const sd of sides) {
+      const diff = c - sd.e;
+      if (Math.abs(diff) < TERRACE_MIN) continue;
+      const t = Math.min(1, (Math.abs(diff) - TERRACE_MIN) / 30);
+      const wall = 6 + t * (TERRACE_MAX_W - 6);
+      // L'ombra cade verso il basso: fuori se l'isolato sta sopra la strada, dentro se sotto.
+      const out = diff > 0 ? 1 : -1;
+      const sh = 6 + t * 12;
+      const horiz = sd.h === 0;
+      const len = horiz ? sd.w : sd.h;
+      // Il muro sta sul marciapiede, a ridosso del lotto: dentro il lotto lo coprirebbero i palazzi.
+      const wx = horiz ? sd.x : sd.x - (sd.nx > 0 ? 0 : wall);
+      const wy = horiz ? sd.y - (sd.ny > 0 ? 0 : wall) : sd.y;
+      // ombra
+      const gx0 = horiz ? 0 : (sd.nx * out > 0 ? wx + wall : wx);
+      const gy0 = horiz ? (sd.ny * out > 0 ? wy + wall : wy) : 0;
+      const dir = sd.nx * out + sd.ny * out;
+      const grd = horiz
+        ? g.createLinearGradient(0, gy0, 0, gy0 + dir * sh)
+        : g.createLinearGradient(gx0, 0, gx0 + dir * sh, 0);
+      grd.addColorStop(0, `rgba(0,0,0,${(0.3 + t * 0.2).toFixed(3)})`);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd;
+      if (horiz) g.fillRect(wx, dir > 0 ? gy0 : gy0 - sh, len, sh);
+      else g.fillRect(dir > 0 ? gx0 : gx0 - sh, wy, sh, len);
+      // muro: pietra con i corsi, e una lama di luce sulla testa
+      g.fillStyle = '#9b968b';
+      if (horiz) g.fillRect(wx, wy, len, wall); else g.fillRect(wx, wy, wall, len);
+      g.fillStyle = 'rgba(40,36,30,0.45)';
+      for (let k = 14; k < len; k += 14) {
+        if (horiz) g.fillRect(wx + k, wy, 1.2, wall); else g.fillRect(wx, wy + k, wall, 1.2);
+      }
+      g.fillStyle = 'rgba(245,240,225,0.6)';
+      if (horiz) g.fillRect(wx, sd.ny > 0 ? wy : wy + wall - 2, len, 2);
+      else g.fillRect(sd.nx > 0 ? wx : wx + wall - 2, wy, 2, len);
+    }
+  }
+
   drawRelief(g, ox, oy) {
     const el = this.city.elevationAt;
     if (!el) return;
@@ -1002,9 +1158,13 @@ export class GroundRenderer {
         // Un versante che sale verso il sole guarda la luce: si schiarisce.
         let lit = (dzdx * SUN.x + dzdy * SUN.y) / RELIEF_SLOPE;
         if (lit > 1) lit = 1; else if (lit < -1) lit = -1;
-        lit *= this.reliefAttenuation(ox + i * step, oy + j * step);
-        if (lit > 0.02 || lit < -0.02) flat = false;
-        const v = 128 + lit * 44;
+        const att = this.reliefAttenuation(ox + i * step, oy + j * step);
+        lit *= att;
+        let hi = (h[k] - 50) / 140;
+        if (hi > 1) hi = 1; else if (hi < -1) hi = -1;
+        if (h[k] <= 0) hi = 0; // l'acqua ha la sua tinta: niente fascia di quota
+        if (lit > 0.02 || lit < -0.02 || hi * att > 0.08 || hi * att < -0.08) flat = false;
+        const v = 128 + lit * RELIEF_GAIN + hi * att * RELIEF_HEIGHT;
         const o = (j * n + i) * 4;
         px[o] = px[o + 1] = px[o + 2] = v;
         px[o + 3] = 255;
@@ -1245,6 +1405,32 @@ export class GroundRenderer {
         this.laneMarks(g, y, a, b, l, false);
       }
     }
+    for (const c of city.curves || []) this.curveMarks(g, view, c);
+  }
+
+  /** Segnaletica di una strada curva: le stesse righe di `laneMarks`, parallele alla spezzata. */
+  curveMarks(g, view, c) {
+    const bb = curveBox(c);
+    if (bb.x0 > view.x + view.w || bb.x1 < view.x || bb.y0 > view.y + view.h || bb.y1 < view.y) return;
+    if (!c.marked) c.marked = trimPts(c.pts, c.markFrom || 0, c.markTo || 0);
+    const hw = c.width / 2;
+    const seg = (offset, style, width, dashed) => {
+      g.strokeStyle = style;
+      g.lineWidth = width;
+      g.setLineDash(dashed ? [22, 18] : []);
+      tracePts(g, offsetPts(c.marked, offset));
+      g.stroke();
+    };
+    g.save();
+    g.lineJoin = 'round';
+    seg(-2.5, 'rgba(226,186,60,0.85)', 2, false);
+    seg(2.5, 'rgba(226,186,60,0.85)', 2, false);
+    seg(-36, 'rgba(240,242,246,0.6)', 1.8, true);
+    seg(36, 'rgba(240,242,246,0.6)', 1.8, true);
+    seg(-hw + 4, 'rgba(240,242,246,0.42)', 1.6, false);
+    seg(hw - 4, 'rgba(240,242,246,0.42)', 1.6, false);
+    g.setLineDash([]);
+    g.restore();
   }
 
   /** Segnaletica di un tratto: linea centrale gialla, corsie tratteggiate, bordi. */
@@ -1438,6 +1624,7 @@ export class GroundRenderer {
     g.fillRect(b.x + 4, b.y + 4, 3, b.h - 8);
     g.fillRect(b.x + b.w - 7, b.y + 4, 3, b.h - 8);
 
+    this.drawTerraces(g, b);
     if (b.hospital) this.drawHospital(g, b);
     if (b.station) this.drawStation(g, b);
 

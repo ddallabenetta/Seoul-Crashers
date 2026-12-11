@@ -29,6 +29,17 @@
 | Passo della maglia | `districts.DISTRICTS[].grid.step` | 126–196 (Hongdae) … 330–480 (moli) |
 | Superblocchi / disassamenti | `districts.DISTRICTS[].grid` | `superblock` 0.20→0.60, `jog` 0.08→0.62 |
 | Isolato minimo ai lati di un dogleg | `citygen.planDoglegs` | `MIN_BLOCK` 62 |
+| Campata larga fra due vie secondarie (§5.47) | `citygen.WIDE_SPAN` | 0.24, passo ×1.55–1.9 |
+| Grana del quartiere: superblocchi su un asse solo (§5.47) | `citygen.GRAIN` | 0.85, rumore a 1700 px |
+| Moltiplicatore dei disassamenti (§5.47) | `citygen.JOG_BOOST` | 1.9 (tetto 0.85): 9 disassamenti invece di 1 |
+| Isolato composto: giardino, parcheggio o piazza (§5.47) | `citygen.COMPOSITE` | 0.36 sugli isolati urbani ≥ 230×230 |
+| Impalcato dei ponti sul Han (§5.48) | `citygen.BRIDGE_DECK` / `BRIDGE_RAMP` / `BRIDGE_SIDE` | quota 30, rampa 300 px, scarpata 60 px |
+| Ombreggiatura del rilievo (§5.48) | `ground.RELIEF_SLOPE` / `RELIEF_GAIN` / `RELIEF_HEIGHT` | 0.042 · 58 · 18 |
+| Muro di contenimento (§5.48) | `ground.TERRACE_MIN` / `TERRACE_MAX_W` | dislivello 9 · spessore 6–12 px |
+| Incontri: portata, frequenza dei fatti, ricompense, stella della rapina (§5.51) | `encounters.ENCOUNTER` | 46 px · ogni 40–80 s · scippo ₩20.000, panne ₩12.000, foto ₩3.000 · calore 12 |
+| Temperamenti: quote, aggressività, distanza, sorpasso, clacson (§5.50) | `traffic.TEMPER` | calmo 22% · normale 63% · arrabbiato 15% |
+| Bande di moto: frequenza, gregari, spaziatura (§5.50) | `traffic.GANG` | ogni 40–85 s · 4–6 gregari · 46 px |
+| Gyeongbu curva: corda, anse, curvoni (§5.49) | `korea.CURVE_STEP` / `CURVE_WAVE` / `CURVE_TURN` | 120 px · 240 (×1,6 al controllo) · 1100 |
 | Ritaglio che diventa parco | `citygen.generateCity` | lato < 64 px (sopra: fila di negozi) |
 | Vicolo passante | `citygen.fillUrbanBlock` | isolati > 320 px, fessura 38–54 |
 | Quota: pianura / rilievi | `citygen.makeElevation` | 34 + rumore ±31 / Namsan +110, Bukhansan +150 |

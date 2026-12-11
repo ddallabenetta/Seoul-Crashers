@@ -25,6 +25,7 @@ import { Player } from './entities/player.js';
 import { TrafficSystem } from './entities/traffic.js';
 import { PedestrianSystem } from './entities/pedestrians.js';
 import { LifeSystem } from './entities/life.js';
+import { EncounterSystem } from './entities/encounters.js';
 import { ActorSystem } from './entities/actors.js';
 import { PickupSystem } from './entities/pickups.js';
 import { ProjectileSystem } from './entities/projectiles.js';
@@ -246,6 +247,7 @@ class Game {
     // padrone di un territorio — e l'unico pezzo di mondo che una partita cambia
     // in modo permanente (§5.31).
     this.turfs = new TurfSystem(this.city);
+    this.encounters = new EncounterSystem(this.city);
     this.interiorScene = new InteriorScene(this.scene);
     this.hud = new Hud(this.city, this.mapTexture);
     this.mapView = new MapView(this.city, this.mapTexture);
@@ -349,6 +351,7 @@ class Game {
     // Prima `life`: tiene riferimenti a veicoli e pedoni che stanno per sparire, e
     // un evento sopravvissuto continuerebbe a dare ordini a dei fantasmi.
     this.life.clear(this);
+    this.encounters.clear(this);
     for (let i = this.vehicles.length - 1; i >= 0; i--) {
       const v = this.vehicles[i];
       if (v.protect && v.moored) continue;
@@ -987,6 +990,9 @@ class Game {
     // e chi consuma il tasto per primo alza `enterCooldown`. I due tasti sono
     // diversi apposta (`E` il banco, `F` la busta), ma l'ordine resta quello.
     if (live) this.turfs.update(dt, this);
+    // Gli incontri dopo i cortili e prima dei negozi: `F` è anche il tasto della busta.
+    if (live) this.encounters.update(dt, this);
+    else this.encounters.actions.length = 0;
     // I negozi girano poi: decidono se il frame si svolge in strada o dentro
     // un edificio, e il giocatore deve muoversi già nello spazio giusto.
     if (this.metro.inside || !live) {

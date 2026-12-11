@@ -120,13 +120,15 @@ ora(22);
 nota('start m9');
 await wait(0.3);
 const S9 = MOD9.M9._sites;
+// Dal §5.49 la Gyeongbu fa anse: la corsia si cerca alla x, non a una quota fissa.
+const gy = (x) => (S9.ex.yAt ? S9.ex.yAt(x) : S9.ex.y);
 out.m9LuoghiTrovati = !!(S9 && S9.ex && S9.A && S9.B && S9.ing && S9.piaz);
 out.m9BlipAlPrimoAutogrill = !!blip() && S9 && Math.hypot(blip().x - S9.A.x, blip().y - S9.A.y) < 10;
 
 // ---- 2. L'alba: si arriva in auto e si aspetta ----------------------------------------------------
-teleport(S9.A.x - 200, S9.ex.y + 38);
+teleport(S9.A.x - 200, gy(S9.A.x - 200) + 38);
 inAuto();
-teleport(S9.A.x - 200, S9.ex.y + 38, 0);
+teleport(S9.A.x - 200, gy(S9.A.x - 200) + 38, 0);
 out.m9ArrivaAllAlba = (await finoA('m9/alba', 4)) === 'm9/alba';
 out.m9AspettaConUnTasto = await usaPunto('aspetta');
 await finoA('m9/nebbia', 6);
@@ -136,7 +138,7 @@ out.m9AlleCinqueEDieci = h > 5.1 && h < 5.5;
 out.m9Nebbia = fase() === 'm9/nebbia';
 out.m9ChunsikABordo = P.aboard && P.who === 'Chun-sik';
 inAuto();
-teleport(S9.A.x + 120, S9.ex.y + 38, 0);
+teleport(S9.A.x + 120, gy(S9.A.x + 120) + 38, 0);
 await wait(1.2);
 out.m9ParlaGuidando = P.talking;
 out.m9NebbiaFitta = game.dayCycle.fogTarget > 0.5;
@@ -150,7 +152,7 @@ inAuto();
 
 // ---- 3. Morire sulla Gyeongbu: si riparte dall'area di servizio, in auto, con lui -----------------
 // Lontano dall'area, così il ritorno si vede: una morte vera passa da `onPlayerDeath` (il conto).
-teleport(S9.A.x + 2000, S9.ex.y + 38, 0);
+teleport(S9.A.x + 2000, gy(S9.A.x + 2000) + 38, 0);
 await wait(0.3);
 const morti = game.stats.deaths || 0;
 pl.hp = 0;
@@ -165,9 +167,9 @@ out.m9MorteRiparteDallArea = fase() === 'm9/nebbia' && (game.stats.deaths || 0) 
 nota('morto nella nebbia');
 
 // ---- 4. Il convoglio ------------------------------------------------------------------------------
-teleport(9200, S9.ex.y + 38, 0);
+teleport(9200, gy(9200) + 38, 0);
 await wait(0.3);
-teleport(9400, S9.ex.y + 38, 0);
+teleport(9400, gy(9400) + 38, 0);
 out.m9Convoglio = (await finoA('m9/convoglio', 4)) === 'm9/convoglio';
 await wait(0.6);
 const conv = MOD9.M9._convoglio || [];

@@ -1200,6 +1200,7 @@ export class Hud {
     // nello stesso metro quadro, quello che il giocatore è venuto a fare va in cima.
     for (const a of game.missions ? game.missions.actions : []) lines.push(actionText(a));
     for (const a of game.turfs ? game.turfs.actions : []) lines.push(actionText(a));
+    for (const a of game.encounters ? game.encounters.actions : []) lines.push(actionText(a));
     for (const a of game.shops ? game.shops.actions : []) lines.push(actionText(a));
     const metroHint = game.metro?.hint(game);
     if (metroHint) lines.push(L.controls

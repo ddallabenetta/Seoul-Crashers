@@ -5,8 +5,9 @@ resta corto apposta.** Il contenuto vero sta in `docs/`, e si apre un documento 
 non tutti. Il `README.md` descrive il gioco e i comandi; qui c'è quello che serve a
 *sviluppare*. Avvio e vincoli stanno in `CLAUDE.md`, che si carica da solo.
 
-Ultimo aggiornamento: **tappa G1b** (PR #31, §5.46): le sedie arancioni di Busan, Chun-sik dopo M9, il conto
-delle occasioni su Dulchae, le chiamate 17 e 18. Prima, il rework della PR #30 (§5.34-5.45) e le tappe §5.8-5.33.
+Ultimo aggiornamento: **mappa, traffico e incontri** (PR #35, §5.47-5.51): isolati di forma varia, rilievo e ponti
+sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, gli incontri per strada. Prima, la
+**tappa G1b** (PR #31, §5.46), il rework della PR #30 (§5.34-5.45) e le tappe §5.8-5.33.
 
 > 📌 **Il prossimo lavoro è la tappa G2**: M11, R4, M12 e le chiamate 19-24 dell'Atto III. Poi **H** (i tre
 > finali, i titoli di coda, la scena dopo). L'elenco con cosa contiene ogni tappa e come si prova sta **in testa a
@@ -38,9 +39,13 @@ delle occasioni su Dulchae, le chiamate 17 e 18. Prima, il rework della PR #30 (
 | toccare la proprietà di un cortile, il suo banco o la sua busta | `docs/storico/20-cortili-persistenti.md` (§5.31) |
 | dare un suono a un pannello (fruscio, cane, sirena lontana) | `docs/storico/26-regia-sonora.md` (§5.37) |
 | **toccare gli estremi delle strade**, le testate dei vicoli ciechi, il terreno attorno alle città o il bordo del mondo | `docs/storico/27-cuciture-della-mappa.md` (§5.38) |
+| far fare qualcosa al giocatore con i passanti (battute, rapine, piccoli fatti da risolvere) | `docs/storico/40-incontri.md` (§5.51) |
+| dare carattere ai guidatori (calmi, arrabbiati) o toccare le bande di moto | `docs/storico/39-temperamenti-e-bande.md` (§5.50) |
 | toccare la corsia, il cambio corsia o il car-following del traffico | `docs/storico/23-sorpasso.md` (§5.34) |
 | toccare le **sirene sul traffico**, il clacson, come i pedoni attraversano o perché finiscono nelle lamiere | `docs/storico/25-la-strada-reagisce.md` (§5.36) |
 | toccare l'**arresto**: manette, agente che accompagna, volante che parte, `ESC` | `docs/storico/24-arresto-in-volante.md` (§5.35) |
+| **fare una strada curva** (spezzate, nodi di forma, traffico sulle corde) | `docs/storico/38-gyeongbu-curva.md` (§5.49) |
+| **cambiare la forma degli isolati di Seoul** (strisce lunghe, disassamenti, isolati a L con piazza, parcheggio o giardino) | `docs/storico/36-isolati-vari.md` (§5.47) |
 | **rifare la geografia** di Busan o Jeju, aggiungere un luogo nominato, una strada, un ponte | `docs/storico/30-busan-e-jeju.md` (§5.41) |
 | **arredare** un parco, un campo, un molo o un marciapiede; aggiungere insegne o un tipo di prop | `docs/storico/28-vita-negli-isolati.md` (§5.39) |
 | **pedinare qualcuno**, far portare un oggetto, mandare un'auto in un posto | `docs/storico/22-atto-i-completo.md` (§5.33) |
@@ -104,6 +109,11 @@ commenti resta valido: si risolve qui.
 | §5.44 Polizia e guardie: volanti con A*, guardie del cortile tuo che ti scortano | `docs/storico/33-polizia-e-guardie.md` |
 | §5.45 Engine e prestazioni: `costo.scene`, quattro risparmi, modalità che si prendono il frame | `docs/storico/34-engine-e-prestazioni.md` |
 | §5.46 Le sedie arancioni, Chun-sik dopo M9, il conto su Dulchae, le chiamate 17 e 18 | `docs/storico/35-sedie-arancioni.md` |
+| §5.47 Isolati vari: campate larghe, grana dei quartieri, disassamenti, isolati composti | `docs/storico/36-isolati-vari.md` |
+| §5.48 Il rilievo che si sente: ponti sul Han con le rampe, ombreggiatura, muri di contenimento, due colline | `docs/storico/37-rilievo.md` |
+| §5.49 La Gyeongbu curva: archi obliqui, nodi di forma, svolte per angolo | `docs/storico/38-gyeongbu-curva.md` |
+| §5.50 Temperamenti dei guidatori e bande di motociclisti | `docs/storico/39-temperamenti-e-bande.md` |
+| §5.51 Incontri per strada: parlare, rapinare, scippo, auto in panne | `docs/storico/40-incontri.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |

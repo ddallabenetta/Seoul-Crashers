@@ -104,6 +104,14 @@ export function buildMapTexture(city) {
   };
   for (const l of city.hLines) for (const [a, b] of l.segments) road(l, a, b, false);
   for (const l of city.vLines) for (const [a, b] of l.segments) road(l, a, b, true);
+  for (const c of city.curves || []) {
+    g.strokeStyle = urban(c.pts[0].x, c.pts[0].y) < 0.26 ? '#5a6060' : '#79808c';
+    g.lineWidth = Math.max(1, c.width * kx);
+    g.lineJoin = 'round';
+    g.beginPath();
+    c.pts.forEach((p, i) => (i ? g.lineTo(p.x * kx, p.y * ky) : g.moveTo(p.x * kx, p.y * ky)));
+    g.stroke();
+  }
 
   // Ponti evidenziati
   g.strokeStyle = 'rgba(230,220,190,0.5)';

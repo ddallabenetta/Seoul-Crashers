@@ -73,7 +73,9 @@ if (jeju) {
 g.setMarker('mission', far.x, far.y, { label: '당구장' });
 await wait(0.6);
 const primaDiEntrare = R.points.length;
-const vetrina = g.city.shops.reduce((b, s) => (
+// Il più vicino **aperto**: uno chiuso rimbalza alla porta, e la voce fallirebbe
+// per l'orario invece che per l'itinerario.
+const vetrina = g.city.shops.filter((s) => g.shops.shopOpen(s, g)).reduce((b, s) => (
   dist(s.x, s.y, g.player.x, g.player.y) < dist(b.x, b.y, g.player.x, g.player.y) ? s : b));
 g.player.x = vetrina.x + vetrina.nx * 18;
 g.player.y = vetrina.y + vetrina.ny * 18;

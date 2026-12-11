@@ -865,6 +865,20 @@ export class Scene {
       }
       ctx.restore();
     }
+    // Quattro frecce dell'auto in panne (§5.51): arancio ai quattro angoli, a scatti.
+    if (v.hazard && Math.sin(game.time * 6) > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,170,40,0.75)';
+      for (const end of [nose, tail]) {
+        for (const s of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(v.x + cos * end - sin * side * s * 1.6, v.y + sin * end + cos * side * s * 1.6, 5, 0, 6.2832);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     // Lampeggianti della polizia
     if (v.siren) {
       const t = game.time * 7;
@@ -1021,6 +1035,21 @@ export class Scene {
     if (p.talkT > 0 && !p.dead) {
       const tf = 40 / PROJ;
       this.drawBubble(ctx, p, (p.x - cam.cx) * tf, (p.y - cam.cy) * tf, game);
+    }
+    // Lo scippatore (§5.51): un triangolo rosso sopra la testa, che pulsa. In mezzo
+    // alla folla che scappa è l'unico modo di sapere chi inseguire.
+    if (p.encounter === 'thief' && !p.dead) {
+      const tf = 40 / PROJ;
+      ctx.save();
+      ctx.translate(p.x + (p.x - cam.cx) * tf, p.y + (p.y - cam.cy) * tf - 16 - Math.abs(Math.sin(game.time * 5)) * 3);
+      ctx.fillStyle = '#e8483e';
+      ctx.strokeStyle = 'rgba(20,10,10,0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, -5); ctx.lineTo(5.5, -5); ctx.lineTo(0, 3.5); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Ombrello: da sopra copre la persona, ed è il modo in cui una folla dice

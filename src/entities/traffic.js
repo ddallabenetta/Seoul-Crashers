@@ -44,13 +44,57 @@ export const YIELD = {
   nodeHold: 4,      // s oltre i quali si riparte comunque: la cortesia non deve incastrare un incrocio
 };
 
+const isTurn = (t) => t === 'destra' || t === 'sinistra';
+
+// Temperamenti dei guidatori (§5.50). Prima la differenza fra un'auto e l'altra
+// era un ±20% di velocità, e a schermo andavano tutte uguali. `headway` scala la
+// distanza di sicurezza in marcia, `slower` e `every` dicono quanto lento dev'essere
+// chi sta davanti perché valga un sorpasso e quanto spesso lo si tenta, `honk` ogni
+// quanti secondi suona chi è bloccato in coda (0: mai).
+export const TEMPER = {
+  on: true,
+  calmo:      { p: 0.22, aggr: [0.70, 0.84], headway: 1.3,  slower: 140, every: 6,   honk: 0 },
+  normale:    { p: 0.63, aggr: [0.92, 1.08], headway: 1,    slower: 75,  every: 3,   honk: 0 },
+  arrabbiato: { p: 0.15, aggr: [1.30, 1.48], headway: 0.62, slower: 22,  every: 1.1, honk: 2.4 },
+};
+
+/** Un temperamento a caso, con la sua aggressività. */
+export function pickTemper(rng) {
+  if (!TEMPER.on) return { temper: 'normale', aggression: rng.range(0.75, 1.2) };
+  const r = rng.next();
+  const temper = r < TEMPER.calmo.p ? 'calmo' : r < TEMPER.calmo.p + TEMPER.arrabbiato.p ? 'arrabbiato' : 'normale';
+  const t = TEMPER[temper];
+  return { temper, aggression: rng.range(t.aggr[0], t.aggr[1]) };
+}
+
+// Bande di motociclisti (§5.50): un capo e quattro-sei scooter che lo seguono a
+// due a due, svoltano dove svolta lui e se restano indietro accelerano.
+export const GANG = {
+  on: true,
+  every: [40, 85],  // s fra una banda e la prossima, attorno al giocatore
+  size: [4, 6],     // gregari oltre al capo
+  spacing: 46,      // px fra una coppia e la successiva
+  catchUp: 1.3,     // aggressività di chi è rimasto indietro
+  trail: 10,        // incroci che il capo si ricorda per chi lo segue
+};
+
+/** Mezza larghezza dell'incrocio in cui finisce `edge`; zero su un punto di forma. */
+function nodeHalfOf(node, edge) {
+  if (node.shape) return 0;
+  return (edge.axis === 'v' ? node.hWidth : node.vWidth) / 2;
+}
+
 /** Svolta di `choice` rispetto all'arco da cui si arriva: dritto, destra, sinistra, inversione. */
 export function turnOf(edge, dir, choice) {
   if (!choice) return 'dritto';
   const c = choice.edge;
-  if (c.axis === edge.axis) return choice.dir === dir ? 'dritto' : 'inversione';
   const fx = dir > 0 ? edge.dx : -edge.dx, fy = dir > 0 ? edge.dy : -edge.dy;
   const gx = choice.dir > 0 ? c.dx : -c.dx, gy = choice.dir > 0 ? c.dy : -c.dy;
+  // Per angolo e non per asse: sulle strade curve (§5.49) due corde di fila hanno
+  // assi diversi ma sono la stessa carreggiata.
+  const dot = fx * gx + fy * gy;
+  if (dot > 0.7) return 'dritto';
+  if (dot < -0.7) return 'inversione';
   // y verso il basso: il prodotto vettoriale positivo è una svolta a destra.
   return fx * gy - fy * gx > 0 ? 'destra' : 'sinistra';
 }
@@ -226,6 +270,61 @@ export class TrafficSystem {
       for (let i = 0; i < burst; i++) this.spawnTrafficNear(p, game, ring);
     }
     if (parked < MAX_PARKED) this.spawnParkedNear(p, game);
+
+    if (GANG.on && !game.indoors) {
+      if (this.gangT === undefined) this.gangT = this.rng.range(8, 20);
+      this.gangT -= dt;
+      if (this.gangT <= 0) this.gangT = this.spawnGang(p, game, ring) ? this.rng.range(GANG.every[0], GANG.every[1]) : 4;
+    }
+  }
+
+  /**
+   * Una banda di motociclisti appena fuori vista, su un'arteria: il capo davanti e
+   * i gregari dietro a coppie, uno per corsia. Ritorna il capo, o `null` se non
+   * c'era una strada abbastanza lunga e libera.
+   */
+  spawnGang(p, game, ring = ringFor(game)) {
+    const rng = this.rng;
+    const near = this.city.graph.edgesNear(p.x, p.y, ring.max).filter((e) => e.arterial && e.len > 260);
+    const n = rng.int(GANG.size[0], GANG.size[1]);
+    const rows = Math.ceil(n / 2);
+    for (let attempt = 0; attempt < 12 && near.length; attempt++) {
+      const edge = rng.pick(near);
+      const dir = rng.chance(0.5) ? 1 : -1;
+      const s0 = Math.min(edge.len - 30, 40 + rows * GANG.spacing + rng.range(0, 60));
+      if (s0 - rows * GANG.spacing < 10) continue;
+      const head = lanePoint(edge, dir, 0, s0, {});
+      const d = dist(head.x, head.y, p.x, p.y);
+      if (d > ring.max || !outsideView(game, head.x, head.y, 70)) continue;
+      const spots = [{ lane: rng.int(0, 1), s: s0 }];
+      for (let i = 0; i < n; i++) spots.push({ lane: i % 2, s: s0 - GANG.spacing * (1 + (i >> 1)) });
+      const pts = spots.map((q) => lanePoint(edge, dir, q.lane, q.s, {}));
+      if (pts.some((pt) => this.vehicles.some((v) => dist(v.x, v.y, pt.x, pt.y) < 60))) continue;
+      const color = rng.int(0, 9);
+      const gang = { members: [], trail: [] };
+      let leader = null;
+      spots.forEach((q, i) => {
+        const pt = pts[i];
+        const v = createVehicle('scooter', pt.x, pt.y, pt.angle, color);
+        v.driver = 'ai';
+        v.lightsOn = true;
+        v.ai = {
+          edge, dir, lane: q.lane, s: q.s,
+          target: this.cruiseSpeed(edge, 'scooter', rng) * 1.08,
+          nextChoice: null, waitT: 0, jamT: 0, recoverT: 0, recoverSteer: 0,
+          // Il capo tiene un passo che i gregari possano superare: con la stessa
+          // aggressività arrivano tutti al tetto di velocità e chi è dietro resta dietro.
+          temper: 'arrabbiato', aggression: i === 0 ? rng.range(1.0, 1.08) : rng.range(1.1, 1.2), honkT: 0,
+          gang, gangI: i,
+        };
+        if (i === 0) leader = v;
+        gang.members.push(v);
+        this.vehicles.push(v);
+      });
+      gang.leader = leader;
+      return leader;
+    }
+    return null;
   }
 
   spawnTrafficNear(p, game, ring = ringFor(game)) {
@@ -274,7 +373,7 @@ export class TrafficSystem {
         jamT: 0,
         recoverT: 0,
         recoverSteer: 0,
-        aggression: rng.range(0.75, 1.2),
+        ...pickTemper(rng),
         honkT: 0,
       };
       this.vehicles.push(v);
@@ -315,6 +414,27 @@ export class TrafficSystem {
       return v;
     }
     return null;
+  }
+
+  /**
+   * Un'auto ferma che torna traffico (l'auto in panne riparata, §5.51): un guidatore
+   * AI qualunque, agganciato alla corsia più vicina.
+   */
+  adopt(v, game) {
+    const near = this.city.graph.edgesNear(v.x, v.y, 260);
+    if (!near.length) return false;
+    v.driver = 'ai';
+    v.handbrake = false;
+    v.lightsOn = game.isNight;
+    v.ai = {
+      edge: near[0], dir: 1, lane: 1, s: 0,
+      target: this.cruiseSpeed(near[0], v.kind, this.rng),
+      nextChoice: null, waitT: 0, jamT: 0, recoverT: 0, recoverSteer: 0,
+      ...pickTemper(this.rng), honkT: 0,
+    };
+    if (!this.reacquireLane(v)) { v.ai = null; v.driver = null; v.handbrake = true; return false; }
+    v.ai.target = this.cruiseSpeed(v.ai.edge, v.kind, this.rng);
+    return true;
   }
 
   /** Il guidatore AI viene sbalzato fuori e scappa a piedi. */
@@ -474,6 +594,20 @@ export class TrafficSystem {
       }
       ai.plan = null;
     }
+    const gang = ai.gang;
+    if (gang && ai.gangI > 0 && gang.leader && gang.leader.ai && !gang.leader.dead) {
+      // Dove è passato il capo si va dove è andato lui; fuori dalla sua scia (un
+      // urto, una coda presa di traverso) si cerca la strada più corta verso di lui.
+      const step = gang.trail.find((t) => t.node === node.id && t.edge !== fromEdge);
+      if (step) return { edge: step.edge, dir: step.dir };
+      const L = gang.leader;
+      const chain = game?.route?.solve(graph, node, graph.nearestNode(L.x, L.y));
+      if (chain && chain.length > 1) {
+        for (const o of node.out) {
+          if ((o.dir > 0 ? o.edge.b : o.edge.a) === chain[1].id) return { edge: o.edge, dir: o.dir };
+        }
+      }
+    }
     return graph.nextLane(node, fromEdge, this.rng);
   }
 
@@ -561,14 +695,19 @@ export class TrafficSystem {
     else if (turn === 'sinistra' || turn === 'inversione') want = 0;
     if (want !== ai.lane && toEnd < LANE.mandatory && ai.lcAge > LANE.minMandatory) forced = true;
     else want = ai.lane;
+    // Un'auto in panne sulla corsia (§5.51): la si scansa comunque, anche se poi si svolta.
+    if (ai.leadBroken && ai.leadGap < 160 && ai.lcAge > LANE.minMandatory) { want = 1 - ai.lane; forced = true; }
     // Sorpasso facoltativo: solo se si va dritto, il leader è sensibilmente più
     // lento di quanto vorremmo andare e dall'altra parte si sta meglio.
     let probe = null;
-    if (!forced && LANE.optional && turn === 'dritto' && toEnd > LANE.noOptional && ai.lcAge > LANE.minBetween
-        && ai.leadGap < 120 && ai.leadSpeed < ai.target * ai.aggression - LANE.slower) {
+    const T = TEMPER[ai.temper] || TEMPER.normale;
+    const rash = ai.temper === 'arrabbiato';
+    if (!forced && LANE.optional && turn === 'dritto' && toEnd > LANE.noOptional && ai.lcAge > (TEMPER.on ? T.every : LANE.minBetween)
+        && ai.leadGap < (rash ? 160 : 120) && ai.leadSpeed < ai.target * ai.aggression - (TEMPER.on ? T.slower : LANE.slower)) {
       want = 1 - ai.lane;
       probe = this.laneProbe(v, spec, ai, want, game);
-      if (!probe || probe.gap < Math.max(180, ai.leadGap + 100) || probe.speed < ai.leadSpeed + 40) return;
+      // Chi ha fretta si accontenta di un buco più corto.
+      if (!probe || probe.gap < Math.max(rash ? 110 : 180, ai.leadGap + (rash ? 50 : 100)) || probe.speed < ai.leadSpeed + (rash ? 15 : 40)) return;
     } else if (!forced) return;
     else probe = this.laneProbe(v, spec, ai, want, game, true);
     if (!probe) return;
@@ -678,7 +817,7 @@ export class TrafficSystem {
 
     let edge = ai.edge;
     let endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-    let nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+    let nodeHalf = nodeHalfOf(endNode, edge);
 
     // Scelta anticipata del prossimo arco
     if (!ai.nextChoice && ai.s > edge.len - 150) {
@@ -701,15 +840,20 @@ export class TrafficSystem {
           ai.laneF = ai.laneF === undefined || ai.lane !== Math.round(ai.laneF) ? ai.lane : Math.min(ai.laneF, laneCount(choice.edge) - 1);
           ai.lcAge = 0;
         }
+        if (ai.gang && ai.gangI === 0) {
+          const tr = ai.gang.trail;
+          tr.push({ node: endNode.id, from: edge, edge: choice.edge, dir: choice.dir, t: game.time });
+          if (tr.length > GANG.trail) tr.shift();
+        }
         ai.nextChoice = null;
-        ai.target = this.cruiseSpeed(choice.edge, v.kind, this.rng);
+        ai.target = this.cruiseSpeed(choice.edge, v.kind, this.rng) * (ai.gang ? 1.08 : 1);
         ai.clearing = endNode.claimAxis === edge.axis
           ? { node: endNode, axis: edge.axis, r: nodeHalf + spec.len * 0.15 }
           : null;
         projectS();
         edge = ai.edge;
         endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-        nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+        nodeHalf = nodeHalfOf(endNode, edge);
       }
     }
 
@@ -744,7 +888,7 @@ export class TrafficSystem {
       if (this.reacquireLane(v)) {
         edge = ai.edge;
         endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-        nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+        nodeHalf = nodeHalfOf(endNode, edge);
         wp = this.wayPoint(ai, look);
         heading = angleDiff(v.angle, Math.atan2(wp.y - v.y, wp.x - v.x));
       }
@@ -766,13 +910,15 @@ export class TrafficSystem {
     const cap = this.senseAhead(v, spec, cos, sin, dt, game);
     const queued = cap < 42;
 
-    let target = ai.target * ai.aggression;
+    let aggr = ai.aggression;
+    if (ai.gang) aggr = this.gangPace(v, ai);
+    let target = Math.min(ai.target * aggr, spec.topSpeed * 0.9);
     // Chi cede il passo rallenta: la volante deve avere il tempo di infilarsi.
     if (ai.yieldT > 0) target = Math.min(target, YIELD.slow);
 
     // Curva imminente: rallenta per davvero. A 90 px/s un'auto taglia l'angolo
     // e finisce sul marciapiede, dove resta piantata.
-    if (ai.nextChoice && ai.nextChoice.edge.axis !== edge.axis && ai.s > edge.len - 175) {
+    if (ai.nextChoice && ai.s > edge.len - 175 && isTurn(turnOf(edge, ai.dir, ai.nextChoice))) {
       target = Math.min(target, 64);
     }
     // Anche subito dopo la svolta la velocità va tenuta bassa finché non si è
@@ -783,7 +929,7 @@ export class TrafficSystem {
     let waitingAtLight = false;
     const stopDist = edge.len - nodeHalf - 10 - ai.s;
     if (endNode.signal && stopDist < 130 && stopDist > -4) {
-      if (!canPass(endNode, edge.axis, game.time)) {
+      if (!canPass(endNode, edge.axis, game.time) && !this.gangThrough(ai, endNode, game)) {
         target = stopDist < 22 ? 0 : Math.min(target, stopDist * 1.5);
         waitingAtLight = true;
       }
@@ -813,7 +959,7 @@ export class TrafficSystem {
     // rosso — non ha ancora liberato la sua prenotazione.
     ai.forceT = Math.max(0, (ai.forceT || 0) - dt);
     let forcing = false;
-    if (!waitingAtLight && stopDist < 70 && stopDist >= 4) {
+    if (!waitingAtLight && !endNode.shape && stopDist < 70 && stopDist >= 4) {
       const boxFull = ai.forceT <= 0 && this.boxBlocked(v, spec, endNode, game);
       ai.boxT = boxFull ? (ai.boxT || 0) + dt : 0;
       // Cedere il passo a chi sta a sua volta cedendo il passo è un blocco che non
@@ -839,6 +985,17 @@ export class TrafficSystem {
     }
 
     if (cap < target) target = Math.max(0, cap);
+
+    // Chi ha fretta, in coda dietro a uno lento, suona. Non al rosso: lì aspettano tutti.
+    const T = TEMPER.on && TEMPER[ai.temper];
+    if (T && T.honk && queued && !waitingAtLight && ai.leadGap < 90) {
+      ai.honkT -= dt;
+      if (ai.honkT <= 0) {
+        ai.honkT = T.honk * (0.8 + this.rng.next() * 0.6);
+        game.audio?.honk(v);
+        game.emit('honk', v);
+      }
+    }
 
     // Arrivata. Un'auto della storia non svanisce a destinazione e non ci passa
     // sopra: rallenta negli ultimi cento metri e si ferma dov'era diretta, che è
@@ -903,6 +1060,30 @@ export class TrafficSystem {
     }
   }
 
+  /** Una banda passa col rosso se il capo è passato da poco: si resta insieme. */
+  gangThrough(ai, node, game) {
+    if (!ai.gang || ai.gangI === 0) return false;
+    return ai.gang.trail.some((t) => t.node === node.id && game.time - t.t < 14);
+  }
+
+  /** Il passo di un gregario: accelera se il capo si allontana, frena se gli è addosso. */
+  gangPace(v, ai) {
+    const L = ai.gang.leader;
+    if (ai.gangI === 0) {
+      // Il capo rallenta se la coda della banda è rimasta indietro.
+      let far = 0;
+      for (const m of ai.gang.members) if (m !== v && m.ai && m.ai.gang) far = Math.max(far, dist(v.x, v.y, m.x, m.y));
+      return far > 220 ? ai.aggression * 0.55 : ai.aggression;
+    }
+    if (!L || L.dead || !L.ai) { ai.gang = null; return ai.aggression; }
+    const want = GANG.spacing * (1 + ((ai.gangI - 1) >> 1));
+    const d = dist(v.x, v.y, L.x, L.y);
+    if (d > want + 1000) { ai.gang = null; return ai.aggression; }   // persi: da qui va per conto suo
+    if (d > want + 50) return Math.max(ai.aggression, GANG.catchUp + 0.15);
+    if (d < want - 20) return L.ai.aggression * 0.9;
+    return L.ai.aggression;
+  }
+
   /**
    * La velocità massima compatibile con quello che c'è davanti al muso —
    * `Infinity` se la strada è libera, 0 se c'è un pedone. **Tutte le distanze sono
@@ -923,6 +1104,7 @@ export class TrafficSystem {
       ? laneOffset(ai.edge, ai.lane) - laneOffset(ai.edge, ai.laneF) : 0;
     ai.leadGap = Infinity;
     ai.leadSpeed = 0;
+    ai.leadBroken = false;
     for (const o of ahead) {
       if (o === v || airborne(o)) continue;
       const ospec = VEHICLE_TYPES[o.kind];
@@ -944,8 +1126,8 @@ export class TrafficSystem {
       // stop-and-go: chi frena troppo fa frenare di più chi ha dietro, e la coda
       // si ferma da sola senza che davanti ci sia niente.
       const lead = Math.max(0, o.vx * cos + o.vy * sin);
-      if (gap < ai.leadGap && Math.abs(lat) <= side) { ai.leadGap = gap; ai.leadSpeed = lead; }
-      const want = GAP_STOP + speed * 0.16;
+      if (gap < ai.leadGap && Math.abs(lat) <= side) { ai.leadGap = gap; ai.leadSpeed = lead; ai.leadBroken = !!o.broken; }
+      const want = GAP_STOP + speed * 0.16 * (TEMPER[ai.temper]?.headway ?? 1);
       cap = Math.min(cap, Math.max(0, lead + (gap - want) * 2.6));
     }
     // Pedoni (e il giocatore a piedi) davanti al muso: frenata d'emergenza
@@ -989,7 +1171,7 @@ export class TrafficSystem {
     const choice = ai.nextChoice || (ai.nextChoice = this.chooseNext(v, endNode, ai.edge, game));
     if (!choice) return false;
     const e = choice.edge;
-    const exitHalf = (e.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+    const exitHalf = nodeHalfOf(endNode, e);
     const fx = choice.dir > 0 ? e.dx : -e.dx;
     const fy = choice.dir > 0 ? e.dy : -e.dy;
     // Lo spazio che serve per essere davvero *fuori* dall'incrocio: metà giunzione

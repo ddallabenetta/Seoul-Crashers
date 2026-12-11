@@ -41,7 +41,10 @@ const crew = () => guards().filter((p) => !p.dealer);
 T.claim(yard, PLAYER_GANG, game, 'force');
 out.cortileTuo = T.mine(yard);
 // I successori arrivano dallo streaming quando ci si avvicina da fuori (§4: sette secondi).
-tp(yard.cx, yard.y - 520);
+// Da fuori, ma all'asciutto: sopra un cortile dei moli a 520 px c'è il Han, e a piedi si annega.
+const fuori = [[yard.cx, yard.y - 520], [yard.cx, yard.y + yard.h + 520], [yard.x - 520, yard.cy], [yard.x + yard.w + 520, yard.cy]]
+  .find(([x, y]) => !game.city.isWater(x, y)) || [yard.cx, yard.y - 520];
+tp(fuori[0], fuori[1]);
 for (let i = 0; i < 30 && crew().length < 2; i++) await wait(1);
 out.guardieNate = guards().length;
 out.guardieAlMassimoQuattro = guardie_max();
@@ -49,7 +52,18 @@ function guardie_max() { return guards().length <= 4; }
 await wait(1);
 
 // ---- 2. Entri: ti seguono, a distanza ---------------------------------------
-tp(yard.cx, yard.cy);
+// Il punto libero più vicino al centro: sul piazzale dei moli il centro può essere un
+// container, e la collisione ti spingerebbe fuori dal cortile.
+const libero = (x, y, r = 50) => !game.city.buildingGrid.queryRect(x - r, y - r, r * 2, r * 2)
+  .some((q) => q.solid !== false && x + r > q.x && x - r < q.x + q.w && y + r > q.y && y - r < q.y + q.h);
+let centro = { x: yard.cx, y: yard.cy };
+for (let r = 0, found = false; r < Math.max(yard.w, yard.h) / 2 && !found; r += 20) {
+  for (let a = 0; a < 6.283 && !found; a += 0.4) {
+    const x = yard.cx + Math.cos(a) * r, y = yard.cy + Math.sin(a) * r;
+    if (inside({ x, y }, -40) && libero(x, y)) { centro = { x, y }; found = true; }
+  }
+}
+tp(centro.x, centro.y);
 pl.angle = 0;
 await wait(0.2);
 const dists = [];
@@ -62,7 +76,10 @@ while (game.time - t0 < 9) {
   await frame();
   const dt = 1 / 60;
   const nx = pl.x + dir * 110 * dt;
-  if (nx > yard.x + yard.w - 30) dir = -1; else if (nx < yard.x + 30) dir = 1;
+  // Al massimo 220 px dal centro: un piazzale dei moli è largo più di mille, e attraversarlo
+  // tutto misurerebbe il passo delle guardie, non se ti seguono.
+  if (nx > Math.min(yard.x + yard.w - 30, centro.x + 220) || !libero(nx + 20, pl.y, 20)) dir = -1;
+  else if (nx < Math.max(yard.x + 30, centro.x - 220) || !libero(nx - 20, pl.y, 20)) dir = 1;
   pl.x += dir * 110 * dt; pl.vx = dir * 110; pl.vy = 0;
   pl.angle = dir > 0 ? 0 : Math.PI;
   for (const d of sample()) minD = Math.min(minD, d);
