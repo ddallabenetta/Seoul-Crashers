@@ -1,18 +1,18 @@
-// Le primitive con cui si disegna un pannello a fumetto.
+// The primitives a comic panel is drawn with.
 //
-// Stesso patto degli sprite (§5.4): nessun asset, tutto path su canvas, e **un
-// pannello = una funzione**. Qui stanno solo i pezzi che tornano in più pannelli —
-// sagome, insegne, pioggia, palazzi, un'auto, il quadrante della radio; il resto
-// se lo disegna il pannello, che è il posto giusto perché lo usa una volta sola.
+// Same deal as the sprites (§5.4): no assets, everything is canvas paths, and **one
+// panel = one function**. Only the pieces that recur in several panels live here —
+// silhouettes, signs, rain, buildings, a car, the radio dial; the panel draws the
+// rest itself, which is the right place because it uses it only once.
 //
-// **Si disegna dritti sul contesto del gioco, dentro un rettangolo ritagliato, non
-// su un canvas offscreen.** Il copione diceva offscreen (`08-domande-aperte.md`,
-// punto 6) e il senso era «niente asset in cache, si butta dopo»: quello vale
-// ancora. Ma un canvas grande allocato a ogni frame per una pioggia che si muove
-// costa più della pioggia, e il ritaglio dà lo stesso risultato con meno pezzi.
+// **It draws straight onto the game's context, inside a clipped rectangle, not
+// onto an offscreen canvas.** The script said offscreen (`08-domande-aperte.md`,
+// point 6) and the point was “no cached assets, throw it away afterwards”: that still
+// holds. But a large canvas allocated every frame for moving rain
+// costs more than the rain, and clipping gives the same result with fewer pieces.
 //
-// Le facce non hanno tratti: si leggono dalla posa (regola della scena). Ogni
-// pannello sta su due o tre colori, come una tavola stampata male.
+// Faces have no features: they are read from the pose (the scene's rule). Each
+// panel sticks to two or three colours, like a badly printed board.
 import { wrapLines, drawParagraph } from '../ui/text.js';
 
 export const INK = '#07080b';
@@ -27,16 +27,16 @@ const SANS = 'system-ui, "Apple SD Gothic Neo", sans-serif';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /**
- * Rumore ripetibile a partire da un indice. La pioggia deve stare ferma di goccia
- * in goccia e muoversi solo nel tempo: con `Math.random()` per goccia sfarfalla,
- * ed è il tipo di bruttura che nel sorgente non si vede.
+ * Repeatable noise from an index. Rain must stay fixed from drop
+ * to drop and move only over time: with `Math.random()` per drop it flickers,
+ * and it's the kind of ugliness you can't see in the source.
  */
 export function hash(i) {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 }
 
-/** Il rettangolo del pannello: cinematografico, centrato, con aria attorno. */
+/** The panel's rectangle: cinematic, centred, with air around it. */
 export function panelRect(w, h) {
   const compact = w < 700 || h < 500;
   const portrait = h >= w;
@@ -51,7 +51,7 @@ export function panelRect(w, h) {
   return { x: Math.round((w - pw) / 2), y: Math.round((h - ph) / 2 + yShift), w: Math.round(pw), h: Math.round(ph) };
 }
 
-/** Coordinate relative: un pannello si scrive in frazioni, non in pixel. */
+/** Relative coordinates: a panel is written in fractions, not pixels. */
 export function px(P, u) { return P.x + u * P.w; }
 export function py(P, v) { return P.y + v * P.h; }
 
@@ -64,7 +64,7 @@ export function clipPanel(P) {
 
 export function unclip(P) { P.ctx.restore(); }
 
-// --- fondi --------------------------------------------------------------------
+// --- backgrounds --------------------------------------------------------------
 
 export function flat(P, color) {
   P.ctx.fillStyle = color;
@@ -79,7 +79,7 @@ export function wash(P, top, bottom, split = 1) {
   P.ctx.fillRect(P.x, P.y, P.w, P.h);
 }
 
-/** Buio ai bordi. Tiene insieme una tavola fatta di tinte piatte. */
+/** Darkness at the edges. It holds together a board made of flat tints. */
 export function vignette(P, strength = 0.5) {
   const ctx = P.ctx;
   const g = ctx.createRadialGradient(
@@ -101,17 +101,17 @@ export function glow(P, x, y, r, color, a = 0.5) {
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-/** `#rrggbb` + alfa in `rgba()`. I colori del kit sono esadecimali, i veli no. */
+/** `#rrggbb` + alpha into `rgba()`. The kit's colours are hex, the veils aren't. */
 export function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
-// --- città --------------------------------------------------------------------
+// --- city ---------------------------------------------------------------------
 
 /**
- * Un palazzo piatto con le finestre accese. `lit` è la frazione di finestre
- * accese: 0 di giorno, 0.4 di notte, 1 solo per un ospedale.
+ * A flat building with lit windows. `lit` is the fraction of windows
+ * lit: 0 by day, 0.4 at night, 1 only for a hospital.
  */
 export function block(P, x, y, w, h, color, opts = {}) {
   const ctx = P.ctx;
@@ -131,7 +131,7 @@ export function block(P, x, y, w, h, color, opts = {}) {
   }
 }
 
-/** Una fila di palazzi con la base su `baseY`, per riempire un fondo. */
+/** A row of buildings with its base on `baseY`, to fill a background. */
 export function skyline(P, baseY, opts = {}) {
   const { color = '#12161e', min = 0.1, max = 0.36, step = 0.055, lit = 0, seed = 3, from = 0, to = 1 } = opts;
   for (let u = from; u < to; u += step) {
@@ -143,8 +143,8 @@ export function skyline(P, baseY, opts = {}) {
 }
 
 /**
- * Un'insegna in hangul. Il neon è il colore più il suo alone: due passate, perché
- * un neon senza alone letto su fondo scuro sembra un adesivo.
+ * A sign in hangul. Neon is the colour plus its glow: two passes, because
+ * a neon without a glow read on a dark background looks like a sticker.
  */
 export function sign(P, text, x, y, opts = {}) {
   const ctx = P.ctx;
@@ -165,8 +165,8 @@ export function sign(P, text, x, y, opts = {}) {
 }
 
 /**
- * Il manifesto della demolizione. Torna in tre pannelli e tornerà in tutto
- * l'Atto I: incollato storto, sempre.
+ * The demolition notice. It comes back in three panels and will come back throughout
+ * Act I: always pasted on crooked.
  */
 export function poster(P, x, y, w, h, lines, opts = {}) {
   const ctx = P.ctx;
@@ -192,9 +192,9 @@ export function poster(P, x, y, w, h, lines, opts = {}) {
 }
 
 /**
- * Pioggia. `amount` va da 0 (niente) a 1 (il temporale del pannello 9). Le gocce
- * sono righe inclinate che scorrono in loop: la posizione è ferma per goccia
- * (`hash`), a muoversi è solo la fase.
+ * Rain. `amount` goes from 0 (none) to 1 (the storm in panel 9). The drops
+ * are slanted lines scrolling in a loop: the position is fixed per drop
+ * (`hash`), only the phase moves.
  */
 export function rain(P, amount, opts = {}) {
   if (amount <= 0) return;
@@ -216,7 +216,7 @@ export function rain(P, amount, opts = {}) {
   }
 }
 
-/** Asfalto bagnato: strisce verticali di riflesso sotto una linea d'orizzonte. */
+/** Wet tarmac: vertical reflection streaks below a horizon line. */
 export function wetFloor(P, topY, colors, opts = {}) {
   const ctx = P.ctx;
   const { alpha = 0.3, seed = 5 } = opts;
@@ -235,16 +235,16 @@ export function wetFloor(P, topY, colors, opts = {}) {
   ctx.restore();
 }
 
-// Le persone non stanno qui: stanno in `render/pixelkit.js`.
+// People don't live here: they live in `render/pixelkit.js`.
 //
-// Fino al primo provino erano sagome vettoriali con nove pose e nessun tratto sul
-// viso. La decisione presa con l utente le ha sostituite con pixel art vera —
-// volti disegnati, personaggi riconoscibili — e tenere due sistemi di persone
-// voleva dire che il terzo pannello avrebbe usato quello sbagliato.
+// Up to the first test they were vector silhouettes with nine poses and no features on
+// the face. The decision taken with the user replaced them with real pixel art —
+// drawn faces, recognisable characters — and keeping two systems for people
+// would have meant the third panel using the wrong one.
 
-// --- cose ---------------------------------------------------------------------
+// --- things -------------------------------------------------------------------
 
-/** Una berlina piatta, di profilo. Serve in sei pannelli e non è mai la stessa. */
+/** A flat saloon car, in profile. It's used in six panels and is never the same. */
 export function car(P, x, y, s, color = '#14161c', opts = {}) {
   const ctx = P.ctx;
   const { flip = false, lights = false, glass = '#2b3a4d', wipers = false, dusty = false } = opts;
@@ -252,7 +252,7 @@ export function car(P, x, y, s, color = '#14161c', opts = {}) {
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1);
   ctx.fillStyle = color;
-  ctx.beginPath();                                            // scocca
+  ctx.beginPath();                                            // body
   ctx.moveTo(-s * 0.5, 0);
   ctx.lineTo(-s * 0.46, -s * 0.16);
   ctx.lineTo(-s * 0.2, -s * 0.19);
@@ -294,9 +294,9 @@ export function car(P, x, y, s, color = '#14161c', opts = {}) {
 }
 
 /**
- * Il quadrante della radio. Torna in tre pannelli (8, 25, 26) ed è il filo della
- * scena: `mark` è dove sta la lancetta, e mezza tacca fuori posto è tutto il
- * personaggio di Kkachi.
+ * The radio dial. It comes back in three panels (8, 25, 26) and is the scene's
+ * thread: `mark` is where the needle sits, and half a tick out of place is the whole
+ * of Kkachi's character.
  */
 export function dial(P, x, y, w, h, opts = {}) {
   const ctx = P.ctx;
@@ -333,12 +333,12 @@ export function dial(P, x, y, w, h, opts = {}) {
   ctx.textAlign = 'left';
 }
 
-// --- testo --------------------------------------------------------------------
+// --- text ---------------------------------------------------------------------
 
 /**
- * Il narratore. Solo cose vere e verificabili — ore, distanze, prezzi, anni — e
- * infatti è scritto come un dato, non come una voce: monospazio, in alto a
- * sinistra, senza virgolette.
+ * The narrator. Only true, verifiable things — times, distances, prices, years — and
+ * so it is written as data, not as a voice: monospaced, at the top
+ * left, without quotation marks.
  */
 export function narrator(P, text) {
   const ctx = P.ctx;
@@ -356,10 +356,10 @@ export function narrator(P, text) {
 }
 
 /**
- * Le battute. `who` è il nome, tranne per Kkachi: le sue righe portano il
- * quadrante della frequenza al posto del nome e **stanno sempre da sole nel
- * pannello** — è l'indizio principale del settimo colpo di scena, e senza voce
- * doveva diventare un fatto tipografico.
+ * The lines. `who` is the name, except for Kkachi: their lines carry the
+ * frequency dial in place of the name and **always stand alone in the
+ * panel** — it is the main clue to the seventh twist, and without a voice
+ * it had to become a typographic fact.
  */
 export function speech(P, lines) {
   const ctx = P.ctx;
@@ -402,7 +402,7 @@ export function speech(P, lines) {
   }
 }
 
-/** Una riga sola grande in mezzo al nero: il pannello 2 e i cartelli. */
+/** A single large line in the middle of the black: panel 2 and the title cards. */
 export function slate(P, text, opts = {}) {
   const ctx = P.ctx;
   const { size = Math.max(16, P.h * 0.075), color = PAPER, align = 'left', at = 0.5 } = opts;

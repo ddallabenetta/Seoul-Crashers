@@ -1,19 +1,19 @@
-// Raccordo R1 · «Il tè freddo» — dopo M4
+// Bridge R1 · “Cold Tea” — after M4
 //
-// Il copione sta in `docs/storia/03-atto-1.md`, in fondo. Tre pannelli e nessun
-// gioco: si va dietro al 당구장, e lì finisce l'Atto I.
+// The script is in `docs/storia/03-atto-1.md`, at the end. Three panels and no
+// gameplay: you go round the back of the 당구장, and Act I ends there.
 //
-// **Il raccordo è una missione come le altre**, e non un caso speciale del
-// motore: ha un id, una fila di fasi (una sola, più i pannelli) e finisce
-// alzando un flag. È la forma che avranno anche R2, R3 e R4, e vale la pena che
-// sia questa — un raccordo che avesse un impianto suo sarebbe un secondo motore
-// da mantenere per quattro scene.
+// **The bridge is a mission like the others**, not a special case in the
+// engine: it has an id, a row of phases (just one, plus the panels) and ends
+// by raising a flag. It is the shape R2, R3 and R4 will have too, and it's worth it being
+// this one — a bridge with its own system would be a second engine
+// to maintain for four scenes.
 //
-// Quello che questa scena fa davvero sta in **una parola**: Chun-sik dice «dice»
-// invece di «diceva», e non lo corregge nessuno. Il pannello 3 non spiega cosa
-// significhi — dice solo che è la terza volta in tre giorni, che è quanto basta
-// per smettere di crederlo un refuso. Chi tocca queste battute stia attento a
-// quel verbo: è la rivelazione dell'Atto III, messa sul tavolo qui.
+// What this scene really does lies in **one word**: Chun-sik says “says”
+// instead of “used to say”, and nobody corrects him. Panel 3 doesn't explain what it
+// means — it only says it is the third time in three days, which is enough
+// to stop believing it is a typo. Whoever touches these lines should mind
+// that verb: it is Act III's revelation, laid on the table here.
 import { panelPhase } from '../core/missions.js';
 import { findShop } from './places.js';
 import {
@@ -24,15 +24,15 @@ import { figure, unitScale } from '../render/pixelkit.js';
 
 function sites(game) {
   if (R1._sites) return R1._sites;
-  // Lo stesso 당구장 di M1, ritrovato con la stessa ricerca deterministica: la
-  // storia non piazza niente e non si ricorda niente, cerca (§5.29).
+  // The same 당구장 as in M1, found again with the same deterministic search: the
+  // story places nothing and remembers nothing, it searches (§5.29).
   R1._sites = { pool: findShop(game, 'billiards', { district: 'hongdae', near: game.city.spawn }) };
   return R1._sites;
 }
 
-// --- i pannelli -------------------------------------------------------------------
+// --- the panels -------------------------------------------------------------------
 
-/** Una tazza di ceramica vista di tre quarti. Tre uguali, e una piena. */
+/** A ceramic cup seen in three-quarter view. Three alike, and one full. */
 function tazza(P, u, v, s, piena) {
   const ctx = P.ctx;
   const x = px(P, u);
@@ -51,8 +51,8 @@ function tazza(P, u, v, s, piena) {
   ctx.fill();
   ctx.fillStyle = '#f0ece2';
   ctx.fillRect(x - s * 0.5, y - s * 0.44, s, s * 0.06);
-  // Il tè, e **niente vapore**: è freddo, ed è tutto quello che il pannello deve
-  // dire. Un filo di fumo qui sarebbe una bugia da mezzo secondo.
+  // The tea, and **no steam**: it is cold, and that's all the panel has to
+  // say. A wisp of smoke here would be a half-second lie.
   ctx.fillStyle = piena ? '#6b5a33' : 'rgba(120,112,96,0.35)';
   ctx.beginPath();
   ctx.ellipse(x, y - s * 0.36, s * 0.46, s * 0.14, 0, 0, Math.PI * 2);
@@ -61,28 +61,28 @@ function tazza(P, u, v, s, piena) {
 
 export const PANNELLI = [
   {
-    // Il retro del 당구장, di mattina. Tre tazze su un tavolo: due vuote e una
-    // piena. Chi le ha contate sa già che manca qualcuno, e nessuno lo dice.
+    // The back of the 당구장, in the morning. Three cups on a table: two empty and one
+    // full. Whoever has counted them already knows someone is missing, and nobody says it.
     id: 'r1-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#ded6bf', '#8d8a7c', 0.5);
-      // La luce viene da una porta aperta a sinistra: mattina vera, non neon.
+      // The light comes from an open door on the left: real morning, not neon.
       glow(P, px(P, 0.08), py(P, 0.3), P.h * 0.9, '#ffe6b8', 0.26);
       block(P, px(P, 0.66), py(P, -0.04), P.w * 0.36, P.h * 0.62, '#5c594e');
-      // Lui **prima** del tavolo: chi mette un personaggio dietro un mobile
-      // disegna il mobile per secondo, sempre — è la lezione di Jo Ok-bun (§5.29),
-      // che al primo provino si era ritrovata il bancone in fronte.
+      // Him **before** the table: whoever puts a character behind a piece of furniture
+      // always draws the furniture second — it's the lesson of Jo Ok-bun (§5.29),
+      // who at her first audition found the counter across her forehead.
       figure(P, 'chunsik', px(P, 0.5), py(P, 0.78), unitScale(P, 0.52, 30), 'seat', {
         crop: 30, mood: 'giu',
       });
-      // Il tavolo, di tre quarti, che prende il terzo basso del pannello.
+      // The table, in three-quarter view, taking up the bottom third of the panel.
       ctx.fillStyle = '#6b5136';
       ctx.fillRect(px(P, 0.04), py(P, 0.68), P.w * 0.92, P.h * 0.26);
       ctx.fillStyle = '#8a6c48';
       ctx.fillRect(px(P, 0.04), py(P, 0.68), P.w * 0.92, P.h * 0.035);
-      // Le tre tazze, sul tavolo e **tutte e tre visibili**: sono la battuta del
-      // pannello, e una nascosta dietro una spalla è una tazza che non c'è.
+      // The three cups, on the table and **all three visible**: they are the panel's
+      // punchline, and one hidden behind a shoulder is a cup that isn't there.
       tazza(P, 0.2, 0.73, P.h * 0.11, false);
       tazza(P, 0.4, 0.75, P.h * 0.11, false);
       tazza(P, 0.74, 0.73, P.h * 0.11, true);
@@ -91,25 +91,25 @@ export const PANNELLI = [
     },
   },
   {
-    // In piedi, con i fogli in mano. **Non li posa**, e la posa lo dice: braccia
-    // basse, niente tavolo. È l'unico pannello dell'atto in cui i due si parlano
-    // senza che nessuno dei due guardi l'altro.
+    // Standing, with the sheets in hand. **He doesn't put them down**, and the pose says so: arms
+    // low, no table. It is the only panel in the act in which the two talk to each other
+    // without either of them looking at the other.
     id: 'r1-2',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#c9c2ad', '#6e6b60', 0.5);
       glow(P, px(P, 0.1), py(P, 0.22), P.h * 0.8, '#ffe6b8', 0.2);
       block(P, px(P, 0.0), py(P, 0.02), P.w * 0.14, P.h * 0.56, '#5a574d');
-      // **Tutti e due sopra il riquadro delle battute.** Tre voci si prendono
-      // quasi metà pannello, e una figura intera che finisce a terra finisce
-      // dentro il testo: si taglia il corpo a mezza coscia e si sale.
+      // **Both above the dialogue box.** Three voices take up
+      // almost half the panel, and a full figure reaching the ground ends up
+      // inside the text: the body is cut at mid-thigh and moved up.
       figure(P, 'chunsik', px(P, 0.76), py(P, 0.54), unitScale(P, 0.44, 30), 'seat', {
         crop: 30, mood: 'parla',
       });
       figure(P, 'jaemin', px(P, 0.3), py(P, 0.56), unitScale(P, 0.52, 40), 'stand', {
         crop: 40, mood: 'fermo',
       });
-      // I fogli, in mano, all'altezza della coscia: piegati in due e ancora umidi.
+      // The sheets, in hand, at thigh height: folded in two and still damp.
       ctx.save();
       ctx.translate(px(P, 0.4), py(P, 0.36));
       ctx.rotate(0.22);
@@ -131,9 +131,9 @@ export const PANNELLI = [
     },
   },
   {
-    // Il verbo. Chun-sik se ne accorge — la faccia lo dice, gli occhi bassi — e
-    // **non lo corregge**. Il pannello è vuoto apposta: una tazza, una mano, e
-    // due righe. Chi ci mette dentro qualcos'altro copre l'unica cosa che c'è.
+    // The verb. Chun-sik notices — his face says so, eyes lowered — and
+    // **doesn't correct it**. The panel is empty on purpose: a cup, a hand, and
+    // two lines. Whoever puts anything else in it covers the only thing there.
     id: 'r1-3',
     draw(P) {
       const ctx = P.ctx;
@@ -143,7 +143,7 @@ export const PANNELLI = [
       ctx.fillRect(P.x, py(P, 0.74), P.w, P.h * 0.26);
       ctx.fillStyle = '#7d6142';
       ctx.fillRect(P.x, py(P, 0.74), P.w, P.h * 0.035);
-      // La grana del legno: tre righe scure e basta.
+      // The wood grain: three dark lines and nothing more.
       ctx.fillStyle = 'rgba(60,44,28,0.35)';
       for (let i = 0; i < 3; i++) ctx.fillRect(P.x, py(P, 0.8 + i * 0.06), P.w, P.h * 0.01 * (1 + hash(i * 5.5)));
       figure(P, 'chunsik', px(P, 0.46), py(P, 0.98), unitScale(P, 0.82, 36), 'seat', {
@@ -161,7 +161,7 @@ export const PANNELLI = [
   },
 ];
 
-// --- il raccordo --------------------------------------------------------------------
+// --- the bridge ---------------------------------------------------------------------
 
 export const R1 = {
   id: 'r1',
@@ -171,8 +171,8 @@ export const R1 = {
 
   prepare(game) {
     const s = sites(game);
-    // La sala apre alle 15 e questa scena è di mattina: la porta la tiene aperta
-    // la storia, come in M1 (`shops.hold`).
+    // The hall opens at 15:00 and this scene is in the morning: the story holds the
+    // door open, as in M1 (`shops.hold`).
     if (s.pool) game.shops.hold(s.pool.id);
   },
 
@@ -192,9 +192,9 @@ export const R1 = {
   ],
 
   /**
-   * L'atto è chiuso. I due fogli escono di mano qui e non prima: da adesso sono
-   * un **fatto della storia** (`atto1`) e non un oggetto, perché un distintivo
-   * fisso nell'HUD per otto missioni sarebbe rumore, non memoria.
+   * The act is closed. The two sheets leave your hands here and not before: from now on they are
+   * a **story fact** (`atto1`) and not an object, because a badge fixed
+   * in the HUD for eight missions would be noise, not memory.
    */
   finish(game) {
     game.carry.clear();

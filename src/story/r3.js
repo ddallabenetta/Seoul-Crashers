@@ -1,22 +1,22 @@
-// Raccordo R3 · «I nove dischi» — fine Atto II
+// Bridge R3 · “The Nine Drives” — end of Act II
 //
-// Il copione sta in `docs/storia/04-atto-2.md`. Notte, la luce dei monitor, il 피시방: il
-// raccordo che chiude l'atto e dice **cos'è** 까치 — e, con la sua ultima riga, **di chi è la
-// voce** che il giocatore ascolta da otto ore. Come R1 e R2 è una missione come le altre:
-// qualche fase per arrivarci, e i pannelli.
+// The script is in `docs/storia/04-atto-2.md`. Night, the light of the monitors, the 피시방: the
+// bridge that closes the act and says **what** 까치 is — and, with its last line, **whose
+// voice** the player has been listening to for eight hours. Like R1 and R2 it is a mission like the others:
+// a few phases to get there, and the panels.
 //
-// Tre cose che non sono nel copione, e vanno dichiarate:
+// Three things that are not in the script, and must be stated:
 //
-//   · **ci si va di notte.** «Notte, luce dei monitor» è nella tavola, e il blip porta dove si
-//     aspetta (decisione 3 di `08-domande-aperte.md`): chi arriva di giorno aspetta le 23:00
-//     senza guardare l'orologio girare, come in M6 e M8;
-//   · **la scena è di cinque pannelli e non di tre.** La battuta di Mi-rae sulla natura di
-//     까치 è più lunga di un riquadro con sotto altre due frasi: si divide in due tavole, come
-//     si divide ogni tavola troppo piena (§5.33), e le ultime tre righe — quelle che «servono»
-//     secondo il copione — hanno la tavola loro;
-//   · **l'ultimo pannello è il quadrante** — la frequenza `91.45` ferma, cinque secondi, senza
-//     nessuno che parli (`hold`). Il fruscio sotto è quello di sempre (`bed`, §5.37): è tutto
-//     quello che 까치 ha al posto di una voce, e qui è l'unica cosa che c'è.
+//   · **you go there at night.** “Night, light of the monitors” is in the board, and the blip leads to where you
+//     wait (decision 3 of `08-domande-aperte.md`): whoever arrives by day waits until 23:00
+//     without watching the clock turn, as in M6 and M8;
+//   · **the scene is five panels, not three.** Mi-rae's line about the nature of
+//     까치 is longer than one box with two more sentences under it: it is split into two boards, just as
+//     every overfull board is split (§5.33), and the last three lines — the ones that “matter”
+//     according to the script — get their own board;
+//   · **the last panel is the dial** — the frequency `91.45` still, five seconds, with
+//     nobody speaking (`hold`). The static underneath is the usual one (`bed`, §5.37): it is all
+//     that 까치 has in place of a voice, and here it is the only thing there is.
 import { panelPhase } from '../core/missions.js';
 import { findShop } from './places.js';
 import { dist } from '../core/math.js';
@@ -28,23 +28,23 @@ import {
 import { figure, unitScale } from '../render/pixelkit.js';
 
 const ARRIVO = 260;
-/** Le 23:00: dopo i turni, quando la sala è mezza vuota e lei ha tempo. */
+/** 23:00: after the shifts, when the hall is half empty and she has time. */
 const NOTTE = 23;
 const NOTTE_DA = 22.5;
-const NOTTE_A = 27;   // fino alle 03:00: il 피시방 chiude alle 04:00
+const NOTTE_A = 27;   // until 03:00: the 피시방 closes at 04:00
 
 function sites(game) {
   if (R3._sites) return R3._sites;
-  // **Lo stesso 피시방 di M8**, trovato con la stessa ricerca: sono due scene nella stessa sala.
+  // **The same 피시방 as in M8**, found with the same search: they are two scenes in the same hall.
   R3._sites = { pc: findShop(game, 'pcbang', { district: 'hongdae', near: game.city.spawn, level: 2, visible: true }) };
   return R3._sites;
 }
 
 const ora = (h) => (h < NOTTE_A - 24 ? h + 24 : h);
 
-// --- i pannelli ------------------------------------------------------------------------------
+// --- the panels ------------------------------------------------------------------------------
 
-/** Le cuffie al collo, come in M8: stesso disegno, altro file perché sono due missioni. */
+/** Headphones round the neck, as in M8: same drawing, another file because they are two missions. */
 function cuffie(P, f) {
   const ctx = P.ctx;
   const k = f.k;
@@ -55,13 +55,13 @@ function cuffie(P, f) {
   ctx.fillRect(f.x + 16 * k, f.y + 24 * k, 4 * k, 6 * k);
 }
 
-/** La stanza dietro la sala: un muro scuro e la luce che viene dai monitor di là. */
+/** The room behind the hall: a dark wall and the light coming from the monitors beyond. */
 function retro(P) {
   wash(P, '#0b0f16', '#05070b', 0.6);
   glow(P, px(P, 0.04), py(P, 0.4), P.h * 0.9, CYAN, 0.1);
 }
 
-/** Un hard disk di quelli vecchi: scatola d'acciaio, etichetta, led verde che respira. */
+/** One of the old hard drives: a steel case, a label, a green LED that breathes. */
 function disco(P, x, y, w, h, i) {
   const ctx = P.ctx;
   ctx.fillStyle = '#2a2f38';
@@ -77,7 +77,7 @@ function disco(P, x, y, w, h, i) {
   ctx.fillRect(x + w * 0.78, y + h * 0.7, w * 0.1, h * 0.12);
 }
 
-/** La forma d'onda di una voce: un inviluppo che respira, e una portante fitta. */
+/** The waveform of a voice: a breathing envelope, and a dense carrier. */
 function onda(P, x, y, w, h, ampiezza) {
   const ctx = P.ctx;
   ctx.strokeStyle = hexA(CYAN, 0.9);
@@ -95,7 +95,7 @@ function onda(P, x, y, w, h, ampiezza) {
   ctx.stroke();
 }
 
-/** Il monitor della forma d'onda, in alto a sinistra, e Mi-rae a destra: la stessa inquadratura per due tavole. */
+/** The waveform monitor at the top left, and Mi-rae on the right: the same framing for two boards. */
 function monitor(P) {
   const ctx = P.ctx;
   retro(P);
@@ -117,7 +117,7 @@ function monitor(P) {
   ctx.fillStyle = 'rgba(56,214,255,0.7)';
   ctx.font = `600 ${Math.round(P.h * 0.03)}px ui-monospace, monospace`;
   ctx.fillText('91.45 · 까치', x + w * 0.04, y + h * 0.09);
-  ctx.fillStyle = '#1b2029';                                   // il piede del monitor
+  ctx.fillStyle = '#1b2029';                                   // the monitor's foot
   ctx.fillRect(x + w * 0.44, y + h + 8, w * 0.12, P.h * 0.04);
   const f = figure(P, 'mirae', px(P, 0.84), py(P, 0.5), unitScale(P, 0.34, 32), 'stand', { crop: 32, mood: 'parla' });
   cuffie(P, f);
@@ -125,9 +125,9 @@ function monitor(P) {
 
 export const PANNELLI = [
   {
-    // **Nove hard disk** — nove, come i nove oggetti di Jo — collegati male, e un ventilatore da
-    // tavolo che li tiene freddi. Mi-rae ha appena aperto l'armadio: sta a sinistra, con la mano
-    // sull'anta. Il fruscio è appena sopra il silenzio: i dischi ronzano.
+    // **Nine hard drives** — nine, like Jo's nine objects — badly wired, and a desk
+    // fan keeping them cool. Mi-rae has just opened the cabinet: she stands on the left, with her hand
+    // on the door. The static is just above silence: the drives hum.
     id: 'r3-1',
     bed: { kkachi: 0.02 },
     draw(P) {
@@ -137,13 +137,13 @@ export const PANNELLI = [
       const y0 = py(P, 0.26);
       const w = P.w * 0.48;
       const h = P.h * 0.62;
-      ctx.fillStyle = '#4a5260';                                   // l'armadio, di metallo
+      ctx.fillStyle = '#4a5260';                                   // the cabinet, metal
       ctx.fillRect(x0 - 8, y0 - 8, w + 16, h + 16);
       ctx.fillStyle = '#090c11';
       ctx.fillRect(x0, y0, w, h);
       ctx.fillStyle = '#3a4150';
       for (let r = 1; r < 3; r++) ctx.fillRect(x0, y0 + (h * r) / 3 - 2, w, 4);
-      // Tre ripiani da tre dischi: nove. Storti, perché collegati male.
+      // Three shelves of three drives: nine. Crooked, because badly wired.
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3; c++) {
           const i = r * 3 + c;
@@ -154,7 +154,7 @@ export const PANNELLI = [
           disco(P, dx, dy, dw, dh, i);
         }
       }
-      // I cavi: matasse che scendono dai dischi alla ciabatta in fondo.
+      // The cables: tangles running down from the drives to the power strip at the bottom.
       ctx.strokeStyle = 'rgba(20,24,30,0.9)';
       ctx.lineWidth = Math.max(2, P.h * 0.006);
       for (let i = 0; i < 6; i++) {
@@ -163,7 +163,7 @@ export const PANNELLI = [
         ctx.quadraticCurveTo(x0 + w * (0.1 + i * 0.16), y0 + h * 0.98, x0 + w * (0.2 + i * 0.12), y0 + h + 12);
         ctx.stroke();
       }
-      // Il ventilatore da tavolo, **sul ripiano più alto**, rivolto ai dischi.
+      // The desk fan, **on the top shelf**, facing the drives.
       const fx = x0 + w * 0.92;
       const fy = y0 - P.h * 0.04;
       ctx.fillStyle = '#d6d2c4';
@@ -182,7 +182,7 @@ export const PANNELLI = [
         ctx.closePath();
         ctx.fill();
       }
-      // Lei, a sinistra, con la mano sull'anta.
+      // Her, on the left, with her hand on the door.
       const f = figure(P, 'mirae', px(P, 0.16), py(P, 0.7), unitScale(P, 0.5, 36), 'stand', { crop: 36, mood: 'fermo' });
       cuffie(P, f);
       vignette(P, 0.45);
@@ -190,9 +190,9 @@ export const PANNELLI = [
     },
   },
   {
-    // Il monitor con la forma d'onda **che si muove mentre 까치 parla**. Mi-rae a destra. La
-    // battuta più lunga del raccordo è divisa in due tavole: in una sola, il testo si mangia
-    // il monitor, che è il soggetto.
+    // The monitor with the waveform **moving while 까치 speaks**. Mi-rae on the right. The
+    // longest line of the bridge is split into two boards: in a single one, the text would eat
+    // the monitor, which is the subject.
     id: 'r3-2',
     bed: { kkachi: 0.035 },
     draw(P) {
@@ -217,8 +217,8 @@ export const PANNELLI = [
     },
   },
   {
-    // **L'unica cosa che fa male**, e il copione dice di dirla: di chi è la voce che il
-    // giocatore ascolta da otto ore. Un fatto, non un indizio, e i fatti si dicono una volta.
+    // **The only thing that hurts**, and the script says to say it: whose voice the
+    // player has been listening to for eight hours. A fact, not a clue, and facts are told once.
     id: 'r3-4',
     bed: { kkachi: 0.03 },
     draw(P) {
@@ -235,8 +235,8 @@ export const PANNELLI = [
     },
   },
   {
-    // Il quadrante, **fermo, e nessuno che dica niente per cinque secondi buoni**. Il fruscio è
-    // la stazione accesa: è quello che c'è al posto di una voce.
+    // The dial, **still, and nobody saying anything for a good five seconds**. The static is
+    // the station switched on: it is what there is in place of a voice.
     id: 'r3-5',
     hold: 5,
     bed: { kkachi: 0.04 },
@@ -250,7 +250,7 @@ export const PANNELLI = [
   },
 ];
 
-// --- la missione -------------------------------------------------------------------------------
+// --- the mission -------------------------------------------------------------------------------
 
 export const R3 = {
   id: 'r3',
@@ -276,7 +276,7 @@ export const R3 = {
     },
 
     {
-      // La notte. Come M6: il blip porta dove si aspetta, e l'ora non si guarda girare.
+      // The night. As in M6: the blip leads to where you wait, and you don't watch the hour turn.
       id: 'notte',
       hint: 'Wait for nightfall: Mi-rae answers after 23:00',
       enter(ctx) {
@@ -304,8 +304,8 @@ export const R3 = {
         const game = ctx.game;
         const s = sites(game);
         ctx.mark(s.pc.x, s.pc.y, { label: '피시방' });
-        // Il locale è aperto fino alle quattro, ma chi ci entra alle 03:30 lo trova chiuso: lo
-        // si tiene aperto per la scena, e `finish` lo rilascia.
+        // The place is open until four, but whoever comes in at 03:30 finds it closed: it
+        // is held open for the scene, and `finish` releases it.
         game.shops.hold(s.pc.id);
         ctx.on('floorShown', (shop, idx) => {
           if (shop.id === s.pc.id && idx === s.pc.level) ctx.next();
@@ -321,7 +321,7 @@ export const R3 = {
   finish(game) {
     const s = sites(game);
     if (s.pc) game.shops.release(s.pc.id);
-    // **L'Atto II è finito.** Nessuna missione resta in corso: la prossima è dell'Atto III.
+    // **Act II is over.** No mission is left in progress: the next one belongs to Act III.
     game.missions.setFlag('dischi');
     game.missions.setFlag('atto2');
     game.hud.toast('이름 — Act II complete', 4);

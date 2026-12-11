@@ -1,17 +1,17 @@
-// Jeju (제주): un'isola vulcanica. Rifatta nel §5.41.
+// Jeju (제주): a volcanic island. Rebuilt in §5.41.
 //
-// Prima era un rettangolo con gli angoli arrotondati su un reticolo uniforme, con
-// un fiume dritto che lo tagliava in due. Adesso:
-//  - la **costa** è un poligono rugoso (maschera a 8 px, `coastmask.js`), più gli
-//    isolotti (Udo, Chagwido, Gapado, Marado) che non si raggiungono su gomma;
-//  - **Hallasan** è un cono al centro: sopra la sua quota alta non c'è una strada, e
-//    ai suoi piedi corre un anello interno collegato alla costa da raggi di campagna;
-//  - la **strada costiera** (일주도로) è un anello a gradini che segue la riva a
-//    distanza, e dove attraversa Jeju-si e Seogwipo resta dritta;
-//  - **Jeju-si** a nord (con l'aeroporto e il porto), **Seogwipo** a sud e una
-//    manciata di villaggi sul litorale; in mezzo, campagna con mandarini e
-//    muretti di pietra lavica.
-// La geografia sta qui; edifici, vetrine e landmark sono in `regionkit.js`.
+// It used to be a rectangle with rounded corners on a uniform grid, with
+// a straight river cutting it in two. Now:
+//  - the **coast** is a rugged polygon (8 px mask, `coastmask.js`), plus the
+//    islets (Udo, Chagwido, Gapado, Marado) that can't be reached on wheels;
+//  - **Hallasan** is a cone in the middle: above its upper height there are no roads, and
+//    an inner ring runs around its foot, linked to the coast by country spokes;
+//  - the **coast road** (일주도로) is a stepped ring following the shore at a
+//    distance, and where it crosses Jeju-si and Seogwipo it stays straight;
+//  - **Jeju-si** to the north (with the airport and the port), **Seogwipo** to the south and a
+//    handful of villages on the shore; in between, countryside with tangerine groves and
+//    lava-stone walls.
+// The geography lives here; buildings, shopfronts and landmarks are in `regionkit.js`.
 import { Rng } from '../core/rng.js';
 import { createMask, blobPoly, roughen, valueNoise, smooth } from './coastmask.js';
 import { pathLegs, staircase, buildNetwork, makeRoadHit, clipLegs, farmRoads, horizontalAt } from './netgen.js';
@@ -21,13 +21,13 @@ export const JEJU_SEED = 20260808;
 export const JEJU_WORLD = { w: 7200, h: 4800, margin: 220 };
 
 const REGION = 'jeju';
-// Il centro dell'isola e il cono. Il cono è un'ellisse più larga che alta, come la
-// vera Hallasan: il lato lungo corre est-ovest.
+// The island's centre and the cone. The cone is an ellipse wider than it is tall, like the
+// real Hallasan: the long side runs east-west.
 const CENTER = { x: 3600, y: 2400 };
 const HALLA = { x: 3600, y: 2480, rx: 1500, ry: 600, h: 300 };
 
-// Gli id sono compatibili con traffico, pedoni, negozi e salvataggi. Posizioni,
-// colori, pesi e **mix di negozi** descrivono solo Jeju.
+// The ids are compatible with traffic, pedestrians, shops and saves. Positions,
+// colours, weights and **shop mix** describe Jeju only.
 const DISTRICTS = [
   {
     id: 'hongdae', name: 'Jeju City', hangul: '제주시', subtitle: 'Dongmun, the market and the alleys under the volcano',
@@ -104,7 +104,7 @@ const GANGS = [
   { id: 'hwangso', name: 'Yellow Ox', hangul: '황소파', color: '#ffd23f', trade: 'loan sharking' },
 ];
 
-// I landmark cercano un lotto vicino all'ancora (normalizzata) fra gli isolati.
+// Landmarks look for a plot near their (normalised) anchor among the blocks.
 const LANDMARKS = [
   { id: 'dongmun-market', name: 'Dongmun Market', hangul: '동문시장', label: 'Dongmun Market', kind: 'market', district: 'hongdae', target: [0.45, 0.25], style: 'warehouse', w: 150, h: 110, h3d: 70, color: '#ae7152', roofColor: '#554139', types: ['urban'] },
   { id: 'jeju-city', name: 'Jeju City', hangul: '제주시', label: 'Jeju City', kind: 'city', district: 'hongdae', target: [0.5, 0.27], style: 'tower', w: 100, h: 100, h3d: 175, color: '#6e8a94', roofColor: '#394e57', types: ['urban'] },
@@ -125,29 +125,29 @@ const TRANSIT = [
 ];
 
 // ---------------------------------------------------------------------------
-// GEOGRAFIA
+// GEOGRAPHY
 // ---------------------------------------------------------------------------
 
 function makeCoast(seed) {
   const { w, h } = JEJU_WORLD;
   const mask = createMask(w, h, 8);
-  // L'isola principale: un'ellisse lunga e stretta (73×31 km veri) con la
-  // rugosità di una costa lavica; poi il promontorio di Seongsan a est.
+  // The main island: a long, narrow ellipse (73×31 km in reality) with the
+  // roughness of a lava coast; then the Seongsan headland to the east.
   const main = roughen(blobPoly(CENTER.x, CENTER.y, 3040, 1640, seed ^ 0x11, { n: 120, rough: 0.07, rot: -0.04 }), seed ^ 0x12, { depth: 3, amp: 0.15 });
   mask.paint(main, 1);
   mask.paint(roughen(blobPoly(6560, 1470, 300, 210, seed ^ 0x13, { n: 36, rough: 0.12 }), seed ^ 0x14, { depth: 2, amp: 0.2 }), 1);
-  // Isolotti: Udo (nord-est), Chagwido (nord-ovest), Gapado e Marado (sud).
+  // Islets: Udo (north-east), Chagwido (north-west), Gapado and Marado (south).
   const islets = [[6820, 1010, 120, 90], [900, 900, 70, 55], [2250, 4300, 95, 70], [2020, 4560, 55, 40]];
   islets.forEach(([x, y, rx, ry], i) => mask.paint(roughen(blobPoly(x, y, rx, ry, seed ^ (0x20 + i), { n: 24, rough: 0.15 }), seed ^ (0x30 + i), { depth: 2, amp: 0.2 }), 1));
   return mask;
 }
 
-/** Spiagge e scogliere: bassa frequenza, deterministica. Sabbia chiara o basalto scuro. */
+/** Beaches and cliffs: low frequency, deterministic. Pale sand or dark basalt. */
 export function shoreKind(x, y) {
   return valueNoise(x / 900, y / 900, 0x5ea) > 0.5 ? 'sand' : 'basalt';
 }
 
-/** Campiona un anello a distanza `inset` dalla riva lungo raggi dal centro. */
+/** Samples a ring at distance `inset` from the shore along rays from the centre. */
 function ringSamples(mask, { inset, n = 720, rx = 3040, ry = 1640, from = -Math.PI / 2, erode = 7, blur = 9 }) {
   const rad = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -163,7 +163,7 @@ function ringSamples(mask, { inset, n = 720, rx = 3040, ry = 1640, from = -Math.
     }
     rad[i] = r;
   }
-  // Erosione (minimo) per non seguire le baie piccole, poi media per ammorbidire.
+  // Erosion (minimum) so as not to follow the small bays, then an average to smooth it.
   const er = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     let m = Infinity;
@@ -185,12 +185,12 @@ function makeElevation(city, mask, seed) {
   return (x, y) => {
     if (!mask.land(x, y)) return 0;
     const s = mask.shoreDist(x, y);
-    // Rampa costiera: l'isola sale dolcemente dalla riva, senza gradino sulla battigia.
+    // Coastal ramp: the island rises gently from the shore, without a step at the waterline.
     let e = (12 + 34 * smooth(s / 1500)) * smooth(s / 170);
     const d = Math.hypot((x - HALLA.x) / HALLA.rx, (y - HALLA.y) / HALLA.ry);
     if (d < 1) {
       e += HALLA.h * Math.pow(1 - d, 1.35);
-      // Il cratere: una conca sommitale.
+      // The crater: a summit hollow.
       if (d < 0.07) e -= 28 * (1 - d / 0.07);
     }
     for (const o of city.oreums || []) {
@@ -203,10 +203,10 @@ function makeElevation(city, mask, seed) {
 }
 
 // ---------------------------------------------------------------------------
-// TRACCIATI DI SERVIZIO
+// SERVICE LAYOUTS
 // ---------------------------------------------------------------------------
 
-/** Villaggio: una piccola griglia addossata a un tratto dell'anello, sul lato dell'isola. */
+/** Village: a small grid set against a stretch of the ring, on the island side. */
 function villageLegs(legs, target, { cols = 3, spacing = 300, depth = 380 }, ok) {
   let best = null;
   let bd = Infinity;
@@ -241,7 +241,7 @@ function villageLegs(legs, target, { cols = 3, spacing = 300, depth = 380 }, ok)
 }
 
 // ---------------------------------------------------------------------------
-// GENERAZIONE
+// GENERATION
 // ---------------------------------------------------------------------------
 
 const SUBURBS = [
@@ -253,7 +253,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   const rng = new Rng(seed);
   const { w: W, h: H } = JEJU_WORLD;
   const districts = DISTRICTS.map((d) => kit.cloneDistrict(d, REGION));
-  // Lotti più stretti e meno vuoti di quelli di Seoul: sulla costa si costruisce fitto.
+  // Plots narrower and less empty than Seoul's: on the coast they build densely.
   const LOT = { hongdae: 0.6, myeongdong: 0.62, itaewon: 0.6, gangnam: 0.7, docks: 0.9, gimpo: 0.85, gyeonggi: 0.85 };
   for (const d of districts) { d.lotScale = (LOT[d.id] ?? 0.85) * 0.78; d.gapScale = 0.5; d.shopScale = 1.6; }
   const byId = Object.fromEntries(districts.map((d) => [d.id, d]));
@@ -266,8 +266,8 @@ export function createJejuCity(seed = JEJU_SEED) {
   const mask = makeCoast(seed);
   city.mask = mask;
 
-  // --- acqua, quota, distretti ---------------------------------------------
-  // I moli sono terra calpestabile dentro l'acqua: l'eccezione si legge al volo.
+  // --- water, height, districts ---------------------------------------------
+  // Piers are walkable land inside the water: the exception reads at a glance.
   city.isWater = (x, y) => {
     for (const p of city.piers) if (x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h) return false;
     return !mask.land(x, y);
@@ -298,8 +298,8 @@ export function createJejuCity(seed = JEJU_SEED) {
   const spanMin = (f, a, b, step = 40) => { let m = Infinity; for (let v = a; v <= b; v += step) m = Math.min(m, f(v)); return m; };
   void spanMin;
 
-  // --- strade --------------------------------------------------------------
-  // Gli assi delle due cittadine: la strada costiera vi passa **dritta**, a quota fissa.
+  // --- roads ---------------------------------------------------------------
+  // The axes of the two towns: the coast road runs through them **straight**, at a fixed height.
   const AIRPORT_ZONE = { lo: 1400, hi: 3040, ringY: 1800 };
   const JEJU_SI = { lo: 3040, hi: 5400, ringY: 1290, x0: 3160, x1: 5300 };
   const SEOGWIPO = { lo: 3000, hi: 4700 };
@@ -337,8 +337,8 @@ export function createJejuCity(seed = JEJU_SEED) {
     return true;
   };
 
-  // Jeju-si: lungomare (a gradini, segue la riva), tre file di isolati attorno alla
-  // strada costiera e una via che chiude a sud. Le verticali attraversano l'anello.
+  // Jeju-si: seafront (stepped, it follows the shore), three rows of blocks around the
+  // coast road and a street closing it to the south. The vertical streets cross the ring.
   const wfSamples = [];
   for (let x = JEJU_SI.x0; x <= JEJU_SI.x1; x += 40) wfSamples.push([x, scan.north(x) + 190]);
   const xsN = [];
@@ -350,15 +350,15 @@ export function createJejuCity(seed = JEJU_SEED) {
   xsN.forEach((x, i) => {
     const wf = horizontalAt(wfN, x);
     if (!wf) return;
-    // La verticale scende fino all'anello interno se lo incontra, altrimenti si ferma
-    // alla seconda fila: oltre, il cono.
+    // The vertical street goes down to the inner ring if it meets it, otherwise it stops
+    // at the second row: beyond that, the cone.
     const ly = loopY(x, true);
     const end = ly !== null && ly - JEJU_SI.ringY < 700 ? ly : townRowY;
     legs.push({ axis: 'v', c: x, a: wf.c, b: end, arterial: i === Math.floor(xsN.length * 0.35) });
   });
   legs.push({ axis: 'h', c: townRowY, a: xsN[0], b: xsN[xsN.length - 1], arterial: false });
 
-  // Seogwipo: specchio a sud. L'anello interno fa da limite settentrionale.
+  // Seogwipo: the mirror image to the south. The inner ring is the northern limit.
   const wfSSamples = [];
   for (let x = SEOGWIPO.lo + 100; x <= SEOGWIPO.hi - 100; x += 40) wfSSamples.push([x, scan.south(x) - 190]);
   const xsS = [];
@@ -375,15 +375,15 @@ export function createJejuCity(seed = JEJU_SEED) {
     legs.push({ axis: 'v', c: x, a: start, b: wf.c, arterial: i === Math.floor(xsS.length * 0.5) });
   });
 
-  // Aeroporto: il rettangolo sta fra la costa e la strada costiera, e quella è la
-  // sua strada d'accesso (il terminale ha la facciata sul lato dell'anello).
+  // Airport: the rectangle lies between the coast and the coast road, which is
+  // its access road (the terminal faces the ring).
   const AP = { x: 1900, y: 1290, w: 880, h: 380 };
   const keepOut = [AP];
   const okFarm = (axis, c, a, b) => sampleOk(axis, c, a, b) && !keepOut.some((r) => (axis === 'v'
     ? c > r.x - 120 && c < r.x + r.w + 120 && b > r.y && a < r.y + r.h
     : c > r.y - 120 && c < r.y + r.h + 120 && b > r.x && a < r.x + r.w));
 
-  // Villaggi sul litorale.
+  // Villages on the shore.
   const villages = [];
   const VILLAGES = [
     { id: 'aewol', at: { x: 1050, y: 2000 }, cols: 3 },
@@ -406,7 +406,7 @@ export function createJejuCity(seed = JEJU_SEED) {
     villages.push({ id: v.id, rect: g.rect });
   }
 
-  // La strada del promontorio di Seongsan: dall'anello al piede dell'Ilchulbong.
+  // The Seongsan headland road: from the ring to the foot of Ilchulbong.
   {
     let ringE = null;
     for (const l of ringLegsAll) if (l.axis === 'v' && l.a < 1560 && l.b > 1440 && (!ringE || l.c > ringE.c)) ringE = l;
@@ -417,7 +417,7 @@ export function createJejuCity(seed = JEJU_SEED) {
     }
   }
 
-  // Strade di campagna: reticolo largo fra anello e anello interno.
+  // Country roads: a wide grid between the ring and the inner ring.
   const lat = (from, to, step) => { const out = []; for (let v = from; v <= to; v += step) out.push(v); return out; };
   legs.push(...farmRoads(legs, { axis: 'v', lattice: lat(1000, 6400, 360), ok: okFarm, clearance: 170, minGap: 330 }));
   legs.push(...farmRoads(legs, { axis: 'h', lattice: lat(1700, 3400, 420), ok: okFarm, clearance: 190, minGap: 380 }));
@@ -425,7 +425,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   buildNetwork(city, legs);
   city.isOnRoad = makeRoadHit(city);
 
-  // --- oreum: i piccoli coni parassiti ------------------------------------------
+  // --- oreum: the small parasitic cones -----------------------------------------
   const roadHit = city.isOnRoad;
   for (let tries = 0; tries < 400 && city.oreums.length < 14; tries++) {
     const x = rng.range(600, W - 600);
@@ -440,13 +440,13 @@ export function createJejuCity(seed = JEJU_SEED) {
     city.oreums.push({ x, y, r, h: rng.range(40, 84) });
   }
 
-  // --- isolati ---------------------------------------------------------------
+  // --- blocks ----------------------------------------------------------------
   const townN = { x0: xsN[0] - 160, x1: xsN[xsN.length - 1] + 160, y0: 0, y1: townSouthY + 60 };
   const townS = { x0: xsS[0] - 160, x1: xsS[xsS.length - 1] + 160, y0: 3000, y1: H };
   city.urbanZones = [townN, townS, ...villages.map((v) => v.rect)];
   const DOCK_X0 = 4700;
   const landFn = (x, y) => mask.land(x, y);
-  // L'aeroporto è un isolato a parte.
+  // The airport is a block of its own.
   const apBlock = { ...AP, type: 'airport', district: 'gimpo', onArterial: true, yards: [], alleys: [] };
   city.blocks.push(apBlock);
   city.airport = { ...AP, district: 'gimpo' };
@@ -456,7 +456,7 @@ export function createJejuCity(seed = JEJU_SEED) {
     classify: ({ cx, cy, rect, roadSides }) => {
       const d = Math.hypot((cx - HALLA.x) / HALLA.rx, (cy - HALLA.y) / HALLA.ry);
       const town = inRect(cx, cy, townN) || inRect(cx, cy, townS) || villages.some((v) => inRect(cx, cy, v.rect));
-      // Periferia: dove le strade di campagna chiudono due lati la campagna si fa abitata.
+      // Outskirts: where the country roads close two sides, the countryside becomes inhabited.
       if (SUBURBS.some((z) => inRect(cx, cy, z)) && roadSides >= 2 && rect.w >= 110 && rect.h >= 100 && d > 1.0) return 'urban';
       if (town && roadSides >= 1 && rect.w >= 70 && rect.h >= 60) return inRect(cx, cy, townN) && cx > DOCK_X0 ? 'dock' : 'urban';
       if (d < 0.97 || mask.shoreDist(cx, cy) < 280) return 'park';
@@ -465,7 +465,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   });
   for (const b of city.blocks) if (b.type === 'rural') b.stoneWalls = true;
 
-  // Aeroporto: pista, raccordo, piazzale, eliporto, terminale sul lato della strada.
+  // Airport: runway, taxiway, apron, helipad, terminal on the road side.
   {
     const r = AP;
     city.runways.push({ x: r.x + 30, y: r.y + 28, w: r.w - 60, h: 90, horiz: true, name: '07/25' });
@@ -480,7 +480,7 @@ export function createJejuCity(seed = JEJU_SEED) {
     apBlock.yards.push({ x: r.x + 140, y: r.y + 180, w: r.w - 280, h: 120 });
   }
 
-  // Moli: il porto di Jeju-si e il pontile di Seogwipo.
+  // Piers: the Jeju-si port and the Seogwipo jetty.
   const pier = (x, yShore, w, depth, kind, side = 'n') => {
     const y0 = side === 'n' ? yShore - depth : yShore - 30;
     const p = { x, y: y0, w, h: depth + 30, islandPier: true };
@@ -492,7 +492,7 @@ export function createJejuCity(seed = JEJU_SEED) {
   pier(4160, scan.south(4200), 100, 230, 'boat', 's');
   pier(3320, scan.north(3360), 90, 200, 'boat', 'n');
 
-  // --- luoghi nominati --------------------------------------------------------
+  // --- named places ----------------------------------------------------------
   kit.addLandmarks(city, LANDMARKS, REGION);
   city.landmarks.push({ id: 'jeju-international-airport', name: 'Jeju International Airport', hangul: '제주국제공항', label: 'Jeju International Airport', kind: 'airport', district: 'gimpo', region: REGION, x: AP.x + AP.w / 2, y: AP.y + 240 });
   city.landmarks.push({ id: 'jeju-port', name: 'Jeju Port Ferry Terminal', hangul: '제주항 여객터미널', label: 'Jeju Ferry Terminal', kind: 'port', district: 'docks', region: REGION, x: 4960, y: scan.north(5000) + 60 });
@@ -507,7 +507,7 @@ export function createJejuCity(seed = JEJU_SEED) {
     ['cheolma', 'gangnam'], ['heuksa', 'itaewon'], ['hwangso', 'hongdae'],
   ]);
 
-  // --- compatibilità con chi legge i campi dell'acqua ---------------------------------
+  // --- compatibility with code that reads the water fields ---------------------------
   city.coastAt = (y) => { for (let x = 0; x < W; x += 8) if (mask.land(x, y)) return x; return W / 2; };
   city.waterX = city.coastAt(H / 2);
   city.quayX = city.waterX + 170;
