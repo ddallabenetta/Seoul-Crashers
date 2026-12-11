@@ -5,7 +5,8 @@ resta corto apposta.** Il contenuto vero sta in `docs/`, e si apre un documento 
 non tutti. Il `README.md` descrive il gioco e i comandi; qui c'è quello che serve a
 *sviluppare*. Avvio e vincoli stanno in `CLAUDE.md`, che si carica da solo.
 
-Ultimo aggiornamento: **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità
+Ultimo aggiornamento: **landmark a strati e ingressi metro** (§5.54): i sei monumenti di Seoul disegnati come pile di
+volumi, gli accessi metro sul marciapiede con la pensilina e il palo della linea. Prima, **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità
 invece che livelli nel grafo. Prima, **il rework audio chiuso** (A4-A6 in [`docs/rework-audio.md`](docs/rework-audio.md):
 persone, interfaccia, pannelli). Prima, **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
 secondarie con gli innesti sulla Gyeongbu. Prima, **mappa, traffico e incontri** (PR #35, §5.47-5.51): isolati di forma varia, rilievo e ponti
@@ -43,6 +44,7 @@ sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, g
 | dare un suono a un pannello (fruscio, cane, sirena lontana) | `docs/storico/26-regia-sonora.md` (§5.37) |
 | **toccare gli estremi delle strade**, le testate dei vicoli ciechi, il terreno attorno alle città o il bordo del mondo | `docs/storico/27-cuciture-della-mappa.md` (§5.38) |
 | **aggiungere un paese o una strada di campagna**, toccare i biomi, le livellette, gli innesti sulla Gyeongbu, lo stile hanok | `docs/storico/41-campagna.md` (§5.52) |
+| **dettagliare un landmark** (volumi a strati, `model`) o toccare **gli accessi metro** (dove stanno, sprite, colori delle linee) | `docs/storico/43-landmark-e-metro.md` (§5.54) |
 | **far passare una strada sopra un'altra** (cavalcavia, rampe, `level`/`lz`, chi si tocca e chi no) | `docs/storico/42-cavalcavia.md` (§5.53) |
 | far fare qualcosa al giocatore con i passanti (battute, rapine, piccoli fatti da risolvere) | `docs/storico/40-incontri.md` (§5.51) |
 | dare carattere ai guidatori (calmi, arrabbiati) o toccare le bande di moto | `docs/storico/39-temperamenti-e-bande.md` (§5.50) |
@@ -121,6 +123,7 @@ commenti resta valido: si risolve qui.
 | §5.51 Incontri per strada: parlare, rapinare, scippo, auto in panne | `docs/storico/40-incontri.md` |
 | §5.52 La campagna fra le città: biomi, paesi, strade secondarie, livellette, hanok | `docs/storico/41-campagna.md` |
 | §5.53 Il cavalcavia: la Statale 1 sopra la Gyeongbu, quota per entità | `docs/storico/42-cavalcavia.md` |
+| §5.54 Landmark a strati e ingressi metro sul marciapiede | `docs/storico/43-landmark-e-metro.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |

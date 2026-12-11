@@ -18,6 +18,7 @@ import { signalAxis } from '../world/roadgraph.js';
 import { drawOverpass, drawOverpassShadow, overpassesIn } from './overpassdraw.js';
 import { BUSINESSES as SHOP_BIZ } from '../world/interiors.js';
 import { assetFor, flatDetail } from './assets.js';
+import { drawLandmark, landmarkShadow, drawHanokRoof } from './landmarks.js';
 
 // Condizionatori e serbatoi sui tetti: se l'arredo ha il PNG, lo stesso sprite
 // della strada; altrimenti restano i rettangoli disegnati in `drawBuilding`.
@@ -165,6 +166,19 @@ export class Scene {
     const buildings = city.buildingGrid.queryRect(view.x, view.y, view.w, view.h, this._bq);
     for (const b of buildings) {
       if (b.isBelt) continue;
+      if (b.model) {
+        const hulls = landmarkShadow(b, sun, convexHull);
+        if (hulls) {
+          ctx.beginPath();
+          for (const hl of hulls) {
+            ctx.moveTo(hl[0].x, hl[0].y);
+            for (let i = 1; i < hl.length; i++) ctx.lineTo(hl[i].x, hl[i].y);
+            ctx.closePath();
+          }
+          ctx.fill();
+          continue;
+        }
+      }
       const hull = this.buildingShadow(b, sun);
       ctx.beginPath();
       ctx.moveTo(hull[0].x, hull[0].y);
@@ -539,6 +553,7 @@ export class Scene {
   }
 
   drawBuilding(ctx, b, cam, game) {
+    if (b.model && drawLandmark(ctx, b, cam, game)) return;
     const lamps = game.dayCycle.light.lamps;
     const h3d = projHeight(b);
     const f = h3d / PROJ;
@@ -826,11 +841,34 @@ export class Scene {
       return;
     }
 
+    if (p.type === 'metro_entrance') { this.drawMetroEntrance(ctx, p, spr, cam, ox, oy); return; }
+
     ctx.save();
     ctx.translate(p.x + ox * 0.65, p.y + oy * 0.65);
     if (p.rot) ctx.rotate(p.rot);
     ctx.drawImage(spr.canvas, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
     ctx.restore();
+  }
+
+  // Accesso metro: la pensilina segue il verso della strada (e si specchia perché la
+  // bocca guardi l'incrocio), il palo col pallino della linea resta sempre diritto.
+  drawMetroEntrance(ctx, p, spr, cam, ox, oy) {
+    const c = Math.cos(p.rot || 0), sn = Math.sin(p.rot || 0);
+    ctx.save();
+    ctx.translate(p.x + ox * 0.65, p.y + oy * 0.65);
+    ctx.rotate(p.rot || 0);
+    if (p.flip) ctx.scale(-1, 1);
+    ctx.drawImage(spr.canvas, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
+    ctx.restore();
+    const lx = (p.flip ? 1 : -1) * (spr.w / 2 - 3), ly = spr.h / 2 + 3;
+    const bx = p.x + lx * c - ly * sn, by = p.y + lx * sn + ly * c;
+    const f = 40 / PROJ;
+    const tx = bx + (bx - cam.cx) * f, ty = by + (by - cam.cy) * f;
+    ctx.strokeStyle = '#3a3f46';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+    const sign = getPropSprite({ type: 'metro_sign', word: p.word, accent: p.accent, tint: p.tint });
+    ctx.drawImage(sign.canvas, tx - sign.w / 2, ty - sign.h / 2, sign.w, sign.h);
   }
 
   drawVehicle(ctx, v, cam, game) {
@@ -1573,57 +1611,3 @@ function hexGlow(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
-/**
- * Tetto di un hanok (§5.52): gronda che sporge, file di coppi che scendono dal
- * colmo e il colmo chiaro con le punte rialzate. Niente condizionatori né
- * serbatoi: è la sagoma del tetto a dire che casa è.
- */
-function drawHanokRoof(ctx, b, rx, ry) {
-  const o = 5;
-  const along = b.w >= b.h;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(rx - o + 2, ry - o + 3, b.w + o * 2, b.h + o * 2);
-  ctx.fillStyle = b.roofColor;
-  ctx.beginPath();
-  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
-  ctx.clip();
-  ctx.lineWidth = 1.4;
-  const len = along ? b.w + o * 2 : b.h + o * 2;
-  for (let t = 3; t < len; t += 4.5) {
-    ctx.strokeStyle = (t / 4.5) % 2 < 1 ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.09)';
-    ctx.beginPath();
-    if (along) { ctx.moveTo(rx - o + t, ry - o); ctx.lineTo(rx - o + t, ry + b.h + o); }
-    else { ctx.moveTo(rx - o, ry - o + t); ctx.lineTo(rx + b.w + o, ry - o + t); }
-    ctx.stroke();
-  }
-  // Falde: quella verso il sole più chiara.
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
-  if (along) ctx.fillRect(rx - o, ry - o, b.w + o * 2, b.h / 2 + o);
-  else ctx.fillRect(rx - o, ry - o, b.w / 2 + o, b.h + o * 2);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
-  ctx.stroke();
-  const cx = rx + b.w / 2;
-  const cy = ry + b.h / 2;
-  const half = (along ? b.w : b.h) / 2 - 2;
-  ctx.fillStyle = '#d8d4c8';
-  if (along) ctx.fillRect(cx - half, cy - 2.5, half * 2, 5);
-  else ctx.fillRect(cx - 2.5, cy - half, 5, half * 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  if (along) ctx.fillRect(cx - half, cy + 1.5, half * 2, 1);
-  else ctx.fillRect(cx + 1.5, cy - half, 1, half * 2);
-  ctx.fillStyle = '#e8e4d8';
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    if (along) ctx.arc(cx + s * half, cy, 3.6, 0, 6.2832);
-    else ctx.arc(cx, cy + s * half, 3.6, 0, 6.2832);
-    ctx.fill();
-  }
-}

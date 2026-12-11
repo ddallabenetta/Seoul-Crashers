@@ -6,9 +6,10 @@ import { SpatialGrid } from '../core/spatial.js';
 import { createKorea, AREAS } from './korea.js';
 import { vitaNegliIsolati } from './blocklife.js';
 import { nearestActiveLine, rectIntersectsRoad, rectsOverlap } from './roadclearance.js';
+import { metroLine } from './metrolines.js';
 
-const ENTRANCE_W = 86;
-const ENTRANCE_H = 58;
+const ENTRANCE_W = 74;
+const ENTRANCE_H = 36;
 const BOUNDARY_DEPTH = 64;
 
 function reindex(city) {
@@ -100,68 +101,52 @@ function reindex(city) {
     return true;
   };
   const entranceSpot = (station) => {
-    // La collisione è quadrata e copre anche il totem laterale dello sprite.
-    // Le proposte sono sugli angoli dell'incrocio o lungo un singolo asse: mai
-    // in mezzo alle corsie, anche quando la fermata editoriale è un nodo.
+    // Un accesso vero sta sul marciapiede, lungo la strada, col lato lungo parallelo al
+    // cordolo: prima agli angoli dell'incrocio della fermata, poi più in là lungo le
+    // stesse due strade. Mai di sbieco. Nel riferimento dello sprite la strada è in
+    // basso (+y) e la bocca della scala a sinistra (-x).
     const W = ENTRANCE_W, H = ENTRANCE_H;
-    const supplied = city.metroEntrances.find((e) => e.stationId === station.id);
-    const tries = [];
-    if (supplied) tries.push({ x: supplied.x, y: supplied.y, rot: supplied.rot || 0 });
     const v = nearestActiveLine(city, 'v', station.x, station.y);
     const h = nearestActiveLine(city, 'h', station.x, station.y);
-    const gap = 12;
-    if (h) {
-      const corner = v ? v.width / 2 + W / 2 + gap : 0;
-      const tangents = v
-        ? [-corner, corner, -corner - 72, corner + 72, -corner - 144, corner + 144]
-        : [0, -76, 76, -152, 152, -228, 228];
-      for (const side of [-1, 1]) for (const tangent of tangents) {
-        tries.push({
-          x: station.x + tangent,
-          y: h.c + side * (h.width / 2 + H / 2 + gap),
-          rot: side > 0 ? Math.PI : 0,
-          w: W, h: H,
-        });
+    const gap = 6;
+    const tries = [];
+    const along = (cross) => {
+      const corner = cross ? cross.width / 2 + W / 2 + gap : 0;
+      const ts = [];
+      if (cross) ts.push(-corner, corner);
+      for (let k = cross ? 1 : 0; k <= 9; k++) {
+        const t = corner + k * 40;
+        if (t === 0) ts.push(0); else ts.push(-t, t);
       }
+      return ts;
+    };
+    if (h) for (const t of along(v)) for (const side of [-1, 1]) {
+      tries.push({ x: station.x + t, y: h.c + side * (h.width / 2 + H / 2 + gap), w: W, h: H, t, ax: 1, ay: 0, rot: side > 0 ? Math.PI : 0 });
     }
-    if (v) {
-      const corner = h ? h.width / 2 + W / 2 + gap : 0;
-      const tangents = h
-        ? [-corner, corner, -corner - 72, corner + 72, -corner - 144, corner + 144]
-        : [0, -76, 76, -152, 152, -228, 228];
-      for (const side of [-1, 1]) for (const tangent of tangents) {
-        tries.push({
-          x: v.c + side * (v.width / 2 + H / 2 + gap),
-          y: station.y + tangent,
-          rot: side > 0 ? -Math.PI / 2 : Math.PI / 2,
-          w: H, h: W,
-        });
-      }
+    if (v) for (const t of along(h)) for (const side of [-1, 1]) {
+      tries.push({ x: v.c + side * (v.width / 2 + H / 2 + gap), y: station.y + t, w: H, h: W, t, ax: 0, ay: 1, rot: side > 0 ? Math.PI / 2 : -Math.PI / 2 });
     }
-    for (const p of tries) {
-      const pw = p.w || W, ph = p.h || H;
-      const x = p.x - pw / 2;
-      const y = p.y - ph / 2;
-      if (dryRect(x, y, pw, ph)) return { x: p.x, y: p.y, w: pw, h: ph, rot: p.rot || 0 };
-    }
+    // Prima i posti più vicini alla fermata, a parità gli angoli dell'incrocio.
+    tries.sort((a, b) => Math.abs(a.t) - Math.abs(b.t));
+    const done = (p) => {
+      // La bocca della scala guarda verso l'incrocio: chi arriva dalle strisce ci entra dritto.
+      const ox = Math.cos(p.rot), oy = Math.sin(p.rot);
+      const flip = p.t !== 0 && Math.sign(p.t) * (p.ax * ox + p.ay * oy) < 0;
+      return { x: p.x, y: p.y, w: p.w, h: p.h, rot: p.rot, flip };
+    };
+    for (const p of tries) if (dryRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)) return done(p);
     // Nelle zone più fitte una vera uscita metro occupa il piano terra di un
-    // lotto d'angolo. Se entro il primo isolato non esiste un vuoto, riserviamo
-    // quel piccolo fronte eliminando al massimo due volumi procedurali; landmark
-    // e infrastrutture restano intoccabili.
-    for (const p of tries) {
-      const pw = p.w || W, ph = p.h || H;
-      const x = p.x - pw / 2;
-      const y = p.y - ph / 2;
-      if (reserveRect(x, y, pw, ph)) return { x: p.x, y: p.y, w: pw, h: ph, rot: p.rot || 0 };
-    }
+    // lotto d'angolo: si toglie al massimo un paio di volumi qualunque, mai
+    // landmark o infrastrutture.
+    for (const p of tries) if (Math.abs(p.t) <= 200 && reserveRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)) return done(p);
     // Una fermata in una geografia personalizzata può non avere un incrocio
-    // completo. Il fallback allarga la ricerca, ma conserva il veto stradale.
+    // completo: si allarga la ricerca, sempre in asse e lontano dalla carreggiata.
     for (let r = 96; r <= 1200; r += 24) {
       for (let i = 0; i < 24; i++) {
         const a = Math.PI * 2 * i / 24;
         const x = station.x + Math.cos(a) * r - W / 2;
         const y = station.y + Math.sin(a) * r - H / 2;
-        if (dryRect(x, y, W, H)) return { x: x + W / 2, y: y + H / 2, w: W, h: H, rot: a + Math.PI };
+        if (dryRect(x, y, W, H)) return { x: x + W / 2, y: y + H / 2, w: W, h: H, rot: Math.sin(a) > 0 ? Math.PI : 0, flip: false };
       }
     }
     throw new Error(`Nessun marciapiede libero per l'accesso ${station.id}`);
@@ -178,6 +163,7 @@ function reindex(city) {
       kind: 'metro-entrance', hangul: '지하철', visible: true,
       angle: spot.rot,
     });
+    const line = metroLine(station.region, (station.lines || [])[0]);
     station.entrance = entrance;
     let prop = city.props.find((p) => p.stationId === station.id);
     if (!prop) {
@@ -186,8 +172,9 @@ function reindex(city) {
     }
     Object.assign(prop, {
       type: 'metro_entrance', x: spot.x, y: spot.y, rot: entrance.angle,
-      z: 44, solid: true, r: ENTRANCE_W / 2, collisionW: spot.w, collisionH: spot.h,
-      word: 'M', accent: '#54d7ff',
+      z: 18, solid: true, r: ENTRANCE_W / 2, collisionW: spot.w, collisionH: spot.h,
+      flip: spot.flip, word: line.label, accent: line.color,
+      tint: station.region === 'busan' ? 1 : station.region === 'jeju' ? 2 : 0,
       metroEntrance: true,
     });
   }
@@ -251,8 +238,22 @@ function reindex(city) {
     }
     return { x: station.x, y: station.y };
   };
+  // Si esce dalla bocca della scala, sul marciapiede davanti: se lì c'è posto.
+  const mouth = (e) => {
+    if (!e || typeof e.angle !== 'number') return null;
+    const c = Math.cos(e.angle), sn = Math.sin(e.angle), k = e.flip ? 1 : -1;
+    // Davanti alla bocca; se lì comincia la strada, accanto alla bocca verso i palazzi.
+    for (const [lx, ly] of [[ENTRANCE_W / 2 + 14, 0], [ENTRANCE_W / 2 + 14, -10], [ENTRANCE_W / 2 - 12, -(ENTRANCE_H / 2 + 14)]]) {
+      const x = e.x + (lx * k) * c - ly * sn, y = e.y + (lx * k) * sn + ly * c;
+      if (city.isWater(x, y) || (typeof city.isOnRoad === 'function' && city.isOnRoad(x, y))) continue;
+      const hit = city.solidGrid.queryCircle(x, y, 12).some((o) =>
+        x > o.x - 12 && x < o.x + o.w + 12 && y > o.y - 12 && y < o.y + o.h + 12);
+      if (!hit) return { x, y };
+    }
+    return null;
+  };
   for (const station of city.transitStations || []) {
-    const p = freeArrival(station.entrance || station);
+    const p = mouth(station.entrance) || freeArrival(station.entrance || station);
     station.arrivalX = p.x;
     station.arrivalY = p.y;
     station.entrance.approachX = p.x;
