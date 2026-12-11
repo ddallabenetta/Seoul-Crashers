@@ -1,16 +1,16 @@
-// La Corea di Seoul Crashers è **una mappa sola**. Seoul, Busan e Jeju non sono
-// più tre mondi che si escludono: sono tre porzioni dello stesso spazio di
-// coordinate, disposte come stanno davvero (Seoul a nord-ovest, Busan a
-// sud-est, Jeju al largo, a sud), collegate dall'autostrada Gyeongbu e separate
-// dal mare dove il mare c'è per davvero.
+// Seoul Crashers' Korea is **a single map**. Seoul, Busan and Jeju are no
+// longer three mutually exclusive worlds: they're three portions of the same
+// coordinate space, laid out as they really are (Seoul to the north-west, Busan to the
+// south-east, Jeju offshore, to the south), connected by the Gyeongbu motorway and separated
+// by the sea where the sea really is.
 //
-// I tre generatori restano intatti e continuano a lavorare in coordinate locali:
-// qui si traslano i **dati** (edifici, isolati, maglia, grafo) nello spazio di
-// mondo e si lasciano invece **locali** i pochi campi che le loro funzioni
-// geografiche leggono per riferimento (`piers`, `river`, `coastAt`, `w`, `h`).
-// È l'unico modo di riusare `isWater` e `elevationAt` di ciascuna regione senza
-// riscriverli: le funzioni composte qui sotto convertono mondo → locale e
-// delegano. Tradurre anche quei campi le romperebbe in silenzio.
+// The three generators stay intact and keep working in local coordinates:
+// here the **data** (buildings, blocks, grid, graph) are translated into world
+// space, while the few fields their geographic functions read by reference are
+// left **local** (`piers`, `river`, `coastAt`, `w`, `h`).
+// It's the only way to reuse each region's `isWater` and `elevationAt` without
+// rewriting them: the composite functions below convert world → local and
+// delegate. Translating those fields too would silently break them.
 import { Rng } from '../core/rng.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { generateCity } from './citygen.js';
@@ -21,29 +21,29 @@ import { createJejuCity } from './jeju.js';
 import { chaikin, resample } from './netgen.js';
 import { addCampagna, makeBiomes, paeseAt, PAESI } from './campagna.js';
 
-// Dimensione del mondo unificato. Le tre città conservano la taglia che avevano;
-// quello che si aggiunge è la campagna del corridoio e il mare del sud.
+// Size of the unified world. The three cities keep the size they had;
+// what's added is the corridor's countryside and the southern sea.
 export const KOREA = { w: 16800, h: 24000 };
 
-// Le origini rispettano gli orientamenti reali: Busan è a sud-est di Seoul, Jeju
-// è a sud-ovest di Busan e staccata dalla terraferma. Le distanze sono
-// compresse — come tutto il resto del gioco, dove 12 px valgono un metro — ma i
-// rapporti restano leggibili su una carta.
+// The origins respect the real orientations: Busan is south-east of Seoul, Jeju
+// is south-west of Busan and detached from the mainland. The distances are
+// compressed — like everything else in the game, where 12 px are a metre — but the
+// relationships stay readable on a map.
 export const AREAS = [
   { id: 'seoul', name: 'Seoul', hangul: '서울', x: 0, y: 0 },
   { id: 'busan', name: 'Busan', hangul: '부산', x: 9600, y: 10400 },
   { id: 'jeju', name: 'Jeju', hangul: '제주', x: 3200, y: 17800 },
 ];
 
-// Quota dell'autostrada Gyeongbu nel corridoio: sta fra il bordo sud di Seoul
-// (7200) e il bordo nord di Busan (10400), cioè in aperta campagna.
+// The Gyeongbu motorway's y in the corridor: it lies between Seoul's south edge
+// (7200) and Busan's north edge (10400), that is in open countryside.
 const EXPRESSWAY_Y = 9200;
 const EXPRESSWAY_W = 144;
-// Larghezza (px) del raccordo di quota fra il bordo di una città e il rilievo di
-// campagna. 560 bastava per una pianura; sul lato est di Seoul, che scende di
-// 100 px in 300, faceva una parete.
+// Width (px) of the altitude blend between a city's edge and the countryside
+// relief. 560 was enough for a plain; on Seoul's east side, which drops
+// 100 px in 300, it made a wall.
 const EDGE_BLEND = 1300;
-// Raccordo (px) fra il piano di un paese e il rilievo attorno (§5.52).
+// Blend (px) between a village's level ground and the relief around it (§5.52).
 const PIANO_PAESE = 800;
 
 const sm = (t) => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); };
@@ -70,17 +70,17 @@ function valueNoise(x, y, s) {
 }
 
 // ---------------------------------------------------------------------------
-// TRASLAZIONE
+// TRANSLATION
 // ---------------------------------------------------------------------------
 
 /**
- * Sposta nello spazio di mondo tutto quello che il gioco *disegna e interroga*
- * di una regione. Non tocca `piers`, `river`, `coastAt`, `waterX/quayX`, `w/h`:
- * sono i riferimenti che le closure geografiche della regione leggono a ogni
- * chiamata, e restano in coordinate locali per costruzione (vedi l'intestazione).
- * Il `WeakSet` serve perché il grafo di oggetti è pieno di alias — il cortile di
- * un isolato è anche uno dei suoi `yards`, il territorio di una banda è il
- * cortile su cui è dipinto — e spostarne uno due volte lo manderebbe altrove.
+ * Moves everything the game *draws and queries* about a region into world
+ * space. It doesn't touch `piers`, `river`, `coastAt`, `waterX/quayX`, `w/h`:
+ * they're the references the region's geographic closures read on every
+ * call, and they stay in local coordinates by construction (see the header).
+ * The `WeakSet` is needed because the object graph is full of aliases — a block's
+ * courtyard is also one of its `yards`, a gang's territory is the
+ * courtyard it's painted on — and moving one twice would send it elsewhere.
  */
 function shiftCity(city, dx, dy) {
   const seen = new WeakSet();
@@ -127,9 +127,9 @@ function shiftCity(city, dx, dy) {
     if (typeof e.approachX === 'number') { e.approachX += dx; e.approachY += dy; }
   }
 
-  // `marks` viaggia con `segments`: sono le stesse coordinate lungo la linea.
-  // Dimenticarne uno dei due lascia la segnaletica dove la città *era*, cioè
-  // sparsa in mezzo alla campagna e sul mare, senza un pixel di asfalto sotto.
+  // `marks` travels with `segments`: they're the same coordinates along the line.
+  // Forgetting one of the two leaves the markings where the city *was*, that is
+  // scattered in the middle of the countryside and over the sea, without a pixel of asphalt underneath.
   for (const l of city.vLines || []) {
     l.c += dx;
     for (const s of l.segments) { s[0] += dy; s[1] += dy; }
@@ -146,17 +146,17 @@ function shiftCity(city, dx, dy) {
 }
 
 /**
- * I tratti su cui va disegnata la segnaletica: fra un incrocio e il successivo,
- * non da capo a fondo linea. Prima li ricavava il renderer leggendo `on[]` con
- * l'indice della perpendicolare — un'informazione che smette di avere senso
- * appena le maglie di tre città finiscono nello stesso array. Si calcolano qui,
- * finché gli indici sono ancora quelli della regione, e poi viaggiano con la
- * linea come i suoi `segments`.
+ * The stretches on which the markings must be drawn: between one junction and the next,
+ * not from one end of the line to the other. Before, the renderer derived them by reading `on[]` with
+ * the index of the perpendicular — information that stops making sense
+ * as soon as three cities' grids end up in the same array. They're computed here,
+ * while the indices are still the region's, and then travel with the
+ * line like its `segments`.
  */
 function buildLaneMarks(city) {
   const axis = (lines, perp) => {
     for (const l of lines) {
-      // Le linee di `netgen` (Busan, Jeju) portano già i loro `marks`.
+      // `netgen`'s lines (Busan, Jeju) already carry their `marks`.
       if (!l.on && l.marks) continue;
       l.marks = [];
       if (!l.on) { for (const [a, b] of l.segments) l.marks.push([a, b]); continue; }
@@ -173,13 +173,13 @@ function buildLaneMarks(city) {
 }
 
 // ---------------------------------------------------------------------------
-// GEOGRAFIA FUORI DALLE CITTÀ
+// GEOGRAPHY OUTSIDE THE CITIES
 // ---------------------------------------------------------------------------
-// Fuori dai tre rettangoli non c'è un generatore: c'è un profilo di coste
-// scritto a mano. Vale la stessa regola della sagoma di Seoul (§3, «la forma
-// della città è un campo»): a valle nessuno sa niente di forme, si legge solo
-// questa maschera. Le curve sono scelte perché combacino con il bordo delle
-// città — una costa che sconfina di mille pixel si vede subito come un taglio.
+// Outside the three rectangles there's no generator: there's a hand-written
+// coastline profile. The same rule as Seoul's outline applies (§3, “the shape
+// of the city is a field”): downstream nobody knows anything about shapes, only
+// this mask is read. The curves are chosen so that they match the cities'
+// edges — a coast that strays by a thousand pixels shows up at once as a cut.
 
 function makeGeography(seoul) {
   const seoulCoastEnd = seoul.coastAt(seoul.h - 1);
@@ -187,36 +187,36 @@ function makeGeography(seoul) {
   const hanMid = (seoul.river.y0 + seoul.river.y1) / 2;
   const hanHalf = (seoul.river.y1 - seoul.river.y0) / 2;
 
-  // Costa occidentale: riprende esattamente la battigia di Seoul dove la mappa
-  // della capitale finisce, poi scende verso sud allargandosi.
+  // West coast: it picks up exactly Seoul's shoreline where the capital's map
+  // ends, then goes south, widening.
   const westCoast = (y) => seoulCoastEnd + 1000 * sm((y - seoul.h) / 6500)
     + 280 * Math.sin((y - seoul.h) / 950);
-  // Costa meridionale: la penisola finisce qui, e sotto c'è solo il mare che
-  // separa la terraferma da Jeju.
+  // South coast: the peninsula ends here, and below there's only the sea that
+  // separates the mainland from Jeju.
   const southCoastBase = (x) => 14200 + 1900 * sm((x - 1500) / 11000) + 400 * Math.sin(x / 1600 + 0.7);
-  // A sud di Busan è tutto mare: la maschera della città ha l'acqua sul bordo basso, e
-  // fuori dal rettangolo la terra non deve ricominciare (§5.41). Il raccordo parte
-  // a ovest, dove la costa della penisola scende da sola.
+  // South of Busan it's all sea: the city's mask has water on its bottom edge, and
+  // outside the rectangle land mustn't start again (§5.41). The blend starts
+  // in the west, where the peninsula's coast goes down by itself.
   const busanSouth = busan.y + BUSAN_WORLD.h - 12;
   const southCoast = (x) => {
     const k = sm((x - 8300) / 1300);
     return southCoastBase(x) * (1 - k) + busanSouth * k;
   };
-  // Costa orientale (Mar dell'Est): stretta a nord, larga all'altezza di Busan.
+  // East coast (East Sea): narrow in the north, wide at Busan's latitude.
   const eastCoastBase = (y) => Math.min(KOREA.w - 120, 13000 + 3400 * sm((y - 1000) / 9000)
     + 320 * Math.sin(y / 1300));
-  // Il litorale di Haeundae: dal confine est di Busan in giù il mare comincia sul
-  // bordo del rettangolo, e la costa del Mar dell'Est vi si raccorda dall'alto.
+  // The Haeundae shoreline: from Busan's east border down, the sea begins on the
+  // rectangle's edge, and the East Sea coast joins it from above.
   const busanEast = busan.x + BUSAN_WORLD.w;
   const eastBlendY = busan.y + SEAM.eastY - 940;
   const eastCoast = (y) => {
     const t = sm((y - eastBlendY) / 940);
     return eastCoastBase(y) * (1 - t) + busanEast * t;
   };
-  // La baia di Jinhae, a ovest di Busan: senza, l'acqua che Busan ha sul proprio
-  // bordo occidentale finirebbe contro una parete di terra dritta.
-  // La fascia comincia dove comincia il mare di Busan sul suo bordo ovest (`SEAM`) e
-  // si allarga piano: partire dal bordo nord faceva una tacca dritta sul rettangolo.
+  // Jinhae bay, west of Busan: without it, the water Busan has on its own
+  // west edge would end against a straight wall of land.
+  // The band starts where Busan's sea starts on its west edge (`SEAM`) and
+  // widens slowly: starting from the north edge made a straight notch in the rectangle.
   const bayY0 = busan.y + SEAM.westY;
   const bayWest = (y) => busan.x - (300 + 1500 * sm((y - bayY0) / 2400)) * sm((y - bayY0) / 450);
 
@@ -225,8 +225,8 @@ function makeGeography(seoul) {
     if (y > southCoast(x)) return true;
     if (x > eastCoast(y)) return true;
     if (y > bayY0 && x < busan.x && x > bayWest(y)) return true;
-    // La coda del Han a est di Seoul: il fiume non può interrompersi sul bordo
-    // di un rettangolo, quindi si assottiglia fino a sparire fra le colline.
+    // The Han's tail east of Seoul: the river can't break off on the edge
+    // of a rectangle, so it thins until it vanishes among the hills.
     if (x >= seoul.w && x < seoul.w + 1300) {
       const half = hanHalf * (1 - (x - seoul.w) / 1300);
       if (Math.abs(y - hanMid) < half) return true;
@@ -234,8 +234,8 @@ function makeGeography(seoul) {
     return false;
   };
 
-  // Rilievo di campagna: la dorsale dei Taebaek segue la costa orientale, ed è
-  // quello che rende il corridoio Seoul-Busan un viaggio invece di una pianura.
+  // Countryside relief: the Taebaek ridge follows the east coast, and it's
+  // what makes the Seoul-Busan corridor a journey instead of a plain.
   const ruralElevation = (x, y) => {
     const ridge = eastCoast(y) - 1900;
     const dn = Math.abs(x - ridge) / 1500;
@@ -251,9 +251,9 @@ function makeGeography(seoul) {
   return { seaAt, ruralElevation, ruralUrbanity, westCoast, southCoast, eastCoast, biomes };
 }
 
-// Tre identità per la campagna. L'`id` resta uno dei sette canonici perché è la
-// chiave con cui i mercati e le statistiche indicizzano il mondo: quello che
-// cambia è il nome che il giocatore legge sul cartello.
+// Three identities for the countryside. The `id` stays one of the seven canonical ones because it's the
+// key by which markets and stats index the world: what
+// changes is the name the player reads on the sign.
 function countryDistricts() {
   const base = {
     id: 'gyeonggi',
@@ -286,7 +286,7 @@ function countryDistricts() {
 }
 
 // ---------------------------------------------------------------------------
-// GRAFO UNIFICATO
+// UNIFIED GRAPH
 // ---------------------------------------------------------------------------
 
 function mergeGraphs(parts, w, h) {
@@ -297,8 +297,8 @@ function mergeGraphs(parts, w, h) {
   }
   for (const part of parts) {
     for (const e of part.city.graph.edges) {
-      // `a`/`b` erano indici nella numerazione della regione: si rileggono dai
-      // nodi, che hanno appena ricevuto quella del mondo.
+      // `a`/`b` were indices in the region's numbering: they're re-read from the
+      // nodes, which have just received the world's.
       e.a = part.city.graph.nodes[e.a].id;
       e.b = part.city.graph.nodes[e.b].id;
       e.id = edges.length;
@@ -320,9 +320,9 @@ function finishGraph(nodes, edges, w, h) {
       edge: e,
     });
   }
-  // Il nodo più vicino serve allo sbloccaggio del traffico e agli inseguimenti:
-  // su un mondo lungo 24.000 px una scansione lineare di tutti i nodi comincia a
-  // pesare, quindi si passa dallo stesso indice spaziale degli archi.
+  // The nearest node is needed for unjamming traffic and for chases:
+  // on a world 24,000 px long a linear scan of all the nodes starts to
+  // weigh, so it goes through the same spatial index as the edges.
   const nodeGrid = new SpatialGrid(w, h, 320);
   for (const n of usable) nodeGrid.insertRect({ x: n.x - 2, y: n.y - 2, w: 4, h: 4, node: n });
 
@@ -380,9 +380,9 @@ function makeNode(id, x, y) {
     id, x, y, vi: -1, hi: -1,
     vWidth: EXPRESSWAY_W, hWidth: EXPRESSWAY_W,
     arterial: true,
-    // Niente lanterne in autostrada: un semaforo su una carreggiata a scorrimento
-    // veloce fermerebbe il traffico in mezzo alla campagna, senza nessuno che
-    // debba attraversare.
+    // No lanterns on the motorway: a traffic light on a fast
+    // carriageway would stop the traffic in the middle of the countryside, with nobody
+    // needing to cross.
     signal: false,
     tOffset: 0,
     claimAxis: null,
@@ -414,17 +414,17 @@ function connect(edges, na, nb, axis) {
 }
 
 /**
- * Nodo d'innesto dell'autostrada su una regione: il più vicino al bordo dentro
- * una finestra di ascisse, **e** con lo stub verso la campagna libero da
- * landmark. Sui volumi ordinari il casello passa sopra e `regions.reindex` li
- * toglie — è quello che succede quando si buca una città con un'autostrada — ma
- * un landmark non si demolisce: lì l'innesto si sposta di una linea.
+ * The motorway's junction node on a region: the one nearest the edge within
+ * a window of abscissae, **and** with the stub towards the countryside clear of
+ * landmarks. Over ordinary volumes the toll plaza passes on top and `regions.reindex`
+ * removes them — it's what happens when you bore a motorway through a city — but
+ * a landmark isn't demolished: there the junction moves by one line.
  */
 function borderNode(city, { minX, maxX, south, edgeY, water }) {
   const inWindow = city.graph.usableNodes.filter((n) => n.x >= minX && n.x <= maxX);
-  // L'innesto va su un'**arteria**. Attaccare una carreggiata da 144 px a una via
-  // secondaria da 76 produce esattamente lo scalino che si vede a schermo, e le
-  // corsie della corsia esterna (offset 54) finirebbero fuori dall'asfalto.
+  // The junction goes onto an **arterial**. Attaching a 144 px carriageway to a 76 px
+  // side street produces exactly the step you see on screen, and the
+  // outer lane's lanes (offset 54) would end up off the asphalt.
   const arterials = inWindow.filter((n) => n.vWidth >= 120);
   const ranked = (arterials.length ? arterials : inWindow)
     .sort((a, b) => (south ? b.y - a.y : a.y - b.y));
@@ -440,22 +440,22 @@ function borderNode(city, { minX, maxX, south, edgeY, water }) {
   return ranked[0] || null;
 }
 
-// Curvatura della Gyeongbu (§5.49). Il tracciato nasce da un poligono di controllo
-// smussato (Chaikin) e ricampionato in corde di CURVE_STEP px: ogni corda è un arco
-// del grafo, abbastanza corta da sembrare una curva e abbastanza lunga da non
-// moltiplicare i nodi. CURVE_WAVE è l'ampiezza delle anse sul rettilineo lungo:
-// sotto i 400 px perché M9 e Kkachi riconoscono la Gyeongbu da una fascia di quota.
+// The Gyeongbu's curvature (§5.49). The route is born from a control polygon
+// smoothed (Chaikin) and resampled into chords of CURVE_STEP px: each chord is a graph
+// edge, short enough to look like a curve and long enough not to
+// multiply the nodes. CURVE_WAVE is the amplitude of the bends on the long straight:
+// under 400 px because M9 and Kkachi recognise the Gyeongbu by a band of y.
 const CURVE_STEP = 120;
 const CURVE_WAVE = 240;
-const CURVE_TURN = 1100;   // raggio a spanne dei due curvoni d'uscita e d'entrata
+const CURVE_TURN = 1100;   // rough radius of the two big exit and entry curves
 
 /**
- * L'autostrada Gyeongbu (경부고속도로). Fino al §5.49 era fatta di tre rettilinei
- * ortogonali, perché tutta la geometria del gioco lo era; ora è la prima strada
- * curva: una catena di archi obliqui, disegnata a parte (`korea.curves`) e
- * guidata come ogni altro arco del grafo, quindi ci passano il traffico civile,
- * le volanti e chiunque insegua qualcuno. I nodi intermedi sono `shape`: punti
- * di forma, non incroci.
+ * The Gyeongbu motorway (경부고속도로). Until §5.49 it was made of three orthogonal
+ * straights, because all the game's geometry was; now it's the first curved
+ * road: a chain of oblique edges, drawn separately (`korea.curves`) and
+ * driven like any other graph edge, so civilian traffic,
+ * squad cars and anyone chasing someone use it. The intermediate nodes are `shape`: shape
+ * points, not junctions.
  */
 function addExpressway(korea, parts) {
   const seoul = parts[0];
@@ -472,10 +472,10 @@ function addExpressway(korea, parts) {
   const Y = EXPRESSWAY_Y;
   const x0 = exit.x, x1 = entry.x;
   const sgn = x1 > x0 ? 1 : -1;
-  // Un poligono a gomiti: i due angoli diventano i curvoni, i vertici in mezzo le
-  // anse. Chaikin taglia un quarto di ogni lato, quindi il raggio dei curvoni lo
-  // decide la lunghezza dei lati che vi arrivano, e il primo e l'ultimo tratto
-  // restano dritti e verticali: il raccordo con la via della città.
+  // An elbowed polygon: the two corners become the big curves, the vertices in between the
+  // bends. Chaikin cuts a quarter of each side, so the big curves' radius is
+  // decided by the length of the sides reaching them, and the first and last stretches
+  // stay straight and vertical: the join with the city street.
   const ctrl = [[x0, exit.y], [x0, Y]];
   const xa = x0 + sgn * CURVE_TURN, xb = x1 - sgn * CURVE_TURN;
   const bends = Math.max(1, Math.round(Math.abs(xb - xa) / 1900));
@@ -503,8 +503,8 @@ function addExpressway(korea, parts) {
     prev = n;
   }
 
-  // Segnaletica: dall'uscita di Seoul parte subito (lì non c'è un incrocio, la via
-  // diventa autostrada), all'entrata di Busan si ferma prima dell'incrocio.
+  // Markings: from the Seoul exit they start at once (there's no junction there, the street
+  // becomes motorway), at the Busan entrance they stop before the junction.
   const curve = {
     pts: pts.map(([x, y]) => ({ x, y })),
     width: EXPRESSWAY_W, arterial: true, expressway: true,
@@ -512,8 +512,8 @@ function addExpressway(korea, parts) {
   };
   korea.curves.push(curve);
 
-  // La quota della Gyeongbu dove la x la incontra: il tracciato è monotono in x
-  // sul rettilineo lungo, ed è lì che la cercano M9, Kkachi e le aree di servizio.
+  // The Gyeongbu's y where x meets it: the route is monotonic in x
+  // on the long straight, and that's where M9, Kkachi and the service areas look for it.
   const yAt = (x) => {
     let best = Y, bd = Infinity;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -531,10 +531,10 @@ function addExpressway(korea, parts) {
 }
 
 /**
- * Due aree di servizio (휴게소) lungo la Gyeongbu. Un'autostrada di settemila
- * pixel senza niente da guardare è un corridoio, non un viaggio: bastano un
- * piazzale, un edificio e qualche albero perché il corridoio abbia due punti in
- * cui si può accostare.
+ * Two service areas (휴게소) along the Gyeongbu. A seven-thousand-pixel
+ * motorway with nothing to look at is a corridor, not a journey: a forecourt,
+ * a building and a few trees are enough to give the corridor two places
+ * where you can pull over.
  */
 function addRestStops(korea, route, district) {
   if (!route) return;
@@ -543,8 +543,8 @@ function addRestStops(korea, route, district) {
   const x1 = Math.max(route.bendA.x, route.bendB.x);
   for (const t of [0.3, 0.68]) {
     const side = t < 0.5 ? -1 : 1;
-    // Sul tratto più piatto vicino a `t`: un piazzale dritto accanto a una curva
-    // lascerebbe un cuneo di terra o finirebbe sull'asfalto.
+    // On the flattest stretch near `t`: a straight forecourt next to a curve
+    // would leave a wedge of earth or end up on the asphalt.
     let cx = x0 + (x1 - x0) * t, flat = Infinity;
     for (let k = -8; k <= 8; k++) {
       const x = x0 + (x1 - x0) * (t + k * 0.01);
@@ -589,14 +589,14 @@ function addRestStops(korea, route, district) {
 }
 
 // ---------------------------------------------------------------------------
-// LIVELLETTE DELLE STRADE DI CAMPAGNA (§5.52)
+// COUNTRYSIDE ROAD GRADIENTS (§5.52)
 // ---------------------------------------------------------------------------
 
-// Una provinciale non sale e scende con ogni gobba del rilievo: ha una livelletta.
-// Il profilo della quota lungo la spezzata si media su ±LIVELLETTA_K corde, e
-// attorno alla carreggiata il terreno si raccorda a quel profilo su
-// LIVELLETTA_FASCIA px. Agli estremi il profilo torna quello vero, o la strada
-// arriverebbe al paese con un gradino.
+// A provincial road doesn't rise and fall with every bump of the relief: it has a grade line.
+// The altitude profile along the polyline is averaged over ±LIVELLETTA_K chords, and
+// around the carriageway the ground blends into that profile over
+// LIVELLETTA_FASCIA px. At the ends the profile goes back to the real one, or the road
+// would reach the village with a step.
 const LIVELLETTA_K = 7;
 const LIVELLETTA_FASCIA = 200;
 
@@ -651,34 +651,34 @@ function livelletta(grid, x, y, e) {
 }
 
 // ---------------------------------------------------------------------------
-// CUCITURE: LE STRADE CHE FINISCONO
+// SEAMS: THE ROADS THAT END
 // ---------------------------------------------------------------------------
 
-// Quanto asfalto resta oltre il nodo di un vicolo cieco: abbastanza perché
-// l'auto che inverte la marcia non sporga sulla testata, poca da non sembrare
-// una strada che continua.
-export const TESTATA_LUNGHEZZA = 44;  // apron dipinto sulle vie che finivano sul nodo
-// Un tratto che oltrepassa l'ultimo nodo di meno di così è ancora "un incrocio",
-// non uno spuntone: sono i pochi pixel d'arrotondamento fra `segments` e grafo.
+// How much asphalt remains beyond a dead end's node: enough for
+// the car turning round not to stick out over the head, little enough not to look like
+// a road that carries on.
+export const TESTATA_LUNGHEZZA = 44;  // apron painted on the streets that ended at the node
+// A stretch that goes past the last node by less than this is still “a junction”,
+// not a stub: it's the few pixels of rounding between `segments` and the graph.
 const SPUNTONE_MIN = 40;
 
 /**
- * Le linee di Seoul e di Busan arrivano fino al bordo della propria mappa
- * (100..7100), ma il grafo si ferma all'ultimo incrocio: oltre c'erano 70
- * spuntoni di asfalto senza strisce, non guidabili, che finivano in terra nuda.
- * Qui si accorciano **senza consumare rng** (è un passo sui dati già generati,
- * dopo la generazione: la maglia di Seoul e i luoghi delle missioni non si
- * muovono). Tre casi per ogni estremo di segmento:
- *  - il nodo ha un arco verso l'esterno: la strada continua, non si tocca (è il
- *    caso dell'innesto dell'autostrada);
- *  - il nodo è un vicolo cieco: l'asfalto si ferma `TESTATA_LUNGHEZZA` oltre il
- *    nodo e si registra una **testata** (`korea.testate`), che il renderer disegna;
- *  - il nodo è un incrocio e oltre c'è solo uno spuntone: si taglia al bordo
- *    dell'incrocio. Se lo spuntone arrivava all'argine del Han diventa un
- *    **accesso pedonale** al lungofiume (`korea.accessiFiume`), perché lì la via
- *    finiva sull'acqua apposta (citygen: «le verticali arrivano fino all'argine»).
- * Chi in futuro prolunga una via (T9c) toglie la sua testata con
- * `rimuoviTestata(city, nodo)` e allunga il segmento: il renderer legge la lista.
+ * Seoul's and Busan's lines reach the edge of their own map
+ * (100..7100), but the graph stops at the last junction: beyond there were 70
+ * asphalt stubs without markings, undrivable, ending in bare earth.
+ * Here they're shortened **without consuming rng** (it's a pass over already generated data,
+ * after generation: Seoul's grid and the mission locations don't
+ * move). Three cases for each segment end:
+ *  - the node has an edge going outwards: the road continues, it isn't touched (that's the
+ *    case of the motorway junction);
+ *  - the node is a dead end: the asphalt stops `TESTATA_LUNGHEZZA` beyond the
+ *    node and a **head** is recorded (`korea.testate`), which the renderer draws;
+ *  - the node is a junction and beyond it there's only a stub: it's cut at the edge
+ *    of the junction. If the stub reached the Han embankment it becomes a
+ *    **pedestrian access** to the riverside (`korea.accessiFiume`), because there the street
+ *    ended on the water on purpose (citygen: “the verticals reach the embankment”).
+ * Whoever extends a street in future (T9c) removes its head with
+ * `rimuoviTestata(city, nodo)` and lengthens the segment: the renderer reads the list.
  */
 function accorciaStrade(korea) {
   const nodes = korea.graph.usableNodes;
@@ -710,7 +710,7 @@ function accorciaStrade(korea) {
           const idx = sgn < 0 ? 0 : 1;
           const fine = s[idx];
           const spuntone = (fine - p) * sgn;
-          // Arco che esce dal nodo verso questo estremo lungo l'asse della linea.
+          // Edge leaving the node towards this end along the line's axis.
           const prosegue = n.out.some((o) => {
             const d = o.dir === 1 ? 1 : -1;
             const comp = vert ? o.edge.dy : o.edge.dx;
@@ -719,17 +719,17 @@ function accorciaStrade(korea) {
           if (prosegue) continue;
           if (n.out.length === 1) {
             const w = vert ? n.vWidth : n.hWidth;
-            // Chi inverte la marcia in fondo al vicolo **sborda** dal nodo (misurato:
-            // ~100 px su una via da 76, ~160 su un arteria da 144 (più la barriera)). L'asfalto deve
-            // coprire quel giro, o le auto finiscono sull'erba: la testata sta dopo.
+            // Whoever turns round at the end of the dead end **overhangs** the node (measured:
+            // ~100 px on a 76 street, ~160 on a 144 arterial (plus the barrier)). The asphalt must
+            // cover that turn, or cars end up on the grass: the head comes after.
             const giro = w + TESTATA_LUNGHEZZA;
             const target = p + sgn * (spuntone > 0 ? giro : TESTATA_LUNGHEZZA);
             if (spuntone > giro) s[idx] = target;
             testate.push({
               nodeId: n.id, x: n.x, y: n.y, axis, sgn, w,
-              // Dove finisce l'asfalto: il segmento (accorciato o già corto) o,
-              // quando la via si fermava sul nodo (Busan, Jeju), il bordo
-              // dell'apron dipinto.
+              // Where the asphalt ends: the segment (shortened or already short) or,
+              // when the street stopped at the node (Busan, Jeju), the edge
+              // of the painted apron.
               end: spuntone > 0 ? Math.min(Math.abs(fine - p), giro) * sgn + p : target,
             });
           } else if (spuntone > SPUNTONE_MIN) {
@@ -751,7 +751,7 @@ function accorciaStrade(korea) {
   korea.accessiFiume = accessi;
 }
 
-/** Toglie la testata di un nodo: serve a chi prolunga la via oltre il vicolo cieco. */
+/** Removes a node's head: it's for whoever extends the street beyond the dead end. */
 export function rimuoviTestata(city, node) {
   const i = (city.testate || []).findIndex((t) => t.nodeId === node.id);
   if (i < 0) return false;
@@ -761,16 +761,16 @@ export function rimuoviTestata(city, node) {
 
 
 // ---------------------------------------------------------------------------
-// SIEPI SUL CONFINE REALE
+// HEDGES ON THE REAL BORDER
 // ---------------------------------------------------------------------------
 
 /**
- * Le siepi di Busan e Jeju (§5.41). Quelle di Seoul stanno sul bordo del rettangolo
- * (`ground.drawSiepi`), perché lì la città finisce davvero contro la campagna. Busan
- * e Jeju hanno un'isola, un cuneo e una costa che non coincidono con il loro
- * rettangolo: il confine va cercato dove l'isolato urbano **guarda un campo** (o
- * terra aperta) e non una strada, il mare, un parco o un altro isolato urbano.
- * Restituisce i tratti nel formato di `drawSiepi`: `{ v, c, from, to }`.
+ * Busan's and Jeju's hedges (§5.41). Seoul's are on the rectangle's edge
+ * (`ground.drawSiepi`), because there the city really ends against the countryside. Busan
+ * and Jeju have an island, a wedge and a coast that don't coincide with their
+ * rectangle: the border must be looked for where the urban block **faces a field** (or
+ * open ground) and not a road, the sea, a park or another urban block.
+ * Returns the stretches in `drawSiepi`'s format: `{ v, c, from, to }`.
  */
 function calcolaSiepi(korea) {
   const grid = new SpatialGrid(KOREA.w, KOREA.h, 420);
@@ -815,7 +815,7 @@ function calcolaSiepi(korea) {
 }
 
 // ---------------------------------------------------------------------------
-// COSTRUZIONE
+// CONSTRUCTION
 // ---------------------------------------------------------------------------
 
 function buildSeoul() {
@@ -832,8 +832,8 @@ function buildSeoul() {
 function cloneDistrict(d, area, subW, subH) {
   return {
     ...d,
-    // Il seme di un distretto adesso è normalizzato **sul mondo**: è la
-    // coordinata con cui la carta ci scrive sopra l'etichetta.
+    // A district's seed is now normalised **on the world**: it's the
+    // coordinate at which the map writes its label.
     seed: { x: (area.x + d.seed.x * subW) / KOREA.w, y: (area.y + d.seed.y * subH) / KOREA.h },
     region: area.id,
     regionName: area.name,
@@ -848,7 +848,7 @@ const CONCAT = [
   'metroEntrances',
 ];
 
-/** Costruisce la mappa unica: tre città, un corridoio, un mare solo. */
+/** Builds the single map: three cities, a corridor, one sea. */
 export function createKorea() {
   const parts = [
     { ...AREAS[0], city: buildSeoul() },
@@ -858,8 +858,8 @@ export function createKorea() {
 
   const geo = makeGeography(parts[0].city);
 
-  // I distretti si clonano prima di traslare: quelli di Seoul sono gli oggetti
-  // globali di `districts.js`, e riscriverne il seme corromperebbe il modulo.
+  // Districts are cloned before translating: Seoul's are the global objects
+  // of `districts.js`, and rewriting their seed would corrupt the module.
   const districtOf = new Map();
   const districts = [];
   for (const part of parts) {
@@ -872,12 +872,12 @@ export function createKorea() {
   const country = countryDistricts();
   districts.push(...country);
 
-  // `citygen` chiude Seoul con una cintura di volumi solidi sui quattro margini:
-  // era il limite del mondo quando Seoul *era* il mondo. Qui a sud e a est di
-  // quel bordo c'è la campagna, e la cintura diventa un muro invisibile che
-  // impedisce di uscire dalla capitale in auto — che è esattamente quello che
-  // questa tappa esiste per permettere. Il limite del mondo adesso è uno solo, e
-  // lo mette `regions.reindex` ai bordi della Corea.
+  // `citygen` closes Seoul with a belt of solid volumes on its four margins:
+  // it was the world's limit when Seoul *was* the world. Here south and east of
+  // that edge there's countryside, and the belt becomes an invisible wall that
+  // prevents driving out of the capital — which is exactly what
+  // this stage exists to allow. The world's limit is now a single one, and
+  // `regions.reindex` puts it at Korea's edges.
   const seoulCity = parts[0].city;
   seoulCity.buildings = seoulCity.buildings.filter((b) => !b.isBelt);
 
@@ -920,8 +920,8 @@ export function createKorea() {
     for (const l of part.city.hLines) korea.hLines.push(l);
   }
 
-  // `piers`, `river` e i limiti dell'acqua di ogni regione restano locali perché
-  // le loro `isWater` li leggono: al mondo servono delle copie già traslate.
+  // Each region's `piers`, `river` and water limits stay local because
+  // their `isWater` reads them: the world needs copies already translated.
   korea.piers = [];
   for (const part of parts) {
     for (const p of part.city.piers || []) {
@@ -936,8 +936,8 @@ export function createKorea() {
     y1: seoulRiver.y1 + seoulPart.y,
     bridges: (seoulRiver.bridges || []).map((b) => ({ ...b, x: b.x + seoulPart.x })),
   };
-  // Seoul conserva il disegno editoriale del Han e del mare occidentale: il
-  // renderer lo usa solo dentro questo rettangolo, e altrove campiona `isWater`.
+  // Seoul keeps the editorial drawing of the Han and of the western sea: the
+  // renderer uses it only inside this rectangle, and elsewhere samples `isWater`.
   korea.seoulArea = {
     x0: seoulPart.x, y0: seoulPart.y,
     x1: seoulPart.x + seoulPart.city.w, y1: seoulPart.y + seoulPart.city.h,
@@ -952,11 +952,11 @@ export function createKorea() {
   korea.airport = null;
   korea.port = null;
 
-  // --- campi geografici composti ---------------------------------------------
+  // --- composite geographic fields ------------------------------------------
   korea.isWater = (x, y) => {
-    // Oltre il limite del mondo il terreno è quello del bordo prolungato: il mare
-    // resta mare e la riva resta riva, invece di cambiare formula (e costa) sulla
-    // linea dei 16800×24000, dove il renderer ora continua a disegnare.
+    // Beyond the world's limit the ground is the extended edge's: the sea
+    // stays sea and the shore stays shore, instead of changing formula (and coast) on the
+    // 16800×24000 line, where the renderer now keeps drawing.
     if (x < 0 || y < 0 || x >= KOREA.w || y >= KOREA.h) {
       x = clamp(x, 0, KOREA.w - 1);
       y = clamp(y, 0, KOREA.h - 1);
@@ -964,8 +964,8 @@ export function createKorea() {
     const a = areaAt(x, y);
     return a ? a.city.isWater(x - a.x0, y - a.y0) : geo.seaAt(x, y);
   };
-  // Acqua per chi **naviga**: sotto un ponte l'impalcato è terra per le auto (`isWater`
-  // falso) ma c'è mare fra i piloni (§5.41).
+  // Water for whoever **sails**: under a bridge the deck is land for cars (`isWater`
+  // false) but there's sea between the pylons (§5.41).
   korea.isNavigable = (x, y) => {
     if (korea.isWater(x, y)) return true;
     return korea.underDeck(x, y);
@@ -985,8 +985,8 @@ export function createKorea() {
     if (a) return a.city.elevationAt(x - a.x0, y - a.y0);
     if (geo.seaAt(x, y)) return 0;
     let e = geo.ruralElevation(x, y);
-    // I paesi stanno in piano: la quota si porta a quella del loro centro, con un
-    // raccordo di `PIANO_PAESE` px tutt'attorno.
+    // Villages sit on level ground: the altitude is brought to that of their centre, with a
+    // blend of `PIANO_PAESE` px all around.
     for (const p of korea.paesi || []) {
       const dx = Math.max(p.x0 - x, 0, x - p.x1);
       const dy = Math.max(p.y0 - y, 0, y - p.y1);
@@ -996,11 +996,11 @@ export function createKorea() {
       e = p.elev * (1 - t) + e * t;
     }
     if (korea.livellette) e = livelletta(korea.livellette, x, y, e);
-    // Raccordo con il bordo delle città: senza, l'hillshade disegnerebbe una
-    // riga netta tutt'attorno a ogni rettangolo. La quota si **continua** con la
-    // pendenza che la città ha sul bordo (termine lineare che si spegne) invece di
-    // appiattirsi di colpo: lo smoothstep da solo parte con derivata zero, e dove
-    // Seoul scende di 0,09 px/px quel gomito è una striscia chiara sul terreno.
+    // Blend with the cities' edge: without it, the hillshade would draw a
+    // sharp line all around each rectangle. The altitude **continues** with the
+    // slope the city has on its edge (a linear term that fades out) instead of
+    // flattening abruptly: smoothstep on its own starts with zero derivative, and where
+    // Seoul drops by 0.09 px/px that elbow is a light stripe on the ground.
     for (const b of areas) {
       const dx = Math.max(b.x0 - x, 0, x - b.x1);
       const dy = Math.max(b.y0 - y, 0, y - b.y1);
@@ -1011,7 +1011,7 @@ export function createKorea() {
       const cx = clamp(x, b.x0 + 6, b.x1 - 6);
       const cy = clamp(y, b.y0 + 6, b.y1 - 6);
       const edgeH = b.city.elevationAt(cx - b.x0, cy - b.y0);
-      // Pendenza uscente: differenza fra il punto sul bordo e uno 24 px dentro.
+      // Outgoing slope: difference between the point on the edge and one 24 px inside.
       const ix = clamp(x, b.x0 + 30, b.x1 - 30);
       const iy = clamp(y, b.y0 + 30, b.y1 - 30);
       const inner = b.city.elevationAt(ix - b.x0, iy - b.y0);
@@ -1032,11 +1032,11 @@ export function createKorea() {
     return country[0];
   };
   korea.districtAtNorm = (nx, ny) => korea.districtAt(nx * KOREA.w, ny * KOREA.h);
-  // Bioma e tinta del terreno fuori dalle città (§5.52): `null` dentro un rettangolo.
+  // Biome and ground tint outside the cities (§5.52): `null` inside a rectangle.
   korea.biomeAt = (x, y) => (areaAt(x, y) ? null : geo.biomes.biomeAt(x, y));
   korea.groundAt = (x, y) => geo.biomes.groundAt(x, y);
-  // Distanza dalla riva e natura della riva (sabbia o basalto): le regioni con una
-  // maschera di costa (Busan, Jeju) le espongono, il resto del mondo no.
+  // Distance from the shore and nature of the shore (sand or basalt): regions with a
+  // coast mask (Busan, Jeju) expose them, the rest of the world doesn't.
   korea.shoreDist = (x, y) => {
     const a = areaAt(x, y);
     return a && a.city.shoreDist ? a.city.shoreDist(x - a.x0, y - a.y0) : undefined;
@@ -1045,10 +1045,10 @@ export function createKorea() {
     const a = areaAt(x, y);
     return a && a.city.shoreKind ? a.city.shoreKind(x - a.x0, y - a.y0) : 'sand';
   };
-  // Su tre maglie messe insieme la scansione lineare delle linee smette di
-  // essere gratis: la stessa domanda («questo rettangolo invade una strada?»)
-  // arriva una volta per edificio e una per prop. Le carreggiate finiscono
-  // quindi in un indice spaziale, e `roadclearance` lo usa se c'è.
+  // With three grids put together the linear scan of the lines stops
+  // being free: the same question (“does this rectangle encroach on a road?”)
+  // comes once per building and once per prop. The carriageways therefore
+  // go into a spatial index, and `roadclearance` uses it if it's there.
   korea.isOnRoad = (x, y) => {
     const hits = korea.roadIndex.queryRect(x - 1, y - 1, 2, 2);
     for (const r of hits) {
@@ -1061,24 +1061,24 @@ export function createKorea() {
     return false;
   };
 
-  // --- grafo, autostrada, aree di servizio -----------------------------------
+  // --- graph, motorway, service areas ---------------------------------------
   korea.graph = mergeGraphs(parts, KOREA.w, KOREA.h);
   const route = addExpressway(korea, parts);
   addRestStops(korea, route, country[0]);
   korea.expressway = route ? { y: EXPRESSWAY_Y, yAt: route.yAt, exit: route.exit, entry: route.entry } : null;
-  // La campagna (§5.52): paesi e strade secondarie dopo la Gyeongbu, perché gli
-  // innesti nascono sui suoi nodi di forma, e dopo tutto il resto, così gli
-  // indici di edifici e nodi delle tre città restano quelli di prima.
+  // The countryside (§5.52): villages and side roads after the Gyeongbu, because the
+  // junctions are born on its shape nodes, and after everything else, so the
+  // indices of the three cities' buildings and nodes stay as they were.
   addCampagna(korea, { geo, base: country[0], h: { makeNode, connect, shiftCity, EXPRESSWAY_W } });
   const urbanoDi = korea.urbanAt;
   korea.urbanAt = (x, y) => (paeseAt(korea.paesi, x, y) ? 0.5 : urbanoDi(x, y));
   korea.livellette = livellette(korea);
   const distrettoDi = korea.districtAt;
   korea.districtAt = (x, y) => paeseAt(korea.paesi, x, y)?.district || distrettoDi(x, y);
-  // Gli archi nuovi vanno indicizzati insieme agli altri.
+  // The new edges must be indexed together with the others.
   korea.graph = finishGraph(korea.graph.nodes, korea.graph.edges, KOREA.w, KOREA.h);
-  // Dopo l'autostrada (il nodo d'uscita deve già avere il suo arco verso sud) e
-  // prima dell'indice delle carreggiate, che legge i segmenti già accorciati.
+  // After the motorway (the exit node must already have its edge going south) and
+  // before the carriageway index, which reads the already shortened segments.
   accorciaStrade(korea);
 
   korea.roadIndex = new SpatialGrid(KOREA.w, KOREA.h, 420);
@@ -1092,8 +1092,8 @@ export function createKorea() {
       korea.roadIndex.insertRect({ x: a, y: l.c - l.width / 2, w: b - a, h: l.width });
     }
   }
-  // Le corde di una strada curva entrano col loro riquadro (per `roadclearance`
-  // basta, è prudente) e con il segmento, che `isOnRoad` usa per la risposta esatta.
+  // The chords of a curved road go in with their box (enough for `roadclearance`,
+  // it's conservative) and with the segment, which `isOnRoad` uses for the exact answer.
   for (const c of korea.curves) {
     const hw = c.width / 2;
     for (let i = 0; i < c.pts.length - 1; i++) {
@@ -1106,7 +1106,7 @@ export function createKorea() {
     }
   }
 
-  // --- riferimenti diretti che tolgono ricerche a ogni frame -----------------
+  // --- direct references that save searches every frame ---------------------
   for (const part of parts) {
     const byCell = new Map();
     for (const n of part.city.graph.nodes) byCell.set(`${n.vi},${n.hi}`, n);
