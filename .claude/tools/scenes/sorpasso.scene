@@ -1,22 +1,22 @@
-// Il sorpasso sulle arterie (§5.34): la stessa scena di `traffic-census` (urti, flusso,
-// immobili sulle stesse cinque zone) più tre misure di corsia, prese **dall'esterno**,
-// cioè dalla posizione fisica delle auto e non da `ai.lane` — così la stessa scena gira
-// uguale sull'albero di partenza (dove nessuno cambia corsia) e su quello nuovo.
+// Overtaking on the arterials (§5.34): the same scene as `traffic-census` (bumps, flow,
+// stationary vehicles over the same five areas) plus three lane measurements, taken **from outside**,
+// i.e. from the cars' physical position and not from `ai.lane` — so the same scene runs
+// the same on the baseline tree (where nobody changes lane) and on the new one.
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet --script .claude/tools/scenes/sorpasso.scene
 //
-//   cambiCorsiaAlMinuto  attraversamenti della mezzeria fra le due corsie, sullo stesso arco
-//   quotaEsterna         quota dei campioni sull'arteria nella corsia di destra (esterna)
-//   incroci              auto arrivate a 20-60 px dall'incrocio, per svolta, con quante
-//                        stanno sulla corsia sbagliata (destra in corsia interna, sinistra
-//                        in esterna); `sbagliataPct` è il totale
+//   cambiCorsiaAlMinuto  crossings of the line between the two lanes, on the same edge
+//   quotaEsterna         share of samples on the arterial in the right-hand (outer) lane
+//   incroci              cars that reached 20-60 px from the junction, per turn, with how many
+//                        are in the wrong lane (right turn in the inner lane, left turn
+//                        in the outer); `sbagliataPct` is the total
 const { VEHICLE_TYPES } = await import('/src/render/sprites.js');
 const { angleDiff } = await import('/src/core/math.js');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const tally = (arr, f) => arr.reduce((a, e) => (a[f(e)] = (a[f(e)] || 0) + 1, a), {});
 
-// Lo spawn più un ospedale per distretto: marciapiedi in zone diverse, e il
-// giocatore fermo lì non finisce sotto un'auto.
+// The spawn plus one hospital per district: pavements in different areas, and the
+// player standing there doesn't end up under a car.
 const spots = [
   { x: game.player.x, y: game.player.y },
   ...game.city.hospitals.slice(0, 4).map((h) => ({ x: h.x, y: h.y })),
@@ -28,9 +28,9 @@ const ai_endHalf = (e, dir) => {
   return (e.axis === 'v' ? n.hWidth : n.vWidth) / 2;
 };
 let recording = false;
-// `onVehicleImpact` scatta sopra i 60 px/s di avvicinamento, cioè su un urto che
-// fa danno. Chi c'è addosso lo si cerca nella griglia: se un altro mezzo è entro
-// la somma delle semilunghezze l'urto è fra veicoli, altrimenti è contro un solido.
+// `onVehicleImpact` fires above 60 px/s of closing speed, i.e. on a bump that
+// does damage. Whoever is touching it is looked up in the grid: if another vehicle is within
+// the sum of the half-lengths the bump is between vehicles, otherwise it's against a solid.
 const base = game.onVehicleImpact.bind(game);
 game.onVehicleImpact = function (v, impact) {
   base(v, impact);
@@ -51,7 +51,7 @@ game.onVehicleImpact = function (v, impact) {
   });
 };
 
-// Offset fisico dall'asse dell'arco, positivo a destra del verso di marcia.
+// Physical offset from the edge's axis, positive to the right of the direction of travel.
 const offOf = (v, e, dir) => dir > 0
   ? (v.x - e.ax) * -e.dy + (v.y - e.ay) * e.dx
   : (v.x - e.bx) * e.dy + (v.y - e.by) * -e.dx;
@@ -68,9 +68,9 @@ let obsTime = 0;
 for (const s of spots) {
   game.player.x = s.x; game.player.y = s.y;
   game.camera.snapTo(s.x, s.y);
-  await wait(16000);   // lo streaming rifà il traffico attorno alla nuova posizione
+  await wait(16000);   // streaming rebuilds the traffic around the new position
   const track = new Map();
-  const laneSt = new Map();   // veicolo -> {edge, lane, seen}
+  const laneSt = new Map();   // vehicle -> {edge, lane, seen}
   recording = true;
   const t0 = game.time;
   const sampler = setInterval(() => {
@@ -94,7 +94,7 @@ for (const s of spots) {
             const k = turnOf(e, dir, v.ai.nextChoice);
             const r = lanes.inc[k] || (lanes.inc[k] = { n: 0, sbagliata: 0 });
             r.n++;
-            const lane = off > 36 ? 1 : 0;   // senza isteresi: qui conta dove sta, non da dove viene
+            const lane = off > 36 ? 1 : 0;   // no hysteresis: what matters here is where it is, not where it comes from
             if ((k === 'destra' && lane === 0) || (k === 'sinistra' && lane === 1)) r.sbagliata++;
           }
         }
@@ -104,12 +104,12 @@ for (const s of spots) {
       const w = (v.ai && v.ai.why) || '?'; t.why[w] = (t.why[w] || 0) + 1;
       if (v.ai && v.ai.edge && v.ai.edge.arterial) t.art++;
       const step = Math.hypot(v.x - t.x, v.y - t.y);
-      if (step < 200) t.d += step;   // un salto è un despawn, non strada percorsa
+      if (step < 200) t.d += step;   // a jump is a despawn, not road travelled
       t.x = v.x; t.y = v.y; t.n++;
     }
   }, 250);
-  // Finestra lunga: con meno di mezzo minuto un'auto ferma a un rosso (7,7 s) e a
-  // quello dopo risulta "immobile" pur essendo perfettamente sana.
+  // Long window: with less than half a minute a car stopped at one red (7.7 s) and at
+  // the next comes out as "stationary" while being perfectly healthy.
   await wait(34000);
   clearInterval(sampler);
   recording = false;
@@ -138,10 +138,10 @@ return {
   osservati: +obsTime.toFixed(0),
   urtiAlMinuto: +(events.length / obsTime * 60).toFixed(1),
   perTipo: tally(events, cls),
-  // dove avvengono gli urti: sull'arteria o altrove, e se a metà di un cambio corsia
+  // where the bumps happen: on the arterial or elsewhere, and whether halfway through a lane change
   urtiSuArteria: tally(events.filter((e) => e.art), cls),
   urtiInScivolo: events.filter((e) => e.mid).length,
-  // px percorsi al minuto da un veicolo: è **la** misura del flusso.
+  // px travelled per minute by a vehicle: it's **the** flow measure.
   flussoMediano: med[med.length >> 1],
   flussoMin: med[0], flussoMax: med[med.length - 1],
   immobiliTotali: perSpot.reduce((a, s) => a + s.immobili, 0),

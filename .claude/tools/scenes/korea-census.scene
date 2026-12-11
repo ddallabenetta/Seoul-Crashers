@@ -1,9 +1,9 @@
-// Censimento della mappa unica (§5.25): dove si arriva guidando e dove no.
-// Una visita in ampiezza sul grafo, partendo da un nodo di Seoul, dice quanti
-// nodi di ogni città sono raggiungibili su gomma. L'invariante da difendere è
-// che Seoul e Busan siano interamente raggiungibili e che **Jeju sia zero**:
-// è un'isola per geografia, e un arco di troppo la trasformerebbe in una
-// penisola senza che nessuno se ne accorga guardando lo schermo.
+// Census of the single map (§5.25): where you can get by driving and where you can't.
+// A breadth-first visit of the graph, starting from a Seoul node, says how many
+// nodes of each city are reachable by road. The invariant to defend is
+// that Seoul and Busan are entirely reachable and that **Jeju is zero**:
+// it's an island by geography, and one edge too many would turn it into a
+// peninsula without anyone noticing by looking at the screen.
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet \
 //     --script .claude/tools/scenes/korea-census.scene
@@ -30,8 +30,8 @@ for (const n of graph.usableNodes) {
   if (seen.has(n)) roads[key].raggiungibili++;
 }
 
-// La maschera dell'acqua nei punti che devono restare asciutti o bagnati: una
-// costa che sconfina si vede subito qui, molto prima che a schermo.
+// The water mask at the points that must stay dry or wet: a
+// coast that spills over shows up here straight away, long before it does on screen.
 const busan = city.areas.find((a) => a.id === 'busan');
 const jeju = city.areas.find((a) => a.id === 'jeju');
 const acqua = {
@@ -43,15 +43,15 @@ const acqua = {
   aEstDiBusan: city.isWater(city.w - 200, (busan.y0 + busan.y1) / 2),
 };
 
-// Tre controlli che sono altrettanti bug già pagati (§5.25).
+// Three checks that are as many bugs already paid for (§5.25).
 //
-// 1. La segnaletica deve stare sopra l'asfalto della **sua** linea: `marks` e
-//    `segments` sono le stesse coordinate lungo la linea, e traslarne uno solo
-//    lascia le righe bianche sparse in mezzo alla campagna e sul mare.
-// 2. Nessun tratto di carreggiata deve finire in acqua.
-// 3. Il percorso Seoul → Busan non deve avere muri: la cintura invalicabile che
-//    `citygen` costruisce attorno a Seoul era il limite di *quel* mondo, e qui
-//    diventerebbe un muro invisibile fra la capitale e la campagna.
+// 1. Road markings must sit on the tarmac of **their own** line: `marks` and
+//    `segments` are the same coordinates along the line, and shifting only one
+//    leaves white lines scattered across the countryside and over the sea.
+// 2. No stretch of carriageway may end up in water.
+// 3. The Seoul → Busan route must have no walls: the impassable belt that
+//    `citygen` builds around Seoul was the limit of *that* world, and here
+//    it would become an invisible wall between the capital and the countryside.
 const segnaletica = [];
 for (const lines of [city.vLines, city.hLines]) {
   for (const l of lines) {
@@ -82,7 +82,7 @@ const sonda = (x, y) => {
   }
 };
 const exp = city.expressway;
-// Dal §5.49 la Gyeongbu è una spezzata (`city.curves`): la sonda ne segue le corde.
+// Since §5.49 the Gyeongbu is a polyline (`city.curves`): the probe follows its chords.
 for (const c of city.curves || []) {
   for (let i = 0; i < c.pts.length - 1; i++) {
     const p = c.pts[i], q = c.pts[i + 1];
@@ -93,7 +93,7 @@ for (const c of city.curves || []) {
 
 return {
   mondo: `${city.w} × ${city.h}`,
-  // Tutti e tre devono restare a zero.
+  // All three must stay at zero.
   segnaleticaSenzaAsfalto: segnaletica.length,
   campioniDiStradaInAcqua: stradaInAcqua,
   muriSulPercorsoSeoulBusan: muri.length,

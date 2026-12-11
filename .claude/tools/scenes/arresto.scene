@@ -1,25 +1,25 @@
-// L'arresto in volante (§5.35), giocato davvero e fotografato a ogni fase.
+// The squad-car arrest (§5.35), really played and photographed at every phase.
 //
-// Asserisce *e* scatta: una sequenza si giudica a schermo (si capisce che sei in
-// manette? che la volante arriva, ti carica e parte?) e coi numeri (finisce in
-// `bustPlayer`, ESC la salta, l'autosave non parte, l'entrata in un negozio
-// azzera la barra del fermo).
+// It asserts *and* takes shots: a sequence is judged on screen (can you tell you're in
+// handcuffs? that the squad car arrives, loads you and leaves?) and with numbers (it ends in
+// `bustPlayer`, ESC skips it, the autosave doesn't start, entering a shop
+// resets the arrest bar).
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --shot-dir /tmp/arresto \
 //     --script .claude/tools/scenes/arresto.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `[]` vuol dire tutto a posto; gli scatti finiscono in `--shot-dir` (senza, la
-// scena gira lo stesso e non fotografa). `window.__LOG` è la fila delle fasi.
+// `[]` means everything is fine; the shots end up in `--shot-dir` (without it, the
+// scene runs anyway and doesn't photograph). `window.__LOG` is the sequence of phases.
 //
-// Invarianti, non si interpretano:
-//   · `finisceInBust` — la sequenza chiude sempre in `bustPlayer` (stats.busted +1)
-//   · `escSalta` — ESC chiude subito, in qualunque fase
-//   · `nessunAutosaveDurante` — lo slot automatico non cambia mentre le manette sono addosso
-//   · `missioneRipresa` — l'arresto durante una missione la riprende dalla stessa fase
-//   · `campione9su10` — su dieci posti e livelli 1-3, almeno nove arresti arrivano in fondo
-//   · `barraSiAzzeraNelNegozio` — il bug di `arresting`/`bustT` congelati dentro un interno
+// Invariants, not to be interpreted:
+//   · `finisceInBust` — the sequence always closes in `bustPlayer` (stats.busted +1)
+//   · `escSalta` — ESC closes immediately, in any phase
+//   · `nessunAutosaveDurante` — the automatic slot doesn't change while the cuffs are on
+//   · `missioneRipresa` — an arrest during a mission resumes it from the same phase
+//   · `campione9su10` — over ten places and levels 1-3, at least nine arrests reach the end
+//   · `barraSiAzzeraNelNegozio` — the bug of `arresting`/`bustT` frozen inside an interior
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const S = await import('/src/core/save.js');
 const { hasLineOfSight } = await import('/src/entities/weapons.js');
@@ -33,16 +33,16 @@ const snapAuto = () => {
   try { return JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('seoul.save.auto'))); } catch { return ''; }
 };
 
-game.hud.messages.length = 0;   // i suggerimenti dell'avvio coprono la scena
+game.hud.messages.length = 0;   // the startup hints cover the scene
 game.hud.districtToast = 0;
 game.dayCycle.paused = true;
 game.dayCycle.hour = 14;
 game.dayCycle.setWeather('clear');
-if (!game.missions.active) game.missions.start('m1', game);   // un arresto in missione deve riprenderla
+if (!game.missions.active) game.missions.start('m1', game);   // an arrest during a mission must resume it
 let busts = 0;
 game.on('busted', () => { busts++; });
 
-/** Marciapiede libero accanto a una strada lunga, vicino al punto di partenza. */
+/** A free pavement next to a long road, near the starting point. */
 function marciapiede(skip = 0, c = null) {
   const sp = c || game.city.spawn;
   const edges = game.city.graph.edgesNear(sp.x, sp.y, 900).filter((e) => e.len > 300);
@@ -61,8 +61,8 @@ function marciapiede(skip = 0, c = null) {
   return null;
 }
 
-/** Come `preparaArresto`, ma se l'agente non sopravvive al primo mezzo secondo (un
- *  passante armato, un'auto) riprova su un altro marciapiede: non è quello che si prova. */
+/** Like `preparaArresto`, but if the officer doesn't survive the first half second (an
+ *  armed passer-by, a car) it tries again on another pavement: that's not what's being tested. */
 async function preparaArresto(skip = 0, c = null, heat = 12) {
   for (let k = 0; k < 5; k++) {
     const s = await preparaUnArresto(skip + k, c, heat);
@@ -86,8 +86,8 @@ async function preparaUnArresto(skip = 0, c = null, heat = 12) {
   game.camera.snapTo(at.x, at.y);
   game.camera.setZoomTarget(1);
   await wait(0.5);
-  game.wanted.add(heat, game);   // 12 = una stella, 30 = due, 60 = tre
-  pl.hp = 100000;   // a due-tre stelle le volanti sparano: qui si prova la scena, non la sopravvivenza
+  game.wanted.add(heat, game);   // 12 = one star, 30 = two, 60 = three
+  pl.hp = 100000;   // at two or three stars squad cars shoot: here we test the scene, not survival
   const cop = P.addCop(game, at.x + 30, at.y, 'cop', 'pistol');
   cop.x = at.x + 30; cop.y = at.y;
   return { at, cop };
@@ -104,7 +104,7 @@ async function aspettaAttiva(max = 7, quale = '') {
   return A.active;
 }
 
-// ---- 1. La sequenza intera, fotografata a ogni fase -------------------------
+// ---- 1. The whole sequence, photographed at every phase ---------------------
 {
   const setup = await preparaArresto(0);
   out.sceneParte = !!setup;
@@ -122,7 +122,7 @@ async function aspettaAttiva(max = 7, quale = '') {
   const zoom = [];
   const cuffSprite = [];
   const okAttiva = await aspettaAttiva(8, 'Intera');
-  t0 = performance.now();   // i tempi si contano da quando le manette si chiudono
+  t0 = performance.now();   // times are counted from when the cuffs close
   out.arrestoParte = okAttiva;
   if (!okAttiva) out.diagnosi = { lvl: game.wanted.level, arresting: P.arresting, bustT: P.bustT, cops: P.cops.length, pl: [Math.round(pl.x), Math.round(pl.y)], at: setup && setup.at, cop: setup && [Math.round(setup.cop.x), Math.round(setup.cop.y), setup.cop.dead, setup.cop.state], hp: pl.hp, dying: pl.dying, indoors: game.indoors, mode: game.mode.id };
   while ((A.active || performance.now() - t0 < 1000) && performance.now() - t0 < 16000) {
@@ -130,10 +130,10 @@ async function aspettaAttiva(max = 7, quale = '') {
       if (A.phase !== ultimaFase) {
         ultimaFase = A.phase;
         fasi.push(`${A.phase}@${((performance.now() - t0) / 1000).toFixed(1)}s`);
-        await wait(0.15);   // un attimo dentro la fase, non sul bordo
+        await wait(0.15);   // a moment inside the phase, not on the edge
         await shot(`1-${String(++n).padStart(2, '0')}-${A.phase}`);
-        // Lo scatto della dissolvenza può durare più della dissolvenza: a quel punto
-        // `bustPlayer` ha già salvato, ed è il salvataggio giusto, non uno «durante».
+        // The shot of the fade can last longer than the fade: by then
+        // `bustPlayer` has already saved, and it's the right save, not one “during”.
         if (!A.active) continue;
       }
       if (S.canAutosave(game)) canAutosaveMai = false;
@@ -145,7 +145,7 @@ async function aspettaAttiva(max = 7, quale = '') {
     }
     await wait(0.1);
   }
-  // Dentro la volante, mentre parte: ancora uno scatto a metà della fuga.
+  // Inside the squad car, as it leaves: one more shot halfway through the getaway.
   out.fasi = fasi;
   out.comeFinisce = A.why;
   out.attraversaLeFasi = ['cuff', 'wait', 'walk', 'board', 'drive', 'fade'].every((f) => fasi.some((x) => x.startsWith(f)));
@@ -163,14 +163,14 @@ async function aspettaAttiva(max = 7, quale = '') {
   out.alCommissariato = st.some((s) => Math.hypot(s.x - pl.x, s.y - pl.y) < 120);
   out.volanteRimossa = !carVisto || !game.vehicles.includes(carVisto);
   await shot('1-99-commissariato');
-  // Un arresto durante una missione la riprende dalla stessa fase (evento `busted`).
+  // An arrest during a mission resumes it from the same phase (`busted` event).
   out.missioneRipresa = missionePrima === `${game.missions.active}/${game.missions.phaseDef && game.missions.phaseDef.id}` && !!game.missions.active;
-  out.autosalvaDopo = snapAuto() !== autoPrima;   // bustPlayer chiude con l'autosave
+  out.autosalvaDopo = snapAuto() !== autoPrima;   // bustPlayer closes with the autosave
   await wait(1.2);
   out.dissolvenzaRientra = A.fade === 0;
 }
 
-// ---- 2. ESC salta, in due fasi diverse --------------------------------------
+// ---- 2. ESC skips, in two different phases ----------------------------------
 for (const quando of ['cuff', 'walk']) {
   const setup = await preparaArresto(quando === 'cuff' ? 1 : 2);
   const bust0 = game.stats.busted || 0;
@@ -186,7 +186,7 @@ for (const quando of ['cuff', 'walk']) {
 out.escSalta = out.esc_cuff && out.esc_walk;
 await wait(1);
 
-// ---- 3. Nessuna volante raggiungibile: fallback onesto ----------------------
+// ---- 3. No reachable squad car: honest fallback -----------------------------
 {
   const setup = await preparaArresto(1);
   const bust0 = game.stats.busted || 0;
@@ -201,7 +201,7 @@ await wait(1);
   await wait(1);
 }
 
-// ---- 4. Anomalia: l'agente muore prima di salire ----------------------------
+// ---- 4. Anomaly: the officer dies before getting in --------------------------
 {
   const setup = await preparaArresto(2);
   const bust0 = game.stats.busted || 0;
@@ -211,12 +211,12 @@ await wait(1);
   await wait(1.2);
   if (cop) cop.dead = true;
   await wait(0.3);
-  // l'ultima dissolvenza non serve: l'anomalia chiude subito
+  // the last fade isn't needed: the anomaly closes immediately
   out.agenteMortoChiude = !!setup && !A.active && (game.stats.busted || 0) === bust0 + 1;
   await wait(1);
 }
 
-// ---- 5. Bug: entrare in un negozio non deve congelare la barra del fermo ----
+// ---- 5. Bug: entering a shop must not freeze the arrest bar ------------------
 {
   game.wanted.reset();
   P.standDown(game, true);
@@ -246,18 +246,18 @@ await wait(1);
   P.standDown(game, true);
 }
 
-// ---- 6. Campione: dieci posti diversi, livelli 1-3 -------------------------
-// L'obiettivo è >= 9 arresti su 10 che arrivano in fondo (`comeFinisce` =
-// dissolvenza *con* la volante: fasi fino a `drive`) e una durata tipica <= 8 s.
+// ---- 6. Sample: ten different places, levels 1-3 ----------------------------
+// The target is >= 9 arrests out of 10 reaching the end (`comeFinisce` =
+// fade *with* the squad car: phases up to `drive`) and a typical duration <= 8 s.
 {
   const sp = game.city.spawn;
   const centri = [[0, 0], [900, 0], [-900, 200], [0, 900], [0, -900], [1500, 700], [-1500, -500], [700, -1400], [-700, 1500], [2200, 200]];
-  const livelli = [12, 12, 30, 60, 12, 30, 60, 12, 12, 30];   // 1,1,2,3,1,2,3,1,1,2 stelle
+  const livelli = [12, 12, 30, 60, 12, 30, 60, 12, 12, 30];   // 1,1,2,3,1,2,3,1,1,2 stars
   const campione = [];
   for (let i = 0; i < centri.length; i++) {
     const c = { x: sp.x + centri[i][0], y: sp.y + centri[i][1] };
     const setup = await preparaArresto(0, c, livelli[i]);
-    if (!setup) { campione.push({ i, errore: 'nessun marciapiede' }); continue; }
+    if (!setup) { campione.push({ i, errore: 'no pavement' }); continue; }
     const area = (game.areaAt && game.areaAt(pl.x, pl.y) && game.areaAt(pl.x, pl.y).name) || '?';
     const lvl = game.wanted.level;
     await aspettaAttiva(25, `Campione${i}`);

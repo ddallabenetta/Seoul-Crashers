@@ -1,16 +1,16 @@
-// L'apertura fatta girare davvero, dal menu al gioco. Asserisce, non misura.
+// The opening really run, from the menu to the game. It asserts, it doesn't measure.
 //
-// Il provino a griglia (`cutscene-sheet.scene`) dice se i pannelli si *vedono*.
-// Questa dice se la scena **funziona**: che parta da «Nuova partita» e non da una
-// chiamata di comodo, che il mondo si fermi, che sotto suoni il tema
-// dell'apertura, che `ESC` salti, e che dopo il salto il gioco sia in strada con
-// l'auto del padre lì davanti. Sono le cinque cose che si rompono per prime.
+// The grid contact sheet (`cutscene-sheet.scene`) says whether the panels can be *seen*.
+// This one says whether the scene **works**: that it starts from 'New game' and not from a
+// convenience call, that the world stops, that the opening theme plays
+// underneath, that `ESC` skips, and that after the skip the game is on the street with
+// the father's car right there in front. They're the five things that break first.
 //
 //   node .claude/tools/probe.mjs --menu --seconds 26 \
 //     --script .claude/tools/scenes/cutscene-run.scene
 //
-// Va lanciata con `--menu`: con `?autostart` il menu iniziale non c'è, e la
-// cutscene parte proprio da lì.
+// It must be run with `--menu`: with `?autostart` there's no title menu, and the
+// cutscene starts precisely from there.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const out = [];
 const check = (nome, ok, extra) => out.push({ nome, ok: !!ok, ...(extra ? { extra } : {}) });
@@ -18,53 +18,53 @@ const check = (nome, ok, extra) => out.push({ nome, ok: !!ok, ...(extra ? { extr
 game.audio.unlock();
 await wait(0.4);
 
-// 1. Si parte da «Nuova partita», che è l'unico ingresso vero.
+// 1. Start from 'New game', which is the only real way in.
 const iNew = game.startMenu.items.findIndex((i) => i.id === 'new');
-check('la voce «Nuova partita» esiste nel menu', iNew >= 0);
+check('the “New game” entry exists in the menu', iNew >= 0);
 game.startMenu.index = iNew;
 game.startMenu.activate(game);
 await wait(0.3);
 
-check('la cutscene è partita', game.cutscene.active);
-check('la modalità è «cutscene»', game.mode.id === 'cutscene', game.mode.id);
-check('il mondo è fermo', game.paused);
-check('il gioco non è ancora cominciato', !game.started);
-check('i pannelli sono ventotto', game.cutscene.seq.length === 28, game.cutscene.seq.length);
+check('the cutscene has started', game.cutscene.active);
+check('the mode is “cutscene”', game.mode.id === 'cutscene', game.mode.id);
+check('the world is stopped', game.paused);
+check('the game hasn\'t started yet', !game.started);
+check('there are twenty-eight panels', game.cutscene.seq.length === 28, game.cutscene.seq.length);
 
-// 2. La musica. `direct` gira dentro `audio.update`, che in cutscene è l'unico
-// sistema che continua a girare: se il pezzo non cambia qui, non cambia mai.
+// 2. The music. `direct` runs inside `audio.update`, which during a cutscene is the only
+// system still running: if the piece doesn't change here, it never changes.
 await wait(2.2);
 const m = game.audio.music.stats;
-check('sotto i pannelli suona il tema dell\'apertura', m.pezzo === 'intro', m.pezzo);
-check('il tema dell\'apertura si sente', m.volume > 0.2, m.volume);
-check('ci sono voci vive', m.voci > 0, m.voci);
-check('la radio è azzerata durante i pannelli', game.mode.radioDuck === 0);
+check('the opening theme plays under the panels', m.pezzo === 'intro', m.pezzo);
+check('the opening theme can be heard', m.volume > 0.2, m.volume);
+check('there are live voices', m.voci > 0, m.voci);
+check('the radio is zeroed during the panels', game.mode.radioDuck === 0);
 
-// 3. Si avanza a mano, come farebbe il giocatore.
+// 3. Advance by hand, as the player would.
 const primo = game.cutscene.i;
 game.input.justPressed.add('Space');
 await wait(0.6);
-check('lo spazio fa avanzare di un pannello', game.cutscene.i === primo + 1, game.cutscene.i);
+check('space advances one panel', game.cutscene.i === primo + 1, game.cutscene.i);
 
-// 4. Il salto. È il tasto nuovo, ed è la ragione per cui questa scena esiste.
+// 4. The skip. It's the new key, and it's the reason this scene exists.
 game.input.justPressed.add('Escape');
 await wait(1.4);
-check('ESC ha chiuso i pannelli', !game.cutscene.active);
-check('dopo il salto il gioco è cominciato', game.started);
-check('la modalità è tornata «play»', game.mode.id === 'play', game.mode.id);
-check('il mondo è ripartito', !game.paused);
+check('ESC closed the panels', !game.cutscene.active);
+check('after the skip the game has started', game.started);
+check('the mode is back to “play”', game.mode.id === 'play', game.mode.id);
+check('the world has started again', !game.paused);
 
-// 5. Il passaggio di consegne: ora, asfalto bagnato, e l'auto del padre vicina.
+// 5. The handover: time, wet tarmac, and the father's car nearby.
 const ora = game.dayCycle.hour;
-check('si comincia alle 08:24 come prima', ora > 8.3 && ora < 8.6, ora.toFixed(2));
-check('l\'asfalto è ancora bagnato', game.dayCycle.wet > 0.4, game.dayCycle.wet);
+check('it starts at 08:24 as before', ora > 8.3 && ora < 8.6, ora.toFixed(2));
+check('the tarmac is still wet', game.dayCycle.wet > 0.4, game.dayCycle.wet);
 const vicina = game.vehicles
   .map((v) => Math.hypot(v.x - game.player.x, v.y - game.player.y))
   .sort((a, b) => a - b)[0];
-check('c\'è un\'auto a portata di mano', vicina < 460, Math.round(vicina));
+check('there\'s a car within reach', vicina < 460, Math.round(vicina));
 
-// 6. E la musica torna quella del gioco: in strada, da puliti, non suona niente.
+// 6. And the music goes back to the game's: on the street, clean, nothing plays.
 await wait(1.6);
-check('in strada la musica tace', game.audio.music.stats.verso === null, game.audio.music.stats.verso);
+check('on the street the music is silent', game.audio.music.stats.verso === null, game.audio.music.stats.verso);
 
 return { falliti: out.filter((r) => !r.ok), totale: out.length, ok: out.filter((r) => r.ok).length };

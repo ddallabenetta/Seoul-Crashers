@@ -1,23 +1,23 @@
-// M1 e M2 giocate davvero, dall'inizio alla fine (§5.29).
+// M1 and M2 really played, from start to finish (§5.29).
 //
-// Non misura niente: **asserisce**. Ogni voce `false` è un difetto, e le voci sono
-// scelte perché ognuna corrisponde a un modo in cui l'impianto delle missioni può
-// marcire in silenzio — una fase che non si chiude, un blip che non si sposta, una
-// cutscene rivista due volte, una ripresa che riparte dalla missione invece che
-// dalla fase, un salvataggio che dimentica a che punto era la storia.
+// It doesn't measure anything: it **asserts**. Every `false` entry is a defect, and the entries are
+// chosen because each one matches a way in which the missions framework can
+// rot in silence — a phase that doesn't close, a blip that doesn't move, a
+// cutscene seen twice, a resume that restarts the mission instead of
+// the phase, a save that forgets where the story was.
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --script .claude/tools/scenes/missioni-run.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// La riga sopra stampa **solo quello che è rotto**: `[]` vuol dire tutto a posto.
-// Per vedere tutto, `--eval "window.__OUT"`; `window.__LOG` è la fila delle fasi
-// attraversate, che è la cosa da guardare quando una voce è falsa.
+// The line above prints **only what is broken**: `[]` means everything is fine.
+// To see everything, `--eval "window.__OUT"`; `window.__LOG` is the sequence of phases
+// gone through, which is the thing to look at when an entry is false.
 //
-// Tre asserzioni non si interpretano, sono invarianti:
-//   · `unBlipSolo` — i marcatori a schermo non devono mai essere più di uno
-//   · `apertureNonRiviste` — riprendere una fase non rimette i pannelli
-//   · `riprendeDallaFase` — morire non riporta all'inizio della missione
+// Three assertions aren't to be interpreted, they're invariants:
+//   · `unBlipSolo` — on-screen markers must never be more than one
+//   · `apertureNonRiviste` — resuming a phase doesn't replay the panels
+//   · `riprendeDallaFase` — dying doesn't take you back to the start of the mission
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const S = await import('/src/core/save.js');
 const out = {};
@@ -29,7 +29,7 @@ const fase = () => `${M.active}/${M.phaseDef && M.phaseDef.id}`;
 const nota = (k) => log.push(`${k} → ${fase()}`);
 const blip = () => game.markers.find((m) => m.id === 'mission');
 
-/** Quanti blip ci sono a schermo. La decisione presa con l'utente dice: uno. */
+/** How many blips are on screen. The decision taken with the user says: one. */
 let maxBlip = 0;
 const contaBlip = () => { maxBlip = Math.max(maxBlip, game.markers.length); };
 
@@ -45,7 +45,7 @@ function vetrinaSulBlip() {
   return bd < 6 ? best : null;
 }
 
-/** Fuori da una porta senza restare con le coordinate della pianta addosso (§3). */
+/** Out of a door without keeping the floor plan's coordinates (§3). */
 async function esci() {
   if (game.shops.active) game.shops.leave(game);
   await wait(0.25);
@@ -65,9 +65,9 @@ async function entraSulBlip() {
 }
 
 /**
- * Si sale sull'auto ferma più vicina — vuota, senza nessuno al volante, come la
- * berlina del padre davanti al portone. È il modo in cui comincia una partita
- * vera, e l'unico che percorre tutta la catena `player → onEnterVehicle → emit`.
+ * Get into the nearest stationary car — empty, with nobody at the wheel, like the
+ * father's saloon in front of the doorway. It's how a real game begins,
+ * and the only way that runs through the whole `player → onEnterVehicle → emit` chain.
  */
 function salaSuUnAutoVuota() {
   if (pl.vehicle) pl.exitVehicle(game, true);
@@ -79,10 +79,10 @@ function salaSuUnAutoVuota() {
   return true;
 }
 
-/** I punti che valgono **qui**: `points` è di tutta la fase, non di questo piano. */
+/** The points that apply **here**: `points` belongs to the whole phase, not to this floor. */
 const puntiQui = () => M.points.filter((p) => M.pointHere(p, game));
 
-/** Sale finché il punto della missione non compare: il piano lo sa la missione. */
+/** Go up until the mission's point appears: the mission knows the floor. */
 async function saliFinoAlPunto() {
   let g = 0;
   while (!puntiQui().length && game.shops.active
@@ -92,7 +92,7 @@ async function saliFinoAlPunto() {
   }
 }
 
-/** Va sul punto, controlla che l'HUD lo veda, e lo usa. */
+/** Go to the point, check that the HUD sees it, and use it. */
 async function usaPunto(id = null) {
   contaBlip();
   const p = id ? M.points.find((q) => q.id === id) : puntiQui()[0];
@@ -122,35 +122,35 @@ async function saltaPannelli() {
   return true;
 }
 
-// ---- 1. M1, dall'auto ai due pannelli di chiusura ----------------------------
+// ---- 1. M1, from the car to the two closing panels ---------------------------
 game.newGame();
 M.start('m1', game);
 nota('start');
 out.m1Parte = fase() === 'm1/motore';
 
-// **Si sale su un'auto vera, e vuota**, invece di mandare l'evento a mano: la
-// berlina del padre è ferma da una notte e non ha nessuno dentro, e per un pezzo
-// `onEnterVehicle` mandava l'evento *solo* per un furto a mano armata. Un
-// `game.emit('enterVehicle', {})` provava l'ascoltatore e non la catena, quindi
-// non poteva vederlo (`docs/trappole.md`).
+// **Get into a real car, and an empty one**, instead of sending the event by hand: the
+// father's saloon has been parked for a night and has nobody inside, and for a while
+// `onEnterVehicle` sent the event *only* for an armed carjacking. A
+// `game.emit('enterVehicle', {})` tested the listener and not the chain, so
+// it couldn't see it (`docs/trappole.md`).
 out.m1SaleSullAutoFerma = salaSuUnAutoVuota();
 await wait(0.15);
-// L'invariante che il `game.emit` a mano non poteva vedere: **il motore acceso
-// di un'auto vuota accende la storia**.
+// The invariant the hand-made `game.emit` couldn't see: **starting the engine
+// of an empty car switches on the story**.
 out.autoFermaAccendeM1 = fase() !== 'm1/motore';
 out.m1Apertura = await saltaPannelli();
-nota('apertura saltata');
+nota('opening skipped');
 out.m1VaAlBiliardo = fase() === 'm1/biliardo' && !!blip();
 
 const soldi0 = pl.money;
 out.m1EntraBiliardo = await entraSulBlip();
 await saliFinoAlPunto();
-nota('dentro il 당구장');
-// Il 당구장 apre alle 15 e adesso sono le 8:24: se si entra lo si deve a
-// `shops.hold`, che è la sola ragione per cui questa riga può essere vera.
+nota('inside the 당구장');
+// The 당구장 opens at 15:00 and it's now 8:24: if you get in, it's thanks to
+// `shops.hold`, which is the only reason this line can be true.
 out.m1PortaTenutaAperta = !!game.shops.active && game.shops.floor.openNow;
 out.m1RiscuoteInSala = await usaPunto('pizzo1');
-nota('pizzo 1');
+nota('protection 1');
 
 const bilipPrima = blip();
 out.m1VaAlBar = fase() === 'm1/bar' && !!bilipPrima
@@ -158,57 +158,57 @@ out.m1VaAlBar = fase() === 'm1/bar' && !!bilipPrima
 out.m1EntraBar = await entraSulBlip();
 await saliFinoAlPunto();
 out.m1RiscuoteAlBar = await usaPunto('pizzo2');
-nota('pizzo 2');
+nota('protection 2');
 out.m1PizzoIncassato = pl.money > soldi0;
 
-// Il terzo posto non paga: è il primo muro della storia, ed è una serranda.
+// The third place doesn't pay: it's the story's first wall, and it's a shutter.
 await esci();
 {
   const b = blip();
   const stall = vetrinaSulBlip();
   out.m1SerrandaSigillata = !!stall && game.shops.isSealed(stall.id);
-  // Senza blip la missione non è arrivata fin qui: si riporta `false`, non si
-  // muore su `b.x`. Una scena che asserisce deve dire *quale* voce è rotta.
+  // Without a blip the mission hasn't got this far: report `false`, don't
+  // die on `b.x`. A scene that asserts must say *which* entry is broken.
   if (b) { pl.x = b.x; pl.y = b.y; pl.onFoot = true; pl.enterCooldown = 0; }
   await wait(0.2);
   out.m1LeggeIlSigillo = !!b && await usaPunto('sigillo');
 }
-nota('mercato');
+nota('market');
 
 out.m1Ritorno = await entraSulBlip();
 await saliFinoAlPunto();
 out.m1ChunsikAspetta = !!game.actors.get('chunsik');
 out.m1Chiusura = await saltaPannelli();
-nota('chiusura M1');
+nota('M1 closing');
 out.m1Completata = M.isDone('m1');
 
-// ---- 2. M2 parte da sé, e la catena è in `campaign.js` ------------------------
+// ---- 2. M2 starts by itself, and the chain is in `campaign.js` --------------
 out.m2ParteDaSola = fase() === 'm2/innesco';
 out.m2SaleSullAutoFerma = salaSuUnAutoVuota();
 await wait(0.15);
 out.m2VaAlBanco = fase() === 'm2/banco' && !!blip();
 out.m2EntraAlBanco = await entraSulBlip();
 out.m2Apertura = await saltaPannelli();
-nota('apertura M2');
+nota('M2 opening');
 out.m2JoAlBanco = !!game.actors.get('jo');
 out.m2ScenaDelRegistro = await usaPunto('jo');
-nota('registro');
+nota('ledger');
 
-// ---- 3. La ripresa: si muore e si torna **nella fase**, non nella missione -----
+// ---- 3. Resuming: you die and come back **into the phase**, not the mission --
 const faseAllaMorte = fase();
 const pannelliPrima = M.seen.size;
 await esci();
 pl.hp = 1;
 game.respawnPlayer();
 await wait(0.4);
-// Il 병원 ha una battuta al primo risveglio, ed è un pannello: si salta e basta.
+// The 병원 has a line at the first awakening, and it's a panel: just skip it.
 await saltaPannelli();
 out.riprendeDallaFase = fase() === faseAllaMorte;
 out.apertureNonRiviste = M.seen.size === pannelliPrima;
 out.blipRimesso = !!blip();
-nota('dopo la morte');
+nota('after the death');
 
-// ---- 4. Il salvataggio si ricorda a che punto è la storia ----------------------
+// ---- 4. The save remembers where the story is ------------------------------
 const snap = S.snapshot(game);
 out.storiaNelSalvataggio = !!snap.story && snap.story.active === 'm2';
 out.pesoStoriaByte = JSON.stringify(snap.story).length;
@@ -220,9 +220,9 @@ out.ricaricaRiprendeLaFase = fase() === faseAllaMorte;
 out.ricaricaNonRimetteIPannelli = !game.cutscene.active;
 out.ricaricaRimetteIlBlip = !!blip();
 out.ricaricaRimetteISigilli = game.shops.sealed.size > 0 && game.shops.held.size > 0;
-nota('dopo il caricamento');
+nota('after the load');
 
-// ---- 5. I tre pegni, la rapina, il pagamento -----------------------------------
+// ---- 5. The three pledges, the robbery, the payment -------------------------
 const raccolti = [];
 for (let i = 0; i < 3 && fase() === 'm2/pegni'; i++) {
   contaBlip();
@@ -245,9 +245,9 @@ out.pegniRaccolti = raccolti.join(',');
 out.m2VaAllaConsegna = fase() === 'm2/consegna';
 
 out.m2Riconsegna = await entraSulBlip();
-nota('rapina in corso');
-// La rapina: due entrano, vanno al cassetto e scappano. Non è una scena scritta a
-// mano — sono due pedoni normali nella gente del piano, e se li si spara muoiono.
+nota('robbery in progress');
+// The robbery: two come in, go to the drawer and run off. It's not a hand-written
+// scene — they're two normal pedestrians among the floor's people, and if you shoot them they die.
 out.rapinaInScena = game.peds.filter((p) => p.armed && !p.staff).length >= 2;
 {
   let g = 0;
@@ -256,21 +256,21 @@ out.rapinaInScena = game.peds.filter((p) => p.armed && !p.staff).length >= 2;
     if (game.dialogue.active) await chiudiDialogo();
   }
 }
-nota('dopo la rapina');
+nota('after the robbery');
 out.rapinaSiChiude = fase() === 'm2/pagamento';
 out.cassettoSvuotato = !!(game.shops.floor && game.shops.floor.robbed);
 
 out.m2Pagamento = await usaPunto('jo');
 out.m2Chiusura = await saltaPannelli();
-nota('chiusura M2');
+nota('M2 closing');
 out.m2Completata = M.isDone('m2');
 out.nomeInciso = M.flag('kumangi');
-// Dalla tappa E (§5.33) M2 non è più l'ultima della fila: quello che deve
-// restare vero non è «non è rimasto niente in piedi» ma **la catena** — M3 parte
-// da sé, e il blip resta uno.
+// Since stage E (§5.33) M2 is no longer the last in line: what must
+// stay true isn't “nothing is left standing” but **the chain** — M3 starts
+// by itself, and the blip stays one.
 out.m3ParteDopoM2 = M.active === 'm3' && game.markers.length <= 1;
 
-// ---- 6. Il filo del 병원: le battute non si ripetono mai ------------------------
+// ---- 6. The 병원 thread: the lines are never repeated ----------------------
 const dette = [];
 for (const n of [2, 3, 4, 10, 11]) {
   game.stats.deaths = n;

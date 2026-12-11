@@ -1,21 +1,21 @@
-// Guarda **un** pannello, fermo, a grandezza vera, per farci uno screenshot.
+// Looks at **one** panel, still, at full size, to take a screenshot of it.
 //
-// Il foglio di provino (`cutscene-sheet.scene`) serve a trovare la tavola che non
-// si legge; questa serve a capire perché. I pannelli avanzano solo quando il
-// giocatore preme qualcosa, quindi un `--seconds` lungo non li fa scorrere: si
-// aspetta soltanto il tempo che serve a pioggia e fruscii per essere a regime.
+// The contact sheet (`cutscene-sheet.scene`) is for finding the panel that doesn't
+// read; this one is for understanding why. Panels only advance when the
+// player presses something, so a long `--seconds` doesn't scroll them: it only
+// waits the time rain and hiss need to reach full flow.
 //
-// `--script` è ripetibile e i file girano nello stesso contesto, quindi la scelta
-// si passa con uno script di una riga davanti a questo:
+// `--script` is repeatable and the files run in the same context, so the choice
+// is passed with a one-line script in front of this one:
 //
 //   echo 'window.__PANEL = 11;' > /tmp/p.js
 //   node .claude/tools/probe.mjs --seconds 1.5 --shot /tmp/p11.png \
 //     --script /tmp/p.js --script .claude/tools/scenes/cutscene-panel.scene
 //
-// Senza `__SCENA` mostra l'apertura, e `__PANEL` è il numero del copione (1-28,
-// `docs/storia/02-cutscene-iniziale.md`). Con `__SCENA` mostra le tavole di una
-// missione o del 병원 — `m1` · `m2` · `m3` · `m4` · `r1` · `m5` · `m6` · `r2` · `m7` · `m8` · `r3` · `m9` · `m10` · `ospedale` — e lì
-// `__PANEL` è l'**id** del pannello (`'m4-7'`) oppure la sua posizione (1, 2, 3…).
+// Without `__SCENA` it shows the opening, and `__PANEL` is the script's number (1-28,
+// `docs/storia/02-cutscene-iniziale.md`). With `__SCENA` it shows the panels of a
+// mission or of the 병원 — `m1` · `m2` · `m3` · `m4` · `r1` · `m5` · `m6` · `r2` · `m7` · `m8` · `r3` · `m9` · `m10` · `ospedale` — and there
+// `__PANEL` is the panel's **id** (`'m4-7'`) or its position (1, 2, 3…).
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const want = window.__PANEL ?? 1;
 const quale = window.__SCENA || 'intro';
@@ -35,8 +35,8 @@ if (quale === 'intro') {
   }
   game.cutscene.play(game, seq, `prova-${quale}`);
 }
-// Per id, o per posizione: l'apertura numera i pannelli come il copione, una
-// missione li chiama `m4-7`, e chi guarda vuole scrivere quello che ha in mano.
+// By id, or by position: the opening numbers its panels as the script does, a
+// mission calls them `m4-7`, and whoever is looking wants to type what they have in hand.
 let i = seq.findIndex((p) => p.id === want);
 if (i < 0 && typeof want === 'number') i = Math.min(seq.length - 1, Math.max(0, want - 1));
 game.cutscene.i = i >= 0 ? i : 0;

@@ -1,29 +1,29 @@
-// Censimento dell'audio: livelli veri, non "sembra alto".
+// Audio census: real levels, not "it seems loud".
 //
-// Un analizzatore attaccato al master misura **valore efficace (rms)** e **picco**
-// di ogni scenario, e per i colpi singoli il picco di ciascuno. È il modo di
-// bilanciare il mix senza una cassa — ed è così che sono stati trovati i numeri
-// del §5.13 dell'HANDOFF: alla prima passata l'ambiente aveva lo stesso rms di
-// un colpo di pistola, cosa che nel sorgente non si vede.
+// An analyser attached to the master measures the **effective value (rms)** and **peak**
+// of each scenario, and for single shots the peak of each one. It's the way to
+// balance the mix without a speaker — and it's how the numbers in HANDOFF §5.13
+// were found: on the first pass the ambience had the same rms as
+// a pistol shot, which can't be seen in the source.
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/audio-census.scene
 //
-// Riferimenti sani (Chromium headless in container, mix di fabbrica):
-//   ambiente rms ~0.015 · temporale ~0.045 · motore ~0.045 · caccia ~0.055
-//   picco di un colpo 0.30-0.60 · esplosione 0.60-0.75 · voci vive ≤ 24
-// I picchi ballano del 20% fra due esecuzioni (la coda del suono prima non è
-// sempre finita): quello che deve restare stabile è il **rapporto**.
-// Il rapporto che conta è **ambiente contro colpo**: se l'ambiente supera un
-// quarto del picco di una pistola, il fondo sta mangiando il gioco.
+// Healthy references (headless Chromium in a container, factory mix):
+//   ambience rms ~0.015 · storm ~0.045 · engine ~0.045 · chase ~0.055
+//   peak of a shot 0.30-0.60 · explosion 0.60-0.75 · live voices ≤ 24
+// Peaks wobble by 20% between two runs (the tail of the previous sound hasn't
+// always finished): what must stay stable is the **ratio**.
+// The ratio that matters is **ambience against shot**: if the ambience exceeds a
+// quarter of a pistol's peak, the background is eating the game.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
-// I campioni (rework audio) arrivano dopo il contesto: senza aspettarli il
-// censimento misurerebbe il ripiego procedurale. Con --procedurale è un no-op.
+// The samples (audio rework) arrive after the context: without waiting for them the
+// census would measure the procedural fallback. With --procedurale it's a no-op.
 await A.samples.loading;
-if (!A.ready) return { errore: 'contesto audio non partito: probe.mjs passa --autoplay-policy?' };
+if (!A.ready) return { errore: 'audio context not started: does probe.mjs pass --autoplay-policy?' };
 
 const ctx = A.ctx;
 const an = ctx.createAnalyser();
@@ -31,7 +31,7 @@ an.fftSize = 2048;
 A.master.connect(an);
 const buf = new Float32Array(an.fftSize);
 
-/** rms e picco su una finestra di tempo reale. */
+/** rms and peak over a real-time window. */
 const meas = async (secs) => {
   let sum = 0;
   let n = 0;
@@ -53,10 +53,10 @@ const W = (await import('/src/entities/weapons.js')).WEAPONS;
 const pl = game.player;
 const out = { colpi: {}, scene: {} };
 
-// 1. Fondo: la città e basta.
+// 1. Background: the city and nothing else.
 out.scene.ambiente = await meas(1.2);
 
-// 2. Ogni bocca da fuoco, una alla volta, al centro camera.
+// 2. Every firearm, one at a time, at the centre of the camera.
 for (const id of ['pistol', 'shotgun', 'smg', 'rifle', 'sniper', 'minigun']) {
   const r = await (async () => {
     A.shot(W[id], game.camera.cx, game.camera.cy, true);
@@ -71,14 +71,14 @@ out.colpi.clacson = (await (async () => { A.honk(null); return meas(0.7); })()).
 out.colpi.portiera = (await (async () => { A.carDoor(game.camera.cx, game.camera.cy); return meas(0.6); })()).picco;
 out.colpi.urlo = (await (async () => { A.scream(game.camera.cx, game.camera.cy); return meas(0.8); })()).picco;
 
-// 3. Temporale.
+// 3. Storm.
 game.dayCycle.setWeather('storm');
 await wait(1.5);
 out.scene.temporale = await meas(1.2);
 game.dayCycle.setWeather('clear');
 await wait(1.5);
 
-// 4. Al volante, gas a tavoletta.
+// 4. At the wheel, flat out.
 const v = game.vehicles.find((q) => !q.dead && q.driver !== 'player' && !q.moored);
 if (v) {
   pl.x = v.x + 22;
@@ -95,8 +95,8 @@ if (v) {
   pl.exitVehicle(game, true);
 }
 
-// 5. Caccia a cinque stelle: sirene, elicottero, piombo. Il giocatore va tenuto
-//    vivo a mano, o la SWAT lo stende e il ricercato si azzera (HANDOFF §4).
+// 5. Five-star chase: sirens, helicopter, lead. The player has to be kept
+//    alive by hand, or SWAT drop him and the wanted level resets (HANDOFF §4).
 for (const id of Object.keys(W)) pl.giveWeapon(id, 400);
 pl.setWeapon('smg');
 pl.hp = 1e6;
@@ -109,7 +109,7 @@ out.letti = A.stats.letti;
 out.campioni = A.stats.campioni.caricati;
 out.voci = A.stats.voci;
 
-// 6. Costo in JS del passo audio, misurato a parte dal frame.
+// 6. JS cost of the audio step, measured separately from the frame.
 const t0 = performance.now();
 for (let i = 0; i < 600; i++) A.update(1 / 60, game);
 out.ms_per_frame = +((performance.now() - t0) / 600).toFixed(3);

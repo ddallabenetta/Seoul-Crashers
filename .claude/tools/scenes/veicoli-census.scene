@@ -1,20 +1,20 @@
-// Censimento dell'audio dei veicoli (rework audio A1): ogni letto misurato **da
-// solo**, con un analizzatore attaccato al suo nodo invece che al master. Il
-// censimento generale dice che il fondo è alto; questo dice chi lo alza.
+// Census of vehicle audio (audio rework A1): each bed measured **on
+// its own**, with an analyser attached to its node instead of the master. The
+// general census says the background is loud; this one says who makes it loud.
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/veicoli-census.scene
 //
-// Con --procedurale misura il ripiego a oscillatori: le due colonne vanno
-// confrontate fra loro, scenario per scenario.
-// Riferimenti (campioni, Chromium headless): motore al minimo ~0.03, a tavoletta
-// ~0.04, traffico ≤ 0.012, passaggi ≤ 0.02, sirena vicina ~0.03, rotore ~0.04.
+// With --procedurale it measures the oscillator fallback: the two columns should be
+// compared with each other, scenario by scenario.
+// References (samples, headless Chromium): engine idling ~0.03, flat out
+// ~0.04, traffic ≤ 0.012, pass-bys ≤ 0.02, nearby siren ~0.03, rotor ~0.04.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
 await A.samples.loading;
-if (!A.ready) return { errore: 'contesto audio non partito' };
+if (!A.ready) return { errore: 'audio context not started' };
 const ctx = A.ctx;
 const B = A.beds;
 
@@ -28,7 +28,7 @@ const taps = {
   citta: tap(B.city.node), traffico: tap(B.traffic.node), motore: tap(B.engine.node),
   sirena: tap(B.siren.node), rotore: tap(B.rotor.node), gomme: tap(B.skid.node),
 };
-// Le voci di passaggio stanno su tre guadagni: si sommano in un nodo apposta.
+// Pass-by voices sit on three gains: they're summed in a dedicated node.
 const passSum = ctx.createGain();
 for (const s of A._pass) s.g.connect(passSum);
 taps.passaggi = tap(passSum);
@@ -60,7 +60,7 @@ const out = { campioni: A.samples.stats.caricati };
 out.strada = await meas(1.5);
 out.passaggi_auto = A.stats.passaggi;
 
-// Al volante: minimo, poi gas a fondo, poi rilascio.
+// At the wheel: idle, then full throttle, then release.
 const v = game.vehicles.find((q) => !q.dead && q.driver !== 'player' && !q.moored && q.kind === 'sedan')
   || game.vehicles.find((q) => !q.dead && q.driver !== 'player' && !q.moored);
 pl.x = v.x + 22;
@@ -81,7 +81,7 @@ out.rilascio = await meas(0.8);
 pl.exitVehicle(game, true);
 await wait(1);
 
-// Una volante con la sirena accesa che arriva vicina: la caccia senza piombo.
+// A squad car with its siren on coming close: the chase without lead.
 game.wanted.add(60, game);
 await wait(6);
 pl.hp = 1e6;

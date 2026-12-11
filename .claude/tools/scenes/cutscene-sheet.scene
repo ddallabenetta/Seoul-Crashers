@@ -1,22 +1,22 @@
-// Provino: tutti i pannelli di una cutscene in una griglia sola.
+// Contact sheet: all the panels of a cutscene in a single grid.
 //
-// Guardare ventotto scatti uno per uno è il modo lento di accorgersi che tre non
-// si leggono. Qui si ferma il loop e si ridisegnano tutti i pannelli affiancati
-// sullo stesso canvas: uno scatto, e si vede subito quale è una macchia.
+// Looking at twenty-eight shots one by one is the slow way to notice that three
+// don't read. Here the loop is stopped and all the panels are redrawn side by side
+// on the same canvas: one shot, and you see straight away which one is a smudge.
 //
 //   node .claude/tools/probe.mjs --seconds 0.4 --size 1800x1500 --shot /tmp/sheet.png \
 //     --script .claude/tools/scenes/cutscene-sheet.scene
 //
-// I pannelli sono disegnati piccoli: serve a **trovare** quelli illeggibili, non a
-// giudicarne il dettaglio. Quello si guarda con `cutscene-panel.scene`.
+// The panels are drawn small: it's for **finding** the illegible ones, not for
+// judging their detail. That's looked at with `cutscene-panel.scene`.
 //
-// Di suo mostra l'apertura; con una riga davanti mostra le tavole di una missione
-// o del 병원, che sono le altre sequenze che esistono:
+// By itself it shows the opening; with a line in front it shows the panels of a mission
+// or of the 병원, which are the other sequences that exist:
 //
 //   echo 'window.__SCENA = "m2";' > /tmp/s.js   # intro · m1 · m2 · m3 · m4 · r1 · m5 · m6 · r2 · m7 · m8 · r3 · m9 · m10 · ospedale
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const COLS = 5;
-const T = 1.4;      // il tempo dentro il pannello: pioggia e fruscii a regime
+const T = 1.4;      // time inside the panel: rain and hiss at full flow
 
 game.newGame();
 let seq;
@@ -29,7 +29,7 @@ if (quale === 'intro') {
   seq = [...H.PRIMO, ...H.TERZO, ...H.DECIMO, ...H.DOPO_M12];
 } else {
   const M = await import(`/src/story/${quale}.js`);
-  // Un raccordo non ha un'apertura e una chiusura: ha tre pannelli e basta.
+  // A link scene has no opening and closing: it just has three panels.
   seq = M.PANNELLI || [...M.APERTURA, ...M.CHIUSURA];
 }
 await wait(0.15);
