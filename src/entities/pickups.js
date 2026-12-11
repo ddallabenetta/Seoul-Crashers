@@ -1,7 +1,7 @@
-// Raccolte a terra: armi, munizioni e kit medici nei cortili, nei vicoli e nei
-// piazzali dei moli, più — molto più rade — le capezzagne dei campi e le teste
-// dei moli del porto (`placeRural`). Si riformano dopo un po' invece di sparire
-// per sempre.
+// Ground pickups: weapons, ammo and medkits in yards, alleys and the
+// forecourts of the piers, plus — much more sparsely — the headlands of the fields and the ends
+// of the port's piers (`placeRural`). They respawn after a while instead of vanishing
+// for ever.
 import { SpatialGrid } from '../core/spatial.js';
 import { WEAPONS, WEAPON_ORDER } from './weapons.js';
 
@@ -24,32 +24,32 @@ export const PICKUP_KINDS = {
   health:  { kind: 'health', heal: 45, label: 'medkit', color: '#e8595e' },
 };
 
-// Distribuzione: i kit medici sono comuni, l'arsenale pesante è raro e il fucile di
-// precisione e la minigun compaiono una volta ogni tanto — un cortile su ~42.
-// L'estrazione è `rng.pick`, cioè **una sola** chiamata all'rng: allungare o
-// riordinare questa tabella cambia quali armi escono ma non sposta niente altro
-// nel mondo (vedi HANDOFF, determinismo).
+// Distribution: medkits are common, heavy weaponry is rare, and the sniper
+// rifle and the minigun turn up once in a while — one yard in ~42.
+// The draw is `rng.pick`, that is **a single** rng call: lengthening or
+// reordering this table changes which weapons come out but moves nothing else
+// in the world (see HANDOFF, determinism).
 const TABLE = [
   'health', 'health', 'health', 'ammo', 'ammo', 'ammo', 'ammo',
   'pistol', 'pistol', 'bat', 'smg', 'smg', 'shotgun', 'shotgun',
   'molotov', 'molotov', 'grenade', 'katana', 'rifle', 'mine', 'sniper', 'minigun',
 ];
 
-// Fuori città si trova altra roba, e non è un dettaglio di colore: una minigun in
-// un'aia non si spiega, una pompa da caccia in un fienile sì. Le due tabelle di
-// campagna sono anche il modo più corto di dire che la Seoul rurale non è la
-// versione vuota di quella urbana, è un posto diverso.
-// Il fucile d'assalto è il premio più grosso che si trova qui, e ci sta: dalla
-// campagna il pezzo pesante è quello che passa il confine, non quello che compra
-// un cecchino. Il 저격총 e la minigun restano roba di città e di porto — anche
-// perché la ricettazione le ripaga bene, e le raccolte si riformano.
+// Outside the city you find other stuff, and it isn't a detail of colour: a minigun in
+// a farmyard makes no sense, a hunting pump-action in a barn does. The two country
+// tables are also the shortest way of saying that rural Seoul isn't the
+// empty version of the urban one, it's a different place.
+// The assault rifle is the biggest prize found here, and that's fitting: from the
+// countryside, the heavy piece is the one that crosses the border, not the one a
+// sniper buys. The 저격총 and the minigun stay city and port goods — partly
+// because the fence pays well for them, and pickups respawn.
 const RURAL_TABLE = [
   'health', 'health', 'ammo', 'ammo', 'ammo',
   'shotgun', 'shotgun', 'shotgun', 'rifle', 'rifle', 'bat', 'molotov',
 ];
 
-// Sui moli passa quello che arriva dentro un container: esplosivi e armi corte,
-// e ogni tanto qualcosa che in un negozio non si vende affatto.
+// The piers get whatever arrives in a container: explosives and handguns,
+// and now and then something that isn't sold in any shop at all.
 const PIER_TABLE = [
   'health', 'ammo', 'ammo', 'pistol', 'smg', 'smg', 'shotgun',
   'grenade', 'mine', 'molotov', 'minigun',
@@ -65,10 +65,10 @@ export class PickupSystem {
   }
 
   /**
-   * Un borsone dentro un muro non lo raccoglie nessuno: si vede spuntare da sotto
-   * un silo e non c'è modo di arrivarci. In città non capita — i cortili sono
-   * vuoti per costruzione — ma in campagna il bordo di un campo passa sotto una
-   * serra e sotto un fienile.
+   * Nobody picks up a holdall inside a wall: you see it poking out from under
+   * a silo and there's no way to reach it. In the city it doesn't happen — yards are
+   * empty by construction — but in the countryside the edge of a field runs under a
+   * greenhouse and under a barn.
    */
   freeSpot(x, y) {
     for (const s of this.city.solidGrid.queryCircle(x, y, 14)) {
@@ -78,10 +78,10 @@ export class PickupSystem {
   }
 
   /**
-   * Come `add`, ma per le raccolte che **devono** esserci: se il punto scelto è
-   * murato si cerca attorno invece di rinunciare. Serve alle tre davanti alla
-   * safehouse — la molotov cadeva dentro l'angolo di un palazzo, ed è rimasta
-   * irraggiungibile per tre fasi di sviluppo senza che se ne accorgesse nessuno.
+   * Like `add`, but for pickups that **must** be there: if the chosen spot is
+   * walled in, it searches around instead of giving up. It's for the three in front of the
+   * safehouse — the molotov fell inside the corner of a building, and stayed
+   * unreachable for three development phases without anyone noticing.
    */
   addNear(kind, x, y) {
     if (this.freeSpot(x, y)) return this.add(kind, x, y);
@@ -96,9 +96,9 @@ export class PickupSystem {
   }
 
   /**
-   * Tutto di nuovo per terra. Le raccolte non entrano nel salvataggio — che
-   * ricompaiano da sole è già il loro comportamento normale — ma caricare una
-   * partita non deve lasciare vuoti i cortili svuotati in quella precedente.
+   * Everything back on the ground. Pickups don't go into the save — that
+   * they reappear by themselves is already their normal behaviour — but loading a
+   * game must not leave empty the yards emptied in the previous one.
    */
   reset() {
     for (const it of this.items) {
@@ -114,7 +114,7 @@ export class PickupSystem {
     return item;
   }
 
-  /** Un borsone ogni tanto nei cortili chiusi: sono i posti dove non passa nessuno. */
+  /** A holdall now and then in enclosed yards: they are the places nobody passes through. */
   place(rng) {
     for (const b of this.city.blocks) {
       for (const y of b.yards) {
@@ -123,33 +123,33 @@ export class PickupSystem {
         const kind = rng.pick(TABLE);
         const px = y.x + y.w * rng.range(0.25, 0.75);
         const py = y.y + y.h * rng.range(0.25, 0.75);
-        // L'rng si pesca comunque, anche quando il punto viene scartato: il
-        // sorteggio dei cortili deve restare quello collaudato.
+        // The rng is drawn anyway, even when the spot is discarded: the
+        // draw of the yards must stay the tested one.
         if (this.freeSpot(px, py)) this.add(kind, px, py);
       }
     }
-    // Tre certe davanti alla safehouse: la prima prova non deve dipendere dalla
-    // fortuna, e la molotov è il modo più rapido di vedere cosa fa la tappa C.
+    // Three guaranteed ones in front of the safehouse: the first try must not depend on
+    // luck, and the molotov is the quickest way to see what stage C does.
     const s = this.city.spawn;
     this.addNear('bat', s.x + 44, s.y + 26);
     this.addNear('ammo', s.x + 20, s.y + 58);
     this.addNear('molotov', s.x + 62, s.y + 58);
-    // In coda, e non dentro il giro qui sopra: così le raccolte urbane restano
-    // esattamente quelle di prima anche adesso che l'rng viene pescato di più.
+    // At the end, and not inside the loop above: that way the urban pickups stay
+    // exactly as before even now that the rng is drawn more often.
     this.placeRural(rng);
   }
 
   /**
-   * Campagna e moli. **La densità è molto più bassa che in città**, e non per
-   * pigrizia: la campagna è vuota per progetto, e un self-service fra le risaie
-   * toglierebbe l'unica cosa che ha — che ci si va apposta. In città si pesca su
-   * un cortile su due e un cortile è largo cento passi; qui si pesca su un campo
-   * su tre e un campo ne è largo duecentocinquanta, cioè **un ordine di grandezza
-   * meno per metro quadro**.
+   * Countryside and piers. **The density is much lower than in the city**, and not out of
+   * laziness: the countryside is empty by design, and a self-service among the paddies
+   * would take away the only thing it has — that you go there on purpose. In the city we draw on
+   * one yard in two and a yard is a hundred paces wide; here we draw on one field
+   * in three and a field is two hundred and fifty wide, that is **an order of magnitude
+   * less per square metre**.
    *
-   * I punti non sono nuovi: sono la capezzagna di un campo (`block.fields`, il
-   * bordo dove passa il trattore, non il mezzo della risaia) e la testa di un molo
-   * (`city.piers`), che è anche l'unico premio per chi arriva fin lì in barca.
+   * The spots aren't new: they are a field's headland (`block.fields`, the
+   * edge where the tractor goes, not the middle of the paddy) and the end of a pier
+   * (`city.piers`), which is also the only prize for whoever gets there by boat.
    */
   placeRural(rng) {
     for (const b of this.city.blocks) {
@@ -157,8 +157,8 @@ export class PickupSystem {
       for (const f of b.fields) {
         if (f.w < 70 || f.h < 70) continue;
         if (!rng.chance(0.32)) continue;
-        // Sul bordo, non in mezzo: dentro una risaia allagata un borsone
-        // galleggerebbe, e il giocatore ci arriva camminando lungo il fosso.
+        // On the edge, not in the middle: inside a flooded paddy a holdall
+        // would float, and the player reaches it by walking along the ditch.
         const edge = rng.chance(0.5);
         const x = f.x + (edge ? f.w * rng.range(0.1, 0.9) : rng.chance(0.5) ? 8 : f.w - 8);
         const y = f.y + (edge ? (rng.chance(0.5) ? 8 : f.h - 8) : f.h * rng.range(0.1, 0.9));
@@ -166,12 +166,12 @@ export class PickupSystem {
       }
     }
     for (const p of this.city.piers || []) {
-      // I moli del porto sono una meta — ci si arriva apposta, in barca o facendo
-      // tutto il lungomare — e rendono quasi sempre; gli scali sul Han sono sulla
-      // strada di tutti e rendono di rado, o diventerebbero una fila di distributori.
+      // The port's piers are a destination — you get there on purpose, by boat or by driving
+      // the whole seafront — and almost always pay out; the landings on the Han are on
+      // everybody's way and rarely pay out, or they would become a row of vending machines.
       if (!rng.chance(p.river ? 0.3 : 0.85)) continue;
-      // Verso il largo: la testa del molo è il punto più lontano dalla banchina,
-      // ed è là che si scarica quello che non passa dalla dogana.
+      // Out to sea: the end of the pier is the point furthest from the quay,
+      // and that's where what doesn't go through customs is unloaded.
       const t = p.river ? 0.5 : rng.range(0.08, 0.28);
       const x = p.x + p.w * t;
       const y = p.y + p.h / 2;
@@ -214,9 +214,9 @@ export class PickupSystem {
       game.audio?.pickup('weapon');
       return true;
     }
-    // Cassa di munizioni: rifornisce l'arma in mano, o la prima che ne ha bisogno.
-    // Gli esplosivi restano fuori: una cassa che ricarica granate sarebbe una
-    // fabbrica di granate, e i cortili sono 42.
+    // Ammo box: refills the weapon in hand, or the first one that needs it.
+    // Explosives are left out: a box that refills grenades would be a
+    // grenade factory, and there are 42 yards.
     const order = [pl.weapon, ...WEAPON_ORDER];
     for (const id of order) {
       const spec = WEAPONS[id];
@@ -230,7 +230,7 @@ export class PickupSystem {
     return false;
   }
 
-  /** Raccolte visibili nel rettangolo dato, per il pass di rendering. */
+  /** Pickups visible in the given rectangle, for the rendering pass. */
   visible(view, out = []) {
     out.length = 0;
     for (const hit of this.grid.queryRect(view.x, view.y, view.w, view.h, this._q)) {
