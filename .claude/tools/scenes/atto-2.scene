@@ -631,7 +631,7 @@ out.m7VaAlCommissariato = fase() === 'm7/commissariato' && !!blip();
   game.camera.snapTo(p.x, p.y);
   await wait(0.3);
   out.joSuggerimento = M.actions.some((a) => a.id === 'jo-visita');
-  out.joNonDaIlSuggerimentoDellaDomanda = M.actions.every((a) => !/구만기|accendino|domanda/i.test(a.text));
+  out.joNonDaIlSuggerimentoDellaDomanda = M.actions.every((a) => !/구만기|lighter|question/i.test(a.text));
   await usaPunto('jo-visita', 'jo-1-accendino');
   out.joDaLAccendino = M.flag('accendino');
   nota('Jo');
@@ -775,7 +775,7 @@ async function arrestoVero(at) {
   await saltaPannelli();
   nota('M7 opening');
   out.m7Arresto = fase() === 'm7/arresto';
-  out.m7IlSuggerimentoDiceArrestare = /arrestare/i.test(M.hint || '');
+  out.m7IlSuggerimentoDiceArrestare = /arrested/i.test(M.hint || '');
 
   // Ha-eun, a single line, after a while of being free.
   M.state.libero = 50;
@@ -1057,7 +1057,7 @@ async function arrestoVero(at) {
   out.commessoNonParlaPrima = !M.flag('commesso');
   game.shops.enter(c.shop, game);
   await wait(0.5);
-  out.commessoLAltro = game.dialogue.active === true && /l'altro/.test(game.dialogue.line?.text || '');
+  out.commessoLAltro = game.dialogue.active === true && /the other one/.test(game.dialogue.line?.text || '');
   await chiudiDialogo();
   out.commessoFlag = M.flag('commesso');
   game.shops.leave(game);

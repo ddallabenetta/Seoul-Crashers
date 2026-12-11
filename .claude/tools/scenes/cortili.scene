@@ -54,7 +54,7 @@ out.bandaCambiata = yard.gang !== prima.gang;
 // The stall follows its owner: where loan sharking or smuggling went on, now
 // you buy weapons, at 백호파 prices (§5.8, `gangMarket`).
 const listino = shops.gangStock(yard, game).map((i) => i.label);
-out.bancoDelNuovoPadrone = listino.some((l) => /pistola|fucile|mitra/i.test(l));
+out.bancoDelNuovoPadrone = listino.some((l) => /pistol|shotgun|rifle|SMG/i.test(l));
 out.mestiereCambiato = yard.trade !== prima.mestiere;
 // And the yard is no longer for sale: it's already yours.
 out.nonSiRicompra = T.stockItem(yard, game) === null;

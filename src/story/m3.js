@@ -1,26 +1,26 @@
-// M3 · «Il turno di notte» — 야간 근무
+// M3 · “The Night Shift” — 야간 근무
 //
-// Il copione sta in `docs/storia/03-atto-1.md`. Itaewon, un 편의점 all'incrocio:
-// **comincia alle `03:20`, il consegnatario arriva alle `04:00`**, e piove. È la
-// missione che insegna l'orologio e il meteo, ed è la prima in cui il gioco
-// chiede di **non** fare niente — guardare, e stare dietro.
+// The script is in `docs/storia/03-atto-1.md`. Itaewon, a 편의점 at the crossroads:
+// **it starts at `03:20`, the courier arrives at `04:00`**, and it's raining. It's the
+// mission that teaches the clock and the weather, and the first in which the game
+// asks you **not** to do anything — to watch, and to keep behind.
 //
-// Tre cose non sono decorazione:
+// Three things aren't decoration:
 //
-//   · **il pedinamento** (`core/tail.js`) è la meccanica nuova dell'atto e torna
-//     in M6 e M9. Qui è a fari spenti e sotto l'acqua, che sono i due modi in cui
-//     il gioco dice «piano» senza mettere un timer;
-//   · **il volume scende davvero.** Quando Kkachi dice «abbassa», il gioco abbassa
-//     la manopola vera — quella del mixer — e **non la rialza**. È il pezzo di
-//     `00-soggetto.md` §6, ed è l'unica scena in cui stare zitti *è* la meccanica;
-//   · **l'ora è un appuntamento, non un vincolo.** Chi arriva all'incrocio alle
-//     tre del pomeriggio non aspetta dodici minuti veri: si mette lì e passa la
-//     notte (`ctx.waitUntil`, la decisione 3 di `08-domande-aperte.md`).
+//   · **the tail** (`core/tail.js`) is the act's new mechanic and comes back
+//     in M6 and M9. Here it's with headlights off and under the rain, which are the two ways
+//     the game says “slowly” without putting up a timer;
+//   · **the volume really goes down.** When Kkachi says “turn it down”, the game turns down
+//     the real knob — the mixer's — and **doesn't turn it back up**. It's the piece from
+//     `00-soggetto.md` §6, and it's the only scene in which keeping quiet *is* the mechanic;
+//   · **the time is an appointment, not a constraint.** Whoever reaches the crossroads at
+//     three in the afternoon doesn't wait twelve real minutes: they settle there and let the
+//     night pass (`ctx.waitUntil`, decision 3 of `08-domande-aperte.md`).
 //
-// La busta che parte da Itaewon e scende in un parcheggio di Gangnam è **il fatto
-// dell'Atto I**: da qui in poi il giocatore sa che il 백호파 non riscuote da
-// 한성개발, la paga. La riga di Kkachi che lo dice (`a1-itaewon`) era già scritta
-// nella tappa D e aspettava solo questa missione per avverarsi.
+// The envelope that leaves Itaewon and goes down into a Gangnam car park is **the fact
+// of Act I**: from here on the player knows that the 백호파 doesn't collect from
+// 한성개발, it pays it. Kkachi's line that says so (`a1-itaewon`) was already written
+// in stage D and was only waiting for this mission to come true.
 import { panelPhase } from '../core/missions.js';
 import { findShop, findTower, tillPoint, mandaA, arrivata } from './places.js';
 import {
@@ -30,37 +30,37 @@ import {
 } from '../render/panelkit.js';
 import { figure, unitScale } from '../render/pixelkit.js';
 
-/** L'ora dell'appuntamento e quella della consegna: le due del copione. */
+/** The appointment time and the delivery time: the script's two. */
 const APPUNTAMENTO = 3 + 20 / 60;
 const CONSEGNA = 4;
 const RITIRO = 4 + 6 / 60;
-/** Quanto in largo si concede l'appuntamento prima di far aspettare. */
+/** How much leeway the appointment allows before making you wait. */
 const FINESTRA = 0.6;
-/** Il caffè del 편의점, allo stesso prezzo del listino di quartiere. */
+/** The 편의점's coffee, at the same price as the neighbourhood price list. */
 const CAFFE = 1200;
-/** Dove scende il volume quando Kkachi chiede di abbassare. */
+/** Where the volume goes down to when Kkachi asks to turn it down. */
 const ABBASSATO = 0.12;
 
 function sites(game) {
   if (M3._sites) return M3._sites;
   const from = game.city.spawn;
-  // Il minimarket all'incrocio di Itaewon: aperto ventiquattr'ore, quindi è
-  // l'unico posto della campagna che non ha bisogno di `shops.hold`.
+  // The minimarket at the Itaewon crossroads: open twenty-four hours, so it's
+  // the only place in the campaign that doesn't need `shops.hold`.
   const conv = findShop(game, 'conv', { district: 'itaewon', near: from });
-  // La torre di vetro di Gangnam. Il copione dice «un parcheggio interrato sotto
-  // una torre con l'insegna 한성개발»: il parcheggio non esiste come luogo
-  // percorribile, la torre sì, e la rampa è la sua porta — è dove la berlina si
-  // ferma e dove finisce il pedinamento.
+  // The Gangnam glass tower. The script says “an underground car park beneath
+  // a tower with the 한성개발 sign”: the car park doesn't exist as a walkable
+  // place, the tower does, and the ramp is its door — it's where the saloon
+  // stops and where the tail ends.
   const torre = findTower(game, conv || from);
   M3._sites = { conv, torre };
   return M3._sites;
 }
 
 /**
- * «Abbassa.» E il volume scende davvero, su tutte e due le manopole che possono
- * star suonando: la stazione coreana (`mix.radio`) e la musica del gioco
- * (`mix.music`). **Non risale da sola** — chi la rivuole se la rialza dal mixer,
- * ed è tutto il senso della scena.
+ * “Turn it down.” And the volume really goes down, on both knobs that may
+ * be playing: the Korean station (`mix.radio`) and the game music
+ * (`mix.music`). **It doesn't come back up by itself** — whoever wants it back turns it up from the mixer,
+ * and that's the whole point of the scene.
  */
 function abbassa(game) {
   const a = game.audio;
@@ -69,7 +69,7 @@ function abbassa(game) {
   a.setVolume('music', Math.min(a.mix.music, ABBASSATO));
 }
 
-/** Toglie di mezzo le due auto della scena. Una missione non lascia lamiere. */
+/** Removes the scene's two cars. A mission leaves no scrap metal behind. */
 function sgombera(game) {
   for (const key of ['_furgone', '_berlina']) {
     const v = M3[key];
@@ -80,42 +80,42 @@ function sgombera(game) {
   }
 }
 
-// --- i pannelli -------------------------------------------------------------------
+// --- the panels --------------------------------------------------------------------
 
 export const APERTURA = [
   {
-    // L'incrocio, e una sola insegna accesa. Il pannello ha un lavoro solo: dire
-    // che a quest'ora, in questo posto, **non c'è nessuno** — quindi le finestre
-    // sono spente e il verde del 편의점 è l'unica cosa che illumina l'asfalto.
+    // The crossroads, and a single lit sign. The panel has one job only: to say
+    // that at this hour, in this place, **there's nobody** — so the windows
+    // are dark and the 편의점's green is the only thing lighting the asphalt.
     id: 'm3-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#0a0f16', '#05070b', 0.55);
-      // I palazzi attorno, spenti. Due sole finestre accese in tutto il pannello:
-      // una città sveglia alle tre di notte è una città che non fa paura.
+      // The buildings around, dark. Only two lit windows in the whole panel:
+      // a city awake at three in the morning is a city that isn't frightening.
       block(P, P.x, py(P, 0.04), P.w * 0.3, P.h * 0.66, '#141a24');
       block(P, px(P, 0.72), py(P, -0.02), P.w * 0.28, P.h * 0.7, '#121822');
       block(P, px(P, 0.31), py(P, 0.16), P.w * 0.18, P.h * 0.5, '#161d28');
       ctx.fillStyle = 'rgba(255,209,120,0.5)';
       ctx.fillRect(px(P, 0.05), py(P, 0.22), P.w * 0.024, P.h * 0.035);
       ctx.fillRect(px(P, 0.84), py(P, 0.3), P.w * 0.02, P.h * 0.03);
-      // Il minimarket. Al primo provino era un rettangolo chiaro appeso a un
-      // muro: sembrava un manifesto, non un negozio. Quello che lo fa leggere
-      // sono tre cose messe in fila — la fascia dell'insegna sopra il vetro, i
-      // montanti che dividono la vetrina, e **due scaffali in controluce**
-      // dentro: senza qualcosa di scuro dietro il vetro, la luce non ha una
-      // stanza in cui stare.
+      // The minimarket. At the first test it was a light rectangle hanging on a
+      // wall: it looked like a poster, not a shop. What makes it readable
+      // is three things in a row — the sign band above the glass, the
+      // mullions dividing the shopfront, and **two shelves backlit**
+      // inside: without something dark behind the glass, the light has no
+      // room to be in.
       glow(P, px(P, 0.6), py(P, 0.5), P.h * 0.62, '#4ad98a', 0.28);
       ctx.fillStyle = '#1b232a';
       ctx.fillRect(px(P, 0.44), py(P, 0.24), P.w * 0.36, P.h * 0.44);
-      // La fascia dell'insegna, e sotto il vetro.
+      // The sign band, and the glass below.
       ctx.fillStyle = '#20342c';
       ctx.fillRect(px(P, 0.44), py(P, 0.24), P.w * 0.36, P.h * 0.09);
       ctx.fillStyle = 'rgba(190,245,215,0.72)';
       ctx.fillRect(px(P, 0.46), py(P, 0.35), P.w * 0.32, P.h * 0.3);
-      // Dentro: due scaffalature e il bancone, in controluce. Gli scaffali
-      // vogliono i **ripiani**: un rettangolo scuro e alto dentro una vetrina è
-      // una porta, tre righe orizzontali dentro sono una fila di scatolette.
+      // Inside: two shelving units and the counter, backlit. The shelves
+      // want **shelves on them**: a tall dark rectangle inside a shopfront is
+      // a door, three horizontal lines inside are a row of tins.
       for (const u of [0.485, 0.585]) {
         ctx.fillStyle = 'rgba(18,32,26,0.62)';
         ctx.fillRect(px(P, u), py(P, 0.39), P.w * 0.035, P.h * 0.2);
@@ -124,16 +124,16 @@ export const APERTURA = [
       }
       ctx.fillStyle = 'rgba(18,32,26,0.8)';
       ctx.fillRect(px(P, 0.46), py(P, 0.605), P.w * 0.32, P.h * 0.045);
-      // I montanti del vetro e la porta a destra.
+      // The glass mullions and the door on the right.
       ctx.fillStyle = '#16211d';
       for (const u of [0.545, 0.63]) ctx.fillRect(px(P, u), py(P, 0.35), P.w * 0.008, P.h * 0.3);
       ctx.fillRect(px(P, 0.7), py(P, 0.35), P.w * 0.008, P.h * 0.3);
       ctx.fillStyle = 'rgba(150,225,190,0.5)';
       ctx.fillRect(px(P, 0.708), py(P, 0.36), P.w * 0.06, P.h * 0.29);
       sign(P, '편의점', px(P, 0.62), py(P, 0.32), { size: P.h * 0.075, color: '#4ad98a', glowR: P.h * 0.44 });
-      // L'incrocio. Il marciapiede è una fascia con il cordolo chiaro, e le
-      // strisce sono **grosse e orizzontali**: sottili diventano trattini che
-      // galleggiano, e a quel punto non c'è nessuna strada sotto.
+      // The crossroads. The pavement is a band with a light kerb, and the
+      // stripes are **thick and horizontal**: thin ones become dashes that
+      // float, and at that point there's no road underneath.
       ctx.fillStyle = '#1b2129';
       ctx.fillRect(P.x, py(P, 0.68), P.w, P.h * 0.07);
       ctx.fillStyle = 'rgba(190,205,220,0.22)';
@@ -152,9 +152,9 @@ export const APERTURA = [
     },
   },
   {
-    // L'altra macchina. Il soggetto del pannello è **il vetro appannato**: dice da
-    // solo che è ferma da un pezzo, e che dentro c'è qualcuno che respira. Chi ci
-    // sta non si vede, e non deve vedersi fino al pannello 4.
+    // The other car. The panel's subject is **the fogged-up glass**: it says
+    // by itself that it's been stationary for a while, and that someone inside is breathing. Whoever is
+    // in it can't be seen, and mustn't be until panel 4.
     id: 'm3-2',
     draw(P) {
       const ctx = P.ctx;
@@ -164,20 +164,20 @@ export const APERTURA = [
       ctx.fillStyle = '#141920';
       ctx.fillRect(P.x, py(P, 0.52), P.w, P.h * 0.48);
       wetFloor(P, py(P, 0.52), ['#4ad98a'], { alpha: 0.22 });
-      // L'auto, grande e di profilo: è il soggetto, quindi prende mezzo pannello.
-      // Il colore non può essere quasi-nero: su una notte senza lampioni una
-      // carrozzeria scura è un buco, e il pannello resta senza soggetto.
+      // The car, large and in profile: it's the subject, so it takes half the panel.
+      // The colour can't be near-black: on a night without streetlights a
+      // dark body is a hole, and the panel is left without a subject.
       const s = P.w * 0.72;
       const cx = px(P, 0.5);
       const cy = py(P, 0.82);
       car(P, cx, cy, s, '#232a35', { glass: '#9fb3c4' });
-      // Il riflesso verde dell'insegna sulla fiancata: è la sola cosa che dice
-      // che questa macchina sta dall'altra parte della strada e non qui.
+      // The sign's green reflection on the side: it's the only thing that says
+      // this car is on the other side of the street and not here.
       ctx.fillStyle = 'rgba(74,217,138,0.13)';
       ctx.fillRect(cx - s * 0.3, cy - s * 0.14, s * 0.58, s * 0.035);
-      // La condensa: **la stessa finestra che disegna `car()`**, e non un
-      // rettangolo messo a occhio lì vicino. Al primo provino stava sotto, e
-      // sembrava un vetro rotto con un pezzo di compensato al posto suo.
+      // The condensation: **the same window `car()` draws**, and not a
+      // rectangle put nearby by eye. At the first test it sat underneath, and
+      // looked like a broken pane with a piece of plywood in its place.
       const gx = cx - s * 0.045;
       const gy = cy - s * 0.31;
       const gw = s * 0.19;
@@ -187,7 +187,7 @@ export const APERTURA = [
       ctx.fillStyle = '#dfe9f3';
       ctx.fillRect(gx, gy, gw, gh);
       ctx.restore();
-      // I rivoli, dentro il vetro: verticali, corti, appesi al bordo di sotto.
+      // The trickles, inside the glass: vertical, short, hanging from the bottom edge.
       ctx.fillStyle = 'rgba(70,84,100,0.75)';
       for (let i = 0; i < 6; i++) {
         const u = gx + gw * (0.08 + hash(i * 6.1) * 0.84);
@@ -206,22 +206,22 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // La rampa. Due auto muso a muso e i fari accesi: il pannello è tutto
-    // controluce, e le due sagome nere sono la scena.
+    // The ramp. Two cars nose to nose with headlights on: the panel is all
+    // backlight, and the two black silhouettes are the scene.
     id: 'm3-3',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#070a0f');
-      // La bocca del parcheggio: il cemento sopra, il buio davanti, e l'acqua che
-      // entra dallo spigolo. Il soffitto basso è quello che dice «interrato».
+      // The mouth of the car park: concrete above, darkness in front, and water
+      // coming in from the corner. The low ceiling is what says “underground”.
       ctx.fillStyle = '#1a1f27';
       ctx.fillRect(P.x, P.y, P.w, P.h * 0.22);
       ctx.fillStyle = '#0d1117';
       ctx.fillRect(P.x, py(P, 0.22), P.w, P.h * 0.04);
       ctx.fillStyle = '#12161d';
       ctx.fillRect(P.x, py(P, 0.7), P.w, P.h * 0.3);
-      // I due fasci, incrociati. Vanno disegnati prima delle auto: sono la luce
-      // in cui le auto stanno, non una vernice sopra.
+      // The two beams, crossed. They must be drawn before the cars: they're the light
+      // the cars sit in, not a coat of paint on top.
       glow(P, px(P, 0.34), py(P, 0.62), P.h * 0.6, AMBER, 0.34);
       glow(P, px(P, 0.68), py(P, 0.6), P.h * 0.55, '#dfe8f5', 0.26);
       car(P, px(P, 0.3), py(P, 0.78), P.w * 0.44, '#0e1116', { lights: true, glass: '#1c242e', wipers: true });
@@ -233,27 +233,27 @@ export const CHIUSURA = [
     },
   },
   {
-    // Ha-eun. Il pannello ha **un** lavoro: farla riconoscere fra cinque mesi, in
-    // M8. Quindi è vicina, il finestrino è abbassato di dieci centimetri e il
-    // tesserino sul cruscotto è girato verso di lui — non verso di noi.
+    // Ha-eun. The panel has **one** job: make her recognisable five months later, in
+    // M8. So she's close, the window is down ten centimetres and the
+    // badge on the dashboard is turned towards him — not towards us.
     id: 'm3-4',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#10151d', '#070a0e', 0.55);
       glow(P, px(P, 0.3), py(P, 0.5), P.h * 0.7, '#8fb6e8', 0.18);
-      // L'abitacolo attorno: montante a sinistra, tetto sopra.
+      // The cabin around: pillar on the left, roof above.
       ctx.fillStyle = '#0c1015';
       ctx.fillRect(P.x, P.y, P.w * 0.12, P.h);
       ctx.fillRect(P.x, P.y, P.w, P.h * 0.08);
-      // Lei, **in alto a destra**: il riquadro delle battute si mangia il terzo
-      // basso del pannello e il narratore i due quinti in alto a sinistra, quindi
-      // l'unico posto in cui una faccia si vede è questo. Al primo provino stava
-      // in mezzo, a figura intera, e non se ne vedeva un pixel.
+      // Her, **at the top right**: the lines box eats the bottom third
+      // of the panel and the narrator the top-left two-fifths, so
+      // the only place a face can be seen is here. At the first test she was
+      // in the middle, full figure, and not a pixel of her could be seen.
       figure(P, 'haeun', px(P, 0.79), py(P, 0.62), unitScale(P, 0.46, 27), 'seat', {
         crop: 27, mood: 'parla',
       });
-      // Il vetro abbassato di dieci centimetri: il velo di riflesso sta **sopra**
-      // di lei ma si ferma alla riga del finestrino, o le copre la faccia.
+      // The window down ten centimetres: the reflection veil sits **above**
+      // her but stops at the window line, or it covers her face.
       ctx.save();
       ctx.globalAlpha = 0.18;
       ctx.fillStyle = '#9fb8d4';
@@ -261,13 +261,13 @@ export const CHIUSURA = [
       ctx.restore();
       ctx.fillStyle = '#05070a';
       ctx.fillRect(px(P, 0.6), py(P, 0.22), P.w * 0.4, P.h * 0.022);
-      // Il telefono che fotografa: piccolo, alla sua altezza, verso di noi.
+      // The phone taking photos: small, at her height, towards us.
       ctx.fillStyle = '#0f141b';
       ctx.fillRect(px(P, 0.6), py(P, 0.28), P.w * 0.07, P.h * 0.13);
       ctx.fillStyle = 'rgba(190,225,255,0.9)';
       ctx.fillRect(px(P, 0.607), py(P, 0.29), P.w * 0.056, P.h * 0.11);
-      // Il tesserino sul cruscotto, girato verso di lui: sta a sinistra, sopra il
-      // riquadro delle battute, che è l'ultima striscia di pannello libera.
+      // The badge on the dashboard, turned towards him: it's on the left, above the
+      // lines box, which is the last free strip of panel.
       ctx.fillStyle = PAPER;
       ctx.fillRect(px(P, 0.17), py(P, 0.25), P.w * 0.2, P.h * 0.13);
       ctx.fillStyle = '#2b3a52';
@@ -289,15 +289,15 @@ export const CHIUSURA = [
     },
   },
   {
-    // La cartellina. Il pannello deve far leggere **una cosa sola** — che quella
-    // non è una mappa di reati, è una mappa di case — quindi la planimetria è
-    // grande, dritta, e i numeri civici si contano.
+    // The folder. The panel must make **one thing only** readable — that this
+    // isn't a map of crimes, it's a map of homes — so the site plan is
+    // large, straight, and the house numbers can be counted.
     id: 'm3-5',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#141a22', '#0a0d12', 0.6);
-      // Il sedile del passeggero, visto da fuori dal finestrino: una fascia scura
-      // in basso e la cartellina aperta sopra, inclinata.
+      // The passenger seat, seen from outside through the window: a dark band
+      // at the bottom and the open folder above, tilted.
       ctx.fillStyle = '#191f28';
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
       glow(P, px(P, 0.5), py(P, 0.52), P.h * 0.6, '#dfe8f5', 0.12);
@@ -312,8 +312,8 @@ export const CHIUSURA = [
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.fillStyle = '#e6e0d2';
       ctx.fillRect(-w / 2 + w * 0.03, -h / 2 + h * 0.05, w * 0.94, h * 0.9);
-      // La maglia delle strade: dritta, a squadra, senza niente di cerchiato. La
-      // differenza con la mappa a mano di M1 è tutta qui, ed è il punto.
+      // The street grid: straight, square, with nothing circled. The
+      // difference from M1's hand-drawn map is all here, and it's the point.
       ctx.strokeStyle = 'rgba(60,64,74,0.55)';
       ctx.lineWidth = Math.max(1, P.h * 0.004);
       for (let i = 1; i < 6; i++) {
@@ -328,7 +328,7 @@ export const CHIUSURA = [
         ctx.lineTo(-w / 2 + w * (0.06 + i * 0.13), h / 2 - h * 0.08);
         ctx.stroke();
       }
-      // I lotti, e sopra ognuno un numero. Sono la cosa da leggere: pochi e grandi.
+      // The plots, and a number above each. They're the thing to read: few and large.
       ctx.font = `600 ${Math.round(P.h * 0.038)}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
       for (let i = 0; i < 12; i++) {
@@ -352,7 +352,7 @@ export const CHIUSURA = [
   },
 ];
 
-// --- la missione --------------------------------------------------------------------
+// --- the mission ---------------------------------------------------------------------
 
 export const M3 = {
   id: 'm3',
@@ -362,16 +362,16 @@ export const M3 = {
 
   prepare(game) {
     const s = sites(game);
-    // Il 편의점 è aperto ventiquattr'ore e non ha bisogno di niente; la torre di
-    // Gangnam sì: a quest'ora un ufficio è chiuso, e la rampa è la sua porta.
+    // The 편의점 is open twenty-four hours and needs nothing; the Gangnam
+    // tower does: at this hour an office is closed, and the ramp is its door.
     if (s.torre) game.shops.hold(s.torre.id);
   },
 
   phases: [
     {
-      // Kkachi dà un posto e un'ora, e nient'altro. Chi non ha la radio accesa
-      // legge lo stesso dove andare nel riquadro della missione: la voce commenta,
-      // non comanda (§5.32).
+      // Kkachi gives a place and a time, and nothing else. Whoever doesn't have the radio on
+      // still reads where to go in the mission box: the voice comments,
+      // it doesn't command (§5.32).
       id: 'innesco',
       hint: 'Itaewon, the convenience store crossroads — by four',
       enter(ctx) {
@@ -405,8 +405,8 @@ export const M3 = {
     },
 
     {
-      // L'appuntamento. Chi ci arriva di notte non aspetta niente; chi ci arriva
-      // di giorno si siede e passa la notte lì — è un punto, quindi lo decide lui.
+      // The appointment. Whoever gets there at night waits for nothing; whoever gets there
+      // by day sits down and spends the night there — it's a point, so they decide.
       id: 'ora',
       hint: 'Wait for the time: four o\'clock',
       enter(ctx) {
@@ -415,8 +415,8 @@ export const M3 = {
         ctx.point({
           id: 'aspetta',
           key: 'F',
-          // Si aspetta anche seduti in macchina: il copione dice esplicitamente
-          // che quei quaranta minuti si passano come si vuole.
+          // You can also wait sitting in the car: the script says explicitly
+          // that those forty minutes can be spent however you like.
           onFoot: false,
           text: 'wait here until it\'s time',
           reach: 170,
@@ -424,9 +424,9 @@ export const M3 = {
           y: s.conv ? s.conv.y : ctx.game.player.y,
           run: (c) => {
             c.waitUntil(APPUNTAMENTO);
-            // Piove, e lo dice il copione. Il meteo si **imposta**, non si spera:
-            // è l'unica missione dell'atto in cui l'acqua è una meccanica (sul
-            // bagnato si frena peggio, §5.11) e non un fondale.
+            // It's raining, and the script says so. The weather is **set**, not hoped for:
+            // it's the only mission in the act in which water is a mechanic (on the
+            // wet you brake worse, §5.11) and not a backdrop.
             c.game.dayCycle.setWeather('rain', 900);
             c.next();
           },
@@ -444,9 +444,9 @@ export const M3 = {
     panelPhase('m3-apertura', APERTURA),
 
     {
-      // «Guarda e basta.» Quaranta minuti di gioco, poco più di un minuto vero: si
-      // possono passare come si vuole, e chi entra a comprare un caffè si sente
-      // dire dal commesso la seconda «ma se l'ho vista ieri» della storia.
+      // “Just watch.” Forty minutes of game time, just over a real minute: they
+      // can be spent however you like, and whoever goes in to buy a coffee hears
+      // the clerk say the story's second “but I saw you yesterday”.
       id: 'attesa',
       hint: 'Just watch — don\'t go in',
       enter(ctx) {
@@ -473,8 +473,8 @@ export const M3 = {
     },
 
     {
-      // Le quattro: arriva il furgone del 백호파 e lascia la busta sul banco.
-      // Nessuno dice niente, ed è il punto — è una consegna, non un incontro.
+      // Four o'clock: the 백호파 van arrives and leaves the envelope on the counter.
+      // Nobody says anything, and that's the point — it's a delivery, not a meeting.
       id: 'consegna',
       hint: 'It\'s four o\'clock',
       enter(ctx) {
@@ -501,7 +501,7 @@ export const M3 = {
     },
 
     {
-      // 04:06. La berlina nera, la donna in completo, il caffè pagato con la carta.
+      // 04:06. The black saloon, the woman in a suit, the coffee paid by card.
       id: 'ritiro',
       hint: 'Someone comes to pick it up',
       enter(ctx) {
@@ -510,17 +510,17 @@ export const M3 = {
         if (s.conv) ctx.mark(s.conv.x, s.conv.y, { label: '편의점' });
         ctx.state.t = 0;
         if (!s.conv) return;
-        // La berlina nasce **dall'altra parte** rispetto al furgone: due auto che
-        // arrivano dallo stesso capo della strada sembrano la stessa auto.
+        // The saloon spawns **on the other side** from the van: two cars that
+        // arrive from the same end of the street look like the same car.
         M3._berlina = mandaA(game, 'sedan', { x: s.conv.x - 700, y: s.conv.y + 240 }, s.conv, { colorIndex: 0, speed: 110 });
       },
       tick(dt, ctx) {
         const s = sites(ctx.game);
         ctx.state.t += dt;
         if (!s.conv) { ctx.next(); return; }
-        // Prima delle 04:06 non succede niente anche se la berlina è già lì: sei
-        // minuti di orologio sono sei secondi veri, e sono quelli in cui il
-        // giocatore capisce che le due auto non si incontrano mai.
+        // Before 04:06 nothing happens even if the saloon is already there: six
+        // minutes of clock are six real seconds, and they're the ones in which the
+        // player understands that the two cars never meet.
         if (ctx.game.dayCycle.hour < RITIRO && ctx.state.t < 60) return;
         if (!arrivata(M3._berlina, s.conv) && ctx.state.t < 90) return;
         ctx.state.t = -999;
@@ -532,23 +532,23 @@ export const M3 = {
     },
 
     {
-      // Il pedinamento. La berlina va a Gangnam per la sua strada; il giocatore
-      // deve starle dietro senza starle addosso (`core/tail.js`).
+      // The tail. The saloon goes to Gangnam by its own route; the player
+      // must keep behind it without getting on top of it (`core/tail.js`).
       //
-      // **Perderla non è un game over**: il giro si ripete il martedì e il
-      // venerdì, quindi la fase riparte e la berlina si rifà viva all'incrocio. È
-      // la stessa regola dell'impianto (si riprende dall'ultima fase), detta con
-      // una battuta invece che con una schermata.
+      // **Losing it isn't game over**: the run repeats on Tuesday and
+      // Friday, so the phase restarts and the saloon shows up again at the crossroads. It's
+      // the framework's own rule (you resume from the last phase), told with
+      // a line instead of a screen.
       id: 'pedinamento',
       hint: 'Stay behind her — with your lights off',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         if (s.conv) ctx.mark(s.conv.x, s.conv.y, { label: '편의점' });
-        // **La berlina è ferma davanti al minimarket, e ci resta.** Quella del
-        // ritiro è arrivata *lì*, quindi ha `ai.arrived` alzato: senza azzerarlo
-        // questa fase la crederebbe già a Gangnam e finirebbe nel frame in cui
-        // comincia (è successo, e la scena del pedinamento non si vedeva).
+        // **The saloon is stopped in front of the minimarket, and stays there.** The pick-up
+        // one arrived *there*, so it has `ai.arrived` raised: without resetting it
+        // this phase would think it was already in Gangnam and would end in the frame in which
+        // it starts (it happened, and the tail scene couldn't be seen).
         ctx.state.via = 0;
         game.tail.stop();
         const v = M3._berlina;
@@ -568,10 +568,10 @@ export const M3 = {
         const s = sites(game);
         if (!s.conv || !s.torre) { ctx.next(); return; }
         if (!ctx.state.via) {
-          // La berlina riparte quando il giocatore è lì: farla partire mentre lui
-          // è dall'altra parte di Seoul vorrebbe dire perderla nel frame in cui
-          // comincia. Vale anche per la ripresa dopo un pedinamento fallito, che
-          // rimette in scena il giro del martedì dopo.
+          // The saloon sets off when the player is there: starting it while they
+          // are on the other side of Seoul would mean losing it in the frame in which
+          // it starts. It also holds for the resume after a failed tail, which
+          // stages the following Tuesday's run again.
           const pl = game.player;
           if (game.indoors) return;
           let v = M3._berlina;
@@ -587,8 +587,8 @@ export const M3 = {
           }
           ctx.state.via = 1;
           game.tail.begin(game, v, { label: 'the black sedan' });
-          // «Abbassa.» La manopola scende adesso, che la radio sia accesa o no:
-          // Kkachi lo chiede, ma il volume è un fatto del mondo e non una battuta.
+          // “Turn it down.” The knob goes down now, whether the radio is on or not:
+          // Kkachi asks, but the volume is a fact of the world and not a line.
           abbassa(game);
           ctx.radio([
             { kkachi: true, text: '“Turn it down.”' },
@@ -605,8 +605,8 @@ export const M3 = {
     },
 
     {
-      // La torre. Qui la missione dice la sua unica cosa importante, e la dice
-      // piana: la busta parte da noi e arriva a loro.
+      // The tower. Here the mission says its only important thing, and says it
+      // plainly: the envelope leaves from us and arrives at them.
       id: 'torre',
       hint: 'The glass tower: see where the envelope goes',
       enter(ctx) {
@@ -640,9 +640,9 @@ export const M3 = {
   ],
 
   /**
-   * Fine. Il fatto acquisito è quello che regge il resto dell'atto — e la riga
-   * `a1-itaewon` di Kkachi, scritta nella tappa D con il predicato già definitivo,
-   * da adesso è vera.
+   * End. The fact acquired is what holds up the rest of the act — and Kkachi's
+   * `a1-itaewon` line, written in stage D with its predicate already final,
+   * is true from now on.
    */
   finish(game) {
     sgombera(game);
