@@ -1,83 +1,83 @@
-// Musica di gioco. Vale il vincolo di tutto il resto (§7): niente file, niente
-// asset — le note nascono dagli stessi oscillatori con cui sparano le pistole in
-// `audio.js`. Ma la musica non è un suono in più, è **regia**: la domanda vera non
-// è che timbro ha, è *quando parte e quando tace*.
+// Game music. The same constraint as everything else applies (§7): no files, no
+// assets — the notes are born from the same oscillators the guns fire with in
+// `audio.js`. But music isn't one more sound, it's **direction**: the real question
+// isn't what timbre it has, it's *when it starts and when it stops*.
 //
-// La risposta di questo file, in tre righe:
+// This file's answer, in three lines:
 //
-//   1. **In strada non suona niente.** Seoul ha già un fondo suo (traffico, pioggia,
-//      insegne, sirene) e in macchina c'è la radio (§5.14), che è musica scelta dal
-//      giocatore. Coprirle con un tappeto sarebbe togliere, non aggiungere.
-//   2. **Suona dove il gioco parla di sé**: il menu iniziale (il tema), la caccia
-//      (l'inseguimento) e i pannelli (l'apertura). Sono i momenti in cui non c'è
-//      niente da ascoltare *nel* mondo e tutto da sentire *sul* mondo — e nella
-//      cutscene il mondo non c'è affatto, quindi senza musica resterebbe il
-//      silenzio di una scheda muta.
-//   3. **La radio vince sempre.** Se il giocatore ha acceso la sua stazione, la
-//      musica del gioco non si sovrappone nemmeno con cinque stelle addosso.
+//   1. **Nothing plays in the street.** Seoul already has its own background (traffic, rain,
+//      signs, sirens) and in the car there's the radio (§5.14), which is music chosen by the
+//      player. Covering them with a bed would take away, not add.
+//   2. **It plays where the game talks about itself**: the start menu (the theme), the chase
+//      (pursuit) and the panels (the opening). They are the moments when there is
+//      nothing to listen to *in* the world and everything to feel *about* the world — and in the
+//      cutscene the world isn't there at all, so without music there would be the
+//      silence of a muted tab.
+//   3. **The radio always wins.** If the player has switched on their station, the
+//      game's music doesn't overlap even with five stars on them.
 //
-// Tecnicamente è uno **scheduler in anticipo**: ogni frame si programmano sul
-// clock del contesto le note dei prossimi 0,25 s. Non si può suonare a `dt` del
-// game loop — un frame lungo diventerebbe una nota in ritardo, e sedici note in
-// ritardo sono una canzone che zoppica. Il loop decide *cosa*, l'orologio
-// dell'audio decide *quando*.
+// Technically it's a **look-ahead scheduler**: every frame, the notes of the next
+// 0.25 s are scheduled on the context's clock. You can't play on the game loop's
+// `dt` — a long frame would become a late note, and sixteen late
+// notes are a song that limps. The loop decides *what*, the audio
+// clock decides *when*.
 import { clamp, damp } from './math.js';
 
-// Un passo è una croma. Bar = 8 passi, giro = 4 battute.
+// One step is a quaver. Bar = 8 steps, cycle = 4 bars.
 const STEPS_PER_BAR = 8;
 const BARS = 4;
 const LOOKAHEAD = 0.25;
 
 const BPM = { menu: 84, chase: 148, intro: 60 };
-// Guadagno del pezzo dentro il bus musica. Il tema sta più alto della caccia:
-// nel menu non c'è nient'altro, in strada ci sono sirene e piombo. L'apertura sta
-// in mezzo: non ha concorrenza, ma sopra ci sono battute da leggere.
+// The piece's gain within the music bus. The theme sits higher than the chase:
+// in the menu there's nothing else, in the street there are sirens and lead. The opening sits
+// in between: it has no competition, but there are lines to read on top.
 const LEVEL = { menu: 0.85, chase: 0.5, intro: 0.62 };
 
-// Semitoni rispetto al LA1 (55 Hz): `r` è il basso, `t` la triade.
+// Semitones relative to A1 (55 Hz): `r` is the bass, `t` the triad.
 const CHORDS = {
   am: { r: 0, t: [0, 3, 7] },
   f:  { r: -4, t: [-4, 0, 3] },
   c:  { r: 3, t: [3, 7, 10] },
   g:  { r: -2, t: [-2, 2, 5] },
 };
-// La minore, giro di quattro battute. Il tema respira (i-VI-III-VII), la caccia
-// batte due volte sulla tonica prima di muoversi: è la differenza fra guardare
-// una città e attraversarla con una volante dietro.
+// A minor, a four-bar progression. The theme breathes (i-VI-III-VII), the chase
+// hits the tonic twice before moving: it's the difference between looking at
+// a city and crossing it with a squad car behind you.
 const PROG = {
   menu: [CHORDS.am, CHORDS.f, CHORDS.c, CHORDS.g],
   chase: [CHORDS.am, CHORDS.am, CHORDS.f, CHORDS.g],
-  // L'apertura **torna sempre sulla tonica**: è un giro che non porta da nessuna
-  // parte, ed è il punto — sono ventotto pannelli in cui il protagonista non
-  // decide ancora niente.
+  // The opening **always returns to the tonic**: it's a progression that leads
+  // nowhere, and that's the point — they are twenty-eight panels in which the protagonist
+  // doesn't decide anything yet.
   intro: [CHORDS.am, CHORDS.f, CHORDS.am, CHORDS.g],
 };
 
-// Pentatonica minore: cinque note, ed è anche la scala su cui gira la musica
-// tradizionale coreana. Tutto quello che canta pesca da qui.
+// Minor pentatonic: five notes, and it's also the scale traditional Korean music
+// is built on. Everything that sings draws from here.
 const PENTA = [0, 3, 5, 7, 10, 12, 15, 17];
-// Motivo del ritornello della caccia, in gradi della pentatonica.
+// The chase's hook motif, in pentatonic degrees.
 const RIFF = [5, 4, 5, 7, 6, 4, 3, 4];
-// Arpeggio del tema: indici nella triade allargata (la quarta voce è l'ottava).
+// The theme's arpeggio: indexes into the extended triad (the fourth voice is the octave).
 const ARP = [0, 2, 1, 3, 2, 1, 3, 2];
-// La frase dell'apertura, in gradi della pentatonica: cinque note e tre silenzi.
-// I `null` sono la metà che conta — è nei buchi che si leggono le battute.
+// The opening's phrase, in pentatonic degrees: five notes and three rests.
+// The `null`s are the half that counts — it's in the gaps that the lines are read.
 const INTRO_LINE = [4, null, 3, null, 2, 1, null, 2];
 
 const hz = (n) => 55 * Math.pow(2, n / 12);
 
-// Livello degli stacchi registrati (A5): i file sono a picco 0.9, le note di
-// `sting` arrivano a ~0.16.
+// Level of the recorded stings (A5): the files peak at 0.9, the notes of
+// `sting` reach ~0.16.
 const STING_SMP = { go: 0.3, busted: 0.15 };
 
 export class MusicSystem {
-  /** @param audio l'`AudioSystem`: da lì arrivano contesto, rumore e bus del mixer. */
+  /** @param audio the `AudioSystem`: context, noise and mixer bus come from there. */
   constructor(audio) {
     this.audio = audio;
     this.ctx = audio.ctx;
-    this.cue = null;        // pezzo che sta suonando
-    this.want = null;       // pezzo che dovrebbe suonare
-    this.intensity = 0;     // 0..1: quanti strati ha la caccia
+    this.cue = null;        // piece currently playing
+    this.want = null;       // piece that should be playing
+    this.intensity = 0;     // 0..1: how many layers the chase has
     this.g = 0;
     this.target = 0;
     this.stepI = 0;
@@ -85,10 +85,10 @@ export class MusicSystem {
     this.voices = 0;
 
     const ctx = this.ctx;
-    // Due strade verso il mixer. `bus` porta il pezzo e il suo guadagno **è** la
-    // dissolvenza; gli stacchi (arresto, partenza) vanno su `stings`, che non
-    // sfuma mai — o un colpo di scena arriverebbe a volume di quello che c'era
-    // prima invece che a volume suo.
+    // Two routes to the mixer. `bus` carries the piece and its gain **is** the
+    // fade; the stings (arrest, start) go on `stings`, which never
+    // fades — or a twist would arrive at the volume of what was there
+    // before instead of at its own.
     this.bus = ctx.createGain();
     this.bus.gain.value = 0;
     this.bus.connect(audio.mus);
@@ -105,31 +105,31 @@ export class MusicSystem {
     };
   }
 
-  // --- regia --------------------------------------------------------------
+  // --- direction ----------------------------------------------------------
 
   /**
-   * Chi decide cosa suona. È l'unico punto del file che sa qualcosa del gioco, e
-   * sta qui apposta: se domani la musica deve partire per una missione, si tocca
-   * questa funzione e nient'altro.
+   * Who decides what plays. It's the only point in the file that knows anything about the game, and
+   * it's here on purpose: if tomorrow music has to start for a mission, you touch
+   * this function and nothing else.
    */
   direct(game) {
     let want = null;
-    // I pannelli vengono prima del titolo: la cutscene parte **da** «Nuova
-    // partita», quindi `game.started` è ancora falso e senza questa riga sotto
-    // l'apertura continuerebbe a suonare il tema del menu.
+    // The panels come before the title: the cutscene starts **from** “New
+    // game”, so `game.started` is still false, and without this line the menu theme
+    // would keep playing under the opening.
     if (game.cutscene?.active) want = 'intro';
     else if (!game.started) want = 'menu';
     else if (game.wanted.level >= 2 && !game.indoors && !game.player.dying) want = 'chase';
-    // La radio è la musica che ha scelto il giocatore: non gliela si copre.
+    // The radio is the music the player chose: we don't cover it.
     if (want === 'chase' && game.radio?.on) want = null;
-    // La confessione di M9 si dice senza musica (`core/passenger.js`, `hush`).
+    // M9's confession is told without music (`core/passenger.js`, `hush`).
     if (game.passenger?.hush) want = null;
     this.want = want;
     this.intensity = clamp((game.wanted.level - 1) / 4, 0, 1);
 
     if (this.want !== this.cue) {
-      // Si sfuma il vecchio pezzo fino al silenzio e solo lì si cambia: tagliare
-      // a metà battuta si sente come un guasto, esattamente come per i letti.
+      // The old piece is faded to silence and only then is it changed: cutting
+      // mid-bar sounds like a fault, exactly as with the beds.
       this.target = 0;
       if (this.g < 0.01) {
         this.cue = this.want;
@@ -140,8 +140,8 @@ export class MusicSystem {
     if (this.cue && this.cue === this.want) {
       let lvl = LEVEL[this.cue];
       if (this.cue === 'chase') lvl *= 0.72 + 0.28 * this.intensity;
-      // La regia dell'apertura la scrive il pannello, non questo file: gli basta
-      // dichiarare un `music` e il tema sale (l'ultima tavola è il titolo).
+      // The panel writes the opening's direction, not this file: it only needs to
+      // declare a `music` and the theme rises (the last board is the title).
       else if (this.cue === 'intro') lvl *= game.cutscene?.musicWeight ?? 1;
       this.target = lvl;
     }
@@ -154,11 +154,11 @@ export class MusicSystem {
     if (!this.cue || this.g < 0.005) return;
 
     const now = this.ctx.currentTime;
-    // Scheda in secondo piano, muto tolto, caricamento lungo: l'orologio del
-    // contesto è andato avanti senza di noi. Si riparte da adesso invece di
-    // sparare in un colpo solo tutte le note arretrate.
+    // Tab in the background, unmuted, long load: the context's clock
+    // has moved on without us. We restart from now instead of
+    // firing all the overdue notes in one go.
     if (this.nextT < now - 0.4) this.nextT = now + 0.05;
-    const spb = 30 / BPM[this.cue];   // durata di una croma
+    const spb = 30 / BPM[this.cue];   // length of a quaver
     while (this.nextT < now + LOOKAHEAD) {
       this.step(this.stepI, this.nextT);
       this.stepI = (this.stepI + 1) % (STEPS_PER_BAR * BARS);
@@ -172,12 +172,12 @@ export class MusicSystem {
     else if (this.cue === 'intro') this.stepIntro(i, t);
   }
 
-  // --- i due pezzi ----------------------------------------------------------
+  // --- the two pieces ------------------------------------------------------
 
   /**
-   * Il tema. Lento, largo, senza batteria vera: un pad che tiene l'accordo, un
-   * basso sotto e un arpeggio che si muove. Sotto sta girando la città vera
-   * (§5.18), e la musica non deve raccontare l'azione — deve reggere un titolo.
+   * The theme. Slow, broad, with no real drums: a pad holding the chord, a
+   * bass underneath and a moving arpeggio. The real city is running underneath
+   * (§5.18), and the music mustn't narrate the action — it must carry a title.
    */
   stepMenu(i, t) {
     const bar = Math.floor(i / STEPS_PER_BAR) % BARS;
@@ -200,14 +200,14 @@ export class MusicSystem {
   }
 
   /**
-   * L'apertura. Stesso impasto del tema — è lo stesso gioco, e la cutscene parte
-   * dal titolo — ma **la metà del tempo e senza batteria**: sopra ci sono battute
-   * da leggere, e una musica che chiede attenzione le copre. Un pad che entra
-   * lentissimo, un basso ogni quattro secondi, un battito sordo a metà battuta al
-   * posto della cassa, e una frase di cinque note che compare a battute alterne.
+   * The opening. The same mix as the theme — it's the same game, and the cutscene starts
+   * from the title — but **at half the tempo and without drums**: there are lines
+   * to read on top, and music that demands attention covers them. A pad fading in
+   * very slowly, a bass note every four seconds, a dull beat halfway through the bar in
+   * place of the kick, and a five-note phrase that appears in alternate bars.
    *
-   * Il livello lo decide `direct` leggendo `cutscene.musicWeight`: sull'ultima
-   * tavola — il titolo — il pezzo sale ed è l'unico gesto di regia della scena.
+   * `direct` decides the level by reading `cutscene.musicWeight`: on the last
+   * board — the title — the piece rises, and it's the scene's only directing gesture.
    */
   stepIntro(i, t) {
     const bar = Math.floor(i / STEPS_PER_BAR) % BARS;
@@ -219,8 +219,8 @@ export class MusicSystem {
       }
       this.note({ type: 'sine', f: hz(ch.r), t, dur: 3.2, peak: 0.2, attack: 0.06 });
     }
-    // Non è una cassa, è un battito: tiene il tempo a chi legge senza chiedergli
-    // di seguirlo.
+    // It isn't a kick, it's a heartbeat: it keeps time for the reader without asking them
+    // to follow it.
     if (beat === 4) this.kick(t, 0.12);
     const deg = bar % 2 === 1 ? INTRO_LINE[beat] : null;
     if (deg != null) {
@@ -229,9 +229,9 @@ export class MusicSystem {
   }
 
   /**
-   * La caccia. Cassa in quarti, basso in crome, e due strati che entrano con le
-   * stelle: gli accordi a tre stelle, il ritornello a quattro. La musica dice
-   * quanto sei nei guai **prima** che tu conti le stelle sull'HUD.
+   * The chase. Kick on the crotchets, bass on the quavers, and two layers that come in with the
+   * stars: the chords at three stars, the hook at four. The music tells you
+   * how much trouble you're in **before** you count the stars on the HUD.
    */
   stepChase(i, t) {
     const bar = Math.floor(i / STEPS_PER_BAR) % BARS;
@@ -240,8 +240,8 @@ export class MusicSystem {
     if (beat % 2 === 0) this.kick(t, 0.42);
     if (beat === 2 || beat === 6) this.snare(t, 0.28);
     this.hat(t, beat % 2 ? 0.075 : 0.045);
-    // Il basso sale di un'ottava sull'ultima croma: è la spinta che rilancia la
-    // battuta dopo, e costa una riga.
+    // The bass jumps an octave on the last quaver: it's the push that relaunches the
+    // next bar, and it costs one line.
     this.bass(hz(ch.r + (beat === 7 ? 12 : 0)), t, 0.19);
     if (this.intensity > 0.35 && (beat === 3 || beat === 6)) {
       for (const n of ch.t) {
@@ -255,28 +255,28 @@ export class MusicSystem {
   }
 
   /**
-   * Stacchi. Non sono musica, sono punteggiatura: durano un secondo e mezzo e
-   * suonano anche a pezzo spento, perché arrivano proprio dove la musica tace.
+   * Stings. They aren't music, they're punctuation: they last a second and a half and
+   * play even with the piece off, because they arrive exactly where the music is silent.
    */
   sting(kind) {
     if (!this.audio.on) return;
     const t = this.ctx.currentTime + 0.02;
     const d = this.stings;
-    // Rework audio (A5): lo stacco registrato, se c'è, al posto delle note.
+    // Audio rework (A5): the recorded sting, if there is one, instead of the notes.
     const smp = this.audio.samples?.get(`sting_${kind}`);
     if (smp) {
       this.audio._play(d, smp, { gain: STING_SMP[kind] ?? 0.3 });
       return;
     }
     if (kind === 'go') {
-      // Partenza: tre note che salgono sulla tonica e un tonfo. Serve a dire
-      // «adesso comandi tu», che è l'unica cosa che il menu non può dire.
+      // Start: three notes rising on the tonic and a thud. It says
+      // “you're in charge now”, which is the only thing the menu can't say.
       [0, 7, 12].forEach((n, k) => {
         this.note({ type: 'triangle', f: hz(n + 24), t: t + k * 0.08, dur: 0.5, peak: 0.16, attack: 0.005, lp: 3000, dest: d });
       });
       this.kick(t + 0.16, 0.6, d);
     } else if (kind === 'busted') {
-      // Arresto: due accordi che scendono, e il secondo è più lungo del primo.
+      // Arrest: two descending chords, the second longer than the first.
       [[0, 3, 7], [-2, 1, 5]].forEach((ch, k) => {
         for (const n of ch) {
           this.note({ type: 'sawtooth', f: hz(n + 12), t: t + k * 0.42, dur: k ? 1.5 : 0.42, peak: 0.09, attack: 0.02, lp: 900, dest: d });
@@ -285,12 +285,12 @@ export class MusicSystem {
     }
   }
 
-  // --- costruzione delle note -----------------------------------------------
+  // --- building notes -------------------------------------------------------
 
   /**
-   * Una nota. I nodi si staccano da soli a fine corsa (`onended`): un pezzo che
-   * lascia dietro di sé venti gain al secondo fa crescere il grafo per tutta la
-   * partita, ed è il modo silenzioso di rovinare gli fps a chi non spegne mai.
+   * A note. The nodes disconnect themselves when they finish (`onended`): a piece that
+   * leaves twenty gains a second behind it makes the graph grow for the whole
+   * session, and it's the silent way of ruining the fps of someone who never switches off.
    */
   note({ type = 'triangle', f, t, dur, peak = 0.1, attack = 0.006, lp = 0, dest = null }) {
     const ctx = this.ctx;
@@ -323,7 +323,7 @@ export class MusicSystem {
     return osc;
   }
 
-  /** Basso della caccia: dente di sega con il filtro che si chiude. È il motore. */
+  /** Chase bass: a sawtooth with a closing filter. It's the engine. */
   bass(f, t, peak) {
     const ctx = this.ctx;
     const g = ctx.createGain();
@@ -374,7 +374,7 @@ export class MusicSystem {
     this._noise(t, peak, 0.045, 'highpass', 7200, 0.7);
   }
 
-  /** Rumore con inviluppo: usa gli stessi due buffer generati al boot da `audio.js`. */
+  /** Enveloped noise: uses the same two buffers `audio.js` generates at boot. */
   _noise(t, peak, dur, type, f, q) {
     const ctx = this.ctx;
     const buf = this.audio.white;

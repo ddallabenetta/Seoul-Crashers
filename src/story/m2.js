@@ -1,22 +1,22 @@
-// M2 · «Quello che resta in pegno» — 저당
+// M2 · “What Stays Pawned” — 저당
 //
-// Il copione sta in `docs/storia/03-atto-1.md`. 전당포 di Hongdae, pomeriggio,
-// sereno: **la sola missione dell'atto con la luce piena**, ed è voluto — è la
-// missione in cui si guarda.
+// The script is in `docs/storia/03-atto-1.md`. The Hongdae 전당포, afternoon,
+// clear skies: **the act's only mission in full daylight**, and that's deliberate — it's the
+// mission in which you look.
 //
-// Fa tre lavori, e conviene sapere quali prima di toccarla:
+// It does three jobs, and it's worth knowing which before touching it:
 //
-//   1. dice **una volta e in chiaro** cos'è il registro del quartiere — la cosa
-//      per cui si ammazzano tutti, e che fino a qui nessuno aveva nominato;
-//   2. insegna la città **a piedi**: tre pegni sparsi, uno in un vicolo, uno nel
-//      cortile di una banda, uno in un appartamento vuoto;
-//   3. semina la rivelazione 2 con un nome inciso — 구만기 — che il giocatore non
-//      ha ancora nessun motivo di legare a sé. **Non va spiegato qui**, e i
-//      pannelli di chiusura sono scritti apposta per non farlo (regola 6).
+//   1. it says **once and plainly** what the neighbourhood register is — the thing
+//      everyone is killing each other for, and which until now nobody had named;
+//   2. it teaches the city **on foot**: three pawned items scattered about, one in an alley, one in
+//      a gang's yard, one in an empty flat;
+//   3. it plants revelation 2 with an engraved name — 구만기 — which the player has
+//      no reason yet to link to himself. **It must not be explained here**, and the
+//      closing panels are written precisely so as not to (rule 6).
 //
-// Jo Ok-bun è il primo personaggio nominato del gioco che **sta dentro un
-// edificio**: `actors.define` con `indoor`, ed è il piano a metterla in scena e
-// non lo streaming (§5.29).
+// Jo Ok-bun is the game's first named character who **is inside a
+// building**: `actors.define` with `indoor`, and it's the floor that stages her and
+// not streaming (§5.29).
 import { panelPhase } from '../core/missions.js';
 import { findShop, findTurf, freeSpot } from './places.js';
 import { won } from '../entities/shops.js';
@@ -28,7 +28,7 @@ import {
 } from '../render/panelkit.js';
 import { figure, unitScale } from '../render/pixelkit.js';
 
-/** Quanto vuole il capocortile del 철마파 per una cassetta che non è sua. */
+/** How much the 철마파 yard boss wants for a cassette that isn't his. */
 const PREZZO_CASSETTA = 120000;
 
 export function sites(game) {
@@ -44,11 +44,11 @@ export function sites(game) {
   return M2._sites;
 }
 
-// --- i tre pegni ---------------------------------------------------------------------
+// --- the three pawned items ---------------------------------------------------------
 //
-// Sono una tabella e non tre fasi: la decisione presa con l'utente è **un blip
-// solo**, quindi l'ordine lo sceglie il giocatore e la fase è una sola con tre
-// caselle da spuntare. Il blip si sposta sul più vicino di quelli che restano.
+// They are a table and not three phases: the decision taken with the user is **a single
+// blip**, so the player chooses the order and there is a single phase with three
+// boxes to tick. The blip moves to the nearest of the ones left.
 
 const PEGNI = [
   { id: 'giradischi', label: 'a record player', hangul: '노래방' },
@@ -61,8 +61,8 @@ function taken(ctx, id) {
 }
 
 function collect(ctx, id, label) {
-  // Il punto se ne va con l'oggetto: lasciarlo lì vorrebbe dire un suggerimento
-  // che offre una scatola di latta che è già in tasca.
+  // The point goes with the object: leaving it there would mean a prompt
+  // offering a tin box that is already in your pocket.
   ctx.drop(id);
   ctx.state.pegni = [...(ctx.state.pegni || []), id];
   const n = ctx.state.pegni.length;
@@ -72,7 +72,7 @@ function collect(ctx, id, label) {
   aimAtNext(ctx);
 }
 
-/** Il blip sul pegno rimasto più vicino. Non è una comodità: è la decisione §3. */
+/** The blip on the nearest remaining item. It isn't a convenience: it's decision §3. */
 function aimAtNext(ctx) {
   const game = ctx.game;
   const s = sites(game);
@@ -95,18 +95,18 @@ function aimAtNext(ctx) {
   ctx.say(`Three expired pledges — still missing: ${left}`);
 }
 
-// --- i pannelli --------------------------------------------------------------------
+// --- the panels --------------------------------------------------------------------
 
 export const APERTURA = [
   {
-    // L'insegna e il buio dietro il vetro. Il neon ronza: qui il ronzio è una
-    // pulsazione dell'alone, perché i pannelli non hanno suono.
+    // The sign and the darkness behind the glass. The neon hums: here the hum is a
+    // pulse of the glow, because panels have no sound.
     id: 'm2-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#7d8492', '#2c3038', 0.5);
       block(P, P.x, py(P, 0.0), P.w, P.h * 0.46, '#3d3a36');
-      // La vetrina: nera, e dentro le colonne degli scaffali fino al soffitto.
+      // The shop window: black, and inside, the columns of shelves up to the ceiling.
       ctx.fillStyle = '#0a0b0e';
       ctx.fillRect(px(P, 0.1), py(P, 0.34), P.w * 0.8, P.h * 0.5);
       for (let i = 0; i < 7; i++) {
@@ -120,7 +120,7 @@ export const APERTURA = [
       }
       ctx.fillStyle = 'rgba(150,180,210,0.06)';
       ctx.fillRect(px(P, 0.1), py(P, 0.34), P.w * 0.8, P.h * 0.5);
-      // Il ronzio: l'alone respira, la scritta no.
+      // The hum: the glow breathes, the lettering doesn't.
       const buzz = 0.72 + 0.28 * Math.abs(Math.sin(P.t * 9));
       sign(P, '전당포', px(P, 0.5), py(P, 0.26), {
         size: P.h * 0.13, color: '#c9a24a', glowR: P.h * 0.7 * buzz,
@@ -132,20 +132,20 @@ export const APERTURA = [
     },
   },
   {
-    // Jo Ok-bun. La faccia è tutta la scena: occhi chiusi, e l'accendino in mano
-    // pesato come se pesasse davvero.
+    // Jo Ok-bun. Her face is the whole scene: eyes closed, and the lighter in her hand
+    // weighed as if it really weighed something.
     id: 'm2-2',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#312a24', '#14100d');
-      // Il banco, in primo piano, e la parete di scaffali dietro.
+      // The counter, in the foreground, and the wall of shelves behind.
       for (let i = 0; i < 6; i++) {
         ctx.fillStyle = `rgba(96,84,62,${0.2 + hash(i * 4.7) * 0.2})`;
         ctx.fillRect(px(P, 0.04 + i * 0.16), py(P, 0.06), P.w * 0.12, P.h * 0.5);
       }
       glow(P, px(P, 0.42), py(P, 0.28), P.h * 0.5, '#c9a24a', 0.22);
-      // Lei **dietro** il banco, e quindi disegnata prima: al primo provino il
-      // bancone le arrivava alla fronte e del personaggio restava un cappello.
+      // Her **behind** the counter, and therefore drawn first: at the first test the
+      // counter reached her forehead and all that was left of the character was a hat.
       figure(P, 'jo', px(P, 0.42), py(P, 0.6), unitScale(P, 0.62, 30), 'stand', {
         crop: 30, mood: 'parla',
       });
@@ -153,8 +153,8 @@ export const APERTURA = [
       ctx.fillRect(P.x, py(P, 0.6), P.w, P.h * 0.4);
       ctx.fillStyle = '#6b5436';
       ctx.fillRect(P.x, py(P, 0.6), P.w, P.h * 0.018);
-      // L'accendino, sul banco, sotto la sua mano: piccolo e con l'ottone acceso,
-      // perché è l'unica cosa che si muove in tutto il pannello.
+      // The lighter, on the counter, under her hand: small and with the brass lit,
+      // because it's the only thing that moves in the whole panel.
       glow(P, px(P, 0.66), py(P, 0.625), P.h * 0.1, AMBER, 0.45);
       ctx.fillStyle = '#c9a24a';
       ctx.fillRect(px(P, 0.645), py(P, 0.605), P.w * 0.028, P.h * 0.045);
@@ -174,28 +174,28 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // L'orologio nella mano. Un primo piano vero: niente stanza, niente sfondo.
+    // The watch in the hand. A real close-up: no room, no background.
     id: 'm2-3',
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#181410');
       glow(P, px(P, 0.5), py(P, 0.55), P.h * 0.65, AMBER, 0.2);
-      // Il palmo aperto, visto dall'alto, e le quattro dita che si aprono verso
-      // l'alto. Le dita **prima** del palmo: escono da sotto, non ci stanno sopra.
+      // The open palm, seen from above, and the four fingers opening
+      // upwards. The fingers **before** the palm: they come out from underneath, they don't sit on top.
       for (let i = 0; i < 4; i++) {
         const x = px(P, 0.31 + i * 0.11);
         const w = P.w * 0.085;
         ctx.fillStyle = i % 2 ? '#b98c60' : '#c9a074';
         ctx.fillRect(x, py(P, 0.3), w, P.h * 0.26);
-        // Il polpastrello arrotondato: senza, quattro rettangoli in fila sono uno
-        // steccato, ed è quello che erano al primo provino.
+        // The rounded fingertip: without it, four rectangles in a row are a
+        // fence, which is what they were at the first test.
         ctx.beginPath();
         ctx.arc(x + w / 2, py(P, 0.3), w / 2, Math.PI, 0);
         ctx.fill();
         ctx.fillStyle = 'rgba(90,62,40,0.3)';
         ctx.fillRect(x, py(P, 0.36), w, P.h * 0.012);
       }
-      // Il pollice, di lato: è l'unica cosa che distingue una mano da una fila di dita.
+      // The thumb, from the side: it's the only thing that tells a hand from a row of fingers.
       ctx.fillStyle = '#b98c60';
       ctx.fillRect(px(P, 0.19), py(P, 0.54), P.w * 0.11, P.h * 0.1);
       ctx.beginPath();
@@ -205,13 +205,13 @@ export const CHIUSURA = [
       ctx.fillRect(px(P, 0.26), py(P, 0.5), P.w * 0.48, P.h * 0.26);
       ctx.fillStyle = '#a97c53';
       ctx.fillRect(px(P, 0.26), py(P, 0.72), P.w * 0.48, P.h * 0.04);
-      // Il cinturino consumato, che scavalca il palmo: due segmenti scuri.
+      // The worn strap, crossing the palm: two dark segments.
       ctx.fillStyle = '#3a2a1e';
       ctx.fillRect(px(P, 0.34), py(P, 0.5), P.w * 0.07, P.h * 0.24);
       ctx.fillRect(px(P, 0.59), py(P, 0.5), P.w * 0.07, P.h * 0.24);
       ctx.fillStyle = '#54402f';
       ctx.fillRect(px(P, 0.34), py(P, 0.5), P.w * 0.07, P.h * 0.02);
-      // La cassa, appoggiata sul palmo.
+      // The case, resting on the palm.
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath();
       ctx.arc(px(P, 0.5) + P.h * 0.012, py(P, 0.6) + P.h * 0.012, P.h * 0.18, 0, Math.PI * 2);
@@ -237,8 +237,8 @@ export const CHIUSURA = [
     },
   },
   {
-    // Il retro della cassa, girato verso lo schermo. Il nome inciso è **grande**:
-    // il giocatore deve poterlo rileggere fra sei ore di gioco e riconoscerlo.
+    // The back of the case, turned towards the screen. The engraved name is **big**:
+    // the player must be able to read it again six hours of play later and recognise it.
     id: 'm2-4',
     draw(P) {
       const ctx = P.ctx;
@@ -252,9 +252,9 @@ export const CHIUSURA = [
       ctx.beginPath();
       ctx.arc(px(P, 0.5), py(P, 0.46), P.h * 0.26, 0, Math.PI * 2);
       ctx.fill();
-      // I graffi del fondello: righe concentriche **solo attorno** al nome. Sotto
-      // l'incisione erano rumore, e a schermo il nome non si leggeva più — che è
-      // l'unica cosa che questo pannello deve fare.
+      // The scratches on the caseback: concentric lines **only around** the name. Under
+      // the engraving they were noise, and on screen the name could no longer be read — which is
+      // the only thing this panel has to do.
       ctx.strokeStyle = 'rgba(60,54,44,0.3)';
       ctx.lineWidth = 1;
       for (let i = 0; i < 5; i++) {
@@ -262,8 +262,8 @@ export const CHIUSURA = [
         ctx.arc(px(P, 0.5), py(P, 0.46), P.h * (0.17 + i * 0.02), 0, Math.PI * 2);
         ctx.stroke();
       }
-      // L'incisione, a punta: il solco scuro e una lumeggiatura **sopra**, di un
-      // pixel. Le due passate sovrapposte facevano una macchia.
+      // The engraving, pointed: the dark groove and a one-pixel highlight **above** it.
+      // The two passes overlapping made a blot.
       ctx.textAlign = 'center';
       ctx.font = `800 ${Math.round(P.h * 0.19)}px system-ui, "Apple SD Gothic Neo", sans-serif`;
       ctx.fillStyle = 'rgba(226,220,202,0.55)';
@@ -275,15 +275,15 @@ export const CHIUSURA = [
     },
   },
   {
-    // I nove oggetti sullo scaffale. Sono **nove** e vanno contati: tornano in
-    // M10 e in M12, dove diventano diciotto (`10-continuita.md`).
+    // The nine objects on the shelf. There are **nine** and they must be counted: they come back in
+    // M10 and in M12, where they become eighteen (`10-continuita.md`).
     id: 'm2-5',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#2c2620', '#141110');
-      // Lo scaffale sta in alto e le cose sono **grandi**: sono nove e si devono
-      // poter contare, perché in M10 ne arrivano altri nove e in M12 fanno
-      // diciotto (`10-continuita.md`).
+      // The shelf is high up and the things are **big**: there are nine and they must
+      // be countable, because in M10 nine more arrive and in M12 they make
+      // eighteen (`10-continuita.md`).
       const shelfY = py(P, 0.52);
       glow(P, px(P, 0.5), py(P, 0.34), P.h * 0.55, '#c9a24a', 0.14);
       const things = ['#8fa3b8', '#a8895c', '#c8b98d', '#7d8b6a', '#b06a5c',
@@ -305,8 +305,8 @@ export const CHIUSURA = [
       ctx.fillRect(px(P, 0.02), shelfY, P.w * 0.96, P.h * 0.03);
       ctx.fillStyle = '#6b5436';
       ctx.fillRect(px(P, 0.02), shelfY, P.w * 0.96, P.h * 0.007);
-      // Jo di spalle davanti allo scaffale: la scena è lo scaffale, ma senza di
-      // lei nessuno sa **chi** sta rimettendo a posto.
+      // Jo from behind in front of the shelf: the scene is the shelf, but without
+      // her nobody knows **who** is putting things back.
       figure(P, 'jo', px(P, 0.84), py(P, 1.06), unitScale(P, 0.62, 40), 'back');
       vignette(P, 0.5);
       speech(P, [
@@ -320,7 +320,7 @@ export const CHIUSURA = [
   },
 ];
 
-// --- la missione ----------------------------------------------------------------------
+// --- the mission ----------------------------------------------------------------------
 
 export const M2 = {
   id: 'm2',
@@ -330,16 +330,16 @@ export const M2 = {
 
   prepare(game) {
     const s = sites(game);
-    // Tre indirizzi tenuti aperti: il banco chiude alle 21 e il 노래방 apre alle
-    // 16, e una missione che si può cominciare a qualunque ora non può dipendere
-    // dalla saracinesca di nessuno (vedi `shops.hold`).
+    // Three addresses held open: the counter closes at 21:00 and the 노래방 opens at
+    // 16:00, and a mission that can be started at any hour can't depend
+    // on anyone's shutter (see `shops.hold`).
     for (const a of [s.pawn, s.nore, s.flat]) if (a) game.shops.hold(a.id);
     defineJo(game);
   },
 
   phases: [
     {
-      // Kkachi, in macchina. Una riga sola, e la missione comincia da lì.
+      // Kkachi, in the car. A single line, and the mission starts from there.
       id: 'innesco',
       hint: 'Get back on the road',
       enter(ctx) {
@@ -366,8 +366,8 @@ export const M2 = {
     panelPhase('m2-apertura', APERTURA),
 
     {
-      // La scena del registro. È l'unica volta in tutto il gioco in cui si dice in
-      // chiaro cos'è, e non si ripete mai più (regola 4).
+      // The register scene. It's the only time in the whole game it is said
+      // plainly what it is, and it's never repeated (rule 4).
       id: 'richiesta',
       hint: 'Talk to Jo Ok-bun',
       enter(ctx) {
@@ -387,8 +387,8 @@ export const M2 = {
     },
 
     {
-      // I tre recuperi. Una fase sola con tre caselle: l'ordine lo sceglie chi
-      // gioca, e il blip segue quello che gli è rimasto più vicino.
+      // The three recoveries. A single phase with three boxes: the player
+      // chooses the order, and the blip follows whichever is nearest.
       id: 'pegni',
       hint: 'Three expired pledges, scattered around Hongdae',
       enter(ctx) {
@@ -397,7 +397,7 @@ export const M2 = {
         ctx.state.pegni = ctx.state.pegni || [];
         aimAtNext(ctx);
 
-        // 1 · il giradischi, al 노래방. Il padrone ha imparato la canzone.
+        // 1 · the record player, at the 노래방. The owner has learned the song.
         floorPoint(ctx, 'giradischi', s.nore, 'take back the record player', () => {
           if (taken(ctx, 'giradischi')) return;
           ctx.talk([
@@ -407,8 +407,8 @@ export const M2 = {
           ], () => collect(ctx, 'giradischi', 'the record player'));
         });
 
-        // 2 · la cassetta, nel cortile del 철마파. Tre strade, stesso esito: si
-        // paga, si minaccia, o la si prende a chi non è in condizione di dire di no.
+        // 2 · the cassette, in the 철마파 yard. Three ways, same outcome: you
+        // pay, you threaten, or you take it from someone in no condition to say no.
         if (s.yard) {
           ctx.point({
             id: 'cassetta',
@@ -446,8 +446,8 @@ export const M2 = {
           });
         }
 
-        // 3 · la scatola di latta, nell'appartamento vuoto. Nessuno con cui
-        // parlare: è il punto della scena, quindi il pannello è una riga sola.
+        // 3 · the tin box, in the empty flat. Nobody to
+        // talk to: that's the point of the scene, so the panel is a single line.
         floorPoint(ctx, 'scatola', s.flat, 'the tin box on the windowsill', () => {
           if (taken(ctx, 'scatola')) return;
           ctx.talk([
@@ -468,10 +468,10 @@ export const M2 = {
     },
 
     {
-      // La rapina. Non è una scena nuova: è quello che il gioco fa già da solo
-      // (§5.26), messo in scena qui. Il giocatore può sparare, menare o lasciar
-      // fare — e i due se ne vanno comunque, perché la scena non è la rapina: è
-      // quello che Jo dice dopo.
+      // The robbery. It isn't a new scene: it's what the game already does by itself
+      // (§5.26), staged here. The player can shoot, fight or let it
+      // happen — and the two leave anyway, because the scene isn't the robbery: it's
+      // what Jo says afterwards.
       id: 'rapina',
       hint: 'Hand them over to Jo',
       enter(ctx) {
@@ -497,7 +497,7 @@ export const M2 = {
         if (!two.length) return;
         const f = game.shops.floor;
         ctx.state.rapina += dt;
-        // Tre secondi al banco, poi via. Chi li ferma li ferma in quei tre secondi.
+        // Three seconds at the counter, then away. Whoever stops them stops them in those three seconds.
         if (ctx.state.rapina > 3) {
           for (const p of two) {
             if (p.dead || p.state === 'flee' || !f.people.includes(p)) continue;
@@ -505,10 +505,10 @@ export const M2 = {
             p.home = { x: f.entry.x, y: f.entry.y };
           }
         }
-        // **Chi esce dalla porta esce davvero**: `shops.spillOutside` lo passa ai
-        // pedoni di città e gli rimette `gone` a falso (§5.21). Quindi la scena non
-        // finisce quando i due sono «spariti» — finisce quando non sono più nella
-        // sala, che è l'unica cosa che qui dentro vuol dire «se ne sono andati».
+        // **Whoever goes out of the door really goes out**: `shops.spillOutside` hands them to the
+        // city pedestrians and sets `gone` back to false (§5.21). So the scene doesn't
+        // end when the two have “vanished” — it ends when they are no longer in the
+        // hall, which is the only thing that means “they've left” in here.
         if (two.some((p) => !p.dead && f.people.includes(p))) return;
         M2._robbers = null;
         ctx.talk([
@@ -539,18 +539,18 @@ export const M2 = {
   ],
 
   finish(game) {
-    // Il nome inciso è la sola cosa che questa missione lascia in mano, ed è un
-    // fatto della storia: da qui in poi altre scene possono chiedere se lo si sa.
+    // The engraved name is the only thing this mission leaves in your hands, and it's a
+    // story fact: from here on other scenes can ask whether you know it.
     game.missions.setFlag('kumangi');
     game.hud.toast('저당 — complete', 3.2);
   },
 };
 
 /**
- * Jo Ok-bun dietro il suo banco. Sta fuori da `prepare` perché **la rivuole chiunque la
- * cerchi dopo M2** (`story/visite.js`): `prepare` gira solo per la missione in corso, e
- * dopo un caricamento la definizione di un personaggio nato in una missione finita
- * non c'è più — senza questo il banco tornava a un commesso qualunque.
+ * Jo Ok-bun behind her counter. It sits outside `prepare` because **anyone who looks for
+ * her after M2 wants her back** (`story/visite.js`): `prepare` only runs for the mission in progress, and
+ * after a load the definition of a character born in a finished mission
+ * is gone — without this the counter went back to an ordinary clerk.
  */
 export function defineJo(game) {
   const s = sites(game);
@@ -565,9 +565,9 @@ export function defineJo(game) {
   });
 }
 
-// --- attrezzi della missione ------------------------------------------------------------
+// --- mission tools ----------------------------------------------------------------------
 
-/** Il punto davanti a Jo. Lei sta dove `actors` l'ha messa, non dove pare a noi. */
+/** The spot in front of Jo. She stands where `actors` put her, not where we please. */
 function joPoint(ctx, text, run) {
   const game = ctx.game;
   const s = sites(game);
@@ -586,7 +586,7 @@ function joPoint(ctx, text, run) {
   if (it && game.shops.floor) place(it.shop, it.cur);
 }
 
-/** Un oggetto da raccogliere su un piano, messo dove il piano ha posto. */
+/** An object to pick up on a floor, placed where the floor has room. */
 function floorPoint(ctx, id, addr, text, run) {
   if (!addr) return;
   const game = ctx.game;
@@ -602,10 +602,10 @@ function floorPoint(ctx, id, addr, text, run) {
 }
 
 /**
- * I due che entrano a rapinare. Sono pedoni normali messi nella gente del piano —
- * `game.peds` **è** `floor.people` mentre si è dentro (§3), quindi da qui in poi
- * mischia, raggi, magnetismo di mira e onda d'urto li trovano senza sapere niente
- * di questa scena. L'unica cosa scritta a mano è dove vanno.
+ * The two who come in to rob. They are normal pedestrians added to the floor's people —
+ * `game.peds` **is** `floor.people` while you are inside (§3), so from here on
+ * melee, rays, aim assist and shock wave find them without knowing anything
+ * about this scene. The only thing written by hand is where they go.
  */
 function spawnRobbers(game, f) {
   const out = [];
@@ -614,7 +614,7 @@ function spawnRobbers(game, f) {
     p.indoor = true;
     p.armed = true;
     p.role = 'keeper';
-    // Il banco, non il giocatore: non sono venuti per lui, e Jo non urla.
+    // The counter, not the player: they didn't come for him, and Jo doesn't shout.
     p.home = f.till ? { x: f.till.x, y: f.till.y + 24 } : { x: f.w / 2, y: f.h / 2 };
     p.state = 'post';
     f.people.push(p);
