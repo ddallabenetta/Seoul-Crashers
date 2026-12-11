@@ -34,6 +34,10 @@ const JOG_BOOST = 1.9;
 const COMPOSITE = 0.36;
 // Lato massimo della parte aperta: su un isolato enorme un parcheggio di 700 px è un deserto.
 const OPEN_MAX = 340;
+// Quota dell'impalcato dei ponti sul Han e lunghezza della rampa sulle rive (§5.48).
+const BRIDGE_DECK = 30;
+const BRIDGE_RAMP = 300;
+const BRIDGE_SIDE = 60;
 
 // ---------------------------------------------------------------------------
 // RILIEVO
@@ -1408,6 +1412,38 @@ function placeTurfs(city) {
   }
 }
 
+/**
+ * I ponti sul Han hanno un impalcato vero (§5.48): sull'acqua la quota è zero, e un
+ * ponte a quota zero si legge come una strada dipinta sul fiume. Qui la quota dei
+ * ponti sale con una rampa dalla riva fino a `BRIDGE_DECK` sopra l'acqua: la
+ * fisica della pendenza la sente (si rallenta salendo, si prende velocità
+ * scendendo), l'ombreggiatura la disegna, e la scena ci appoggia l'ombra sull'acqua.
+ * Va fatto in fondo: prima della maglia non si sa dove stanno i ponti.
+ */
+function raiseBridges(city) {
+  const base = city.elevationAt;
+  const r = city.river;
+  if (!r || !r.bridges.length) return;
+  const spans = r.bridges.map((b) => ({ x0: b.x - b.w / 2, x1: b.x + b.w / 2 }));
+  const y0 = r.y0 - BRIDGE_RAMP;
+  const y1 = r.y1 + BRIDGE_RAMP;
+  city.elevationAt = (x, y) => {
+    const e = base(x, y);
+    if (y <= y0 || y >= y1) return e;
+    for (const s of spans) {
+      const out = x < s.x0 ? s.x0 - x : x > s.x1 ? x - s.x1 : 0;
+      if (out > BRIDGE_SIDE) continue;
+      // Rampa morbida dalla quota della riva a quella dell'impalcato; ai lati della
+      // rampa la quota cala in `BRIDGE_SIDE` px, come la scarpata di un terrapieno.
+      const d = Math.min(y - y0, y1 - y);
+      const t = smoothstep(clamp(d / BRIDGE_RAMP, 0, 1)) * (y > r.y0 && y < r.y1 ? (out ? 0 : 1) : smoothstep(1 - out / BRIDGE_SIDE));
+      return Math.max(e, e + (BRIDGE_DECK - e) * t);
+    }
+    return e;
+  };
+  city.bridgeDeck = BRIDGE_DECK;
+}
+
 export function generateCity(seed = 20260730) {
   const rng = new Rng(seed);
   const W = WORLD.w, H = WORLD.h, M = WORLD.margin;
@@ -2042,6 +2078,8 @@ export function generateCity(seed = 20260730) {
     if (d < bestD) { bestD = d; spawnNode = n; }
   }
   city.spawn = { x: spawnNode.x + 30, y: spawnNode.y + 30, angle: 0 };
+
+  raiseBridges(city);
 
   city.stats = {
     buildings: city.buildings.length,

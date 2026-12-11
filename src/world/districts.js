@@ -16,6 +16,10 @@ export const HILLS = [
   NAMSAN,
   { x: 0.90, y: 0.09, r: 0.13, h: 150, name: 'Bukhansan' },
   { x: 0.47, y: 0.045, r: 0.09, h: 96 },
+  // §5.48: due rilievi dentro la città, perché salite e discese si incontrino guidando e
+  // non solo ai bordi. 인왕산 a nord-ovest del centro, 대모산 a sud di Gangnam.
+  { x: 0.40, y: 0.17, r: 0.045, h: 84, name: 'Inwangsan' },
+  { x: 0.80, y: 0.88, r: 0.05, h: 78, name: 'Daemosan' },
 ];
 
 /**

@@ -106,6 +106,7 @@ commenti resta valido: si risolve qui.
 | §5.45 Engine e prestazioni: `costo.scene`, quattro risparmi, modalità che si prendono il frame | `docs/storico/34-engine-e-prestazioni.md` |
 | §5.46 Le sedie arancioni, Chun-sik dopo M9, il conto su Dulchae, le chiamate 17 e 18 | `docs/storico/35-sedie-arancioni.md` |
 | §5.47 Isolati vari: campate larghe, grana dei quartieri, disassamenti, isolati composti | `docs/storico/36-isolati-vari.md` |
+| §5.48 Il rilievo che si sente: ponti sul Han con le rampe, ombreggiatura, muri di contenimento, due colline | `docs/storico/37-rilievo.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |

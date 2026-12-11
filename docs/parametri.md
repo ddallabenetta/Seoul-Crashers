@@ -33,6 +33,9 @@
 | Grana del quartiere: superblocchi su un asse solo (§5.47) | `citygen.GRAIN` | 0.85, rumore a 1700 px |
 | Moltiplicatore dei disassamenti (§5.47) | `citygen.JOG_BOOST` | 1.9 (tetto 0.85): 9 disassamenti invece di 1 |
 | Isolato composto: giardino, parcheggio o piazza (§5.47) | `citygen.COMPOSITE` | 0.36 sugli isolati urbani ≥ 230×230 |
+| Impalcato dei ponti sul Han (§5.48) | `citygen.BRIDGE_DECK` / `BRIDGE_RAMP` / `BRIDGE_SIDE` | quota 30, rampa 300 px, scarpata 60 px |
+| Ombreggiatura del rilievo (§5.48) | `ground.RELIEF_SLOPE` / `RELIEF_GAIN` / `RELIEF_HEIGHT` | 0.042 · 58 · 18 |
+| Muro di contenimento (§5.48) | `ground.TERRACE_MIN` / `TERRACE_MAX_W` | dislivello 9 · spessore 6–12 px |
 | Ritaglio che diventa parco | `citygen.generateCity` | lato < 64 px (sopra: fila di negozi) |
 | Vicolo passante | `citygen.fillUrbanBlock` | isolati > 320 px, fessura 38–54 |
 | Quota: pianura / rilievi | `citygen.makeElevation` | 34 + rumore ±31 / Namsan +110, Bukhansan +150 |
