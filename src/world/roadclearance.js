@@ -1,6 +1,6 @@
-// Geometria condivisa per tutto ciò che deve restare fuori dalla carreggiata.
-// Il grafo descrive dove guidano i mezzi, ma il renderer usa la larghezza delle
-// linee: controllare soltanto l'asse lascia tetti, scale e container sull'asfalto.
+// Shared geometry for everything that must stay off the carriageway.
+// The graph describes where vehicles drive, but the renderer uses the width of the
+// lines: checking only the axis leaves roofs, stairs and containers on the tarmac.
 
 function overlaps(a0, a1, b0, b1) {
   return a0 < b1 && a1 > b0;
@@ -10,12 +10,12 @@ function activeAt(line, point, pad = 0) {
   return (line.segments || []).some(([a, b]) => point >= a - pad && point <= b + pad);
 }
 
-/** True quando un rettangolo invade una strada visibile, larghezza compresa. */
+/** True when a rectangle encroaches on a visible road, width included. */
 export function rectIntersectsRoad(city, rect, clearance = 0) {
-  // Su una mappa con tre maglie sovrapposte la scansione lineare costa: se la
-  // città ha già indicizzato le carreggiate si passa da lì. Il risultato è lo
-  // stesso, e i generatori regionali — che l'indice non ce l'hanno ancora
-  // mentre costruiscono — continuano a usare il percorso qui sotto.
+  // On a map with three overlapping grids a linear scan is costly: if the
+  // city has already indexed the carriageways, we go through that. The result is the
+  // same, and the regional generators — which don't have the index yet
+  // while they're building — keep using the path below.
   if (city.roadIndex) {
     const hits = city.roadIndex.queryRect(
       rect.x - clearance, rect.y - clearance, rect.w + clearance * 2, rect.h + clearance * 2
@@ -45,7 +45,7 @@ export function rectIntersectsRoad(city, rect, clearance = 0) {
   return false;
 }
 
-/** Linea attiva più vicina a un punto; serve per appoggiare un accesso al bordo. */
+/** Nearest active line to a point; used to rest an entrance against the edge. */
 export function nearestActiveLine(city, axis, x, y, maxDistance = 180) {
   const lines = axis === 'v' ? city.vLines || [] : city.hLines || [];
   const along = axis === 'v' ? y : x;

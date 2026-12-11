@@ -1,21 +1,21 @@
-// Campioni sonori (rework audio). Stessa regola dei PNG del rework grafico: sono
-// un'aggiunta al procedurale, non un ricambio. Un nome senza file, un file che non
-// arriva o `?procedurale` nell'indirizzo lasciano `get` a `null`, e `audio.js`
-// torna agli oscillatori di prima: il gioco non resta mai muto a metà rework.
+// Sound samples (audio rework). Same rule as the PNGs of the graphics rework: they're
+// an addition to the procedural sounds, not a replacement. A name without a file, a file that doesn't
+// arrive or `?procedurale` in the address leave `get` at `null`, and `audio.js`
+// goes back to the old oscillators: the game is never left silent halfway through the rework.
 import { SOUNDS } from '../../assets/audio/manifest.js';
 
 export class SampleBank {
   constructor() {
-    this.buffers = new Map();   // nome → AudioBuffer
+    this.buffers = new Map();   // name → AudioBuffer
     this.failed = [];
     this.disabled = new URLSearchParams(globalThis.location?.search || '').has('procedurale');
     this.loading = null;
   }
 
   /**
-   * Scarica e decodifica tutto il manifesto. Parte quando il contesto esiste (al
-   * primo gesto) e non blocca niente: un suono arrivato tardi viene usato dal
-   * frame dopo, perché ogni letto chiede `get` a ogni giro.
+   * Downloads and decodes the whole manifest. It starts when the context exists (at the
+   * first gesture) and blocks nothing: a sound that arrives late is used from the
+   * next frame, because every bed calls `get` on every pass.
    */
   load(ctx) {
     if (this.disabled || this.loading) return this.loading;
