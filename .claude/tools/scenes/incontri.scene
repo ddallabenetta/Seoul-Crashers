@@ -1,0 +1,92 @@
+// Gli incontri per strada (§5.51), giocati davvero: parlare con un passante, rapinarlo,
+// lo scippo con la borsa da riportare, l'auto in panne da far ripartire. Come le scene
+// degli atti, **asserisce**: ogni voce `false` è un difetto.
+//
+//   node .claude/tools/probe.mjs --seconds 0 --quiet --script .claude/tools/scenes/incontri.scene \
+//     --eval "Object.entries(window.__OUT).filter(([k, v]) => v === false).map(([k]) => k)"
+//
+// Con `--shot-dir` scatta la chiacchierata, lo scippo e l'auto in panne.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const E = game.encounters;
+const pl = game.player;
+const out = {};
+window.__OUT = out;
+game.dayCycle.hour = 15;
+game.dayCycle.paused = true;
+pl.hp = pl.maxHp = 1e6;
+await wait(5000);
+const press = async (k) => { pl.enterCooldown = 0; game.input.justPressed.add(k); await wait(80); };
+
+// 1. Un passante qualunque: F parla, e si ferma girato verso di te con la nuvoletta.
+let p = null;
+for (let i = 0; i < 40 && !p; i++) {
+  p = game.peds.find((q) => !q.dead && !q.cop && !q.role && !q.turf && !q.actor && q.state === 'walk'
+    && q.kind !== 'gangster' && q.kind !== 'tourist' && Math.hypot(q.x - pl.x, q.y - pl.y) < 700);
+  if (!p) await wait(250);
+}
+out.passanteTrovato = !!p;
+pl.x = p.x + 20; pl.y = p.y;
+game.camera.snapTo(pl.x, pl.y);
+await wait(120);
+out.offreParla = E.actions.some((a) => a.key === 'F' && a.text === 'parla');
+out.offreRapinaConLaPistola = E.actions.some((a) => a.key === 'G');
+await press('KeyF');
+await wait(150);
+out.siFermaEParla = p.state === 'idle' && p.talkT > 0;
+out.battutaNellHud = /«.+»/.test((game.hud.messages.at(-1) || {}).text || '');
+if (window.__shot) await window.__shot('incontri-1-parla');
+
+// 2. A mani nude non si rapina; con la pistola sì, e costa una stella.
+pl.weapon = 'fists';
+pl.x = p.x + 20; pl.y = p.y;
+await wait(120);
+out.aManiNudeNienteRapina = !E.actions.some((a) => a.key === 'G');
+pl.weapon = 'pistol';
+await wait(120);
+const m0 = pl.money;
+await press('KeyG');
+await wait(150);
+out.rapinaPaga = pl.money > m0;
+out.rapinaCostaUnaStella = game.wanted.level === 1;
+out.vittimaScappa = p.panic > 0;
+game.wanted.reset();
+game.police.standDown?.(game, true);
+await wait(800);
+
+// 3. Lo scippo: preso lo scippatore la borsa è tua, riportata alla vittima vale 20.000.
+const sn = E.startSnatch(game);
+out.scippoParte = !!sn;
+if (sn) {
+  out.scippatoreScappa = sn.thief.state === 'flee' || sn.thief.panic > 0;
+  await wait(1000);
+  if (window.__shot) await window.__shot('incontri-2-scippo');
+  pl.x = sn.thief.x + 8; pl.y = sn.thief.y;
+  await wait(250);
+  out.borsaRecuperata = sn.bag === true;
+  pl.x = sn.victim.x + 20; pl.y = sn.victim.y;
+  await wait(150);
+  out.offreRestituisci = E.actions.some((a) => a.text === 'restituisci la borsa');
+  const m1 = pl.money;
+  await press('KeyF');
+  await wait(150);
+  out.ricompensaScippo = pl.money - m1 === 20000;
+  out.scippoChiuso = E.event === null;
+}
+
+// 4. L'auto in panne: una mano di due secondi e mezzo, poi riparte da sola.
+const br = E.startBreakdown(game);
+out.panneParte = !!br;
+if (br) {
+  pl.x = br.car.x + 40; pl.y = br.car.y + 30;
+  game.camera.snapTo(pl.x, pl.y);
+  await wait(1200);
+  if (window.__shot) await window.__shot('incontri-3-panne');
+  out.offreAiuto = E.actions.some((a) => a.text === 'dai una mano col motore');
+  const m2 = pl.money;
+  await press('KeyF');
+  await wait(3400);
+  out.ricompensaPanne = pl.money - m2 === 12000;
+  await wait(2500);
+  out.autoRiparte = br.car.driver === 'ai' && Math.hypot(br.car.x - br.x, br.car.y - br.y) > 30;
+}
+return out;
