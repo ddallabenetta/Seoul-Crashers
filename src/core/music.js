@@ -66,6 +66,10 @@ const INTRO_LINE = [4, null, 3, null, 2, 1, null, 2];
 
 const hz = (n) => 55 * Math.pow(2, n / 12);
 
+// Livello degli stacchi registrati (A5): i file sono a picco 0.9, le note di
+// `sting` arrivano a ~0.16.
+const STING_SMP = { go: 0.3, busted: 0.15 };
+
 export class MusicSystem {
   /** @param audio l'`AudioSystem`: da lì arrivano contesto, rumore e bus del mixer. */
   constructor(audio) {
@@ -258,6 +262,12 @@ export class MusicSystem {
     if (!this.audio.on) return;
     const t = this.ctx.currentTime + 0.02;
     const d = this.stings;
+    // Rework audio (A5): lo stacco registrato, se c'è, al posto delle note.
+    const smp = this.audio.samples?.get(`sting_${kind}`);
+    if (smp) {
+      this.audio._play(d, smp, { gain: STING_SMP[kind] ?? 0.3 });
+      return;
+    }
     if (kind === 'go') {
       // Partenza: tre note che salgono sulla tonica e un tonfo. Serve a dire
       // «adesso comandi tu», che è l'unica cosa che il menu non può dire.

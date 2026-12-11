@@ -606,6 +606,15 @@ guarda l'inviluppo prima di tenerlo (rework audio).
 python3 -c "import subprocess,numpy as n,sys; x=n.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ac','1','-f','f32le','-'],capture_output=True).stdout,'f4'); w=4410; e=n.sqrt((x[:len(x)//w*w].reshape(-1,w)**2).mean(1)); print(' '.join(f'{v:.3f}' for v in e))" file.mp3
 ```
 
+**Il generatore dà muti certi colpi brevi.** Un clic di menu e il bip di una mina da 0,5 s sono usciti a
+picco 0,00, e `sfx-prep` li avrebbe «normalizzati» a rumore di fondo amplificato: l'inviluppo si guarda
+**prima** di preparare. Un colpo dove il suono arriva tardi (la stella in su a 0,8 s, dentro un file da 1 s)
+va rifatto con «starting immediately» nel prompt (rework audio A5).
+
+**Misurare un colpo coi campioni richiede di staccare anche le voci di passaggio** (`A._pass`): non sono
+letti, e il motore delle auto vicine alzava il fondo di 0,005 rms solo nella corsa coi campioni, cioè
+proprio la differenza che si cercava (A4, `persone-census.scene`).
+
 **Il piano free di ElevenLabs ha un tetto al minuto.** Lanciare ventuno nodi da due take ciascuno ne fa partire
 dodici e rifiuta gli altri (`free_user`, nulla addebitato): si lancia a gruppi di 5-7 e si aspetta il giro prima
 del successivo (rework audio).

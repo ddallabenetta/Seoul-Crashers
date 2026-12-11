@@ -9,7 +9,10 @@ Tutto l'audio passa da `src/core/audio.js`: oscillatori e rumore generato al boo
 **rework audio** ([`docs/rework-audio.md`](../../../docs/rework-audio.md)) campioni ElevenLabs in
 `assets/audio/` posati sopra, col sintetizzato come ripiego. Un suono registrato nuovo segue la
 procedura di quel documento (generare, `sfx-prep.py`, manifesto, ramo `smp`, censimento con e senza
-`--procedurale`); `veicoli-census.scene` misura i letti uno per uno.
+`--procedurale`); `veicoli-census.scene` misura i letti uno per uno, `persone-census.scene` i
+colpi di persone, interfaccia e pannelli. Un suono con più prese (`step_grass_1`, `_2`…) si suona
+con `_any(base)`, uno senza posizione con `_flat(name, vol, bus)`: tornano `null`/`false` se il file
+manca, e sotto resta il ripiego.
 
 Il resto del gioco parla con una riga sola: `game.audio?.qualcosa(...)`.
 

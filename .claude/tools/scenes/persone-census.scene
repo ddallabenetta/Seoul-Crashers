@@ -1,0 +1,99 @@
+// Censimento dei colpi del rework audio A4-A6 (persone, interfaccia, pannelli): ogni
+// suono da solo, misurato sul master, picco e rms sui primi 300 ms. Come
+// `armi-census.scene`, si lancia due volte e si leggono le colonne affiancate:
+//
+//   node .claude/tools/probe.mjs --seconds 2 --quiet \
+//     --script .claude/tools/scenes/persone-census.scene [--procedurale]
+//
+// `letti` sono il fruscio della 91.45 e la sirena lontana dei pannelli tenuti
+// accesi due secondi al livello che chiede un pannello (rms su tutto il tratto).
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const A = game.audio;
+A.unlock();
+await wait(1.5);
+await A.samples.loading;
+if (!A.ready) return { errore: 'contesto audio non partito' };
+const an = A.ctx.createAnalyser();
+an.fftSize = 2048;
+A.master.connect(an);
+const buf = new Float32Array(2048);
+// Il mondo fermo: un passante che urla in sottofondo sporca la misura di un clic.
+game.paused = true;
+for (const b of A._bedList) if (b !== A.beds.kkachi && b !== A.beds.sirenFar) b.node.disconnect();
+// Le voci di passaggio (solo coi campioni) non sono letti: vanno staccate a parte.
+for (const p of A._pass) (p.pan || p.g).disconnect();
+A.music?.bus?.disconnect?.();
+await wait(0.5);
+
+// Tre prove e la più piana: quello che sporca una misura (un passante, una coda
+// rimasta) aggiunge sempre, non toglie mai.
+const meas = async (fire, secs = 0.6, head = 0.3) => {
+  let best = null;
+  for (let k = 0; k < 3; k++) {
+    const m = await meas1(fire, secs, head);
+    if (!best || m.rms < best.rms) best = m;
+    await wait(0.35);
+  }
+  return best;
+};
+const meas1 = async (fire, secs = 0.6, head = 0.3) => {
+  let peak = 0, s = 0, n = 0;
+  const t0 = performance.now();
+  fire();
+  while (performance.now() - t0 < secs * 1000) {
+    an.getFloatTimeDomainData(buf);
+    const inHead = performance.now() - t0 < head * 1000;
+    for (let i = 0; i < buf.length; i++) {
+      peak = Math.max(peak, Math.abs(buf[i]));
+      if (inHead) { s += buf[i] * buf[i]; n++; }
+    }
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  return { picco: +peak.toFixed(3), rms: +Math.sqrt(s / Math.max(1, n)).toFixed(3) };
+};
+
+const cx = game.camera.cx, cy = game.camera.cy;
+const out = { campioni: A.samples.stats.caricati, passi: {}, voci: {}, corpo: {}, interfaccia: {}, pannelli: {} };
+for (const s of ['step_asphalt', 'step_grass', 'step_indoor', 'step_wet']) {
+  out.passi[s.slice(5)] = await meas(() => A.step(cx, cy, s), 0.4, 0.15);
+  await wait(0.2);
+}
+for (const v of ['uomo', 'donna', 'giovane', 'anziano']) {
+  out.voci[`grido_${v}`] = await meas(() => A.scream(cx, cy, v), 1);
+  await wait(0.3);
+  out.voci[`colpito_${v}`] = await meas(() => A.hurt(cx, cy, false, v), 0.6);
+  await wait(0.3);
+  out.voci[`chiacchiera_${v}`] = await meas(() => A.chatter(cx, cy, v), 0.8, 0.5);
+  await wait(0.3);
+}
+out.voci.colpito_giocatore = await meas(() => A.hurt(cx, cy, true), 0.6);
+out.corpo.caduta = await meas(() => A.bodyFall(cx, cy), 0.6);
+out.corpo.manette = await meas(() => A.handcuffs(), 0.8, 0.6);
+out.corpo.tuffo = await meas(() => A.splash(cx, cy, 1.6), 1.2, 0.5);
+for (const k of ['move', 'ok', 'deny', 'open', 'close']) {
+  out.interfaccia[`ui_${k}`] = await meas(() => A.ui(k), 0.4, 0.2);
+  await wait(0.15);
+}
+for (const k of ['ammo', 'weapon', 'heal']) out.interfaccia[`raccolta_${k}`] = await meas(() => A.pickup(k), 0.6);
+out.interfaccia.soldi_presi = await meas(() => A.cash(true), 0.8);
+out.interfaccia.soldi_dati = await meas(() => A.cash(false), 0.8);
+out.interfaccia.stella_su = await meas(() => A.star(true), 1, 0.6);
+out.interfaccia.stella_giu = await meas(() => A.star(false), 1, 0.6);
+out.interfaccia.squelch_apre = await meas(() => A.squelch(true), 0.4, 0.2);
+out.interfaccia.squelch_chiude = await meas(() => A.squelch(false), 0.4, 0.2);
+out.interfaccia.campanello = await meas(() => A.bell(), 1, 0.6);
+out.interfaccia.mina = await meas(() => A.beep(cx, cy), 0.4, 0.15);
+out.interfaccia.morte = await meas(() => A.playerDown(), 1.6, 1.2);
+out.interfaccia.stacco_via = await meas(() => A.music?.sting('go'), 1.8, 1.2);
+await wait(0.4);
+out.interfaccia.stacco_arresto = await meas(() => A.music?.sting('busted'), 2.4, 1.8);
+out.pannelli.cane = await meas(() => A.dog(1), 2.4, 2);
+for (const [k, lv] of [['fruscio', { kkachi: 0.05 }], ['sirena_lontana', { sirenFar: 0.05 }]]) {
+  A.scene(lv);
+  await wait(1.5);
+  out.pannelli[k] = await meas(() => {}, 2, 2);
+  A.sceneStop();
+  await wait(0.8);
+}
+out.voci_vive = A._live.length;
+return out;

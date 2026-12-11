@@ -5,7 +5,9 @@ resta corto apposta.** Il contenuto vero sta in `docs/`, e si apre un documento 
 non tutti. Il `README.md` descrive il gioco e i comandi; qui c'è quello che serve a
 *sviluppare*. Avvio e vincoli stanno in `CLAUDE.md`, che si carica da solo.
 
-Ultimo aggiornamento: **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità invece che livelli nel grafo. Prima, **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
+Ultimo aggiornamento: **il cavalcavia** (§5.53): la Statale 1 nuova scavalca la Gyeongbu, con quota per entità
+invece che livelli nel grafo. Prima, **il rework audio chiuso** (A4-A6 in [`docs/rework-audio.md`](docs/rework-audio.md):
+persone, interfaccia, pannelli). Prima, **la campagna fra le città** (§5.52): biomi, quattro cittadine e sei villaggi, sedici strade
 secondarie con gli innesti sulla Gyeongbu. Prima, **mappa, traffico e incontri** (PR #35, §5.47-5.51): isolati di forma varia, rilievo e ponti
 sul Han, la Gyeongbu curva, guidatori calmi e arrabbiati con le bande di moto, gli incontri per strada. Prima, la
 **tappa G1b** (PR #31, §5.46), il rework della PR #30 (§5.34-5.45) e le tappe §5.8-5.33.
@@ -132,8 +134,8 @@ Canvas 2D puro, moduli ES nativi, **zero dipendenze, nessun build step**. Tutta 
 (sprite, facciate, terreno, mappa) è generata da codice a runtime; il **rework grafico** in corso
 (tappe R0-R5, [`docs/rework-grafico.md`](docs/rework-grafico.md)) ci sovrappone PNG generati con
 Picsart in `assets/`, con il procedurale sempre sotto come ripiego. In parallelo il **rework audio**
-([`docs/rework-audio.md`](docs/rework-audio.md)) fa lo stesso con suoni generati da ElevenLabs: fatte A1
-(veicoli), A2 (ambiente) e A3 (armi), **la prossima è A4, le persone**. Fatte R0, R1, R3, R4, R4b, R4c
+([`docs/rework-audio.md`](docs/rework-audio.md)) fa lo stesso con suoni generati da ElevenLabs: fatte tutte le tappe,
+A1-A6 (veicoli, ambiente, armi, persone, interfaccia, pannelli); restano da decidere metro e musica. Fatte R0, R1, R3, R4, R4b, R4c
 (PR #32); R5 (pedoni e protagonista interamente da PNG) e R3b (armi, raccoglibili, HUD alla GTA VI, logo) e R2 (i 16 personaggi dei pannelli e i ritratti delle chiamate), PR #34: metodo in fondo a quel documento.
 
 Stato: Fasi 1, 1.5 e 2 complete; della Fase 3 sono fatti negozi e interni, mappa, giorno-notte,
