@@ -1,46 +1,46 @@
-// M7 · «Sei ore» — 여섯 시간
+// M7 · “Six Hours” — 여섯 시간
 //
-// Il copione sta in `docs/storia/04-atto-2.md`. La sera, e un obiettivo che il gioco
-// ha insegnato a evitare per otto ore: **farsi arrestare**. È la sola missione in cui la
-// polizia è un mezzo di trasporto, e per questo **non scrive niente di quello che fa un
-// arresto**: la sequenza in volante (§5.35) è quella di sempre, e termina in
-// `game.bustPlayer()` come sempre — cauzione, arsenale, sei ore, evento `busted`. La
-// missione fa una cosa sola, che il motore non sapeva fare: **prendere quell'evento per
-// sé** invece di rimettere la fase (`phase.busted`, `core/missions.js`).
+// The script is in `docs/storia/04-atto-2.md`. Evening, and an objective the game
+// has taught you to avoid for eight hours: **getting arrested**. It's the only mission in which the
+// police are a means of transport, and for that reason **it writes nothing of what an
+// arrest does**: the squad-car sequence (§5.35) is the usual one, and ends in
+// `game.bustPlayer()` as always — bail, arsenal, six hours, `busted` event. The
+// mission does a single thing the engine couldn't do: **take that event for
+// itself** instead of putting the phase back (`phase.busted`, `core/missions.js`).
 //
-// Quello che M7 aggiunge è tutto *dopo* il `busted`:
+// What M7 adds is all *after* the `busted`:
 //
-//   · **una cella percorribile** (`jail` in `world/interiors.js`): due celle affiancate e un
-//     corridoio. Non è una vetrina della città — i commissariati sono un punto sul
-//     marciapiede, non un edificio — ma una **vetrina inventata** (`id: 'm7-cella'`) che
-//     la missione mette davanti al punto in cui il commissariato ti ha lasciato. Le sbarre
-//     sono solide: dentro la cella non si esce, e non serve nessuna serratura;
-//   · **niente di niente.** Nessuna radio (non c'è `radio: true` sulla pianta, e 까치 non
-//     parla dentro un edificio), nessuna musica, nessun riquadro di missione (`quiet`
-//     sulla fase) e nemmeno il campanello della porta. L'orologio è fermo: le sei ore sono
-//     già passate nel `bustPlayer`, e alla fine si porta dritto alle 06:10;
-//   · **Byeon**, nella cella accanto, è un attore d'interno: non è nella città e non esiste
-//     dopo la fase.
+//   · **a walkable cell** (`jail` in `world/interiors.js`): two cells side by side and a
+//     corridor. It isn't one of the city's shopfronts — police stations are a point on the
+//     pavement, not a building — but an **invented shopfront** (`id: 'm7-cella'`) that
+//     the mission puts in front of the spot where the police station left you. The bars
+//     are solid: you can't get out of the cell, and no lock is needed;
+//   · **nothing at all.** No radio (there's no `radio: true` on the floor plan, and 까치 doesn't
+//     speak inside a building), no music, no mission box (`quiet`
+//     on the phase) and not even the door chime. The clock is stopped: the six hours have
+//     already passed in `bustPlayer`, and at the end it's taken straight to 06:10;
+//   · **Byeon**, in the next cell, is an interior actor: he isn't in the city and doesn't exist
+//     after the phase.
 //
-// Cinque scelte che il copione non dice, e vanno dichiarate:
+// Five choices the script doesn't state, which must be declared:
 //
-//   · **il fermo si fa di sera.** `Sera` è nel copione, e le cifre dopo vogliono che si
-//     esca alle 06:10 (`10-continuita.md`): con le sei ore del `bustPlayer` questo vale se
-//     ci si fa prendere fra le 20 e la mezzanotte. Prima, la fase aspetta la sera come M6
-//     aspetta le 14:00; oltre mezzanotte, «per stanotte il fermo è chiuso» e si riparte da
-//     domani sera. **Fallimento** non c'è, come da copione: è una fase che riprova;
-//   · **il commissariato è quello che ti porta il 112.** Il copione dice 종로, che non è un
-//     distretto di Seoul: il blip va al commissariato di Myeongdong, che è il centro, e il
-//     `bustPlayer` ti porta nel più vicino a dove ti prendono. La cella è la stessa;
-//   · **«Là dentro non c'è una macchina accesa»** si lascia dire a 까치 e basta: la chiamata 13
-//     (la metro) ne è la copia, e **non ci sono più chiamate in cella** perché 까치 non
-//     parla dove non c'è una radio — non una regola nuova, la sesta delle sue sei;
-//   · **«Qui si demolisce senza gru»** (chiamata 9) l'origine è Byeon e non Ryu: il copione
-//     la dava a Ryu in M6, ma Ryu in M6 non la dice, e un capocantiere che si rifiuta di
-//     parlare è il posto giusto per dirla. Vedi `story/kkachi.js`;
-//   · **l'alba si attraversa a piedi fino al cancello e basta.** L'auto è dove ti hanno
-//     preso, e sapere dov'è non è compito di una missione: la chiusura parte appena si è
-//     fuori dal cortile del commissariato.
+//   · **the arrest happens in the evening.** `Evening` is in the script, and the figures afterwards want you to
+//     get out at 06:10 (`10-continuita.md`): with `bustPlayer`'s six hours this holds if
+//     you get caught between 20:00 and midnight. Before, the phase waits for evening as M6
+//     waits for 14:00; after midnight, “no more arrests tonight” and you start again
+//     tomorrow evening. There's no **failure**, as per the script: it's a phase that retries;
+//   · **the police station is the one 112 takes you to.** The script says 종로, which isn't a
+//     Seoul district: the blip goes to the Myeongdong police station, which is the centre, and
+//     `bustPlayer` takes you to the one nearest where they catch you. The cell is the same;
+//   · **“There's no car running in there”** is left to 까치 to say, and that's all: call 13
+//     (the metro) is its copy, and **there are no more calls in the cell** because 까치 doesn't
+//     speak where there's no radio — not a new rule, the sixth of their six;
+//   · **“Here you demolish without a crane”** (call 9): its source is Byeon and not Ryu. The script
+//     gave it to Ryu in M6, but Ryu doesn't say it in M6, and a site manager who refuses to
+//     talk is the right place to say it. See `story/kkachi.js`;
+//   · **dawn is crossed on foot as far as the gate, and that's all.** The car is where they
+//     caught you, and knowing where it is isn't a mission's job: the ending starts as soon as you're
+//     out of the police station's yard.
 import { panelPhase } from '../core/missions.js';
 import { dist } from '../core/math.js';
 import { WALL } from '../world/interiors.js';
@@ -51,15 +51,15 @@ import {
 } from '../render/panelkit.js';
 import { figure, unitScale } from '../render/pixelkit.js';
 
-/** Da che ora il fermo è aperto: da qui al mezzanotte sono quattro ore. */
+/** From what time arrests are open: from here to midnight it's four hours. */
 const SERA = 20;
-/** L'ora dell'uscita. `10-continuita.md`: Byeon muore alle 06:40, mezz'ora dopo. */
+/** The release time. `10-continuita.md`: Byeon dies at 06:40, half an hour later. */
 const USCITA = 6 + 10 / 60;
-/** A che distanza dal commissariato comincia la fase dell'attesa. */
+/** At what distance from the police station the waiting phase begins. */
 const ARRIVO = 170;
-/** Quanto si cammina via dal cancello prima che la chiusura cominci. */
+/** How far you walk away from the gate before the ending starts. */
 const LONTANO = 130;
-/** Da quanto si è liberi, in secondi, prima che Ha-eun mandi la riga sola. */
+/** How long you've been free, in seconds, before Ha-eun sends the single line. */
 const ATTESA_HAEUN = 45;
 const CELLA = 'm7-cella';
 const NUMERI = ['', 'one', 'two', 'three', 'four'];
@@ -67,16 +67,16 @@ const NUMERI = ['', 'one', 'two', 'three', 'four'];
 function sites(game) {
   if (M7._sites) return M7._sites;
   const sts = (game.city.stations || []).filter((s) => game.city.areaAt?.(s.x, s.y)?.id === 'seoul');
-  // Il centro di Seoul: Myeongdong è il distretto più vicino a 종로 che abbia un commissariato.
+  // The centre of Seoul: Myeongdong is the district nearest 종로 that has a police station.
   const st = sts.find((s) => s.district === 'myeongdong') || sts[0] || game.city.spawn;
   M7._sites = { st };
   return M7._sites;
 }
 
 /**
- * La vetrina che non c'è. Sta davanti al punto in cui il commissariato ti ha lasciato —
- * `shops.leave` ci riporta a quel punto, un passo più in là — e ha il suo interno
- * (`jail`) come ogni altra: nessuna cella è stata aggiunta alla città.
+ * The shopfront that isn't there. It stands in front of the spot where the police station left you —
+ * `shops.leave` brings us back to that spot, one step further on — and it has its own interior
+ * (`jail`) like any other: no cell has been added to the city.
  */
 function cella(game) {
   const { st } = sites(game);
@@ -87,17 +87,17 @@ function cella(game) {
   };
 }
 
-/** Dove sta in piedi Byeon, e dove sta la branda. Coordinate della pianta. */
+/** Where Byeon stands, and where the cot is. Floor-plan coordinates. */
 const BYEON = (f) => ({ x: Math.round(f.w / 2) + 52, y: WALL + 70 });
 
-/** Ore da qui a quando suona `hour`, per sapere quanto si fa girare l'orologio. */
+/** Hours from now until `hour` strikes, to know how far to run the clock. */
 function finoAlle(dc, hour) {
   return (((hour - dc.hour) % 24) + 24) % 24;
 }
 
-// --- i pannelli ---------------------------------------------------------------------------
+// --- the panels --------------------------------------------------------------------------
 
-/** La volante di profilo, con la barra spenta: **quattro in fila, tutte ferme**. */
+/** The squad car in profile, with the light bar off: **four in a row, all stationary**. */
 function volante(P, x, y, s, flip) {
   const ctx = P.ctx;
   car(P, x, y, s, '#dfe5ee', { flip, glass: '#1c2736' });
@@ -106,26 +106,26 @@ function volante(P, x, y, s, flip) {
   ctx.fillStyle = '#7a2328';
   ctx.fillRect(x + s * 0.05 + (flip ? -s * 0.1 : 0), y - s * 0.36, s * 0.09, s * 0.035);
   ctx.fillStyle = '#143a8a';
-  ctx.fillRect(x - s * 0.5, y - s * 0.1, s, s * 0.06);   // la fascia blu sulla fiancata
+  ctx.fillRect(x - s * 0.5, y - s * 0.1, s, s * 0.06);   // the blue stripe on the side
 }
 
 export const APERTURA = [
   {
-    // L'ingresso di notte. **Quattro volanti, nessuna con le luci accese**: è il fatto che il
-    // narratore può dire (regola 5), e la tavola lo fa vedere prima di dirlo.
+    // The entrance at night. **Four squad cars, none with lights on**: it's the fact the
+    // narrator can state (rule 5), and the board shows it before saying it.
     id: 'm7-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#090e18', '#131b29', 0.62);
       block(P, px(P, 0.04), py(P, 0.2), P.w * 0.92, P.h * 0.44, '#18202d', { lit: 0.2, seed: 5, window: '#dfe8f5' });
-      ctx.fillStyle = '#0e131c';                                   // il corpo centrale
+      ctx.fillStyle = '#0e131c';                                   // the central block
       ctx.fillRect(px(P, 0.34), py(P, 0.2), P.w * 0.32, P.h * 0.44);
-      ctx.fillStyle = '#dfe9f6';                                   // la vetrata dell'ingresso
+      ctx.fillStyle = '#dfe9f6';                                   // the glazed entrance
       ctx.fillRect(px(P, 0.42), py(P, 0.46), P.w * 0.16, P.h * 0.18);
       ctx.fillStyle = 'rgba(20,30,46,0.55)';
       ctx.fillRect(px(P, 0.495), py(P, 0.46), P.w * 0.01, P.h * 0.18);
       glow(P, px(P, 0.5), py(P, 0.56), P.h * 0.5, '#cfe3ff', 0.3);
-      for (const u of [0.385, 0.615]) {                            // le due lampade blu
+      for (const u of [0.385, 0.615]) {                            // the two blue lamps
         glow(P, px(P, u), py(P, 0.46), P.h * 0.13, '#4aa3ff', 0.8);
         ctx.fillStyle = '#7bbcff';
         ctx.beginPath();
@@ -142,8 +142,8 @@ export const APERTURA = [
     },
   },
   {
-    // Kkachi, per l'ultima volta prima di sparire dal pannello. Le tre righe che dicono
-    // **dove vive**: la regola che il giocatore ha imparato per abitudine, detta in chiaro.
+    // Kkachi, for the last time before vanishing from the panel. The three lines that say
+    // **where they live**: the rule the player has learnt by habit, stated plainly.
     id: 'm7-2',
     bed: { kkachi: 0.03 },
     draw(P) {
@@ -159,9 +159,9 @@ export const APERTURA = [
     },
   },
   {
-    // **La seconda metà è una tavola sua**: l'unica domanda a cui Kkachi non ha una
-    // risposta pronta si sente solo se la prima cosa è stata detta, e merita uno schermo che
-    // non è pieno di un'altra battuta. Il fruscio è appena più alto: è la sillaba mangiata.
+    // **The second half is a board of its own**: the only question Kkachi doesn't have a
+    // ready answer to is heard only if the first thing has been said, and deserves a screen that
+    // isn't full of another line. The hiss is slightly louder: it's the swallowed syllable.
     id: 'm7-3',
     bed: { kkachi: 0.045 },
     draw(P) {
@@ -178,7 +178,7 @@ export const APERTURA = [
   },
 ];
 
-/** Una cancellata di ferro, vista da dentro il cortile. */
+/** An iron gate, seen from inside the yard. */
 function cancellata(P, x0, x1, top, bottom) {
   const ctx = P.ctx;
   ctx.fillStyle = '#1b1f27';
@@ -190,27 +190,27 @@ function cancellata(P, x0, x1, top, bottom) {
 
 export const CHIUSURA = [
   {
-    // Il cortile all'alba, con la busta degli effetti personali. **Dentro c'è solo
-    // l'orologio**: è l'unico oggetto che gli è rimasto, e il narratore lo dice perché a
-    // questa scala non si vede cosa sia.
+    // The yard at dawn, with the envelope of personal effects. **Inside there's only
+    // the watch**: it's the only object he has left, and the narrator says so because at
+    // this scale you can't see what it is.
     id: 'm7-4',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#6c7ea6', '#e6c7a3', 0.55);
       glow(P, px(P, 0.82), py(P, 0.42), P.h * 0.7, '#ffd9a3', 0.32);
-      ctx.fillStyle = '#2b2f3a';                                   // il muro di cinta
+      ctx.fillStyle = '#2b2f3a';                                   // the boundary wall
       ctx.fillRect(P.x, py(P, 0.34), P.w * 0.55, P.h * 0.3);
       ctx.fillStyle = '#1d212b';
       for (let i = 0; i < 9; i++) ctx.fillRect(px(P, i * 0.062), py(P, 0.34), P.w * 0.004, P.h * 0.3);
       cancellata(P, px(P, 0.58), px(P, 0.98), py(P, 0.22), py(P, 0.64));
-      ctx.fillStyle = '#9d9788';                                   // il selciato
+      ctx.fillStyle = '#9d9788';                                   // the paving
       ctx.fillRect(P.x, py(P, 0.64), P.w, P.h * 0.36);
       ctx.fillStyle = 'rgba(40,36,30,0.18)';
       for (let i = 0; i < 40; i++) ctx.fillRect(px(P, hash(i * 2.1)), py(P, 0.66 + hash(i * 5.3) * 0.32), P.w * 0.01, 2);
       const k = unitScale(P, 0.62, 44);
       const f = figure(P, 'jaemin', px(P, 0.4), py(P, 0.97), k, 'stand', { crop: 44, mood: 'giu' });
-      // La busta: carta marrone aperta in cima, tenuta all'altezza del petto, con **l'orologio**
-      // che fa capolino. Un cerchio chiaro con due lancette basta.
+      // The envelope: brown paper open at the top, held at chest height, with **the watch**
+      // peeking out. A light circle with two hands is enough.
       const bx = f.x + 18 * k;
       const by = f.y + 31 * k;
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -236,10 +236,10 @@ export const CHIUSURA = [
     },
   },
   {
-    // **La mano destra in tasca**, per mezzo pannello. La berlina nera esce dal cancello alle
-    // spalle di Jae-min, e quello che si vede dal finestrino è una manica e una tasca: è
-    // la stessa mano della camera ardente (pannello 19 della cutscene), e non si vede
-    // mai una faccia.
+    // **The right hand in a pocket**, for half a panel. The black saloon leaves through the gate
+    // behind Jae-min, and what you see through the window is a sleeve and a pocket: it's
+    // the same hand as in the funeral room (panel 19 of the cutscene), and a face is
+    // never seen.
     id: 'm7-5',
     draw(P) {
       const ctx = P.ctx;
@@ -247,9 +247,9 @@ export const CHIUSURA = [
       cancellata(P, px(P, 0.02), px(P, 0.4), py(P, 0.2), py(P, 0.6));
       ctx.fillStyle = '#8f8a7c';
       ctx.fillRect(P.x, py(P, 0.6), P.w, P.h * 0.4);
-      // Lui, di spalle, davanti alla cancellata: piccolo, e **sopra** il riquadro del testo.
+      // Him, from behind, in front of the gate: small, and **above** the text box.
       figure(P, 'jaemin', px(P, 0.2), py(P, 0.64), unitScale(P, 0.34, 44), 'back', { crop: 44 });
-      // La fiancata nera, a destra, e il finestrino posteriore in primo piano.
+      // The black side panel, on the right, and the rear window in the foreground.
       ctx.fillStyle = '#0c0e13';
       ctx.fillRect(px(P, 0.42), py(P, 0.06), P.w * 0.58, P.h * 0.94);
       ctx.fillStyle = '#1b1f27';
@@ -258,16 +258,16 @@ export const CHIUSURA = [
       const wy = py(P, 0.12);
       const ww = P.w * 0.5;
       const wh = P.h * 0.46;
-      ctx.fillStyle = '#2c3340';                                   // il montante
+      ctx.fillStyle = '#2c3340';                                   // the pillar
       ctx.fillRect(wx - P.w * 0.012, wy - P.h * 0.016, ww + P.w * 0.024, wh + P.h * 0.032);
-      ctx.fillStyle = '#56627a';                                   // il vetro, con l'alba dentro
+      ctx.fillStyle = '#56627a';                                   // the glass, with the dawn in it
       ctx.fillRect(wx, wy, ww, wh);
       ctx.save();
       ctx.beginPath();
       ctx.rect(wx, wy, ww, wh);
       ctx.clip();
-      // Il busto **senza testa**: il montante taglia sopra il colletto. Spalla, fianco,
-      // l'avambraccio che scende, e la tasca con **il polso che ci entra**.
+      // The torso **without a head**: the pillar cuts above the collar. Shoulder, flank,
+      // the forearm coming down, and the pocket with **the wrist going into it**.
       ctx.fillStyle = '#131820';
       ctx.beginPath();
       ctx.moveTo(wx + ww * 0.08, wy + wh);
@@ -279,9 +279,9 @@ export const CHIUSURA = [
       ctx.lineTo(wx + ww * 0.9, wy + wh);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#c9ced8';                                   // il colletto della camicia
+      ctx.fillStyle = '#c9ced8';                                   // the shirt collar
       ctx.fillRect(wx + ww * 0.4, wy, ww * 0.12, wh * 0.07);
-      // L'avambraccio: una manica più chiara, dal gomito alla tasca.
+      // The forearm: a lighter sleeve, from the elbow to the pocket.
       ctx.fillStyle = '#2a3342';
       ctx.beginPath();
       ctx.moveTo(wx + ww * 0.1, wy + wh * 0.2);
@@ -294,7 +294,7 @@ export const CHIUSURA = [
       ctx.strokeStyle = '#46556b';
       ctx.lineWidth = Math.max(2, P.h * 0.005);
       ctx.stroke();
-      // La tasca: una fessura scura sul fianco, e il polso che ci sparisce dentro.
+      // The pocket: a dark slit on the flank, and the wrist vanishing into it.
       ctx.fillStyle = '#05070a';
       ctx.fillRect(wx + ww * 0.3, wy + wh * 0.72, ww * 0.2, wh * 0.06);
       ctx.fillStyle = '#d3a37c';
@@ -302,7 +302,7 @@ export const CHIUSURA = [
       ctx.fillStyle = '#e4e8f0';
       ctx.fillRect(wx + ww * 0.34, wy + wh * 0.62, ww * 0.1, wh * 0.06);
       ctx.restore();
-      ctx.fillStyle = 'rgba(210,220,236,0.1)';                     // il riflesso sul vetro
+      ctx.fillStyle = 'rgba(210,220,236,0.1)';                     // the reflection on the glass
       ctx.beginPath();
       ctx.moveTo(wx + ww * 0.62, wy);
       ctx.lineTo(wx + ww * 0.94, wy);
@@ -317,9 +317,9 @@ export const CHIUSURA = [
     },
   },
   {
-    // Le nove. **Il telefono è l'unica cosa del pannello**: una notizia, un'ora, e un conto
-    // che il narratore fa al posto di nessuno — 06:10 e 06:40 sono tutti e due nel
-    // calendario di `10-continuita.md`.
+    // Nine o'clock. **The phone is the only thing in the panel**: a news item, a time, and a sum
+    // the narrator does on nobody's behalf — 06:10 and 06:40 are both in the
+    // calendar of `10-continuita.md`.
     id: 'm7-6',
     draw(P) {
       const ctx = P.ctx;
@@ -331,7 +331,7 @@ export const CHIUSURA = [
       const y = py(P, 0.14);
       ctx.fillStyle = '#05070a';
       ctx.fillRect(x - 6, y - 6, w + 12, h + 12);
-      // La mano che lo regge: il palmo sotto, e le dita che girano sul bordo sinistro.
+      // The hand holding it: the palm underneath, and the fingers curling round the left edge.
       ctx.fillStyle = '#d3a37c';
       ctx.fillRect(x + w * 0.18, y + h + 6, w * 0.64, P.h * 0.16);
       for (let i = 0; i < 3; i++) ctx.fillRect(x - 15, y + h * (0.56 + i * 0.1), 12, h * 0.07);
@@ -357,7 +357,7 @@ export const CHIUSURA = [
   },
 ];
 
-// --- la missione ------------------------------------------------------------------------------
+// --- the mission ------------------------------------------------------------------------------
 
 export const M7 = {
   id: 'm7',
@@ -367,8 +367,8 @@ export const M7 = {
 
   phases: [
     {
-      // **Un messaggio**, e non un luogo. Ha-eun non può interrogare Byeon (le hanno tolto
-      // il fascicolo) e lo dice con i numeri, come parla lei: il nome, l'ora, il perché.
+      // **A message**, and not a place. Ha-eun can't question Byeon (they've taken
+      // the file away from her) and says it with numbers, the way she talks: the name, the time, the why.
       id: 'messaggio',
       hint: 'A message from Ha-eun',
       enter(ctx) {
@@ -397,8 +397,8 @@ export const M7 = {
     },
 
     {
-      // La sera. Come M6 aspetta le 14:00, e per la stessa ragione: il blip porta dove si
-      // aspetta, e chi arriva alle tre del pomeriggio non guarda l'orologio girare.
+      // Evening. As M6 waits for 14:00, and for the same reason: the blip leads where you
+      // wait, and whoever arrives at three in the afternoon doesn't watch the clock turn.
       id: 'sera',
       hint: 'Wait for the evening: arrests go in after 20:00',
       enter(ctx) {
@@ -427,9 +427,9 @@ export const M7 = {
     panelPhase('m7-apertura', APERTURA),
 
     {
-      // **L'obiettivo è l'opposto di quello che si è imparato.** Il gioco chiede quello che il
-      // §5.16 già fa — una o due stelle e niente pistola in mano — e dice solo questo: tutto
-      // il resto è la sequenza di §5.35, che termina in `busted` e che questa fase prende.
+      // **The objective is the opposite of what you've learnt.** The game asks for what
+      // §5.16 already does — one or two stars and no gun in hand — and says only that: all
+      // the rest is §5.35's sequence, which ends in `busted` and which this phase takes.
       id: 'arresto',
       hint: 'Get yourself arrested: one or two stars, bare-handed — let them cuff you',
       enter(ctx) {
@@ -442,8 +442,8 @@ export const M7 = {
         const game = ctx.game;
         const st = ctx.state;
         const dc = game.dayCycle;
-        // Oltre mezzanotte il fermo è chiuso: le sei ore di cella finirebbero dopo le 06:10, e
-        // l'ora in cui esce Jae-min è un numero della storia. Si riparte da domani sera.
+        // After midnight arrests are closed: six hours in the cell would end after 06:10, and
+        // the time Jae-min gets out is a number in the story. You start again tomorrow evening.
         if (dc.hour < SERA) {
           ctx.toast('No more arrests tonight. Tomorrow evening.', 4.4);
           ctx.goto('sera');
@@ -453,18 +453,18 @@ export const M7 = {
         if (!st.avvisata && st.libero > ATTESA_HAEUN) {
           st.avvisata = true;
           const left = Math.max(1, Math.min(4, Math.round(24 - dc.hour)));
-          // **Una riga sola**, come dice il copione.
+          // **A single line**, as the script says.
           ctx.toast(`Ha-eun: “You have ${NUMERI[left]} ${left === 1 ? 'hour' : 'hours'} left.”`, 4.6);
         }
       },
-      // L'arresto è stato **fatto**: `bustPlayer` ha già tolto l'arsenale, pagato la cauzione e
-      // fatto passare le sei ore. Qui si va in cella invece di rientrare nella fase.
+      // The arrest has been **made**: `bustPlayer` has already taken the arsenal, paid the bail and
+      // let the six hours pass. Here you go to the cell instead of re-entering the phase.
       busted(ctx) { ctx.next(); },
     },
 
     {
-      // La cella. **Nessun riquadro di missione**: `quiet` lo toglie dall'HUD, e la fase non
-      // ha nemmeno un suggerimento. L'orologio è fermo per tutto il tempo.
+      // The cell. **No mission box**: `quiet` removes it from the HUD, and the phase doesn't
+      // even have a hint. The clock is stopped the whole time.
       id: 'cella',
       quiet: true,
       enter(ctx) {
@@ -473,8 +473,8 @@ export const M7 = {
         const shop = cella(game);
         ctx.unmark();
         game.dayCycle.paused = true;
-        // Byeon: un attore d'interno, nella cella accanto. **Prima** di entrare: è
-        // `showFloor` che mette in sala i personaggi nominati.
+        // Byeon: an interior actor, in the next cell. **Before** entering: it's
+        // `showFloor` that puts the named characters in the room.
         game.actors.define('byeon', {
           indoor: true, shop: CELLA, level: 0, kind: 'worker', name: 'Byeon Gi-tae', hangul: '변기태',
           state: 'post', role: 'keeper', angle: Math.PI,
@@ -483,8 +483,8 @@ export const M7 = {
         if (!game.indoors) game.shops.enter(shop, game, { silent: true });
         const f = game.shops.floor;
         if (!f || f.biz.id !== 'jail') return;
-        // **La tua cella**, non il corridoio: la porta d'ingresso della pianta è dall'altra
-        // parte delle sbarre.
+        // **Your cell**, not the corridor: the floor plan's entrance door is on the other
+        // side of the bars.
         game.shops.placeOnFloor(game, { x: Math.round(f.w / 2) - 56, y: WALL + 86, angle: 0 });
         const b = BYEON(f);
         ctx.point({
@@ -495,8 +495,8 @@ export const M7 = {
             c.talk([
               { text: '변기태 · Byeon Gi-tae, site manager for 한성개발. He\'s inside for the market collapse: two workers dead. Tomorrow at nine the lawyers get him out.' },
               { who: 'Byeon', text: '“I don\'t talk without my lawyer. And I don\'t talk to whoever they put in the next cell.”' },
-              // **Origine della chiamata 9** (`story/kkachi.js`): il copione la dà a Ryu, che in
-              // M6 non la dice; un capocantiere che rifiuta di parlare è il posto giusto.
+              // **Source of call 9** (`story/kkachi.js`): the script gives it to Ryu, who doesn't say it in
+              // M6; a site manager who refuses to talk is the right place.
               { who: 'Byeon', text: '“The wall didn\'t collapse. Here you demolish without a crane: you just stop repairing the streets and wait six years. My wall was six years old.”' },
               { who: 'Byeon', text: '(takes a closer look, and stops talking about walls) “You were at the site. On the twenty-second of July. With the folder.”' },
               { who: 'Jae-min', text: '“That wasn\'t me.”' },
@@ -517,15 +517,15 @@ export const M7 = {
         if (st.parlato) apparecchiaBranda(ctx);
       },
       leave(ctx) {
-        // Se la fase finisce per un'altra strada (una ripresa), l'orologio riparte comunque.
+        // If the phase ends another way (a resume), the clock starts again anyway.
         ctx.game.dayCycle.paused = false;
         ctx.game.actors.undefine('byeon');
       },
     },
 
     {
-      // Fuori, all'alba. Non c'è un blip: il copione dice «il ritorno a piedi verso l'auto,
-      // all'alba, è parte della scena», e l'auto è dove ti hanno preso.
+      // Outside, at dawn. There's no blip: the script says “the walk back to the car,
+      // at dawn, is part of the scene”, and the car is where they caught you.
       id: 'alba',
       hint: 'It\'s dawn. Walk out of the gate and go back to the car',
       enter(ctx) { ctx.unmark(); },
@@ -541,7 +541,7 @@ export const M7 = {
   ],
 
   finish(game) {
-    // Le nove: il pannello 6 dice che è mattina, e l'orologio non deve dire di no.
+    // Nine o'clock: panel 6 says it's morning, and the clock mustn't say otherwise.
     const dc = game.dayCycle;
     const wait = finoAlle(dc, 9);
     if (wait > 0.02) {
@@ -554,9 +554,9 @@ export const M7 = {
 };
 
 /**
- * La branda: compare solo dopo aver parlato con Byeon, perché **non si dorme prima di
- * sapere cosa c'è da sapere**. Alzarsi dalla branda è l'alba: l'orologio riparte, si porta
- * alle 06:10, e chi è di guardia apre.
+ * The cot: it appears only after talking to Byeon, because **you don't sleep before
+ * knowing what there is to know**. Getting up from the cot is dawn: the clock starts again, is taken
+ * to 06:10, and whoever is on guard opens up.
  */
 function apparecchiaBranda(ctx) {
   const game = ctx.game;
