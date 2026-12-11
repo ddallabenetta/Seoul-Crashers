@@ -1,756 +1,767 @@
-# Architettura — mappa dei file e concetti
+# Architecture — file map and concepts
 
-> §2 e §3 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> §2 and §3 of the project. General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-## 2. Mappa dei file
+## 2. File map
 
 ```
-index.html            schermata di caricamento + canvas
-src/main.js           classe Game: boot, loop, callback del mondo, statistiche
+index.html            loading screen + canvas
+src/main.js           Game class: boot, loop, world callbacks, statistics
 
 src/core/
-  loop.js             passo fisso 1/60 con accumulatore, render libero
-  input.js            tastiera/mouse, stato continuo + fronti (wasPressed)
-  events.js           il bus: `game.on/once/off/emit`, da cui passano i fatti del mondo
-  modes.js            in che modalità gira il gioco e cosa concede (`game.mode`, `paused`)
-  missions.js         fasi, blip, punti, ripresa, appuntamenti: il motore delle missioni,
-                      che della campagna non sa niente
-  tail.js             il pedinamento: due soglie di distanza, due serbatoi, e due eventi
-                      sul bus — non sa **chi** stia seguendo chi
-  carry.js            l'oggetto di missione che si porta in mano, e che morendo si perde
-                      per terra (sulla riva più vicina, se si muore in acqua) invece di sparire
-  passenger.js        il passeggero che parla mentre si guida: una coda di righe che scorre
-                      da sola solo in macchina, `phone` e `hush` (§5.43) — terzo modo di
-                      parlare, dopo il dialogo e 까치
-  audio.js            sintetizzatore WebAudio: colpi secchi + letti continui, mix, muto;
-                      coi campioni registrati sopra, il sintetizzato sotto come ripiego
-  samples.js          carica e decodifica `assets/audio/manifest.js` (rework audio)
-  music.js            musica generata: tema del menu, caccia, apertura, stacchi — e la regia
-  radio.js            stazioni coreane in streaming (`<audio>`, fuori dal grafo audio)
-                      più la `91.45`, che non è uno stream e non si rompe mai
-  kkachi.js           까치: la tabella con predicato, le regole del copione, il conto
-                      delle chiamate — e nemmeno una battuta
-  save.js             salvataggio su localStorage: 3 slot + autosave, fotografia e ripristino
-  math.js             angoli, damp, circleRectPush, pointSegment, KMH, PX_PER_M
-  rng.js              mulberry32 deterministico (stessa seed = stessa Seoul)
-  spatial.js          SpatialGrid (statica) e DynamicGrid (ricostruita ogni frame)
+  loop.js             fixed 1/60 step with an accumulator, free rendering
+  input.js            keyboard/mouse, continuous state + edges (wasPressed)
+  events.js           the bus: `game.on/once/off/emit`, which the world's facts go through
+  modes.js            which mode the game is running in and what it allows (`game.mode`, `paused`)
+  missions.js         phases, blips, points, resuming, appointments: the mission engine,
+                      which knows nothing about the campaign
+  tail.js             tailing: two distance thresholds, two reservoirs, and two events
+                      on the bus — it doesn't know **who** is following whom
+  carry.js            the mission object carried in your hands, which on death falls
+                      to the ground (on the nearest shore, if you die in the water) instead of vanishing
+  passenger.js        the passenger who talks while you drive: a queue of lines that scrolls
+                      by itself only in the car, `phone` and `hush` (§5.43) — the third way of
+                      speaking, after dialogue and 까치
+  audio.js            WebAudio synthesiser: one-shot hits + continuous beds, mix, mute;
+                      with the recorded samples on top and the synthesised sound underneath as a fallback
+  samples.js          loads and decodes `assets/audio/manifest.js` (audio rework)
+  music.js            generated music: menu theme, chase, opening, stings — and the direction
+  radio.js            streamed Korean stations (`<audio>`, outside the audio graph)
+                      plus `91.45`, which isn't a stream and never breaks
+  kkachi.js           까치: the table with predicates, the script's rules, the count
+                      of the calls — and not a single line
+  save.js             saving to localStorage: 3 slots + autosave, snapshot and restore
+  math.js             angles, damp, circleRectPush, pointSegment, KMH, PX_PER_M
+  rng.js              deterministic mulberry32 (same seed = same Seoul)
+  spatial.js          SpatialGrid (static) and DynamicGrid (rebuilt every frame)
 
 src/world/
-  districts.js        i 7 distretti (con i parametri di maglia), RIVER, SEA, HILLS,
-                      URBAN_BLOBS (la sagoma della città), GANGS, insegne
-  citygen.js          quota del terreno, campo di urbanità, maglia stradale, mare e costa,
-                      isolati (urbani, rurali, aeroporto, porto), edifici, props, indici,
-                      vetrine (`placeShops`), officine (`placeGarages`), bande (`placeTurfs`)
-  korea.js            la mappa unica: trasla e fonde le tre regioni, coste e campagna
-                      del corridoio, autostrada Gyeongbu, aree di servizio
-  regions.js          chiusura comune: carreggiata, ingressi metro, indici, limiti
-  seoul_expansion.js  landmark reali, cintura metropolitana e 16 stazioni della capitale
-  busan.js            generatore autonomo: cuneo costiero, monti, porto, baia di Suyeong, luoghi dell'Atto III (§5.41)
-  jeju.js             generatore autonomo: isola a costa rugosa, Hallasan, strada costiera ad anello, due città (§5.41)
-  coastmask.js        maschera terra/acqua da poligoni + distanza dalla riva (Busan, Jeju)
-  netgen.js           reti stradali da tracciati assiali, `staircase`, isolati dallo spazio libero
-  regionkit.js        edifici, isolati, vetrine, landmark comuni a Busan e Jeju
-  roadclearance.js    ingombro della carreggiata e ricerca delle linee attive più vicine
-  daycycle.js         orologio, tabella della luce ora per ora, meteo a catena di Markov
-  interiors.js        catalogo delle attività (con gli orari) + pianta di ogni piano
-  roadgraph.js        nodi/archi, corsie, semafori, prenotazione incrocio
-  route.js            A* sul grafo verso il blip, e quando rifarlo: la strada che
-                      minimappa e carta disegnano
-  maptexture.js       texture 1100×1100 della mappa, con hillshade (minimappa + mappa piena)
+  districts.js        the 7 districts (with their grid parameters), RIVER, SEA, HILLS,
+                      URBAN_BLOBS (the city's outline), GANGS, signs
+  citygen.js          terrain height, urbanity field, road grid, sea and coast,
+                      blocks (urban, rural, airport, port), buildings, props, indices,
+                      shopfronts (`placeShops`), body shops (`placeGarages`), gangs (`placeTurfs`)
+  korea.js            the single map: translates and merges the three regions, coasts and countryside
+                      of the corridor, the Gyeongbu expressway, service areas
+  regions.js          common finishing: carriageway, metro entrances, indices, limits
+  seoul_expansion.js  real landmarks, metropolitan belt and the capital's 16 stations
+  busan.js            standalone generator: coastal wedge, mountains, port, Suyeong bay, Act III locations (§5.41)
+  jeju.js             standalone generator: island with a rugged coast, Hallasan, coastal ring road, two towns (§5.41)
+  coastmask.js        land/water mask from polygons + distance from the shore (Busan, Jeju)
+  netgen.js           road networks from axial traces, `staircase`, blocks from free space
+  regionkit.js        buildings, blocks, shopfronts, landmarks shared by Busan and Jeju
+  roadclearance.js    carriageway footprint and search for the nearest active lines
+  daycycle.js         clock, hour-by-hour light table, Markov-chain weather
+  interiors.js        catalogue of businesses (with opening hours) + floor plan of each floor
+  roadgraph.js        nodes/edges, lanes, traffic lights, junction booking
+  route.js            A* on the graph towards the blip, and when to redo it: the road that
+                      minimap and map draw
+  maptexture.js       1100×1100 map texture, with hillshade (minimap + full map)
 
 src/render/
-  camera.js           camera 2.5D, PROJ, SUN, applyUI (DPR), shake, bounds
-  sprites.js          VEHICLE_TYPES, PED_KINDS, sprite generati e cache
-  facades.js          texture facciate (overlay), gradienti, insegne
-  ground.js           GroundRenderer: tile 512 px, hillshade, coste e confini del mondo
-  scene.js            pass di rendering, estrusione, ordinamento radiale
-  fx.js               decals (gomma, sangue, bruciature) e particelle
-  interiorscene.js    disegno di un piano: pavimento, muri estrusi, arredo, scale
-  metroscene.js       interno stazione: folla, chiosco, atrio, tornelli, banchina e convoglio
-  panelkit.js         primitive dei pannelli: fondi, palazzi, insegne, pioggia, manifesti,
-                      un'auto, il quadrante della radio, narratore e battute
-  pixelkit.js         i personaggi dei pannelli in pixel art: teste 24×24 disegnate a mano,
-                      corpo e pose parametrici, quattro espressioni, folla e cane
+  camera.js           2.5D camera, PROJ, SUN, applyUI (DPR), shake, bounds
+  sprites.js          VEHICLE_TYPES, PED_KINDS, generated sprites and cache
+  facades.js          facade textures (overlay), gradients, signs
+  ground.js           GroundRenderer: 512 px tiles, hillshade, coasts and world borders
+  scene.js            rendering passes, extrusion, radial sorting
+  fx.js               decals (rubber, blood, scorch marks) and particles
+  interiorscene.js    drawing a floor: flooring, extruded walls, furniture, stairs
+  metroscene.js       station interior: crowd, kiosk, concourse, ticket gates, platform and train
+  panelkit.js         panel primitives: backgrounds, buildings, signs, rain, posters,
+                      a car, the radio dial, narrator and lines
+  pixelkit.js         the panels' characters in pixel art: hand-drawn 24×24 heads,
+                      parametric body and poses, four expressions, crowd and dog
 
 src/entities/
-  vehicle.js          fisica arcade, pendenza, collisioni a tre cerchi, gomme a terra,
-                      volo (`updateAircraft`), navigazione (`resolveMarine`), affondamento
-  player.js           a piedi / alla guida, entra-esci, mira, fuoco, salute, morte
-  traffic.js          streaming, AI di guida, parcheggi
-  pedestrians.js      streaming, marciapiedi, attraversamenti, panico, ostili, ragdoll
-  weapons.js          tabella armi, raycast, magnetismo di mira, mischia
-  pickups.js          armi/munizioni/kit medici a terra, con ricomparsa
-  wanted.js           heat, 5 livelli di ricercato, raffreddamento a vista
-  police.js           pattuglie, volanti, sbarchi, posti di blocco, chiodi, SWAT, elicottero
-  boatnav.js          la rotta delle motovedette: griglia d'acqua e visita in ampiezza, solo
-                      per sapere da che parte girare quando la retta è bagnata (§5.43)
-  projectiles.js      esplosivi con proiettili veri: granate, molotov, mine, onda d'urto
-  shops.js            interni: entrata/uscita, piani, gente dentro, casse, listini, officine
-  turfs.js            i cortili delle bande: chi comanda, come si conquista, la busta
-  life.js             la vita degli altri: voli e navigazione con un pilota, campagna che
-                      lavora e rincasa, capannelli che parlano, rapine e guerre fra bande
-  actors.js           i personaggi nominati: definizione che sopravvive allo streaming
+  vehicle.js          arcade physics, slopes, three-circle collisions, flat tyres,
+                      flight (`updateAircraft`), sailing (`resolveMarine`), sinking
+  player.js           on foot / driving, getting in and out, aiming, firing, health, death
+  traffic.js          streaming, driving AI, parking
+  pedestrians.js      streaming, pavements, crossings, panic, hostiles, ragdoll
+  weapons.js          weapon table, raycast, aim magnetism, melee
+  pickups.js          weapons/ammo/medkits on the ground, with respawning
+  wanted.js           heat, 5 wanted levels, cooling while out of sight
+  police.js           patrols, squad cars, unloading, roadblocks, spikes, SWAT, helicopter
+  boatnav.js          the patrol boats' course: water grid and breadth-first search, only
+                      to know which way to turn when the straight line is wet (§5.43)
+  projectiles.js      explosives with real projectiles: grenades, molotovs, mines, shockwave
+  shops.js            interiors: entering/leaving, floors, people inside, tills, price lists, body shops
+  turfs.js            the gangs' yards: who's in charge, how they're taken, the envelope
+  life.js             other people's lives: flights and boats with a pilot, a countryside that
+                      works and goes home, groups that chat, robberies and gang wars
+  actors.js           named characters: a definition that survives streaming
 
 src/ui/
-  hud.js              minimappa, tachimetro, barra armi, cartello distretto, toast, debug
-  mapview.js          mappa a tutto schermo (pannello riusato dal menu)
-  menu.js             menu di pausa (mappa, salvataggi, audio, comandi, statistiche, titolo)
-  startmenu.js        menu iniziale sopra la città che gira (attract mode)
-  saveslots.js        le schede dei salvataggi, condivise fra i due menu
-  mixer.js            il pannello dei volumi, condiviso fra i due menu
-  shopmenu.js         pannello del listino (compra/vendi)
-  metro.js            ingresso/uscita, pianta fisica e rete locale/interurbana
-  text.js             a capo automatico e paragrafi: corpo fisso, misura condivisa
-  cutscene.js         il lettore di pannelli: avanzamento, stacchi, salto con ESC
-  dialogue.js         due che parlano senza uscire dal gioco: mondo fermo, città a schermo
-  passengercall.js    il riquadro del passeggero e della chiamata al telefono (§5.43)
-  radiocall.js        il riquadro di 까치: quadrante, una battuta, e sotto il fruscio
+  hud.js              minimap, speedometer, weapon bar, district sign, toasts, debug
+  mapview.js          full-screen map (panel reused by the menu)
+  menu.js             pause menu (map, saves, audio, controls, statistics, title)
+  startmenu.js        start menu over the running city (attract mode)
+  saveslots.js        the save cards, shared by the two menus
+  mixer.js            the volume panel, shared by the two menus
+  shopmenu.js         price list panel (buy/sell)
+  metro.js            entering/leaving, physical floor plan and local/intercity network
+  text.js             word wrapping and paragraphs: fixed body size, shared measurement
+  cutscene.js         the panel player: advancing, cuts, skipping with ESC
+  dialogue.js         two people talking without leaving the game: world stopped, city on screen
+  passengercall.js    the passenger's and the phone call's box (§5.43)
+  radiocall.js        까치's box: dial, one line, and the static underneath
 
 src/story/
-  campaign.js         chi c'è e in che ordine: l'unico file che conosce tutte le missioni
-  intro.js            «12년», i 28 pannelli dell'apertura e il passaggio di consegne
-  places.js           dove succedono le cose: la storia non piazza indirizzi, li cerca
-  m1.js … m4.js       una missione per file: le sue fasi e i suoi pannelli
-  m5.js, m6.js        l'Atto II, prima metà: tre cortili da contare, la torre e i faldoni (§5.40)
-  r1.js, r2.js        i raccordi: una missione con una fase sola e i suoi pannelli
-  visite.js           le «visite che cambiano»: un punto fisso, non di fase (Jo, il commesso, Chun-sik)
-  terminale.js        le sedie arancioni di Busan: una vetrina inventata, nessuna missione (§5.46)
-  dulchae.js          il conto delle occasioni su Dulchae: un flag, dal bus (`pedKilled`)
-  hospital.js         il 병원 «성심»: una battuta a ogni morte, e quattro pannelli
-  kkachi.js           quello che 까치 dice e quando: le chiamate e le righe di servizio
+  campaign.js         who's there and in what order: the only file that knows all the missions
+  intro.js            “12년”, the opening's 28 panels and the handover
+  places.js           where things happen: the story doesn't place addresses, it looks them up
+  m1.js … m4.js       one mission per file: its phases and its panels
+  m5.js, m6.js        Act II, first half: three yards to count, the tower and the files (§5.40)
+  r1.js, r2.js        the links: a mission with a single phase and its panels
+  visite.js           the “visits that change”: a fixed point, not a phase one (Jo, the clerk, Chun-sik)
+  terminale.js        Busan's orange chairs: an invented shopfront, no mission (§5.46)
+  dulchae.js          the count of chances on Dulchae: a flag, from the bus (`pedKilled`)
+  hospital.js         the 병원 “성심”: a line at every death, and four panels
+  kkachi.js           what 까치 says and when: the calls and the service lines
 
-.claude/              strumenti per chi sviluppa (non fa parte del gioco), vedi §9
-  tools/probe.mjs     avvia il gioco headless, esegue scene, misura, screenshot
-  tools/sprite.mjs    guarda uno sprite generato ingrandito
-  tools/scenes/       scene pronte da dare a `probe.mjs --script`
-  hooks/              controllo sintassi + briefing di sessione
+.claude/              developer tools (not part of the game), see §9
+  tools/probe.mjs     starts the game headless, runs scenes, measures, takes screenshots
+  tools/sprite.mjs    looks at a generated sprite up close
+  tools/scenes/       ready-made scenes to give to `probe.mjs --script`
+  hooks/              syntax check + session briefing
   skills/             /seoul-verifica /seoul-arma /seoul-sprite /seoul-citta /seoul-suono
 ```
 
 ---
 
-## 3. Concetti da conoscere prima di toccare qualcosa
-
-**Proiezione 2.5D.** `PROJ = 880` in `camera.js`. Un punto ad altezza `z` viene disegnato con
-offset `(pos − camera) * z / PROJ`, **lineare in z**, non prospettico. È una scelta: mantiene
-le facciate parallelogrammi, quindi in `scene.drawBuilding` si può usare `ctx.transform(...)`
-e riempirle con una texture affine. Se passi a una proiezione prospettica reale, le facciate
-diventano trapezi e tutta la pipeline delle texture salta.
-
-**Facce visibili.** Il tetto si sposta *verso l'esterno* dello schermo, quindi la facciata
-visibile è quella rivolta *verso* il centro camera: `oy < 0 → 'bottom'`, `oy > 0 → 'top'`,
-`ox < 0 → 'right'`, `ox > 0 → 'left'`. Sbagliarle è il tipico "edificio che si apre al
-contrario".
-
-**Ordinamento.** Un'unica lista (edifici + props + veicoli + pedoni + giocatore) ordinata per
-distanza radiale **decrescente** dal centro camera: chi è lontano dal centro è più lontano
-dalla camera, quindi va disegnato prima. Le ombre vanno tutte in un pass precedente.
-
-**Terreno a tile.** `GroundRenderer` rende riquadri da 512 px in canvas cachati (LRU 96). Il
-tile disegna, in ordine: base del distretto → fiume e lungofiume → asfalto → segnaletica →
-isolati → strisce pedonali → **hillshade**. **Se cambi qualcosa che influenza il terreno devi
-invalidare la cache** (`game.scene.ground.tiles.clear()`), altrimenti vedi il vecchio disegno.
-
-**La maglia stradale è un dato, non una geometria.** `vLines` e `hLines` sono linee dritte
-con centro `c`, larghezza e flag arteriale, **più un array `on[]`**: `l.on[j]` dice se quella
-linea esiste davvero nella cella `j` (fra la perpendicolare `j` e la `j+1`). Da `on[]`
-derivano *tutto*: i segmenti di asfalto, gli archi del grafo, gli isolati, la segnaletica, le
-strisce. Tre fenomeni diversi sono lo stesso meccanismo:
-
-- **superblocchi** — una via secondaria salta uno o due tratti, le celle si fondono;
-- **disassamenti (dogleg)** — la via si spegne a metà e una *gemella* affiancata si accende
-  per il resto, con il salto ancorato a un'arteria;
-- **fiume** — le verticali senza ponte sono spente nella cella che contiene il Han.
-
-Non ci sono casi speciali a valle: se aggiungi un fenomeno nuovo, esprimilo in `on[]`.
-
-**Isolati per fusione.** Le celle libere vengono fuse con un greedy che **produce solo
-rettangoli**: è un vincolo voluto, perché collisioni, tile, marciapiedi dei pedoni e parcheggi
-assumono tutti isolati rettangolari (isolati poligonali sarebbero un lavoro di tutt'altra
-scala). La crescita parte dal lato corto della cella: crescere sempre prima in orizzontale
-trasformava la fessura di un disassamento in una striscia lunga mezza città.
-
-**Grafo stradale.** Nodi in ogni incrocio della maglia, archi solo dove `on[]` è vero. Corsie
-con `laneOffset`: boulevard (144 px) 2 corsie per senso a 18 e 54, strade normali (76 px) una
-a 19. `lanePoint` restituisce il punto di corsia dato `(edge, dir, lane, s)`. **La geometria
-di strade e veicoli è accoppiata**: se stringi le carreggiate o allarghi i mezzi, due auto che
-si incrociano cominciano a collidere e il traffico si blocca.
-
-**Il grafo è piatto, la quota la porta chi si muove** (§5.53). Un cavalcavia è due strade che si incrociano
-senza nodo comune; quello che il grafo non sa sta su ogni veicolo, pedone e sul giocatore: `level` (0 a terra,
-1 sulla strada di sopra) e `lz` (l'altezza adesso). Si sale solo dal piede della rampa (`overpass.updateLevel`).
-**Ogni nuovo controllo "due cose vicine si toccano"** — un urto, un'auto che frena per qualcuno, un pedone che
-scappa — **deve passare da `sameLevel`**, o un'auto sull'impalcato frena per quella che passa sotto. I colpi
-no, per scelta.
-
-**Rilievo.** `city.elevationAt(x, y)` è un campo di quota deterministico e senza allocazioni
-(0 sul Han, ~30 in città, ~120 sul Namsan). **Il terreno disegnato resta in pianta**: il
-dislivello si legge da tre cose messe insieme — l'ombreggiatura per pendenza nel tile,
-l'altezza di proiezione dei volumi (`h3d + b.elev`) e la fisica delle salite. Deformare
-davvero il terreno vorrebbe dire spostare ogni tile per la sua quota (scalini alle giunzioni)
-o rinunciare alla cache: è una scelta consapevole, non una svista.
-
-**La forma della città è un campo, non un contorno.** `city.urbanAt(x, y)` vale 1 nel centro
-dei quartieri e 0 in campagna: è la somma di dodici macchie scritte a mano (`URBAN_BLOBS` in
-`districts.js`) più un rumore che ne sfrangia il bordo. Sotto `RURAL_U` (0.26) la maglia fitta
-non esiste: restano **una arteria su due** e qualche strada bianca, e gli isolati diventano
-campi. È l'unico posto in cui è deciso *dove finisce Seoul* — a valle nessuno sa niente di
-forme, si legge solo questo campo. Alzare l'ampiezza del rumore fa nascere risaie in mezzo a
-Gangnam: il bordo va sfrangiato, non bucato.
-
-**C'è una `city` sola, e dentro ci sono tre città.** Dal §5.25 Seoul, Busan e Jeju stanno nello
-stesso spazio di coordinate (16.800×24.000). I tre generatori non sono cambiati e continuano a
-produrre mondi locali: `korea.js` li **trasla** nello spazio comune e ne fonde i dati. La regola
-da conoscere prima di toccarlo è quale metà si sposta e quale no. Si traslano i dati che il
-gioco disegna e interroga — edifici, isolati, props, maglia, grafo, negozi, fermate. **Non** si
-traslano `piers`, `river`, `coastAt`, `waterX`/`quayX`, `w`/`h`: sono i campi che le closure
-geografiche della regione (`isWater`, `elevationAt`) rileggono *dal `city` a ogni chiamata*, e
-spostarli le romperebbe senza un errore. Le funzioni composte convertono mondo → locale e
-delegano; al mondo servono invece delle **copie** già traslate di quei pochi campi. Il grafo di
-oggetti è pieno di alias — il cortile di un isolato è anche uno dei suoi `yards` — quindi la
-traslazione passa da un `WeakSet`: spostare due volte lo stesso rettangolo lo manderebbe altrove.
-
-**`city.areaAt(x, y)`** dice in quale delle tre città cade un punto, oppure `null` per campagna
-e mare, ed è il ramo su cui si appoggiano `isWater`, `elevationAt`, `urbanAt` e `districtAt`.
-Fuori dai rettangoli rispondono la maschera delle coste e il rilievo di campagna scritti in
-`korea.js`. Le curve sono scelte perché **combacino con il bordo delle città**: la costa
-occidentale riprende la battigia di Seoul dove la sua mappa finisce, la baia di Jinhae prolunga
-l'acqua che Busan ha già sul proprio bordo, il Han si assottiglia invece di interrompersi su un
-lato. Vale la regola della sagoma di Seoul: a valle nessuno sa niente di forme, si legge solo
-il campo.
-
-**L'autostrada è un arco, non una scorciatoia.** La Gyeongbu collega Seoul e Busan con nodi e
-archi normali del grafo, quindi ci passano traffico civile, volanti e inseguimenti. È fatta di
-tre rettilinei ortogonali perché tutta la geometria del gioco lo è: una diagonale non avrebbe né
-carreggiata (`vLines`/`hLines` sono assi) né corsie. **Jeju non ha nessun arco che la
-raggiunga**: è un'isola per geografia, non per divieto, e ci si arriva via mare o in volo.
-
-**`regions.js` resta la chiusura comune**: valida l'intero ingombro delle strade, colloca e
-indicizza gli ingressi metro solidi, rifà una sola volta gli indici spaziali e mette i collider
-ai limiti del **mondo** (non più a quelli di ogni città, che adesso si attraversano guidando).
-Aggiungere un landmark fisico senza quel passaggio lo renderebbe visibile ma non solido.
-`roadclearance.js` è l'autorità condivisa per la larghezza delle carreggiate: il solo asse del
-grafo non basta a decidere se un volume invade una corsia, e su tre maglie sovrapposte passa da
-`city.roadIndex` invece di scandire tutte le linee.
-
-**L'acqua è un campo solo.** `GroundRenderer` e `maptexture.js` campionano `city.isWater(x, y)`
-per tutto il mondo — Han, mare occidentale, baia di Busan, Mar dell'Est, canale di Jeju. Il
-disegno editoriale del Han e della costa di Seoul (lungofiume, piana di marea, banchina) non è
-sparito: passa **sopra**, ritagliato su `city.seoulArea`, perché fuori da quel rettangolo quelle
-coordinate non vogliono dire niente. `maptexture.js` usa `MAP_W`/`MAP_H` separate e scale `kx`,
-`ky` distinte: la penisola non è quadrata e una scala unica la schiaccerebbe.
-
-**La segnaletica viaggia con la linea.** I tratti da segnare stanno in `l.marks`, calcolati alla
-fusione. Ricavarli da `l.on[j]` significava indicizzare la perpendicolare, e con tre maglie
-nello stesso array quell'indice non individua più niente.
-
-**Un interno è una pianta, non necessariamente un negozio.** `Game.interiorFloor` restituisce
-la pianta attiva a camera, collisioni e minimappa. I negozi continuano a usare `InteriorScene`;
-la metro usa `MetroScene`, ma il giocatore attraversa la stessa `SpatialGrid`. `MetroSystem`
-salva il punto esterno realmente libero, sposta il giocatore nell'atrio 1080×720, aggiorna
-dieci passeggeri su percorsi deterministici più il negoziante e mostra la scelta della tratta
-solo vicino alla porta del treno. Il chiosco è un fixture solido della pianta e un'azione di
-gioco, non una decorazione. Uscita, morte, arresto, salvataggio e cambio regione passano tutti
-da `Game.leaveInterior`, così coordinate locali e cittadine non si mescolano.
-
-**Le arterie non sono più intoccabili.** Prima erano continue per definizione; adesso in
-campagna ne sopravvive una su due, altrimenti il reticolo arriva identico fino al bordo mappa
-e la città non ha profilo. Restano continue solo le linee con **`keep`**: il lungomare e i due
-argini del Han. I ponti no — la loro campata sul fiume è forzata a valle (passo 3 di
-`carveMesh`) e gli argini, che sono continui, la raccolgono. Di conseguenza `trimDeadEnds`
-adesso lavora anche sulle arterie (salta solo le `keep`): un moncone di arteria è possibile.
-
-**Il mare è il fiume, ruotato.** A ovest di `city.quayX` non passa più niente: `carveMesh`
-spegne tutte le linee a ovest del **lungomare** (`city.coastLine`, promosso ad arteria come gli
-argini del Han) e le celle diventano acqua invece di isolati. La battigia `city.coastAt(y)`
-ondeggia fino a mezzo chilometro ma **sempre a ovest di `city.waterX`**: la maglia è stata
-tagliata su quel valore, e una costa che sconfinasse annegherebbe la strada. Fra battigia e
-banchina resta la piana di marea (갯벌).
-
-**Aeroporto e porto sono campate, non casi speciali.** `planPlatform` sceglie il rettangolo di
-celle fra due arterie, `carveMesh` spegne tutto quello che c'è dentro e **riaccende le quattro
-arterie di bordo**; la fusione greedy degli isolati restituisce da sola un unico rettangolo. Se
-si dimentica di riaccendere i bordi, la piattaforma si mangia mezza provincia. Pista, raccordi,
-piazzale ed eliporti sono **superfici dipinte** (`city.runways` e compagnia), come le strisce
-pedonali: non fermano niente e non entrano nell'ordinamento radiale.
-
-**Volare è la stessa fisica con una quota.** `v.z` vive nella proiezione dei palazzi, quindi un
-velivolo a 300 px si vede spostato rispetto alla sua ombra — ed è l'ombra a dire dov'è davvero.
-In volo restano solidi **solo i volumi più alti della quota** (`resolveAirCollisions`): si passa
-sopra Hongdae e ci si schianta sulle torri di Gangnam. Le due differenze fra rotore e ala sono
-tutte in `updateAircraft`: il rotore stacca da fermo e **tiene la quota da solo** (in una
-visuale dall'alto un elicottero che cala mentre miri è ingiocabile), l'ala pretende
-`spec.rotate` di velocità e cade se la perde. Chi *sceglie* di scendere si posa sempre
-(effetto suolo); a rompere il carrello è la caduta, non l'atterraggio.
-
-**Per una barca non esistono edifici: esiste la riva.** `resolveMarine` campiona `isWater`
-attorno ai tre punti dello scafo e spinge verso l'acqua. Il grip laterale bassissimo
-(`spec.grip` 0.26-0.34) è quello che fa scarrocciare la poppa in virata, ed è metà del motivo
-per cui una barca si sente diversa da un'auto.
-
-**L'acqua è un confine vero.** A piedi si annega (`player.updateOnFoot`), un mezzo di terra che
-ci finisce affonda senza esplodere (`sink` → `main.onVehicleSunk`), da una barca non si scende
-in mezzo al mare. **Il controllo di annegamento va saltato quando si è dentro un edificio**: le
-coordinate di una pianta sono piccole e cadono tutte dentro il mare, all'angolo nord-ovest.
-
-**Un territorio è un posto che esisteva già.** `placeTurfs` non crea geometria: prende un
-cortile, un piazzale o un capannone che c'erano, ci dipinge il tag della banda e ci mette
-`props`. Le guardie sono pedoni con `p.turf` e stato `guard`, che girano dentro il rettangolo e
-non ne escono. Diventano ostili quando il giocatore entra **con un'arma diversa dai pugni o già
-ricercato** (`pedestrians.watchTurfs`): passarci disarmati e in fretta si può, ed è l'unica via
-per andarci a trattare quando ci saranno le missioni.
-
-**Streaming.** Veicoli e pedoni compaiono **fuori dal rettangolo inquadrato** (`outsideView`)
-e si dissolvono oltre `ring.despawn`. Il `prewarm` al boot è l'unico che può generare in
-campo visivo. **Due eccezioni:** velivoli e imbarcazioni (`v.moored`, `protect`) nascono una
-volta sola al boot e non spariscono mai — un aeroporto senza aerei è un piazzale vuoto, e sono
-l'unico modo di raggiungerlo; e le guardie di un territorio, che compaiono anche in campo
-visivo purché a più di 300 px, perché un recinto di cento pixel non sta mai fuori vista.
-
-**Auto in sosta.** Hanno `spot` e dormono (`updateVehicle` esce subito) finché non vengono
-urtate o rubate: `awake = true`. Servono a non pagare CPU e a non farle vibrare.
-
-**Fisica.** `v.speed` è la velocità del motore lungo il muso; `(vx, vy)` la insegue con grip
-laterale, la differenza è il drift. **`speed` viene riallineato alla velocità reale solo dopo
-un urto** (`v._hit`): farlo ogni frame smorza l'accelerazione dell'87% (bug già pagato, vedi
-sotto).
-
-**Solidi `vehicleOnly`.** `city.solidGrid` contiene tre categorie: edifici, props solidi e
-**solidi che fermano solo i veicoli** (`s.vehicleOnly === true`). Oggi ci finiscono le
-scalinate; nella tappa C ci finiranno chiodi e posti di blocco. **Chi interroga la griglia a
-piedi deve saltarli**, e sono tre punti: `player.resolveCollisions`, il blocco anti-muro in
-`pedestrians.updatePed` e i raggi in `weapons.rayCast` / `hasLineOfSight` (ci si spara sopra).
-`vehicle.resolveVehicleCollisions` invece **non** li salta: è tutto il punto.
-
-**I colpi sono raggi, non proiettili.** `weapons.rayCast` risolve il colpo nello stesso frame
-contro solidi (AABB, metodo delle slab), pedoni (cerchio r=11), veicoli (gli stessi tre cerchi
-della fisica) e giocatore. Quello che vola è solo il tracciante disegnato. A 500-900 px di
-gittata un proiettile vero arriverebbe comunque nello stesso frame. **La perforazione non fa
-eccezione**: è lo stesso raggio rilanciato da dove ha trapassato, con un `Set` di chi ha già
-bucato passato a `rayCast` come `skip`. Solo i pedoni si trapassano — un muro ferma tutto.
-
-**Gli esplosivi sono l'unica eccezione, e non per precisione.** Per una granata il **tempo di
-volo è l'arma**: quella che rimbalza dietro l'angolo e la molotov che cade corta sono la
-ragione per cui esistono. Quindi in `projectiles.js` hanno posizione, velocità e una quota `z`
-che serve a due cose: scavalcare i solidi bassi (i `vehicleOnly` — transenne e gradini —
-contano solo sotto i 14 px di quota) e proiettare un'ombra che dice **dove cadranno**, senza
-la quale in una visuale dall'alto una parabola è illeggibile. La velocità orizzontale del
-lancio non è fissa: è ricavata dal tempo di volo perché l'oggetto atterri *dove punta il
-cursore*, che è l'unico modo di rendere mirabile un'arma che vola.
-
-**Un'unica onda d'urto.** `projectiles.explode` fa danno a pedoni, giocatore e veicoli con
-caduta lineare sul raggio, e i veicoli presi dentro possono saltare a loro volta: le catene
-di esplosioni non sono codice, sono una conseguenza. Chiuso in macchina si incassa il 45%.
-
-**Il mirino allarga, non stringe.** Col fucile di precisione (tasto destro) la camera *si
-allontana* (`zoom 1.12 → 0.49`) e scivola verso il cursore. In una visuale dall'alto uno zoom
-ottico sarebbe assurdo: il bersaglio a 1500 px non è piccolo, è **fuori schermo**. Attenzione
-al giro vizioso — la posizione del cursore in coordinate mondo dipende dalla camera, quindi lo
-scostamento va limitato (`SCOPE_LEAD 0.5` e tetto 300 px in `player.cameraTarget`), altrimenti
-camera e cursore si rincorrono e la vista scappa via.
-
-**Barra armi, non tasti.** Da cinque armi in su un tasto per arma non basta, e una rotella
-sola su undici voci è ingiocabile: `WEAPONS[].slot` e `WEAPON_SLOTS` definiscono sei file
-(tasti 1-6), ripremendo un tasto si scorre la fila, la rotella scorre tutto l'arsenale
-posseduto. `WEAPON_ORDER` è la barra letta da sinistra a destra e si **ricava** da
-`WEAPON_SLOTS`: non va tenuto allineato a mano.
-
-**Magnetismo di mira.** `weapons.assistAim` piega la direzione del cursore di **al massimo
-0.09 rad** verso il bersaglio più allineato entro un cono di 0.17 rad, e solo con linea di
-tiro libera. I due numeri sono un compromesso scelto con l'utente: senza assistenza si manca
-un pedone largo 20 px a 400 px quasi sempre, con un aggancio duro si smette di mirare. Chi è
-`hostile` ha la precedenza sul passante che gli sta dietro.
-
-**Dentro un edificio si cambia mondo, non motore.** `game.indoors` è vero quando
-`shops.active` esiste. Da lì in poi due indirezioni fanno tutto il lavoro:
-`game.area()` restituisce `{ grid, x0, y0, x1, y1 }` — la città oppure la pianta del piano —
-e la usano `player.resolveCollisions`, `weapons.rayCast`, `hasLineOfSight` e il rimbalzo degli
-esplosivi; `game.peds` viene **scambiato** con l'elenco della gente del piano, così la griglia
-dinamica ricostruita ogni frame contiene loro e mischia, raggi, magnetismo di mira e onde
-d'urto funzionano senza sapere dove sono. Non c'è un "motore per interni": c'è la stessa
-geometria in uno spazio di coordinate diverso, da (0,0) a (w,h) della stanza.
-
-**Le coordinate di un interno non significano niente fuori.** Sono piccole (200-470) e in
-città cadono nell'angolo nord-ovest. Perciò tutto quello che vive nel mondo va azzerato al
-passaggio della porta: `fx.clear()` e `projectiles.clear()` in `enter`/`leave`/`useStairs`.
-Senza il secondo, una mina lasciata in un 노래방 resta armata all'angolo della mappa per il
-resto della partita. Per lo stesso motivo `player.update` salta il cambio distretto e la
-pendenza quando è dentro, e `main` non conta i chilometri durante lo stacco.
-
-**La camera inquadra la stanza, non il personaggio.** Dentro, `player.cameraTarget(game)`
-restituisce il centro del piano e `shops.roomZoom` sceglie lo zoom che ci fa stare tutto:
-una camera che scivola dietro al giocatore in uno spazio di 300 px dà solo il mal di mare.
-È anche il motivo per cui una prova scriptata può mirare col mouse senza aspettare la camera.
-
-**Un edificio alto è una pila di attività, e si legge da fuori.** `placeShops` decide quante
-attività dall'**altezza del volume** (`1 + (h3d-30)/46`, max 4) e `drawBuilding` disegna la
-colonna di insegne più il portone sulla facciata del lato giusto. È il modo in cui a Seoul si
-capisce cosa c'è al terzo piano, ed è l'unica informazione che il giocatore ha prima di entrare.
-
-**La vita degli NPC non ha entità sue, e non ha nemmeno un motore suo** (§5.26). `life.js`
-pilota aerei, barche e trattori scrivendo `ai.mode` su veicoli normali — `traffic.driveAI` ha
-una riga in testa che gli passa la mano e la fisica resta la stessa — e muove rapinatori,
-incursori, difensori e agenti di quartiere con **un solo stato di pedone**, `errand`, che
-chiede a `life.order` dove andare esattamente come `duty` lo chiede a `police.copBehavior`. Da
-qui tre conseguenze che vale la pena sapere prima di toccarlo. **`life.update` va fra
-`police.update` e `traffic.update`**, per la stessa ragione della polizia: scrive gas e sterzo,
-la fisica la integra il traffico. **Chi è in `errand` non entra in panico** (né per gli spari né
-per le auto) e **chi lo colpisce diventa il suo bersaglio** invece del suo spavento: senza
-queste due regole un evento si scioglieva alla prima pallottola. E **le volanti di quartiere
-non sono `police.cars`**: quella lista è la caccia al giocatore, con dentro ricercato, assedio e
-arresto; qui si riusa solo ciò che è già generico (`followRoads`, `snapToRoad`) e si tiene una
-lista a parte, `life.units`, che l'audio legge per la sirena.
-
-**I fatti del mondo si dicono una volta e li ascolta chi vuole** (§5.27). Gli otto callback su
-`Game` — `onPedKilled`, `onVehicleDestroyed`, `onEnterVehicle`, … — ci sono ancora e i loro
-tredici chiamanti non sono cambiati: quello che è cambiato è che ognuno **finisce con un
-`emit`**. Chi vuole *osservare* si iscrive (`game.on`), invece di farsi aggiungere un `if`
-dentro `main.js`. Serve alle missioni e alla tabella di Kkachi, che hanno bisogno degli stessi
-eventi per ragioni diverse. Due regole del bus non sono decorative: si itera su una **copia**
-della lista (un iscritto che si disiscrive mentre viene chiamato è il caso normale) e
-l'eccezione di un iscritto **non ferma il frame**.
-
-**In che modalità gira il gioco lo dice una tabella, non dieci booleani** (§5.27). `core/modes.js`
-elenca le modalità in ordine di priorità e ognuna **dichiara cosa concede**: se il mondo avanza
-(`worldRuns`), se il giocatore risponde (`playerRuns`), quanto si abbassa l'audio (`duck`, e la
-radio ha il suo `radioDuck` perché è la musica che ha scelto il giocatore), se si vede il
-puntatore. **`game.paused` è derivato** da `worldRuns`, quindi tutti i posti che lo leggevano
-funzionano senza sapere che è cambiato qualcosa — ma **non si può più assegnare** (§4). Aggiungere
-una modalità (un dialogo di missione: mondo fermo, giocatore fermo, ma qualcosa che anima) è una
-riga in quel file, invece di una condizione in più qui e di un ramo in ognuno dei posti che
-leggono `game.paused`. Non è una pila, ed è scritto lì perché il giorno che due modalità si
-sovrappongono davvero si cambia quel file e nient'altro.
-
-**Un pannello è una funzione, una cutscene è un file, un personaggio è una griglia** (§5.28).
-`ui/cutscene.js` è il **lettore**, e non sa niente della storia che sta raccontando: riceve un
-array di `{ id, draw(P), hold?, music? }` e lo mostra: avanza il giocatore (`hold` solo dove non
-c'è niente da leggere), `ESC` salta sempre, e `onDone` — deciso da chi chiama, non da lui — è
-quello che viene dopo. Le missioni useranno lo stesso oggetto. Sotto ci sono **due kit
-separati, e la divisione è netta**: `render/panelkit.js` disegna il mondo del pannello (fondi,
-palazzi, insegne al neon, pioggia, asfalto bagnato, manifesti, un'auto, il quadrante della
-radio, narratore e battute), `render/pixelkit.js` disegna **le persone**, in pixel art. Lì
-l'identità sta nella **testa** — una griglia di caratteri 24×24 per personaggio, in cache come
-uno sprite (§5.4) — mentre corpo, braccia, gambe e pose sono parametrici, così una posa in più
-costa quattro righe invece di una griglia nuova; le espressioni si **sovrascrivono** alle celle
-che il modello riserva a occhi e bocca, e quattro stati bastano. La folla resta sagoma apposta.
-I pannelli veri di una scena stanno tutti in un file suo sotto `src/story/`, che è anche l'unico
-posto in cui il gioco sa qualcosa della trama.
-
-**Una missione è una fila di fasi, e una fase apparecchia invece di controllare** (§5.29).
-`core/missions.js` sta accanto a `events.js` e a `modes.js` e non sotto `story/` per la stessa
-ragione per cui `ui/cutscene.js` non sa niente di «12년»: è un motore, e la trama gliela registra
-`story/campaign.js`. `enter` mette blip, punti interattivi e iscrizioni al bus; da lì la fase
-dorme finché non arriva il fatto che aspettava, e `tick` serve solo a quello che un evento non sa
-dire. **Quello che una fase apparecchia lo smonta il cambio di fase**: `ctx.on` e `ctx.point` si
-disfano da soli, o una missione ripresa tre volte lascia tre iscritti sullo stesso evento. Le tre
-regole della campagna sono cablate lì e non nelle missioni — **un blip solo** (stesso id, quindi
-`setMarker` lo sposta), **il fallimento riparte dall'ultima fase** (iscritti a `respawn` e
-`busted`, non a `playerDeath`: quando arrivano quei due il giocatore è già stato spostato), **una
-cutscene non si rivede mai** (`seen`, che sta nel salvataggio). Nel salvataggio va la *posizione*
-nella storia, non la storia: ~122 byte, e il ripristino **rientra nella fase** invece di saltarla.
-
-**Non tutto quello che la storia fa sta in una fase** (§5.40). Un personaggio che risponde in modo
-diverso a seconda di quanto la storia è avanzata (Jo dopo M6) è lì **sempre**, con una missione in
-corso o senza: `MissionSystem.standing(p)` è un punto interattivo **fuori dalle fasi**, che non si
-smonta al cambio e ha un `when(game)` che dice quando vale; e `MissionSystem.afterRestore(fn)` rifà
-dopo ogni caricamento quello che `prepare` — che gira solo per la missione in corso — non rifà più:
-una definizione di attore nata in una missione finita non sopravvive a un salvataggio. Sono le due
-cose che servono anche alle visite di Chun-sik e del commesso. Un punto fisso può avere anche un
-`tick(dt, game)`, che gira a ogni frame (§5.46): è il posto di chi, fuori da ogni fase, deve fare qualcosa
-da solo — Dulchae che se ne va dalla sala d'attesa. Il resto del bus ha guadagnato un
-evento, `vehicleSold(v, place, price)`, da cui M5 conta le auto portate via a un cortile: **la
-missione ascolta, il sistema dei cortili (`turfs.claim`) decide chi è il padrone**.
-
-**Chi segue qualcuno e chi porta qualcosa non sono missioni: sono due sistemi** (§5.33).
-`core/tail.js` tiene **due** serbatoi — «l'hai perso» e «ti ha visto» — e quando uno arriva in
-fondo manda `tailLost` o `tailSpotted` sul bus: cosa voglia dire lo decide la missione, che in M3
-rimette la fase e in M9 potrebbe non chiamarlo nemmeno fallimento. `core/carry.js` tiene
-l'**unico** oggetto che si può avere in mano, e la sola cosa che lo distingue da una casella in un
-taccuino è che si perde: morire o farsi arrestare lo lascia per terra nell'ultimo punto buono in
-cui sei stato visto — non addosso al cadavere e non in un limbo — e da lì si torna a prenderlo.
-Tutti e due stanno nel motore perché tornano (M6, M9), e tutti e due sono **uno per volta**, come
-il blip: due vorrebbero dire un inventario e un elenco di bersagli, cioè due cose che questo gioco
-non ha. Sotto, il traffico ha imparato una cosa sola in più: un'auto della storia può ricevere
-**una meta** (`traffic.sendTo`, l'A* del §5.30 calcolato una volta) e a ogni incrocio prendere
-l'arco che ci porta, invece di scegliere a caso come tutte le altre.
-
-**Una stanza di scena non cambia la città** (§5.42). M7 e M8 chiedono due posti che Seoul non ha — una
-cella percorribile e un cortile cieco — e **nessuno dei due è una vetrina nuova nella generazione**
-(`jail` e `yard` stanno in `BUSINESSES` con `where: 'story'`, in nessuna riga di `DISTRICT_MIX`: l'rng non
-si sposta). La cella è una vetrina **inventata** (`id: 'm7-cella'`) davanti al punto del commissariato;
-il cortile sta dietro una porta **vera** di Myeongdong via `shops.stageShop(id, alt)`: stesso `id`, altra
-pianta, cache sotto `stage:<id>`, e `unstage` ripristina quella di prima. Una fase può prendersi l'arresto
-(`phase.busted(ctx)`) invece di rientrare, e nascondere il proprio riquadro (`phase.quiet`). Chi cammina
-in una scena a piedi usa lo stato `goto` dei pedoni (una fila di punti, `p.goto.arrived`) e `tail.begin` accetta
-un pedone: le soglie le passa la missione.
-
-**Un dialogo non è una cutscene: è la stessa scena, ferma** (§5.29). Metà del copione delle
-missioni sono scambi di due righe *nel posto in cui succedono*, e coprire quel posto con una
-tavola toglie l'unica cosa che li distingue da un pannello. `ui/dialogue.js` è la modalità che
-`core/modes.js` aveva previsto e che nessuno aveva scritto: mondo fermo e giocatore fermo come in
-un menu, ma la città resta disegnata sotto il riquadro — quindi si abbassa meno di una cutscene
-(`duck` 0,4 contro 0,12). Non si salta: due battute si leggono.
-
-**E una radio non è né l'una né l'altra: parla mentre guidi** (§5.32). 까치 sulla `91.45` è la
-terza forma di parola del gioco, e l'unica che **non ferma niente**: nessuna modalità in
-`core/modes.js`, nessun tasto per avanzare, le battute scorrono a velocità di lettura e il
-mondo continua. `core/kkachi.js` è il motore e **non conosce nessuna battuta**; `story/kkachi.js`
-è la tabella e non sa come vengono scelte — stessa divisione di `missions.js` / `m1.js`, e per la
-stessa ragione: sedici chiamate in arrivo con le tappe F e G, e nessuna deve toccare il motore.
-Una riga è `{ id, when(game, k), lines }`, e i predicati si guardano due volte al secondo **solo
-mentre Kkachi può parlare**. Quello che un predicato non può leggere dallo stato del gioco — «con
-testimoni», «uscendo dal 병원» — lo legge dai **fatti recenti**: la tabella si iscrive al bus e
-scrive `k.mark(tag)`, il predicato chiede `k.since(tag)`. Nessun sistema del gioco sa che esiste
-una radio che lo guarda, ed è il secondo dei due mestieri per cui il bus del §5.27 era stato
-scritto. Le regole del copione che valgono per tutte le chiamate stanno **nel motore** — solo in
-macchina e solo su quella frequenza, la radio vera che vince sempre, e «interrotta = persa», che
-è vera perché la chiamata si segna **all'inizio** e non alla fine.
-
-**Un personaggio nominato può stare dentro un edificio, e allora non è lo streaming a
-occuparsene** (§5.29). Una definizione `indoor` non passa da `actors.update` — lì `game.peds` è
-la gente del piano (§3) — ma da `shops.refreshCrowd`, che chiede a `actors.populate` chi c'è su
-questo piano di questo indirizzo. Il pedone **non si ricostruisce** fra una visita e l'altra:
-stesse ferite, stessa posizione, e lo stesso morto per terra. Un attore resta anche a locale
-chiuso, perché uno che ti aspetta ti aspetta. Chi non conosce le coordinate della pianta — il
-caso normale, le piante sono generate — passa `place(floor)` e le riceve alla prima apertura.
-
-**Una porta può essere aperta perché lo dice la storia** (§5.29). `shops.hold` è il contrario
-esatto di `seal`: il 당구장 apre alle 15 e M1 comincia alle 08:24, e senza un modo di dirlo metà
-campagna andrebbe spostata all'orario di un negozio. Apre l'**indirizzo** e non il piano, perché
-quello che è aperto è il portone e la scala è del palazzo; passa da `floorOpen`, che è `isOpen`
-più questo fatto, e sta nel salvataggio come i sigilli.
-
-**Un salvataggio si migra, non si rifiuta** (§5.27). Prima uno slot con `v` diverso da `VERSION`
-veniva buttato: il primo campo nuovo che qualcuno avesse aggiunto avrebbe cancellato la partita
-di chiunque. Adesso `readSlot` passa da `migrate`, che applica in fila gli scalini di `MIGRATIONS`
-— per un formato nuovo si scrive **solo l'ultimo scalino**, chi arriva da tre versioni fa ci passa
-da solo. Uno slot *dal futuro* resta rifiutato (indovinare è peggio che dire «non lo so leggere»),
-e la **seed** resta l'unica ragione per buttarne uno davvero: una Seoul diversa rende le coordinate
-salvate prive di significato. Insieme è cambiato **chi possiede cosa**: ogni sistema ha il suo
-`snapshot()`/`restore()` — `Player`, `DayCycle`, `WantedSystem`, `ShopSystem`, `ActorSystem` — e
-`save.js` non sa più che campi abbiano, sa dove metterli. Chi aggiunge uno stato lo aggiunge nel
-proprio sistema e non tocca `save.js`.
-
-**Un personaggio nominato è un pedone con una definizione che gli sopravvive** (§5.27). Vale la
-stessa regola della polizia e della vita degli NPC: nessuna entità nuova, un pedone di `game.peds`
-con `p.actor`. Quello che `entities/actors.js` possiede non è il pedone — è la **definizione**, e
-la differenza è tutta lì: il pedone viene despawnato come tutti (con l'anello largo di chi è dentro
-un fatto) e **ricreato al suo posto** quando si torna, perché la posizione sta nella definizione;
-quello che non si ricrea è la **morte**, che sta anch'essa nella definizione, arriva dal bus
-(`pedKilled`) e finisce nel salvataggio. Non gira dentro un edificio, dove `game.peds` è scambiato
-con la gente del piano.
-
-**La strada verso il blip è l'unico posto in cui il grafo viene percorso davvero** (§5.30). Il
-traffico sceglie a ogni incrocio e la polizia va greedy verso il bersaglio: a chi insegue basta,
-a una carta no — su questa maglia il greedy si infila nei monconi. `world/route.js` fa un A*
-vero (insieme chiuso, costi da `edge.len`, euristica euclidea) e costa 0,26 ms nel caso peggiore,
-perché il grafo dell'intera Corea è sotto il migliaio di nodi. Quello che va tarato non è il
-conto ma **quante volte lo si rifà**: tre soglie (0,4 s, 45 px del giocatore, 12 px del blip), e
-un blip nuovo si traccia subito. `RouteGuide` **non è un sistema del mondo** — non muove niente
-e nessuno lo interroga durante un frame: lo leggono la minimappa e la carta, che sono le due
-superfici su cui esiste. Dentro un edificio si ferma da sé, per la stessa ragione di
-`police.focus`: le coordinate di una pianta cadono nell'angolo nord-ovest della mappa. E quando
-la meta è in un'altra componente del grafo — **Jeju non ha nessun arco che la raggiunga** — resta
-una retta tratteggiata invece di una strada inventata.
-
-**Una porta può essere chiusa senza che sia l'orario.** `shops.sealed` è un fatto capitato a
-*quella* vetrina — la serranda col sigillo di perizia — e non una proprietà dell'attività: un 술집
-resta un 술집. Passa da `shopOpen`, che era già l'unico varco, e sta nel salvataggio. `game.markers`
-invece esisteva da sempre ed era letto da HUD e mappa senza che nessuno lo scrivesse: adesso c'è
-`setMarker(id, …)`, con l'`id` perché il caso normale è **spostare** il blip, non accumularne.
-
-**La polizia non ha entità sue.** Un agente è un pedone di `game.peds` con `p.cop = true` e
-stato `duty`: `pedestrians.updatePed` gli chiede dove andare a `police.copBehavior` e poi usa
-lo stesso steering di tutti gli altri (pendenza, collisioni, sangue, ragdoll: gratis). Una
-volante è un veicolo di `game.vehicles` con `driver === 'cop'`: `police.driveCar` scrive solo
-`throttle` e `steer`, la fisica la integra `traffic.update` — **quindi `police.update` deve
-girare prima di `traffic.update`**, ed è così in `main.update`. Corollario: le volanti hanno
-`protect = true`, altrimenti lo streaming del traffico se le porta via a metà inseguimento.
-
-**Il traffico ragiona in spazio libero, non in distanza.** Tutte le soglie di `driveAI` sono
-**fra le carrozzerie** (`gap = forward − (len + olen) / 2`), mai fra i centri: due berline che
-si toccano hanno i centri a 78 px, quindi una soglia "centro-centro" di 78 px vuol dire
-frenare a urto avvenuto. Da lì escono tre regole che vanno lette insieme:
-`senseAhead` restituisce un **tetto di velocità** (insegue la velocità di chi sta davanti,
-corretta dall'errore di distanza — ridurre invece la velocità desiderata genera onde di
-stop-and-go); `boxBlocked` dice se **oltre** l'incrocio c'è posto per tutta la carrozzeria, ed
-è la regola che impedisce di tappare la giunzione; la prenotazione d'asse dice **di chi è il
-turno**, e vale solo dove non c'è semaforo — dove c'è, il turno lo assegna già la lanterna e
-sommarci una prenotazione ferma chi ha il verde. Ognuna di queste, da sola, produce uno stallo:
-servono tutte e tre, più il limite di tempo che le sblocca (§5.10).
-
-**La strada reagisce (§5.36).** Due canali, scelti per costare quasi niente. Le **sirene** sono
-uno *stato* e non un evento: `TrafficSystem.update` e `PedestrianSystem.update` raccolgono a ogni
-frame, ognuno per conto suo, le volanti a sirena in moto (`siren`, `driver === 'cop'`, non
-`blockCar` né `deployed`), e chi guida o cammina le guarda per distanza. Il **clacson** è un
-*evento*: `game.emit('honk', veicolo)` (tasto H e frenata davanti al giocatore a piedi), e
-`pedSystem.hearHonk` risponde interrogando `pedGrid` — niente giro su tutti i pedoni. Ogni
-comportamento ha il suo interruttore in un oggetto esportato (`traffic.YIELD.on`,
-`pedestrians.PED_TUNE.react` e `.crossSmart`), che una scena cambia a runtime per confrontare.
-**Invariante nuovo:** la valvola anti-incastro dei pedoni misura lo *spostamento*, non la velocità,
-e la spinta fuori da una lamiera toglie anche la componente di velocità contro
-(`pedestrians.pushOutOfCars`): senza, chi è incastrato corre sul posto per sempre. Chi ha un
-compito (`errand`) si sposta di lato per 1,2 s quando si incastra, perché l'ordine di `life`
-punta sempre lo stesso punto e non sa di muri.
-
-**Inseguimento senza pathfinding.** A ogni nodo `police.chooseEdge` prende l'arco il cui
-estremo lontano è più vicino al bersaglio (greedy, dieci confronti). Su una maglia ortogonale
-arriva quasi sempre; quando sbaglia interviene lo stesso anti-incastro del traffico civile
-(fermo 1.6 s → retromarcia 0.9 s → `snapToRoad`). Sotto i 460 px, in vista e col giocatore in
-auto, si passa allo speronamento diretto. **La riproiezione di `ai.s` al cambio d'arco è
-obbligatoria** anche qui: è la trappola già pagata dal traffico.
-
-**Ricercato = heat + livello.** `wanted.heat` accumula i reati, `wanted.level` è la lettura a
-stelle (soglie in `LEVEL_HEAT`). Si scende **solo restando invisibili**: `police.spotted`
-(pattuglia entro 470/640 px con linea di vista libera, oppure il riflettore addosso) azzera
-`unseenT`, e dopo `COOL_TIME[level]` secondi cade una stella. Sotto la prima stella l'heat si
-scarica da solo a 0.6/s: abbastanza lento da sommare quattro colpi sparati di fila,
-abbastanza veloce da non farti arrivare la volante per una rissa di dieci minuti prima.
-
-**Chiodi e posti di blocco sono `vehicleOnly`.** Le transenne finiscono in `city.solidGrid`
-come le scalinate: fermano le ruote, lasciano passare piedi e proiettili. Nascono a runtime,
-quindi **vanno tolte** quando il blocco si smonta (`SpatialGrid.removeRect`, aggiunto apposta):
-lasciarle dentro significherebbe muri invisibili per il resto della partita. Le strisce
-chiodate invece non stanno nella griglia: sono un rettangolo controllato solo contro il mezzo
-del giocatore (`police.updateSpikes`), perché il traffico civile che si buca non lo guarda
-nessuno e costerebbe un test per veicolo per frame.
-
-**La luce è un velo, non un motore.** Il terreno è fatto di tile da 512 px messi in cache: se
-l'illuminazione entrasse nel disegno, ogni minuto di orologio butterebbe via la cache e
-ridisegnerebbe la città. Quindi la scena si disegna **sempre a mezzogiorno** e alla fine
-(`scene.drawLight`, passo 8) ci passa sopra un velo a schermo intero: una tinta in `multiply`
-per l'ora, un velo caldo in `lighter` per alba e tramonto, uno in `overlay` per il bagnato. Ne
-segue una cosa da sapere prima di stupirsi: **tutto quello che viene disegnato dopo il velo non
-è illuminato** — HUD, mappa e menu stanno fuori apposta, e ci si tingono da soli se serve
-(`hud.drawMinimap`, `mapview.drawPanel`). E **dentro un edificio il velo non c'è**: la luce di
-un interno è artificiale, un negozio aperto è uguale alle tre di notte e a mezzogiorno. Quello
-che cambia è se l'interruttore è acceso, e lo dice l'orario (`floor.openNow`), non il sole.
-
-**Le ombre si muovono a scatti, il rilievo non si muove affatto.** L'ombra di un volume è un
-poligono cachato sull'edificio (`b._shadow`): seguirla con continuità vorrebbe dire un hull per
-palazzo per frame. La direzione del sole viene quindi arrotondata a una griglia (`SUN_STEP`) e
-le ombre si rifanno solo quando scatta la tacca — ogni 30-50 s reali. L'**hillshade** del
-terreno e quello della mappa invece restano fermi sul `SUN` fisso di `camera.js`: sono lettura
-del rilievo, non ora del giorno, e ruotarli vorrebbe dire invalidare la cache dei tile. Per
-questo il vettore d'ombra di `daycycle` vale esattamente `SUN` a mezzogiorno: **il mezzogiorno
-è il fotogramma di riferimento**, e da lì la giornata si allontana in avanti e indietro.
-
-**Il vettore dell'ombra si interpola, l'angolo no.** In `KEYS` la luce è `(sx, sy)` = direzione
-per lunghezza, non un angolo con una lunghezza a parte. Interpolando l'angolo, al tramonto
-l'ombra ruoterebbe all'indietro attraversando tutta la giornata per tornare all'alba;
-interpolando il vettore si accorcia fino a sparire e ricompare dall'altra parte, che è quello
-che fa il sole quando passa sotto l'orizzonte.
-
-**Il meteo è una catena, non un dado.** `NEXT` in `daycycle.js` dice cosa può venire dopo cosa:
-da sereno non si arriva mai direttamente a temporale, il cielo si copre prima. Serve a non
-avere un muro d'acqua che compare in due secondi sopra una città col sole. La transizione dura
-25 s e `blend` va **da `weather` (0) a `next` (1)**: sbagliarne il verso fa una transizione che
-va a ritroso e finisce con uno scatto, ed è un bug che nel sorgente si legge come corretto.
-
-**L'assedio non fa ripartire la città.** Dalla §5.12 la polizia continua a lavorare mentre sei
-dentro un negozio, ma non perché `main` abbia tolto il ramo `if (!this.indoors)`: gira
-`police.siege`, che è un'altra cosa. Dentro un edificio `game.peds` è **scambiato** con la
-gente del piano e `traffic.update` non gira, quindi né gli agenti (che sono pedoni) né le
-volanti (la cui fisica la integra il traffico) avrebbero chi li muove: li muove l'assedio, con
-uno steering punto-e-velocità senza collisioni e senza griglie. Il giocatore non sta guardando,
-e all'uscita `snapToRoad` rimette le volanti in carreggiata. **Il ricercato invece resta
-congelato**: se si raffreddasse dentro, la porta diventerebbe il nascondiglio che §5.8 aveva
-deciso di non farne.
-
-**Un solo punto di riferimento, `police.focus(game)`.** `prune`, `spawnCar`, `spawnFootCop` e
-`updateChopper` leggevano tutti `player.x/y`, e dentro un edificio quelle coordinate sono
-quelle della pianta (200-470 px), che in città cadono nell'angolo nord-ovest della mappa.
-Ognuno che se ne dimentica manda un'unità a Gimpo: un punto solo da cui passare è l'unica
-difesa possibile contro quella trappola.
-
-**Un contatto è un posto, non uno stato.** Il 거래책 di una banda si riconosce con `canDeal`,
-che guarda **dov'è** — vivo, non ostile, dentro il suo recinto — e non `state === 'guard'`.
-Lo stato sembra più sicuro e chiude il banco al primo spavento: un'auto che accosta, un
-tamponamento a due isolati, un allarme lontano. E siccome dai 철마파 ci si arriva **guidando**,
-la versione con lo stato si rompeva esattamente nel caso per cui esisteva.
-
-**Il padrone di un cortile è scritto sul cortile** (§5.31). `entities/turfs.js` non tiene una
-tabella di proprietà: `claim()` riscrive i campi che il territorio aveva già — `gang`, `name`,
-`hangul`, `color`, `trade` — e in un colpo solo cambiano il tag sull'asfalto, i rettangoli sulle
-due carte, l'anello sotto i piedi dei suoi, il listino del banco e la banda dei prossimi uomini
-che nascono lì. Una seconda verità sul padrone avrebbe voluto dire insegnare a sei punti diversi
-che quella che leggono non è più quella giusta. Il campo che il modulo aggiunge è uno solo,
-`held`: **«del 백호파» non vuol dire «tuo»**, perché i cortili che la banda del padre ha dalla
-seed non rispondono a Jae-min. Nel salvataggio va solo la differenza dal padrone di nascita
-(`gang0`), e il tag a terra sta dentro un tile in cache — chi cambia padrone butta i tile che il
-cortile tocca (`ground.invalidateRect`), non tutta la cache.
-
-**Il fuoco si esaurisce da solo, il tetto è solo una rete.** Ogni pozza può generarne un'altra,
-ma la figlia nasce più corta e più debole della madre (`× 0.62` di vita) e sotto 1,8 s smette
-di generare: sono quelle frazioni a spegnere un incendio, non `MAX_FIRES`. Col solo tetto il
-fuoco resterebbe acceso al massimo consentito finché c'è asfalto. Serve anche una distanza
-minima fra due pozze, o il fuoco si accatasta dov'è invece di camminare — e venti pozze
-sovrapposte sono una pozza sola che fa 20× danno.
-
-**Il prezzo di una cosa dipende da dove la compri.** `shops.MARKETS` è una tabella scritta a
-mano, sette distretti × quattro categorie più la percentuale di ricompra: un moltiplicatore
-casuale sulla seed sarebbe indistinguibile da un prezzo sbagliato, questi si spiegano guardando
-il quartiere. I numeri non sono liberi: messi in fila con lo sconto delle bande devono tenere
-la catena **in perdita**, o comprare in un posto e rivendere in un altro diventa una zecca.
-Quello che il mercato paga davvero è la roba che non hai comprato — raccolte a terra, armi dei
-morti, auto rubate.
-
-**L'elicottero vive nella proiezione.** Vola a `z = 210`, quindi a schermo sta dove lo mette
-la parallasse, non sopra la sua verticale. Due conseguenze: si colpisce alla posizione
-proiettata (c'è un caso apposta in `weapons.rayCast`, ed è l'unico bersaglio che dipende dalla
-camera), e la sua raffica **non passa dal raycast** — un raggio radente sul piano si pianterebbe
-nel primo palazzo. Tira a stima attorno al bersaglio, e chi resta dentro i 13 px incassa.
-
-**L'audio ha due famiglie, e confonderle è il primo errore.** Un **colpo secco** (`shot`,
-`explosion`, `ui`) costruisce due o tre nodi, li programma sull'orologio del contesto e
-muore; un **letto continuo** (motore, sirena, pioggia, città) è acceso per sempre e quello
-che cambia è il guadagno, scritto ogni frame. Un suono che dipende da uno *stato* e dura più
-di mezzo secondo va fatto letto: riaccendere un oscillatore sessanta volte al secondo costa e
-fa click. I colpi hanno un tetto (`MAX_VOICES` 24) perché una raffica di minigun dentro un
-incendio, con la folla che urla, ne chiederebbe centinaia — e a saltare sarebbe il frame rate.
-
-**L'ascoltatore è la camera, non il giocatore.** Col mirino del fucile di precisione la camera
-scivola verso il cursore, e in quel momento quello che si sente deve essere quello che si
-vede. Distanza → volume (oltre 1500 px il suono non viene nemmeno costruito), scarto
-orizzontale → panning. Dentro un edificio funziona identico senza una riga di casi speciali,
-perché le coordinate della pianta e quelle della camera sono le stesse: cambia solo il taglio
-dei filtri, che è il muro. Corollario che è già costato un suono muto: **un suono generato
-prima di uno `snapTo`** (una porta, un teletrasporto) risulta a mezza Seoul di distanza e
-viene scartato — va chiamato dopo, come fa `shops.stepOutside`.
-
-**La radio è l'unica dipendenza di rete, e va trattata come tale.** Tutto il resto del gioco
-è deterministico e offline; `radio.js` no. Da qui tre vincoli che valgono per chiunque la
-tocchi: non deve **mai** stare sul percorso del boot o di un frame (è tutta asincrona e
-tollerante ai fallimenti), non deve **mai** aprire una connessione che nessuno ascolta (si
-carica solo in auto o in un locale che ce l'ha) e non deve **mai** fidarsi di un URL (una
-stazione che non risponde entro 11 s viene marchiata e saltata). Se un giorno servisse un
-secondo pezzo che va in rete, la stessa disciplina o niente.
-
-**Un contesto audio sospeso non è innocuo.** Finché l'utente non tocca qualcosa il browser lo
-tiene fermo, e un contesto fermo ha l'orologio fermo: tutto quello che ci si programma dentro
-resta in coda e si accumula. Per questo `audio.ready` guarda `ctx.state === 'running'` e non
-"l'ho costruito", e finché è falso ogni chiamata di `audio.js` non fa niente.
-
-**Lo spazio è un terzo bus, non una proprietà dei suoni.** Il riverbero (§5.21) è **una
-mandata parallela dal solo bus `sfx`**: il secco continua ad arrivare al compressore per conto
-suo e il convolutore ci aggiunge il bagnato. Da qui tre conseguenze che vale la pena sapere
-prima di toccarlo. La prima: i letti agganciati a `sfx` (motore, sirena, rotore, gomme) ci
-passano dentro e **questo è voluto** — un motore che rimbomba in un vicolo è metà dell'effetto;
-quelli agganciati a `amb` (pioggia, città, vento, mare) no, e passati per una coda sarebbero
-fango. La seconda: **la coda di un `ConvolverNode` non si cambia a caldo**, quindi lo spazio si
-commuta come il pezzo musicale — si sfuma il ritorno a zero e solo lì si sostituisce il buffer.
-La terza: le quattro risposte all'impulso sono **normalizzate a energia uno**, così i `wet` di
-`SPACES` si confrontano fra loro; senza, la durata della coda diventerebbe un volume.
-
-**Una partita si può ricominciare senza ricaricare la pagina.** La città non c'entra: nasce da
-una seed fissa e non cambia mai. Quello che ha un ciclo di vita è tutto il resto, e sta in tre
-metodi di `Game` (§5.21): `clearWorld` svuota quello che è streaming (traffico, pedoni,
-polizia, esplosivi, effetti) lasciando stare velivoli e imbarcazioni, che nascono al boot e non
-passerebbero da nessuno; `newGame` ci aggiunge il ripristino di chi ha uno stato — `Player.reset`,
-`DayCycle.reset`, `ShopSystem.reset`, `wanted`, `stats` — e ripopola; `toTitle` è `newGame` più
-il menu iniziale davanti. **`save.apply` condivide `clearWorld`**: caricare e ricominciare hanno
-lo stesso problema, cioè che quello che c'è in strada appartiene a una partita che sta per non
-esistere più. E i sistemi si **ripuliscono**, non si ricostruiscono: scena, HUD, polizia e
-salvataggio tengono riferimenti diretti al giocatore e ai suoi sistemi.
+## 3. Concepts to know before touching anything
+
+**2.5D projection.** `PROJ = 880` in `camera.js`. A point at height `z` is drawn with an
+offset of `(pos − camera) * z / PROJ`, **linear in z**, not perspective. It's a choice: it keeps
+facades as parallelograms, so in `scene.drawBuilding` you can use `ctx.transform(...)` and
+fill them with an affine texture. If you switch to a real perspective projection, facades
+become trapezoids and the whole texture pipeline breaks.
+
+**Visible faces.** The roof shifts *towards the outside* of the screen, so the visible facade
+is the one facing *towards* the camera's centre: `oy < 0 → 'bottom'`, `oy > 0 → 'top'`,
+`ox < 0 → 'right'`, `ox > 0 → 'left'`. Getting them wrong is the classic "building that opens
+inside out".
+
+**Sorting.** A single list (buildings + props + vehicles + pedestrians + player) sorted by
+**decreasing** radial distance from the camera's centre: whatever is far from the centre is
+further from the camera, so it must be drawn first. Shadows all go in an earlier pass.
+
+**Tiled ground.** `GroundRenderer` renders 512 px squares into cached canvases (LRU 96). The
+tile draws, in order: district base → river and riverside → tarmac → road markings →
+blocks → zebra crossings → **hillshade**. **If you change anything that affects the ground
+you must invalidate the cache** (`game.scene.ground.tiles.clear()`), otherwise you see the old
+drawing.
+
+**The road grid is data, not geometry.** `vLines` and `hLines` are straight lines with a
+centre `c`, a width and an arterial flag, **plus an `on[]` array**: `l.on[j]` says whether that
+line really exists in cell `j` (between perpendicular `j` and `j+1`). *Everything* derives
+from `on[]`: the tarmac segments, the graph's edges, the blocks, the road markings, the
+crossings. Three different phenomena are the same mechanism:
+
+- **superblocks** — a minor street skips one or two stretches, and the cells merge;
+- **offsets (doglegs)** — the street switches off halfway and a *twin* alongside switches on
+  for the rest, with the jump anchored to an arterial;
+- **river** — the vertical lines without a bridge are switched off in the cell containing the Han.
+
+There are no special cases downstream: if you add a new phenomenon, express it in `on[]`.
+
+**Blocks by merging.** Free cells are merged with a greedy algorithm that **only produces
+rectangles**: it's a deliberate constraint, because collisions, tiles, pedestrian pavements and
+parking all assume rectangular blocks (polygonal blocks would be a job on an entirely
+different scale). Growth starts from the cell's short side: always growing horizontally first
+turned an offset's slit into a strip half the city long.
+
+**Road graph.** Nodes at every junction of the grid, edges only where `on[]` is true. Lanes
+with `laneOffset`: boulevards (144 px) have 2 lanes each way at 18 and 54, normal streets
+(76 px) one at 19. `lanePoint` returns the lane point given `(edge, dir, lane, s)`. **The
+geometry of roads and vehicles is coupled**: if you narrow the carriageways or widen the
+vehicles, two cars passing each other start colliding and the traffic jams.
+
+**The graph is flat; height is carried by whoever moves** (§5.53). An overpass is two roads that cross
+without a common node; what the graph doesn't know lives on every vehicle, pedestrian and on the player: `level` (0 on the ground,
+1 on the road above) and `lz` (the height right now). You only climb from the foot of the ramp (`overpass.updateLevel`).
+**Every new "two nearby things touch" check** — a collision, a car braking for someone, a pedestrian
+running away — **must go through `sameLevel`**, or a car on the deck brakes for the one passing underneath. Shots
+don't, by choice.
+
+**Relief.** `city.elevationAt(x, y)` is a deterministic, allocation-free height field
+(0 on the Han, ~30 in the city, ~120 on Namsan). **The drawn ground stays flat**: the
+difference in height is read from three things put together — the slope shading in the tile,
+the projection height of the volumes (`h3d + b.elev`) and the physics of climbs. Really
+deforming the ground would mean shifting each tile by its height (steps at the seams) or giving
+up the cache: it's a conscious choice, not an oversight.
+
+**The city's shape is a field, not an outline.** `city.urbanAt(x, y)` is 1 in the centre of
+the neighbourhoods and 0 in the countryside: it's the sum of twelve hand-written blobs
+(`URBAN_BLOBS` in `districts.js`) plus noise that frays the edge. Below `RURAL_U` (0.26) the
+dense grid doesn't exist: **one arterial in two** and a few dirt roads remain, and blocks
+become fields. It's the only place where *where Seoul ends* is decided — downstream nobody
+knows anything about shapes, they only read this field. Raising the noise amplitude makes rice
+paddies appear in the middle of Gangnam: the edge must be frayed, not holed.
+
+**There's a single `city`, and inside it there are three cities.** Since §5.25 Seoul, Busan and
+Jeju share the same coordinate space (16,800×24,000). The three generators haven't changed and
+keep producing local worlds: `korea.js` **translates** them into the common space and merges
+their data. The rule to know before touching it is which half moves and which doesn't. The data
+the game draws and queries is translated — buildings, blocks, props, grid, graph, shops,
+stations. `piers`, `river`, `coastAt`, `waterX`/`quayX`, `w`/`h` are **not** translated: they're
+the fields that the region's geographical closures (`isWater`, `elevationAt`) re-read *from
+`city` on every call*, and moving them would break them without an error. The composite
+functions convert world → local and delegate; the world instead needs already-translated
+**copies** of those few fields. The object graph is full of aliases — a block's yard is also one
+of its `yards` — so the translation goes through a `WeakSet`: moving the same rectangle twice
+would send it somewhere else.
+
+**`city.areaAt(x, y)`** says which of the three cities a point falls in, or `null` for
+countryside and sea, and it's the branch that `isWater`, `elevationAt`, `urbanAt` and
+`districtAt` rely on. Outside the rectangles, the coast mask and the countryside relief written
+in `korea.js` answer. The curves are chosen so that they **match the cities' edges**: the west
+coast picks up Seoul's shoreline where its map ends, Jinhae bay extends the water Busan already
+has on its own edge, the Han narrows instead of stopping on one side. The rule of Seoul's
+outline applies: downstream nobody knows anything about shapes, they only read the field.
+
+**The expressway is an edge, not a shortcut.** The Gyeongbu links Seoul and Busan with normal
+graph nodes and edges, so civilian traffic, squad cars and chases all use it. It's made of
+three orthogonal straights because all of the game's geometry is: a diagonal would have
+neither a carriageway (`vLines`/`hLines` are axes) nor lanes. **Jeju has no edge reaching
+it**: it's an island by geography, not by prohibition, and you get there by sea or by air.
+
+**`regions.js` remains the common finishing step**: it validates the whole footprint of the
+roads, places and indexes the solid metro entrances, rebuilds the spatial indices once and puts
+colliders at the limits of the **world** (no longer at each city's, which you now drive
+through). Adding a physical landmark without that pass would make it visible but not solid.
+`roadclearance.js` is the shared authority on carriageway width: the graph's axis alone isn't
+enough to decide whether a volume intrudes on a lane, and with three overlapping grids it goes
+through `city.roadIndex` instead of scanning every line.
+
+**Water is a single field.** `GroundRenderer` and `maptexture.js` sample `city.isWater(x, y)`
+for the whole world — the Han, the western sea, Busan's bay, the East Sea, the Jeju channel.
+The editorial drawing of the Han and Seoul's coast (riverside, tidal flat, quay) hasn't gone:
+it goes **on top**, clipped to `city.seoulArea`, because outside that rectangle those
+coordinates mean nothing. `maptexture.js` uses separate `MAP_W`/`MAP_H` and distinct `kx`,
+`ky` scales: the peninsula isn't square and a single scale would squash it.
+
+**Road markings travel with the line.** The stretches to mark live in `l.marks`, calculated at
+the merge. Deriving them from `l.on[j]` meant indexing the perpendicular, and with three grids
+in the same array that index no longer identifies anything.
+
+**An interior is a floor plan, not necessarily a shop.** `Game.interiorFloor` returns the
+active floor plan to the camera, collisions and minimap. Shops still use `InteriorScene`; the
+metro uses `MetroScene`, but the player moves through the same `SpatialGrid`. `MetroSystem`
+saves the outside point that's really free, moves the player into the 1080×720 concourse,
+updates ten passengers on deterministic paths plus the shopkeeper and shows the route choice
+only near the train door. The kiosk is a solid fixture of the floor plan and a game action, not
+a decoration. Exit, death, arrest, saving and region change all go through
+`Game.leaveInterior`, so local and city coordinates don't get mixed.
+
+**Arterials are no longer untouchable.** Before, they were continuous by definition; now in the
+countryside only one in two survives, otherwise the grid reaches the edge of the map unchanged
+and the city has no profile. Only lines with **`keep`** stay continuous: the seafront and the
+Han's two embankments. Bridges don't — their span over the river is forced downstream (step 3
+of `carveMesh`) and the embankments, which are continuous, pick it up. As a consequence
+`trimDeadEnds` now works on arterials too (it only skips the `keep` ones): an arterial stub is
+possible.
+
+**The sea is the river, rotated.** West of `city.quayX` nothing passes any more: `carveMesh`
+switches off every line west of the **seafront** (`city.coastLine`, promoted to arterial like
+the Han's embankments) and the cells become water instead of blocks. The shoreline
+`city.coastAt(y)` wanders by up to half a kilometre but **always west of `city.waterX`**: the
+grid was cut at that value, and a coast that strayed over it would drown the road. Between
+shoreline and quay lies the tidal flat (갯벌).
+
+**The airport and the port are spans, not special cases.** `planPlatform` chooses the rectangle
+of cells between two arterials, `carveMesh` switches off everything inside and **switches the
+four border arterials back on**; the greedy merging of blocks returns a single rectangle by
+itself. If you forget to switch the edges back on, the platform swallows half a province.
+Runway, taxiways, apron and helipads are **painted surfaces** (`city.runways` and co.), like
+zebra crossings: they don't stop anything and don't enter the radial sorting.
+
+**Flying is the same physics with a height.** `v.z` lives in the buildings' projection, so an
+aircraft at 300 px looks shifted relative to its shadow — and it's the shadow that says where
+it really is. In flight **only volumes taller than the altitude** stay solid
+(`resolveAirCollisions`): you pass over Hongdae and crash into Gangnam's towers. The two
+differences between rotor and wing are all in `updateAircraft`: the rotor lifts off from a
+standstill and **holds its altitude by itself** (in a top-down view a helicopter that sinks
+while you aim is unplayable), the wing needs `spec.rotate` of speed and falls if it loses it.
+Whoever *chooses* to descend always touches down (ground effect); what breaks the landing gear
+is the fall, not the landing.
+
+**For a boat buildings don't exist: the shore does.** `resolveMarine` samples `isWater`
+around the hull's three points and pushes towards the water. The very low lateral grip
+(`spec.grip` 0.26-0.34) is what makes the stern slide out in a turn, and it's half of the
+reason a boat feels different from a car.
+
+**Water is a real boundary.** On foot you drown (`player.updateOnFoot`), a land vehicle that
+ends up in it sinks without exploding (`sink` → `main.onVehicleSunk`), you can't get out of a
+boat in the middle of the sea. **The drowning check must be skipped when inside a
+building**: a floor plan's coordinates are small and all fall in the sea, in the north-west
+corner.
+
+**A territory is a place that already existed.** `placeTurfs` doesn't create geometry: it takes
+a yard, a lot or a shed that were there, paints the gang's tag on it and puts `props` in it. The
+guards are pedestrians with `p.turf` and the `guard` state, who walk around inside the rectangle
+and don't leave it. They become hostile when the player enters **with a weapon other than fists
+or already wanted** (`pedestrians.watchTurfs`): you can pass through unarmed and quickly, and
+it's the only way to go there and negotiate when there are missions.
+
+**Streaming.** Vehicles and pedestrians appear **outside the framed rectangle** (`outsideView`)
+and fade out beyond `ring.despawn`. The `prewarm` at boot is the only thing that can spawn in
+view. **Two exceptions:** aircraft and boats (`v.moored`, `protect`) are born once at boot and
+never disappear — an airport without planes is an empty apron, and they're the only way to
+reach it; and a territory's guards, who appear even in view as long as they're more than 300 px
+away, because a hundred-pixel enclosure is never out of sight.
+
+**Parked cars.** They have a `spot` and sleep (`updateVehicle` exits immediately) until they're
+bumped or stolen: `awake = true`. This is to avoid paying for CPU and to stop them vibrating.
+
+**Physics.** `v.speed` is the engine's speed along the nose; `(vx, vy)` follows it with lateral
+grip, and the difference is the drift. **`speed` is realigned to the real velocity only after
+an impact** (`v._hit`): doing it every frame damps acceleration by 87% (a bug already paid for,
+see below).
+
+**`vehicleOnly` solids.** `city.solidGrid` contains three categories: buildings, solid props and
+**solids that only stop vehicles** (`s.vehicleOnly === true`). Today the stairways go there; in
+stage C spikes and roadblocks will go there. **Whoever queries the grid on foot must skip
+them**, and there are three places: `player.resolveCollisions`, the anti-wall block in
+`pedestrians.updatePed` and the rays in `weapons.rayCast` / `hasLineOfSight` (you shoot over
+them). `vehicle.resolveVehicleCollisions` instead does **not** skip them: that's the whole point.
+
+**Shots are rays, not projectiles.** `weapons.rayCast` resolves the shot in the same frame
+against solids (AABB, slab method), pedestrians (circle r=11), vehicles (the same three circles
+as the physics) and the player. Only the drawn tracer flies. At a range of 500-900 px a real
+bullet would arrive in the same frame anyway. **Piercing is no exception**: it's the same ray
+relaunched from where it went through, with a `Set` of those already pierced passed to
+`rayCast` as `skip`. Only pedestrians are pierced — a wall stops everything.
+
+**Explosives are the only exception, and not for precision.** For a grenade the **flight time
+is the weapon**: the one that bounces round the corner and the molotov that falls short are the
+reason they exist. So in `projectiles.js` they have a position, a velocity and a height `z`
+that serves two purposes: clearing low solids (the `vehicleOnly` ones — barriers and steps —
+only count below 14 px of height) and projecting a shadow that says **where they will land**,
+without which a parabola is unreadable in a top-down view. The throw's horizontal speed isn't
+fixed: it's derived from the flight time so that the object lands *where the cursor points*,
+which is the only way to make a flying weapon aimable.
+
+**A single shockwave.** `projectiles.explode` damages pedestrians, the player and vehicles with
+a linear falloff over the radius, and vehicles caught inside can blow up in turn: chains of
+explosions aren't code, they're a consequence. Shut inside a car you take 45%.
+
+**The scope widens, it doesn't narrow.** With the sniper rifle (right button) the camera
+*pulls back* (`zoom 1.12 → 0.49`) and slides towards the cursor. In a top-down view an optical
+zoom would be absurd: the target at 1500 px isn't small, it's **off screen**. Watch out for the
+vicious circle — the cursor's position in world coordinates depends on the camera, so the
+offset must be limited (`SCOPE_LEAD 0.5` and a cap of 300 px in `player.cameraTarget`),
+otherwise camera and cursor chase each other and the view runs away.
+
+**A weapon bar, not keys.** From five weapons upwards one key per weapon isn't enough, and a
+single wheel over eleven entries is unplayable: `WEAPONS[].slot` and `WEAPON_SLOTS` define six
+rows (keys 1-6), pressing a key again cycles through the row, the wheel cycles through the
+whole arsenal you own. `WEAPON_ORDER` is the bar read from left to right and is **derived**
+from `WEAPON_SLOTS`: it mustn't be kept aligned by hand.
+
+**Aim magnetism.** `weapons.assistAim` bends the cursor's direction by **at most 0.09 rad**
+towards the best-aligned target within a 0.17 rad cone, and only with a clear line of fire.
+The two numbers are a compromise chosen with the user: without assistance you almost always
+miss a 20 px wide pedestrian at 400 px, with a hard lock you stop aiming. Whoever is `hostile`
+takes precedence over the passer-by standing behind him.
+
+**Inside a building you change world, not engine.** `game.indoors` is true when
+`shops.active` exists. From there on two indirections do all the work:
+`game.area()` returns `{ grid, x0, y0, x1, y1 }` — the city or the floor plan — and it's used
+by `player.resolveCollisions`, `weapons.rayCast`, `hasLineOfSight` and the explosives'
+bouncing; `game.peds` is **swapped** with the list of people on the floor, so the dynamic grid
+rebuilt every frame contains them and melee, rays, aim magnetism and shockwaves work without
+knowing where they are. There's no "interior engine": there's the same geometry in a different
+coordinate space, from (0,0) to (w,h) of the room.
+
+**An interior's coordinates mean nothing outside.** They're small (200-470) and in the city
+they fall in the north-west corner. So everything that lives in the world must be reset when
+going through the door: `fx.clear()` and `projectiles.clear()` in `enter`/`leave`/`useStairs`.
+Without the second, a mine left in a 노래방 stays armed in the corner of the map for the rest of
+the game. For the same reason `player.update` skips the district change and the slope when
+inside, and `main` doesn't count kilometres during the transition.
+
+**The camera frames the room, not the character.** Inside, `player.cameraTarget(game)`
+returns the centre of the floor and `shops.roomZoom` chooses the zoom that fits everything in:
+a camera sliding behind the player in a 300 px space only gives you seasickness. It's also why
+a scripted test can aim with the mouse without waiting for the camera.
+
+**A tall building is a stack of businesses, and you can read it from outside.** `placeShops`
+decides how many businesses from the **volume's height** (`1 + (h3d-30)/46`, max 4) and
+`drawBuilding` draws the column of signs plus the front door on the facade on the right side.
+It's how in Seoul you understand what's on the third floor, and it's the only information the
+player has before going in.
+
+**NPC life has no entities of its own, and not even an engine of its own** (§5.26). `life.js`
+pilots planes, boats and tractors by writing `ai.mode` on normal vehicles — `traffic.driveAI`
+has a line at the top that hands over to it and the physics stays the same — and it moves
+robbers, raiders, defenders and neighbourhood officers with **a single pedestrian state**,
+`errand`, which asks `life.order` where to go exactly as `duty` asks `police.copBehavior`.
+Three consequences follow that are worth knowing before touching it. **`life.update` goes
+between `police.update` and `traffic.update`**, for the same reason as the police: it writes
+throttle and steering, and the traffic integrates the physics. **Whoever is in `errand` doesn't
+panic** (neither at shots nor at cars) and **whoever hits him becomes his target** instead of
+his fright: without these two rules an event dissolved at the first bullet. And **the
+neighbourhood squad cars aren't `police.cars`**: that list is the hunt for the player, with
+wanted level, siege and arrest inside it; here only what is already generic is reused
+(`followRoads`, `snapToRoad`) and a separate list is kept, `life.units`, which the audio reads
+for the siren.
+
+**The world's facts are said once and whoever wants listens** (§5.27). The eight callbacks on
+`Game` — `onPedKilled`, `onVehicleDestroyed`, `onEnterVehicle`, … — are still there and their
+thirteen callers haven't changed: what has changed is that each one **ends with an `emit`**.
+Whoever wants to *observe* subscribes (`game.on`), instead of having an `if` added inside
+`main.js`. It's needed by the missions and by Kkachi's table, which need the same events for
+different reasons. Two of the bus's rules aren't decorative: it iterates over a **copy** of the
+list (a subscriber unsubscribing while being called is the normal case) and a subscriber's
+exception **doesn't stop the frame**.
+
+**Which mode the game runs in is stated by a table, not ten booleans** (§5.27). `core/modes.js`
+lists the modes in order of priority and each one **declares what it allows**: whether the
+world advances (`worldRuns`), whether the player responds (`playerRuns`), how much the audio
+ducks (`duck`, and the radio has its own `radioDuck` because it's the music the player chose),
+whether the pointer is visible. **`game.paused` is derived** from `worldRuns`, so all the places
+that read it work without knowing anything has changed — but **it can no longer be assigned**
+(§4). Adding a mode (a mission dialogue: world stopped, player stopped, but something animating)
+is a line in that file, instead of one more condition here and a branch in each of the places
+that read `game.paused`. It isn't a stack, and that's written there because the day two modes
+really overlap you change that file and nothing else.
+
+**A panel is a function, a cutscene is a file, a character is a grid** (§5.28).
+`ui/cutscene.js` is the **player**, and knows nothing about the story it's telling: it receives
+an array of `{ id, draw(P), hold?, music? }` and shows it: the player advances it (`hold` only
+where there's nothing to read), `ESC` always skips, and `onDone` — decided by the caller, not by
+it — is what comes next. Missions will use the same object. Underneath there are **two separate
+kits, and the division is clean**: `render/panelkit.js` draws the panel's world (backgrounds,
+buildings, neon signs, rain, wet tarmac, posters, a car, the radio dial, narrator and lines),
+`render/pixelkit.js` draws **the people**, in pixel art. There, identity lives in the
+**head** — a 24×24 character grid per character, cached like a sprite (§5.4) — while body,
+arms, legs and poses are parametric, so an extra pose costs four lines instead of a new grid;
+expressions **overwrite** the cells the model reserves for eyes and mouth, and four states are
+enough. The crowd stays a silhouette on purpose. A scene's actual panels all live in a file of
+their own under `src/story/`, which is also the only place where the game knows anything about
+the plot.
+
+**A mission is a row of phases, and a phase sets the table instead of checking** (§5.29).
+`core/missions.js` sits next to `events.js` and `modes.js` and not under `story/` for the same
+reason that `ui/cutscene.js` knows nothing about “12년”: it's an engine, and the plot is
+registered with it by `story/campaign.js`. `enter` puts down blips, interactive points and bus
+subscriptions; from there the phase sleeps until the fact it was waiting for arrives, and
+`tick` is only for what an event can't say. **Whatever a phase sets up is taken down by the
+phase change**: `ctx.on` and `ctx.point` undo themselves, or a mission resumed three times
+leaves three subscribers on the same event. The campaign's three rules are wired in there and
+not in the missions — **a single blip** (same id, so `setMarker` moves it), **failure restarts
+from the last phase** (subscribed to `respawn` and `busted`, not `playerDeath`: when those two
+arrive the player has already been moved), **a cutscene is never seen twice** (`seen`, which is
+in the save). What goes into the save is the *position* in the story, not the story: ~122
+bytes, and restoring **re-enters the phase** instead of skipping it.
+
+**Not everything the story does lives in a phase** (§5.40). A character who answers differently
+depending on how far the story has advanced (Jo after M6) is there **always**, with or without a
+mission in progress: `MissionSystem.standing(p)` is an interactive point **outside the phases**,
+which isn't taken down at the change and has a `when(game)` saying when it applies; and
+`MissionSystem.afterRestore(fn)` redoes after every load what `prepare` — which only runs for
+the current mission — no longer redoes: an actor definition born in a finished mission doesn't
+survive a save. These are the two things the visits of Chun-sik and the clerk also need. A fixed
+point can also have a `tick(dt, game)`, which runs every frame (§5.46): it's the place for
+whoever, outside any phase, must do something by themselves — Dulchae leaving the waiting room.
+The rest of the bus has gained an event, `vehicleSold(v, place, price)`, from which M5 counts the
+cars taken away from a yard: **the mission listens, the yard system (`turfs.claim`) decides who
+the owner is**.
+
+**Following someone and carrying something aren't missions: they're two systems** (§5.33).
+`core/tail.js` keeps **two** reservoirs — “you lost him” and “he saw you” — and when one runs
+out it sends `tailLost` or `tailSpotted` on the bus: what that means is up to the mission, which
+in M3 resets the phase and in M9 might not even call it failure. `core/carry.js` keeps the
+**only** object you can have in your hands, and the one thing distinguishing it from a box in a
+notebook is that it can be lost: dying or getting arrested leaves it on the ground at the last
+good spot where you were seen — not on the corpse and not in limbo — and you go back from there
+to collect it. Both live in the engine because they come back (M6, M9), and both are **one at a
+time**, like the blip: two would mean an inventory and a list of targets, two things this game
+doesn't have. Underneath, the traffic has learnt only one more thing: a story car can receive
+**a destination** (`traffic.sendTo`, §5.30's A* calculated once) and at every junction take the
+edge that leads there, instead of choosing at random like all the others.
+
+**A staged room doesn't change the city** (§5.42). M7 and M8 need two places Seoul doesn't have — a
+walkable cell and a blind courtyard — and **neither of them is a new shopfront in the generation**
+(`jail` and `yard` are in `BUSINESSES` with `where: 'story'`, in no row of `DISTRICT_MIX`: the rng
+doesn't shift). The cell is an **invented** shopfront (`id: 'm7-cella'`) in front of the police
+station's point; the courtyard is behind a **real** door in Myeongdong via
+`shops.stageShop(id, alt)`: same `id`, another floor plan, cached under `stage:<id>`, and `unstage`
+restores the previous one. A phase can take over the arrest (`phase.busted(ctx)`) instead of
+re-entering, and hide its own box (`phase.quiet`). Whoever walks in a scene on foot uses the
+pedestrians' `goto` state (a row of points, `p.goto.arrived`) and `tail.begin` accepts a
+pedestrian: the mission passes the thresholds.
+
+**A dialogue isn't a cutscene: it's the same scene, stopped** (§5.29). Half the missions' script
+is two-line exchanges *in the place where they happen*, and covering that place with a sheet
+removes the only thing that distinguishes them from a panel. `ui/dialogue.js` is the mode that
+`core/modes.js` had planned for and nobody had written: world and player stopped as in a menu,
+but the city stays drawn under the box — so it ducks less than a cutscene (`duck` 0.4 against
+0.12). It can't be skipped: two lines get read.
+
+**And a radio is neither one nor the other: it talks while you drive** (§5.32). 까치 on `91.45`
+is the game's third form of speech, and the only one that **stops nothing**: no mode in
+`core/modes.js`, no key to advance, the lines scroll at reading speed and the world carries on.
+`core/kkachi.js` is the engine and **doesn't know a single line**; `story/kkachi.js` is the
+table and doesn't know how they're chosen — the same division as `missions.js` / `m1.js`, and
+for the same reason: sixteen calls coming with stages F and G, and none of them must touch the
+engine. A row is `{ id, when(game, k), lines }`, and the predicates are checked twice a second
+**only while Kkachi can speak**. What a predicate can't read from the game state — “with
+witnesses”, “leaving the 병원” — it reads from **recent facts**: the table subscribes to the bus
+and writes `k.mark(tag)`, the predicate asks `k.since(tag)`. No game system knows there's a
+radio watching it, and it's the second of the two jobs the §5.27 bus was written for. The
+script's rules that apply to all calls live **in the engine** — only in the car and only on that
+frequency, the real radio always winning, and “interrupted = lost”, which is true because the
+call is marked **at the start** and not at the end.
+
+**A named character can be inside a building, and then it isn't streaming that takes care of
+them** (§5.29). An `indoor` definition doesn't go through `actors.update` — there `game.peds` is
+the people on the floor (§3) — but through `shops.refreshCrowd`, which asks `actors.populate`
+who's on this floor of this address. The pedestrian **isn't rebuilt** between one visit and the
+next: same wounds, same position, and the same body on the ground. An actor stays even when the
+venue is closed, because someone waiting for you waits for you. Whoever doesn't know the floor
+plan's coordinates — the normal case, floor plans are generated — passes `place(floor)` and
+receives them at the first opening.
+
+**A door can be open because the story says so** (§5.29). `shops.hold` is the exact opposite of
+`seal`: the 당구장 opens at 15:00 and M1 starts at 08:24, and without a way to say so half the
+campaign would have to be moved to a shop's opening hours. It opens the **address** and not the
+floor, because what's open is the front door and the stairs belong to the building; it goes
+through `floorOpen`, which is `isOpen` plus this fact, and it goes in the save like the seals.
+
+**A save is migrated, not rejected** (§5.27). Before, a slot with a `v` different from `VERSION`
+was thrown away: the first new field anyone added would have erased everyone's game. Now
+`readSlot` goes through `migrate`, which applies the steps of `MIGRATIONS` in sequence — for a
+new format you write **only the last step**, and whoever comes from three versions ago goes
+through them by themselves. A slot *from the future* is still rejected (guessing is worse than
+saying “I can't read it”), and the **seed** remains the only reason to really throw one away: a
+different Seoul makes the saved coordinates meaningless. Along with this, **who owns what** has
+changed: every system has its own `snapshot()`/`restore()` — `Player`, `DayCycle`,
+`WantedSystem`, `ShopSystem`, `ActorSystem` — and `save.js` no longer knows what fields they
+have, it knows where to put them. Whoever adds a state adds it in their own system and doesn't
+touch `save.js`.
+
+**A named character is a pedestrian with a definition that outlives him** (§5.27). The same rule
+applies as for the police and NPC life: no new entity, a pedestrian in `game.peds` with
+`p.actor`. What `entities/actors.js` owns isn't the pedestrian — it's the **definition**, and
+that's the whole difference: the pedestrian is despawned like everyone else (with the wide ring
+of those inside an event) and **recreated in his place** when you come back, because the position
+lives in the definition; what isn't recreated is **death**, which also lives in the definition,
+arrives from the bus (`pedKilled`) and ends up in the save. It doesn't run inside a building,
+where `game.peds` is swapped with the people on the floor.
+
+**The route to the blip is the only place where the graph is really traversed** (§5.30). Traffic
+chooses at every junction and the police go greedy towards the target: that's enough for a
+pursuer, not for a map — on this grid greedy gets into the stubs. `world/route.js` does a real A*
+(closed set, costs from `edge.len`, Euclidean heuristic) and costs 0.26 ms in the worst case,
+because the whole of Korea's graph is under a thousand nodes. What needs tuning isn't the
+calculation but **how often it's redone**: three thresholds (0.4 s, 45 px of the player, 12 px of
+the blip), and a new blip is plotted at once. `RouteGuide` **isn't a world system** — it doesn't
+move anything and nobody queries it during a frame: the minimap and the map read it, which are
+the two surfaces on which it exists. Inside a building it stops by itself, for the same reason as
+`police.focus`: a floor plan's coordinates fall in the north-west corner of the map. And when the
+destination is in another component of the graph — **Jeju has no edge reaching it** — a dashed
+straight line remains instead of an invented road.
+
+**A door can be closed without it being closing time.** `shops.sealed` is something that happened
+to *that* shopfront — the shutter with the appraisal seal — and not a property of the business: a
+술집 stays a 술집. It goes through `shopOpen`, which was already the only gateway, and it goes in
+the save. `game.markers`, on the other hand, had always existed and was read by the HUD and the
+map without anyone writing it: now there's `setMarker(id, …)`, with the `id` because the normal
+case is **moving** the blip, not accumulating them.
+
+**The police have no entities of their own.** An officer is a pedestrian in `game.peds` with
+`p.cop = true` and the `duty` state: `pedestrians.updatePed` asks `police.copBehavior` where to go
+and then uses the same steering as everyone else (slopes, collisions, blood, ragdoll: for free). A
+squad car is a vehicle in `game.vehicles` with `driver === 'cop'`: `police.driveCar` only writes
+`throttle` and `steer`, and the physics is integrated by `traffic.update` — **so `police.update`
+must run before `traffic.update`**, and it does in `main.update`. Corollary: squad cars have
+`protect = true`, otherwise traffic streaming takes them away mid-chase.
+
+**Traffic reasons in free space, not distance.** All of `driveAI`'s thresholds are **between the
+bodies** (`gap = forward − (len + olen) / 2`), never between centres: two touching saloons have
+their centres 78 px apart, so a "centre-to-centre" threshold of 78 px means braking after the
+collision has happened. Three rules come out of this that must be read together:
+`senseAhead` returns a **speed cap** (it follows the speed of whoever is in front, corrected by
+the distance error — reducing the desired speed instead generates stop-and-go waves);
+`boxBlocked` says whether **beyond** the junction there's room for the whole body, and it's the
+rule that stops the junction being plugged; the axis booking says **whose turn it is**, and only
+applies where there are no lights — where there are, the lantern already assigns the turn and
+adding a booking stops whoever has green. Each of these, on its own, produces a stall: all three
+are needed, plus the time limit that unblocks them (§5.10).
+
+**The street reacts (§5.36).** Two channels, chosen to cost almost nothing. **Sirens** are a
+*state* and not an event: `TrafficSystem.update` and `PedestrianSystem.update` each collect, every
+frame and on their own, the moving squad cars with sirens on (`siren`, `driver === 'cop'`, neither
+`blockCar` nor `deployed`), and whoever drives or walks checks them by distance. The **horn** is an
+*event*: `game.emit('honk', vehicle)` (the H key and braking in front of the player on foot), and
+`pedSystem.hearHonk` responds by querying `pedGrid` — no loop over all pedestrians. Each behaviour
+has its own switch in an exported object (`traffic.YIELD.on`, `pedestrians.PED_TUNE.react` and
+`.crossSmart`), which a scene changes at runtime to compare. **New invariant:** the pedestrians'
+anti-jam valve measures *displacement*, not speed, and the push out of a car body also removes the
+velocity component against it (`pedestrians.pushOutOfCars`): without that, whoever is stuck runs on
+the spot for ever. Whoever has a task (`errand`) steps sideways for 1.2 s when stuck, because
+`life`'s order always points at the same spot and knows nothing of walls.
+
+**Chasing without pathfinding.** At every node `police.chooseEdge` takes the edge whose far end is
+closest to the target (greedy, ten comparisons). On an orthogonal grid it almost always gets there;
+when it goes wrong the same anti-jam as civilian traffic steps in (stopped 1.6 s → reverse 0.9 s →
+`snapToRoad`). Below 460 px, in sight and with the player in a car, it switches to direct ramming.
+**Reprojecting `ai.s` on changing edge is mandatory** here too: it's the pitfall traffic already
+paid for.
+
+**Wanted = heat + level.** `wanted.heat` accumulates crimes, `wanted.level` is the reading in stars
+(thresholds in `LEVEL_HEAT`). It only goes down **by staying unseen**: `police.spotted` (a patrol
+within 470/640 px with a clear line of sight, or the searchlight on you) resets `unseenT`, and after
+`COOL_TIME[level]` seconds a star drops. Below the first star heat drains by itself at 0.6/s: slow
+enough to add up four shots fired in a row, fast enough that a squad car doesn't come for a brawl
+from ten minutes earlier.
+
+**Spikes and roadblocks are `vehicleOnly`.** Barriers go into `city.solidGrid` like the stairways:
+they stop wheels, and let feet and bullets through. They're born at runtime, so **they must be
+removed** when the roadblock is dismantled (`SpatialGrid.removeRect`, added for this purpose):
+leaving them in would mean invisible walls for the rest of the game. Spike strips, on the other
+hand, aren't in the grid: they're a rectangle checked only against the player's vehicle
+(`police.updateSpikes`), because nobody looks at civilian traffic getting a puncture and it would
+cost one test per vehicle per frame.
+
+**Light is a veil, not an engine.** The ground is made of cached 512 px tiles: if lighting went
+into the drawing, every clock minute would throw away the cache and redraw the city. So the scene
+is **always drawn at noon** and at the end (`scene.drawLight`, step 8) a full-screen veil goes over
+it: a `multiply` tint for the hour, a warm `lighter` veil for dawn and sunset, an `overlay` one for
+wet weather. One thing follows that's worth knowing before being surprised: **everything drawn
+after the veil isn't lit** — HUD, map and menus are outside it on purpose, and tint themselves if
+needed (`hud.drawMinimap`, `mapview.drawPanel`). And **inside a building there's no veil**: an
+interior's light is artificial, an open shop looks the same at three in the morning and at noon.
+What changes is whether the switch is on, and the opening hours say that (`floor.openNow`), not
+the sun.
+
+**Shadows move in jumps, relief doesn't move at all.** A volume's shadow is a polygon cached on the
+building (`b._shadow`): following it continuously would mean a hull per building per frame. The
+sun's direction is therefore rounded to a grid (`SUN_STEP`) and shadows are redone only when the
+notch clicks — every 30-50 real seconds. The **hillshade** of the ground and of the map instead
+stays fixed on `camera.js`'s fixed `SUN`: it's a reading of the relief, not the time of day, and
+rotating it would mean invalidating the tile cache. That's why `daycycle`'s shadow vector equals
+exactly `SUN` at noon: **noon is the reference frame**, and from there the day moves away forwards
+and backwards.
+
+**The shadow vector is interpolated, the angle isn't.** In `KEYS` the light is `(sx, sy)` =
+direction times length, not an angle with a separate length. Interpolating the angle, at sunset the
+shadow would rotate backwards across the whole day to come back at dawn; interpolating the vector
+it shortens until it disappears and reappears on the other side, which is what the sun does when
+it passes below the horizon.
+
+**Weather is a chain, not a die.** `NEXT` in `daycycle.js` says what can come after what: from
+clear you never go straight to a storm, the sky clouds over first. It's there to avoid a wall of
+water appearing in two seconds over a sunny city. The transition lasts 25 s and `blend` goes
+**from `weather` (0) to `next` (1)**: getting the direction wrong makes a transition that runs
+backwards and ends with a jolt, and it's a bug that reads as correct in the source.
+
+**The siege doesn't restart the city.** Since §5.12 the police keep working while you're inside a
+shop, but not because `main` has removed the `if (!this.indoors)` branch: `police.siege` runs,
+which is something else. Inside a building `game.peds` is **swapped** with the people on the floor
+and `traffic.update` doesn't run, so neither the officers (who are pedestrians) nor the squad cars
+(whose physics is integrated by the traffic) would have anyone to move them: the siege moves them,
+with a point-and-velocity steering without collisions or grids. The player isn't watching, and on
+leaving `snapToRoad` puts the squad cars back on the carriageway. **The wanted level, on the other
+hand, stays frozen**: if it cooled inside, the door would become the hiding place that §5.8 had
+decided not to make it.
+
+**A single reference point, `police.focus(game)`.** `prune`, `spawnCar`, `spawnFootCop` and
+`updateChopper` all read `player.x/y`, and inside a building those coordinates are the floor
+plan's (200-470 px), which in the city fall in the north-west corner of the map. Every one that
+forgets it sends a unit to Gimpo: a single point to go through is the only possible defence
+against that pitfall.
+
+**A contact is a place, not a state.** A gang's 거래책 is recognised by `canDeal`, which looks at
+**where he is** — alive, not hostile, inside his fence — and not at `state === 'guard'`. The state
+seems safer and closes the stall at the first fright: a car pulling up, a rear-end collision two
+blocks away, a distant alarm. And since you reach the 철마파 **by driving**, the version with the
+state broke in exactly the case it existed for.
+
+**A yard's owner is written on the yard** (§5.31). `entities/turfs.js` doesn't keep an ownership
+table: `claim()` rewrites the fields the territory already had — `gang`, `name`, `hangul`,
+`color`, `trade` — and in one go the tag on the tarmac, the rectangles on both maps, the ring
+under his men's feet, the stall's price list and the gang of the next men born there all change.
+A second truth about the owner would have meant teaching six different places that what they read
+is no longer right. The module adds only one field, `held`: **“of the 백호파” doesn't mean
+“yours”**, because the yards the father's gang has from the seed don't answer to Jae-min. Only the
+difference from the birth owner (`gang0`) goes into the save, and the tag on the ground lives in a
+cached tile — whoever changes owner throws away the tiles the yard touches
+(`ground.invalidateRect`), not the whole cache.
+
+**Fire burns itself out, the cap is only a safety net.** Every pool can spawn another, but the
+offspring is born shorter-lived and weaker than the parent (`× 0.62` of life) and below 1.8 s it
+stops spawning: it's those fractions that put out a fire, not `MAX_FIRES`. With only the cap the
+fire would stay lit at the maximum allowed as long as there's tarmac. A minimum distance between
+two pools is also needed, or the fire piles up where it is instead of spreading — and twenty
+overlapping pools are a single pool doing 20× the damage.
+
+**The price of a thing depends on where you buy it.** `shops.MARKETS` is a hand-written table,
+seven districts × four categories plus the buyback percentage: a random multiplier on the seed
+would be indistinguishable from a wrong price, while these can be explained by looking at the
+neighbourhood. The numbers aren't free: put together with the gangs' discount they must keep the
+chain **at a loss**, or buying in one place and reselling in another becomes a mint. What the
+market really pays for is stuff you didn't buy — ground pickups, dead men's weapons, stolen cars.
+
+**The helicopter lives in the projection.** It flies at `z = 210`, so on screen it's where the
+parallax puts it, not above its vertical. Two consequences: you hit it at the projected position
+(there's a dedicated case in `weapons.rayCast`, and it's the only target that depends on the
+camera), and its burst **doesn't go through the raycast** — a ray grazing the ground plane would
+plant itself in the first building. It fires by estimate around the target, and whoever stays
+within 13 px takes the hit.
+
+**Audio has two families, and confusing them is the first mistake.** A **one-shot hit** (`shot`,
+`explosion`, `ui`) builds two or three nodes, schedules them on the context's clock and dies; a
+**continuous bed** (engine, siren, rain, city) is on for ever and what changes is the gain,
+written every frame. A sound that depends on a *state* and lasts more than half a second must be
+a bed: switching an oscillator back on sixty times a second is costly and clicks. Hits have a cap
+(`MAX_VOICES` 24) because a minigun burst inside a fire, with the crowd screaming, would ask for
+hundreds — and what would give way is the frame rate.
+
+**The listener is the camera, not the player.** With the sniper rifle's scope the camera slides
+towards the cursor, and at that moment what you hear must be what you see. Distance → volume
+(beyond 1500 px the sound isn't even built), horizontal offset → panning. Inside a building it
+works identically without a line of special cases, because the floor plan's and the camera's
+coordinates are the same: only the filters' cut-off changes, which is the wall. A corollary that
+has already cost a silent sound: **a sound generated before a `snapTo`** (a door, a teleport)
+comes out half of Seoul away and is discarded — it must be called afterwards, as
+`shops.stepOutside` does.
+
+**The radio is the only network dependency, and it must be treated as such.** All the rest of the
+game is deterministic and offline; `radio.js` isn't. Three constraints follow that apply to anyone
+who touches it: it must **never** be on the path of the boot or of a frame (it's entirely
+asynchronous and failure-tolerant), it must **never** open a connection nobody is listening to (it
+only loads in a car or in a venue that has one) and it must **never** trust a URL (a station that
+doesn't respond within 11 s is flagged and skipped). If one day a second piece that goes online
+were needed, the same discipline or nothing.
+
+**A suspended audio context isn't harmless.** Until the user touches something the browser keeps
+it stopped, and a stopped context has a stopped clock: everything scheduled in it stays queued and
+piles up. That's why `audio.ready` checks `ctx.state === 'running'` and not "I've built it", and
+while it's false every call to `audio.js` does nothing.
+
+**Space is a third bus, not a property of sounds.** The reverb (§5.21) is **a parallel send from
+the `sfx` bus only**: the dry signal keeps reaching the compressor on its own and the convolver
+adds the wet to it. Three consequences follow that are worth knowing before touching it. The
+first: the beds attached to `sfx` (engine, siren, rotor, tyres) go through it and **that's
+deliberate** — an engine booming in an alley is half the effect; those attached to `amb` (rain,
+city, wind, sea) don't, and passed through a tail they'd be mud. The second: **a `ConvolverNode`'s
+tail can't be changed on the fly**, so the space is switched like the music track — the return is
+faded to zero and only then is the buffer replaced. The third: the four impulse responses are
+**normalised to unit energy**, so the `wet` values in `SPACES` can be compared with each other;
+without that, the tail's length would become a volume.
+
+**A game can be restarted without reloading the page.** The city has nothing to do with it: it's
+born from a fixed seed and never changes. What has a life cycle is everything else, and it lives
+in three `Game` methods (§5.21): `clearWorld` empties what is streamed (traffic, pedestrians,
+police, explosives, effects) leaving aircraft and boats alone, which are born at boot and wouldn't
+be recreated by anyone; `newGame` adds the reset of whatever has a state — `Player.reset`,
+`DayCycle.reset`, `ShopSystem.reset`, `wanted`, `stats` — and repopulates; `toTitle` is `newGame`
+plus the start menu in front. **`save.apply` shares `clearWorld`**: loading and restarting have the
+same problem, namely that what's in the street belongs to a game that is about to stop existing.
+And systems are **cleaned up**, not rebuilt: scene, HUD, police and saving hold direct references
+to the player and his systems.
 
 ---
