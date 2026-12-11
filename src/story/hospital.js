@@ -1,29 +1,29 @@
-// Il 병원 «성심» — quello che succede ogni volta che muori.
+// The 병원 “성심” — what happens every time you die.
 //
-// Il copione sta in `docs/storia/09-ospedale.md`, ed è il pezzo di campagna più
-// economico del gioco: **non chiede niente al motore.** Il risveglio in corsia
-// esiste dal §5.16 e dal §5.27 emette già `respawn`; qui sopra ci sta appeso solo
-// del testo.
+// The script is in `docs/storia/09-ospedale.md`, and it is the cheapest piece of the campaign
+// in the game: **it asks nothing of the engine.** Waking up in a ward
+// has existed since §5.16 and since §5.27 it already emits `respawn`; on top of it hangs only
+// some text.
 //
-// **Perché sta fuori dalla fila delle tappe.** È l'unico contenuto della campagna
-// che si accumula per tutta la partita: se arrivasse alla fine, tutte le morti
-// fatte prima sarebbero state mute per niente — e il conto che M12 stampa sulle
-// fatture non avrebbe niente da contare.
+// **Why it sits outside the row of stages.** It is the only campaign content
+// that accumulates over the whole game: if it arrived at the end, all the deaths
+// before it would have been silent for nothing — and the tally M12 prints on the
+// invoices would have nothing to count.
 //
-// Tre regole del copione sono cablate qui e vanno rispettate da chi le tocca:
+// Three of the script's rules are wired in here and must be respected by whoever touches them:
 //
-//   · **quasi tutti i risvegli sono una riga sola**, in coda al messaggio che
-//     l'ospedale già stampa. Un pannello a ogni morte, in un gioco in cui si
-//     muore, è una punizione — e la punizione l'ha già data il gioco;
-//   · **quattro risvegli sono un pannello**: il primo, il terzo, il decimo e il
-//     primo dopo M12. Sono i quattro punti in cui il personaggio cambia registro,
-//     e i pannelli **si chiudono da soli** (`hold`), o diventano una cosa da
-//     saltare a memoria;
-//   · **le battute non si ripetono mai.** Quando finiscono si passa alla forma
-//     con il numero, che è l'unico modo in cui una gag regge trenta ripetizioni.
+//   · **almost every awakening is a single line**, at the end of the message the
+//     hospital already prints. A panel at every death, in a game where you
+//     die, is a punishment — and the game has already handed out the punishment;
+//   · **four awakenings are a panel**: the first, the third, the tenth and the
+//     first after M12. They are the four points where the character changes register,
+//     and the panels **close on their own** (`hold`), or they become something to
+//     skip from memory;
+//   · **the lines never repeat.** When they run out you move to the form
+//     with the number, which is the only way a gag survives thirty repetitions.
 //
-// Jeong Han-su non commenta mai come sei morto. Non lo sa, non lo chiede, e
-// questo è il personaggio: per lui non è una storia, è un turno.
+// Jeong Han-su never comments on how you died. He doesn't know, he doesn't ask, and
+// that is the character: for him it isn't a story, it's a shift.
 import {
   PAPER,
   px, py, flat, wash, vignette, glow, hash,
@@ -32,16 +32,16 @@ import {
 import { figure, unitScale } from '../render/pixelkit.js';
 
 /**
- * Il conto delle morti **non è un contatore nuovo**: è `stats.deaths`, che il
- * gioco tiene dal §5.15 e che il salvataggio porta già. Averne due vorrebbe dire
- * averne uno sbagliato, e la scena di M12 poggia su questo numero.
+ * The death count **is not a new counter**: it is `stats.deaths`, which the
+ * game has kept since §5.15 and which the save already carries. Having two would mean
+ * having one wrong, and the M12 scene rests on this number.
  */
 function count(game) {
   return game.stats.deaths || 0;
 }
 
-// Le righe che escono nel messaggio dell'ospedale, in ordine di risveglio. Il 1,
-// il 3 e il 10 non sono qui: sono pannelli.
+// The lines that appear in the hospital's message, in order of awakening. Numbers 1,
+// 3 and 10 aren't here: they are panels.
 const RIGHE = {
   2: '“Welcome back. That\'s not just a figure of speech.”',
   4: '“You have only one spleen. I\'m telling you because you treat it as if you had two.”',
@@ -52,40 +52,40 @@ const RIGHE = {
   9: '“I\'ve stopped writing out the cause in full. Now I write *as above*.”',
 };
 
-// Dopo M12 le battute non tornano quelle di prima: restano tre, in rotazione, e
-// sono tutte e tre la stessa cosa detta in tre modi.
+// After M12 the lines don't go back to the old ones: three remain, in rotation, and
+// all three are the same thing said three ways.
 const DOPO = [
   (n) => `“${n}. I got the address wrong again.”`,
   () => '“Someone phoned asking whether you\'d been in. I said not as far as I know.”',
   () => '“Go. As far as this place is concerned you don\'t exist any more, and I assure you that\'s the most expensive thing I\'ve given you.”',
 ];
 
-// --- la corsia ---------------------------------------------------------------------
+// --- the ward ----------------------------------------------------------------------
 
 /**
- * Il fondo di tutti i pannelli del 병원, ed è sempre lo stesso apposta: la corsia
- * non cambia mai, ed è metà di quello che dice questo filo. Cambia solo quanti
- * letti si vedono, cioè quanto è lontana la camera.
+ * The background of every 병원 panel, and it is always the same on purpose: the ward
+ * never changes, and that is half of what this thread says. All that changes is how many
+ * beds can be seen, that is, how far away the camera is.
  */
 function corsia(P, opts = {}) {
   const ctx = P.ctx;
   const { beds = 3, close = false } = opts;
   wash(P, '#8d949c', '#5b6169', 0.55);
-  // Il pavimento, chiaro e lucido: è l'unica cosa che dice «ospedale» prima dei letti.
+  // The floor, pale and shiny: it is the only thing that says “hospital” before the beds.
   ctx.fillStyle = '#767d85';
   ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
   ctx.fillStyle = 'rgba(232,238,246,0.1)';
   for (let i = 0; i < 5; i++) {
     ctx.fillRect(px(P, 0.04 + i * 0.21), py(P, 0.62), P.w * 0.03, P.h * 0.38);
   }
-  // I neon del soffitto, in fila verso il fondo.
+  // The ceiling strip lights, in a row towards the back.
   for (let i = 0; i < 3; i++) {
     const u = 0.2 + i * 0.3;
     glow(P, px(P, u), py(P, 0.08), P.h * 0.22, PAPER, 0.16);
     ctx.fillStyle = 'rgba(238,242,248,0.55)';
     ctx.fillRect(px(P, u - 0.06), py(P, 0.06), P.w * 0.12, P.h * 0.016);
   }
-  // I letti, allineati a sinistra. Una tendina, un materasso, un piantone.
+  // The beds, lined up on the left. A curtain, a mattress, a drip stand.
   for (let i = 0; i < beds; i++) {
     const u = close ? -0.1 + i * 0.34 : 0.02 + i * 0.24;
     ctx.fillStyle = '#aeb6c0';
@@ -96,7 +96,7 @@ function corsia(P, opts = {}) {
     ctx.fillRect(px(P, u), py(P, 0.64), P.w * 0.17, P.h * 0.03);
     ctx.fillStyle = 'rgba(180,200,220,0.28)';
     ctx.fillRect(px(P, u + 0.17), py(P, 0.16), P.w * 0.02, P.h * 0.48);
-    // La flebo: un'asta e una sacca. Costa due rettangoli e riempie la corsia.
+    // The drip: a pole and a bag. It costs two rectangles and fills the ward.
     ctx.fillStyle = '#8f979f';
     ctx.fillRect(px(P, u + 0.15), py(P, 0.3), P.w * 0.005, P.h * 0.16);
     ctx.fillStyle = `rgba(226,236,248,${0.5 + hash(i * 3.1) * 0.3})`;
@@ -105,20 +105,20 @@ function corsia(P, opts = {}) {
   vignette(P, 0.42);
 }
 
-/** Un pannello della corsia: fondo, Jeong in piedi, e quello che dice. */
+/** A ward panel: background, Jeong standing, and what he says. */
 function ward(id, lines, opts = {}) {
   return {
     id,
-    // Si chiude da solo. Sette secondi sono una battuta letta con calma, e il
-    // primo tasto la chiude prima: nessuno deve imparare a saltarla a memoria.
+    // It closes on its own. Seven seconds is a line read calmly, and the
+    // first key closes it sooner: nobody should have to learn to skip it from memory.
     hold: opts.hold || 7,
     draw(P) {
       corsia(P, opts);
       figure(P, 'jeong', px(P, opts.at ?? 0.68), py(P, 0.78), unitScale(P, 0.56, 34), 'stand', {
         crop: 34, mood: opts.mood || 'parla',
       });
-      // La cartellina: un rettangolo chiaro all'altezza delle mani. È l'oggetto
-      // del personaggio, e nell'ultima scena è l'unica cosa che cambia.
+      // The clipboard: a pale rectangle at hand height. It is the character's
+      // object, and in the last scene it is the only thing that changes.
       const ctx = P.ctx;
       ctx.fillStyle = opts.folder === false ? 'transparent' : '#e6e9ee';
       if (opts.folder !== false) {
@@ -150,8 +150,8 @@ export const DECIMO = [ward('osp-10', [
   { who: 'Jeong', text: '“Somebody else is counting. I just read it.” (looks at the chart, then at him) “I\'m not telling you to scold you. I\'m telling you because I care about you, and someone cares about you less than I do and pays all the same.”' },
 ], { beds: 2, close: true, hold: 11 })];
 
-// La scena dopo M12. Due pannelli, e il secondo è la cartellina da sola: da lì in
-// poi il giocatore sa chi paga, e le battute dei risvegli non tornano più indietro.
+// The scene after M12. Two panels, and the second is the clipboard alone: from then
+// on the player knows who pays, and the awakening lines never go back.
 export const DOPO_M12 = [
   ward('osp-m12-1', [
     { who: 'Jeong', text: '“You\'ve found out.”' },
@@ -167,7 +167,7 @@ export const DOPO_M12 = [
       const ctx = P.ctx;
       flat(P, '#5f666e');
       glow(P, px(P, 0.5), py(P, 0.4), P.h * 0.6, PAPER, 0.14);
-      // Il letto sotto, e la cartellina appoggiata sopra, girata verso lo schermo.
+      // The bed below, and the clipboard resting on top, turned towards the screen.
       ctx.fillStyle = '#aeb6c0';
       ctx.fillRect(P.x, py(P, 0.6), P.w, P.h * 0.4);
       ctx.fillStyle = '#e8ebf0';
@@ -182,7 +182,7 @@ export const DOPO_M12 = [
       ctx.fillStyle = 'rgba(35,40,48,0.7)';
       ctx.fillText('병원 “성심” · 청구서', px(P, 0.5), py(P, 0.29));
       ctx.textAlign = 'left';
-      // Le righe della fattura: quante ne servono, e non si leggono.
+      // The invoice lines: as many as needed, and they can't be read.
       for (let i = 0; i < 7; i++) {
         ctx.fillStyle = `rgba(60,68,80,${0.28 + hash(i * 4.3) * 0.16})`;
         ctx.fillRect(px(P, 0.23), py(P, 0.35 + i * 0.045), P.w * (0.3 + hash(i * 2.7) * 0.2), P.h * 0.012);
@@ -197,13 +197,13 @@ export const DOPO_M12 = [
   },
 ];
 
-// --- l'aggancio -----------------------------------------------------------------------
+// --- the hook -------------------------------------------------------------------------
 
 /**
- * Un solo iscritto a `respawn`, e tutto il filo sta lì dentro. L'ordine conta per
- * una cosa: `respawnPlayer` emette **dopo** aver spostato il giocatore e stampato
- * i suoi due messaggi, quindi la battuta del direttore arriva in coda a quelli,
- * che è esattamente come è scritta nel copione.
+ * A single subscriber to `respawn`, and the whole thread lives in it. Order matters for
+ * one thing: `respawnPlayer` emits **after** moving the player and printing
+ * its two messages, so the director's line arrives after them,
+ * which is exactly how it is written in the script.
  */
 export function attachHospital(game) {
   game.on('respawn', () => {
@@ -219,8 +219,8 @@ export function attachHospital(game) {
     if (n === 1 && m.playOnce(game, 'ospedale-1', PRIMO)) return;
     if (n === 3 && m.playOnce(game, 'ospedale-3', TERZO)) return;
     if (n === 10 && m.playOnce(game, 'ospedale-10', DECIMO)) return;
-    // Dal decimo in poi dice il numero, e basta. È il momento in cui smette di
-    // far finta, e da lì la riga è sempre la stessa forma con il numero vero.
+    // From the tenth on he says the number, and that's all. It is the moment he stops
+    // pretending, and from there the line is always the same form with the real number.
     say(game, n >= 10 ? `“Mr Seo. ${n}.”` : (RIGHE[n] || `“Mr Seo. ${n}.”`));
   });
 }

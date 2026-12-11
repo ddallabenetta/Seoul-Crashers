@@ -1,23 +1,23 @@
-// «Le sedie arancioni» — l'incontro facoltativo di Busan, fra M10 e M11.
+// “The orange chairs” — the optional encounter in Busan, between M10 and M11.
 //
-// Il copione sta in `docs/storia/05-atto-3.md`. **Non è una missione, non ha un blip, e non lo segnala
-// nessuno**: chi va al terminal dei traghetti di 부산항 prima delle 04:10 e si siede ad aspettare trova
-// qualcuno che aspetta già. È la seconda delle tre occasioni su Dulchae (`story/dulchae.js`), e la sola
-// in cui non c'è nessuno a guardare: il gioco non fa niente per impedirlo e niente per suggerirlo.
+// The script is in `docs/storia/05-atto-3.md`. **It isn't a mission, it has no blip, and nobody
+// signposts it**: whoever goes to the 부산항 ferry terminal before 04:10 and sits down to wait finds
+// someone already waiting. It is the second of the three chances at Dulchae (`story/dulchae.js`), and the only
+// one where nobody is watching: the game does nothing to prevent it and nothing to suggest it.
 //
-// Scelte che il copione non dice, prese con l'utente e da dichiarare:
+// Choices the script doesn't state, made with the user and to be declared:
 //
-//   · **la porta.** Il terminal è un edificio di `world/busan.js`, e i landmark non hanno vetrine. Come
-//     la cella di M7, la sala è una **vetrina inventata** (`id: 'busan-attesa'`) sul lato dell'edificio
-//     che guarda la strada, sempre aperta come il molo. Ci si entra anche prima di M10: è vuota;
-//   · **chi aspetta già.** Fra le 02:30 e le 04:10, a M10 finita, Dulchae è seduto sulla fila di mezzo
-//     (un attore d'interno). Chi entra prima delle 02:30 trova la sala vuota, e **la sedia** a tre posti
-//     dalla sua: sedersi fa passare l'orologio fino alle 03:31, l'ora che dice il narratore, e quando la
-//     tendina si alza lui c'è. Chi entra dopo le 03:31 si siede e basta;
-//   · **dopo i pannelli se ne va camminando** fino alla porta, e lì sparisce. È il momento in cui gli si
-//     può sparare, ma lo si può fare anche prima di sedersi: la scena allora non c'è, ed è il prezzo;
-//   · **«fra M10 e M11»**: la sedia c'è da M10 finita in poi. Quando arriverà M11 (tappa G2) andrà
-//     aggiunto che chi si è già imbarcato non lo trova più.
+//   · **the door.** The terminal is a building from `world/busan.js`, and landmarks have no shopfronts. Like
+//     the M7 cell, the hall is an **invented shopfront** (`id: 'busan-attesa'`) on the side of the building
+//     that faces the street, always open like the pier. You can go in before M10 too: it's empty;
+//   · **who is already waiting.** Between 02:30 and 04:10, once M10 is over, Dulchae sits in the middle row
+//     (an interior actor). Whoever goes in before 02:30 finds the hall empty, and **the chair** three seats
+//     from his: sitting makes the clock run to 03:31, the time the narrator gives, and when the
+//     curtain rises he is there. Whoever comes in after 03:31 just sits down;
+//   · **after the panels he walks away** to the door, and disappears there. It is the moment you can
+//     shoot him, but you can also do it before sitting down: then the scene doesn't happen, and that's the price;
+//   · **“between M10 and M11”**: the chair is there from the end of M10 onwards. When M11 arrives (stage G2) it will need
+//     adding that whoever has already boarded no longer finds him.
 import { WALL } from '../world/interiors.js';
 import { findBusan } from './places.js';
 import { dist } from '../core/math.js';
@@ -31,17 +31,17 @@ import { figure, unitScale } from '../render/pixelkit.js';
 
 const SALA = 'busan-attesa';
 const ATTORE = 'dulchae-terminale';
-/** Da quando Dulchae è già seduto, l'ora del narratore e l'unico traghetto della giornata. */
+/** Since when Dulchae is already sitting, the narrator's time and the day's only ferry. */
 const DA = 2.5;
 const ORA = 3 + 31 / 60;
 const IMBARCO = 4 + 10 / 60;
-/** La fila di mezzo, e i due posti: tre sedie di distanza. Sono quelli di `layouts.waiting`. */
+/** The middle row, and the two seats: three chairs apart. They are the ones in `layouts.waiting`. */
 const FILA = 1;
 const SUO = 1;
 const MIO = 4;
 const ORANGE = '#f08a2a';
 
-/** Il centro di una sedia della sala, in coordinate della pianta (`interiors.js`, `waiting`). */
+/** The centre of one of the hall's chairs, in floor-plan coordinates (`interiors.js`, `waiting`). */
 function sedia(f, fila, posto) {
   const sw = 22;
   const gap = 9;
@@ -51,8 +51,8 @@ function sedia(f, fila, posto) {
 
 let _sala;
 /**
- * La vetrina che non c'è, sul lato del terminal più vicino alla strada. Torna `null` se Busan non c'è.
- * Si ricava e non si salva, come tutti gli indirizzi della storia (§4).
+ * The shopfront that doesn't exist, on the side of the terminal nearest the street. Returns `null` if Busan isn't there.
+ * It is derived, not saved, like every address in the story (§4).
  */
 function sala(game) {
   if (_sala?.city === game.city) return _sala.shop;
@@ -82,7 +82,7 @@ function sala(game) {
 }
 
 const nellOra = (h) => h >= DA && h < IMBARCO;
-/** L'incontro è ancora da fare: M10 finita, la scena mai vista, lui vivo. */
+/** The encounter is still to happen: M10 over, the scene never seen, him alive. */
 const possibile = (game) => game.missions.isDone('m10') && !game.missions.flag('sedie') && dulchaeVivo(game);
 
 function definisci(game) {
@@ -93,7 +93,7 @@ function definisci(game) {
   });
 }
 
-/** Il suo pedone sul piano, se c'è; altrimenti lo mette (è «già lì» quando la tendina si alza). */
+/** His pedestrian on the floor, if there is one; otherwise it places him (he is “already there” when the curtain rises). */
 function inSala(game, f) {
   let d = f.people.find((p) => p.actor === ATTORE);
   if (d) return d;
@@ -106,7 +106,7 @@ function inSala(game, f) {
 export function attachTerminale(game) {
   const M = game.missions;
 
-  // La porta. Sempre aperta: è un terminal, e di notte c'è la luce accesa.
+  // The door. Always open: it's a terminal, and at night the lights are on.
   const porta = {
     id: 'sala-porta', key: 'E', text: 'go into the 대합실 · waiting room', reach: 44, x: 0, y: 0,
     when: (g) => {
@@ -118,7 +118,7 @@ export function attachTerminale(game) {
     },
     run: () => {
       const s = sala(game);
-      // **Prima** di entrare: è `showFloor` che mette in sala i personaggi nominati.
+      // **Before** going in: it's `showFloor` that places the named characters in the hall.
       if (possibile(game) && nellOra(game.dayCycle.hour)) definisci(game);
       else if (!game.actors.isDead(ATTORE)) game.actors.undefine(ATTORE);
       game.shops.enter(s, game);
@@ -133,7 +133,7 @@ export function attachTerminale(game) {
       const f = game.shops.floor;
       if (!f) return;
       const h = game.dayCycle.hour;
-      // Fra le 03:31 e l'imbarco ci si siede e basta; prima, l'orologio gira fino alle 03:31.
+      // Between 03:31 and boarding you just sit; before that, the clock runs to 03:31.
       if (!(h >= ORA && h < IMBARCO)) {
         const wait = (((ORA - h) % 24) + 24) % 24;
         game.dayCycle.advance(wait);
@@ -145,7 +145,7 @@ export function attachTerminale(game) {
       if (!d || d.dead) return;
       M.playOnce(game, 'sedie', PANNELLI, () => {
         M.setFlag('sedie');
-        // Se ne va camminando, prima che aprano l'imbarco: adesso è un uomo qualunque.
+        // He walks away before boarding opens: now he's just any man.
         d.home = { x: f.entry.x, y: f.entry.y - 12 };
         d.baseSpeed = 52;
         via.d = d;
@@ -160,7 +160,7 @@ export function attachTerminale(game) {
     posto.y = p.y;
   });
 
-  // Chi se ne va. Arrivato alla porta sparisce: non esce in strada, perché non lo si rivede più fino a M12.
+  // The one leaving. Once at the door he disappears: he doesn't go out into the street, because he isn't seen again until M12.
   const via = {
     id: 'sala-uscita', d: null, when: () => false,
     tick: () => {
@@ -179,9 +179,9 @@ export function attachTerminale(game) {
   M.standing(via);
 }
 
-// --- i pannelli --------------------------------------------------------------------------------
+// --- the panels --------------------------------------------------------------------------------
 
-/** Il pavimento lucido della sala: grigio-azzurro, con il riflesso della luce del soffitto. */
+/** The hall's shiny floor: blue-grey, with the reflection of the ceiling lights. */
 function sala3(P, horizon) {
   const ctx = P.ctx;
   wash(P, '#2d343e', '#1a1f27', horizon);
@@ -190,7 +190,7 @@ function sala3(P, horizon) {
   g.addColorStop(1, '#2a3038');
   ctx.fillStyle = g;
   ctx.fillRect(P.x, py(P, horizon), P.w, P.h * (1 - horizon));
-  // Le piastrelle: righe che si allargano verso chi guarda.
+  // The tiles: lines widening towards the viewer.
   ctx.strokeStyle = 'rgba(200,215,230,0.07)';
   ctx.lineWidth = 1;
   for (let i = 1; i < 7; i++) {
@@ -200,7 +200,7 @@ function sala3(P, horizon) {
     ctx.lineTo(P.x + P.w, y);
     ctx.stroke();
   }
-  // Le lampade al soffitto, riflesse sul pavimento.
+  // The ceiling lamps, reflected on the floor.
   for (const u of [0.22, 0.5, 0.78]) {
     ctx.fillStyle = 'rgba(232,240,248,0.75)';
     ctx.fillRect(px(P, u - 0.06), py(P, 0.04), P.w * 0.12, P.h * 0.012);
@@ -209,25 +209,25 @@ function sala3(P, horizon) {
   }
 }
 
-/** Una fila di sedie di plastica, vista di fronte: schienale e seduta in un pezzo solo. */
+/** A row of plastic chairs, seen from the front: back and seat in a single piece. */
 function filaSedie(P, x0, y, n, w, gap) {
   const ctx = P.ctx;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * (w + gap);
     ctx.fillStyle = '#b85f17';
-    ctx.fillRect(x, y - w * 0.95, w, w * 0.95);            // lo schienale
+    ctx.fillRect(x, y - w * 0.95, w, w * 0.95);            // the back
     ctx.fillStyle = ORANGE;
     ctx.fillRect(x + w * 0.06, y - w * 0.9, w * 0.88, w * 0.8);
     ctx.fillStyle = '#d0741f';
-    ctx.fillRect(x - w * 0.04, y - w * 0.12, w * 1.08, w * 0.22); // la seduta
+    ctx.fillRect(x - w * 0.04, y - w * 0.12, w * 1.08, w * 0.22); // the seat
   }
-  // La trave d'acciaio sotto, che le tiene in fila.
+  // The steel beam underneath that holds them in a row.
   ctx.fillStyle = '#6d7682';
   ctx.fillRect(x0 - w * 0.1, y + w * 0.1, n * (w + gap) - gap + w * 0.2, w * 0.08);
   for (const u of [0.1, 0.9]) ctx.fillRect(x0 + (n * (w + gap)) * u, y + w * 0.18, w * 0.1, w * 0.45);
 }
 
-/** Il distributore acceso: l'unica luce calda della sala. */
+/** The lit vending machine: the only warm light in the hall. */
 function distributore(P, x, y, w, h) {
   const ctx = P.ctx;
   glow(P, x + w / 2, y + h * 0.4, w * 1.6, '#d8f0ff', 0.18);
@@ -246,7 +246,7 @@ function distributore(P, x, y, w, h) {
   ctx.fillRect(x + w * 0.15, y + h * 0.75, w * 0.5, h * 0.1);
 }
 
-/** Un avambraccio sul bracciolo, con la mano: la manica nera del bomber e la pelle. */
+/** A forearm on the armrest, with the hand: the bomber jacket's black sleeve and the skin. */
 function braccio(P, x, y, w, flip) {
   const ctx = P.ctx;
   const s = flip ? -1 : 1;
@@ -254,10 +254,10 @@ function braccio(P, x, y, w, flip) {
   ctx.fillRect(flip ? x - w : x, y - w * 0.14, w, w * 0.28);
   ctx.fillStyle = '#2a2d36';
   ctx.fillRect(flip ? x - w : x, y - w * 0.14, w, w * 0.06);
-  // Il polsino a coste.
+  // The ribbed cuff.
   ctx.fillStyle = '#23262e';
   ctx.fillRect(x + s * w * 0.02 - (flip ? w * 0.08 : 0), y - w * 0.15, w * 0.08, w * 0.3);
-  // La mano, aperta e ferma sul bracciolo.
+  // The hand, open and still on the armrest.
   ctx.fillStyle = '#d9a982';
   const hx = flip ? x - w - w * 0.34 : x + w;
   ctx.fillRect(hx, y - w * 0.12, w * 0.34, w * 0.24);
@@ -267,14 +267,14 @@ function braccio(P, x, y, w, flip) {
 
 export const PANNELLI = [
   {
-    // La sala, di fronte. Le tre file di sedie, il distributore acceso in fondo, e due uomini sulla
-    // stessa fila **a tre sedie di distanza**, con lo stesso bomber. Sono piccoli apposta: si contano
-    // le sedie prima di guardarli in faccia.
+    // The hall, from the front. The three rows of chairs, the lit vending machine at the back, and two men in the
+    // same row **three chairs apart**, in the same bomber jacket. They are small on purpose: you count
+    // the chairs before looking them in the face.
     id: 'sedie-1',
     draw(P) {
       sala3(P, 0.42);
       const ctx = P.ctx;
-      // La vetrata sul molo, buia: di là c'è solo il traghetto con le luci di posizione.
+      // The glass wall onto the pier, dark: beyond it there is only the ferry with its navigation lights.
       ctx.fillStyle = '#0b1220';
       ctx.fillRect(px(P, 0.04), py(P, 0.1), P.w * 0.62, P.h * 0.28);
       ctx.fillStyle = '#3c4654';
@@ -289,7 +289,7 @@ export const PANNELLI = [
       const gap = P.w * 0.012;
       const x0 = px(P, 0.5) - (6 * w + 5 * gap) / 2;
       filaSedie(P, x0 + w * 0.3, py(P, 0.52), 6, w * 0.8, gap * 0.8);
-      // La fila di mezzo, e loro due: al secondo posto e al quinto.
+      // The middle row, and the two of them: in the second seat and the fifth.
       const k = unitScale(P, 0.24, 40);
       const yy = py(P, 0.7);
       filaSedie(P, x0, yy, 6, w, gap);
@@ -302,14 +302,14 @@ export const PANNELLI = [
     },
   },
   {
-    // A mezzo busto, tutti e due di fronte, **nessuno voltato verso l'altro**: guardano la vetrata.
-    // È lo stesso pannello due volte, e l'unica differenza è chi parla.
+    // Half-length, both facing forward, **neither turned towards the other**: they look at the glass wall.
+    // It is the same panel twice, and the only difference is who is speaking.
     id: 'sedie-2',
     draw(P) {
       sala3(P, 0.5);
       const ctx = P.ctx;
       const k = unitScale(P, 0.42, 34);
-      // Gli schienali dietro di loro: tre sedie vuote in mezzo.
+      // The chair backs behind them: three empty chairs in between.
       for (let i = 0; i < 5; i++) {
         ctx.fillStyle = i % 4 === 0 ? '#b85f17' : ORANGE;
         ctx.fillRect(px(P, 0.06 + i * 0.18), py(P, 0.2), P.w * 0.15, P.h * 0.32);
@@ -326,15 +326,15 @@ export const PANNELLI = [
     },
   },
   {
-    // I braccioli. Quattro mani appoggiate, due per uomo, e **nessuna destra è in tasca**: è la sola
-    // tavola del gioco in cui la mano di Dulchae si vede.
+    // The armrests. Four hands resting, two per man, and **no right hand is in a pocket**: it is the only
+    // board in the game in which Dulchae's hand can be seen.
     id: 'sedie-3',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#3a414b', '#22272f', 1);
       const y1 = py(P, 0.14);
       const y2 = py(P, 0.3);
-      // Due braccioli d'acciaio su plastica arancione, a sinistra e a destra.
+      // Two steel armrests on orange plastic, left and right.
       for (const [x, w] of [[px(P, 0.04), P.w * 0.4], [px(P, 0.56), P.w * 0.4]]) {
         ctx.fillStyle = ORANGE;
         ctx.fillRect(x, py(P, 0.05), w, P.h * 0.36);
@@ -360,13 +360,13 @@ export const PANNELLI = [
     },
   },
   {
-    // Lui che se ne va prima che aprano l'imbarco, di spalle verso la porta: la banda rossa è l'ultima
-    // cosa. Jae-min resta seduto, piccolo, in mezzo alla fila arancione.
+    // Him leaving before boarding opens, his back to us, towards the door: the red band is the last
+    // thing. Jae-min stays seated, small, in the middle of the orange row.
     id: 'sedie-4',
     draw(P) {
       sala3(P, 0.46);
       const ctx = P.ctx;
-      // La porta in fondo, aperta sulla notte del molo.
+      // The door at the back, open onto the night of the pier.
       ctx.fillStyle = '#0a0f18';
       ctx.fillRect(px(P, 0.62), py(P, 0.12), P.w * 0.14, P.h * 0.34);
       ctx.strokeStyle = '#8b96a5';
