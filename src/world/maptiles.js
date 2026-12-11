@@ -1,14 +1,14 @@
-// Carta a tasselli: la stessa città di `maptexture.js`, ma disegnata a pezzi da
-// 256 px a quattro livelli di dettaglio, ciascuno solo quando lo si guarda. La texture
-// unica copre sedicimila pixel di mondo con milleduecento di carta: bastava per la
-// vista d'insieme, non per la minimappa né per una mappa che si apre sul quartiere.
-// Resta sotto come ripiego finché un tassello non è pronto.
+// Tiled map: the same city as `maptexture.js`, but drawn in 256 px pieces
+// at four levels of detail, each one only when it is looked at. The single
+// texture covers sixteen thousand world pixels with twelve hundred map pixels: enough for
+// the overview, not for the minimap nor for a map that opens on the neighbourhood.
+// It stays underneath as a fallback until a tile is ready.
 import { MAP_W, MAP_H } from './maptexture.js';
 import { SUN } from '../render/camera.js';
 import { BIOMI } from './campagna.js';
 
 const TILE = 256;
-// px di carta per px di mondo, dal più largo al più fitto.
+// map px per world px, from the coarsest to the finest.
 export const LEVELS = [0.05, 0.16, 0.4, 1.0];
 const CACHE_MAX = 180;
 const FRAME_BUDGET_MS = 7;
@@ -40,7 +40,7 @@ export class MapTiles {
     this.queued = new Set();
     this.frame = 0;
     this.spent = 0;
-    // Alberi a secchi: sono migliaia e un tassello ne vuole solo quelli suoi.
+    // Trees in buckets: there are thousands and a tile only wants its own.
     this.treeCell = 800;
     this.trees = new Map();
     for (const p of city.props || []) {
@@ -52,16 +52,16 @@ export class MapTiles {
     }
   }
 
-  /** Livello giusto per una scala in px reali di schermo per px di mondo. */
+  /** The right level for a scale in real screen px per world px. */
   levelFor(scale) {
     for (let l = 0; l < LEVELS.length; l++) if (LEVELS[l] >= scale * 0.85) return l;
     return LEVELS.length - 1;
   }
 
   /**
-   * Disegna la finestra di mondo che parte da (wx, wy) a `scale` px locali per px
-   * di mondo, nel rettangolo (x, y, w, h) del contesto. La scala reale (dpr,
-   * minimappa rimpicciolita) si legge dalla trasformazione corrente.
+   * Draws the world window starting at (wx, wy) at `scale` local px per world
+   * px, into the context rectangle (x, y, w, h). The real scale (dpr,
+   * shrunken minimap) is read from the current transform.
    */
   draw(ctx, wx, wy, scale, x, y, w, h) {
     const city = this.city;
@@ -74,7 +74,7 @@ export class MapTiles {
     ctx.fillStyle = MAP_STYLE.land;
     ctx.fillRect(x, y, w, h);
     ctx.imageSmoothingEnabled = true;
-    // Ripiego: la texture intera, sempre sotto. Costa un drawImage.
+    // Fallback: the whole texture, always underneath. It costs one drawImage.
     const kx = MAP_W / city.w;
     const ky = MAP_H / city.h;
     ctx.drawImage(this.base, wx * kx, wy * ky, (w / scale) * kx, (h / scale) * ky, x, y, w, h);
@@ -100,7 +100,7 @@ export class MapTiles {
           ctx.drawImage(t, Math.floor(sx), Math.floor(sy), Math.ceil(sz + sx - Math.floor(sx)) + 1, Math.ceil(sz + sy - Math.floor(sy)) + 1);
           continue;
         }
-        // Il padre già pronto copre il buco meglio della texture intera.
+        // A parent that is already ready covers the hole better than the whole texture.
         for (let pl = l - 1; pl >= 0; pl--) {
           const ps = TILE / LEVELS[pl];
           const pi = Math.floor((i * span) / ps);
@@ -116,7 +116,7 @@ export class MapTiles {
     ctx.restore();
   }
 
-  /** Il tassello se è pronto; altrimenti lo mette in coda e prova a farlo subito. */
+  /** The tile if it's ready; otherwise it is queued and an attempt is made to build it at once. */
   get(l, i, j, priority = 0) {
     const key = `${l}:${i}:${j}`;
     const hit = this.cache.get(key);
@@ -131,7 +131,7 @@ export class MapTiles {
     return null;
   }
 
-  /** Una volta per frame: costruisce i tasselli in coda entro un tetto di tempo. */
+  /** Once per frame: builds the queued tiles within a time budget. */
   tick() {
     this.frame++;
     if (!this.queue.length) return;
@@ -145,7 +145,7 @@ export class MapTiles {
       this.cache.set(q.key, { canvas: this.build(q.l, q.i, q.j), used: this.frame });
       built++;
     }
-    // Una coda vecchia è fatta di tasselli che nessuno guarda più.
+    // An old queue is made of tiles nobody is looking at any more.
     if (this.queue.length > 64) {
       for (const q of this.queue.splice(64)) this.queued.delete(q.key);
     }
@@ -167,10 +167,10 @@ export class MapTiles {
     c.width = TILE;
     c.height = TILE;
     const g = c.getContext('2d');
-    const px = 1 / s; // un pixel di carta, in unità di mondo
+    const px = 1 / s; // one map pixel, in world units
     const inside = (bx, by, bw, bh, pad = 0) => bx + bw > x0 - pad && bx < x1 + pad && by + bh > y0 - pad && by < y1 + pad;
 
-    // Terra e biomi: un campo morbido, campionato largo e ingrandito con lo smussamento.
+    // Land and biomes: a smooth field, sampled coarsely and enlarged with smoothing.
     this.field(g, 20, x0, y0, span, (wx, wy) => {
       const u = city.urbanAt ? city.urbanAt(wx, wy) : 1;
       if (u >= 0.26) return MAP_STYLE.land;
@@ -180,13 +180,13 @@ export class MapTiles {
 
     g.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
 
-    // Isolati e i loro spazi aperti.
+    // Blocks and their open spaces.
     for (const b of city.blocks) {
       if (!inside(b.x, b.y, b.w, b.h)) continue;
       g.fillStyle = MAP_STYLE[b.type] || MAP_STYLE.block;
       rrect(g, b.x, b.y, b.w, b.h, Math.min(10, b.w / 6, b.h / 6));
       g.fill();
-      // Il marciapiede: un filo più chiaro sul bordo, che stacca l'isolato dalla strada.
+      // The pavement: a slightly lighter edge that sets the block apart from the street.
       if (s >= 0.4 && b.type === 'urban') {
         g.strokeStyle = 'rgba(160,170,185,0.13)';
         g.lineWidth = Math.max(4, 2 * px);
@@ -205,7 +205,7 @@ export class MapTiles {
       }
     }
 
-    // Acqua sopra gli isolati: le banchine finiscono dove comincia il fiume.
+    // Water above the blocks: the quays end where the river begins.
     this.water(g, x0, y0, span);
 
     for (const p of city.piers || []) {
@@ -224,8 +224,8 @@ export class MapTiles {
       g.fillRect(t.x, t.y, t.w, t.h);
     }
 
-    // Strade in due passate: prima tutti i bordi, poi tutti i pieni, così gli
-    // incroci restano puliti invece di avere il bordo di una strada sopra l'altra.
+    // Roads in two passes: first all the edges, then all the fills, so
+    // junctions stay clean instead of having one road's edge on top of another.
     const urban = city.urbanAt || (() => 1);
     const segs = [];
     const pad = 160;
@@ -275,8 +275,8 @@ export class MapTiles {
       curvePath(k);
       g.stroke();
     }
-    // Mezzeria tratteggiata dei viali al dettaglio fitto: dice da che parte scorre
-    // la città senza competere col giallo dell'itinerario.
+    // Dashed centre line on avenues at fine detail: it shows which way
+    // the city flows without competing with the yellow of the route.
     if (s >= 1) {
       g.strokeStyle = 'rgba(205,212,224,0.16)';
       g.lineWidth = 2 * px;
@@ -290,8 +290,8 @@ export class MapTiles {
       }
       g.setLineDash([]);
     }
-    // Mezzeria delle superstrade al dettaglio fitto: è quello che le fa leggere
-    // come superstrade e non come viali larghi.
+    // Centre line on expressways at fine detail: it's what makes them read
+    // as expressways and not as wide avenues.
     if (s >= 1) {
       g.strokeStyle = 'rgba(20,24,30,0.55)';
       g.lineWidth = 2 * px;
@@ -323,10 +323,10 @@ export class MapTiles {
       g.setLineDash([]);
     }
 
-    // Rilievo, sopra terra e strade e sotto gli edifici.
+    // Relief, above land and roads and below the buildings.
     this.relief(g, x0, y0, span);
 
-    // Alberi: puntini verdi al dettaglio medio e fitto.
+    // Trees: green dots at medium and fine detail.
     if (s >= 0.4) {
       const c0 = Math.floor((x0 - 40) / this.treeCell), c1 = Math.floor((x1 + 40) / this.treeCell);
       const r0 = Math.floor((y0 - 40) / this.treeCell), r1 = Math.floor((y1 + 40) / this.treeCell);
@@ -344,8 +344,8 @@ export class MapTiles {
       }
     }
 
-    // Edifici: un'ombra corta dalla parte opposta al sole e il tetto, tinto appena
-    // col colore vero del palazzo. Più alto è, più chiaro: lo skyline si legge.
+    // Buildings: a short shadow on the side away from the sun and the roof, barely tinted
+    // with the building's real colour. The taller it is, the lighter: the skyline reads.
     const sh = Math.max(px * 1.4, 1);
     for (const b of city.buildings) {
       if (b.isBelt || !inside(b.x, b.y, b.w, b.h, 60)) continue;
@@ -366,7 +366,7 @@ export class MapTiles {
     return c;
   }
 
-  /** Un campo di colori campionato su una griglia n×n e steso liscio sul tassello. */
+  /** A colour field sampled on an n×n grid and spread smoothly over the tile. */
   field(g, n, x0, y0, span, colorAt) {
     const src = document.createElement('canvas');
     src.width = n;
@@ -420,8 +420,8 @@ export class MapTiles {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    // La riva è la stessa maschera più chiara spostata di un soffio nei quattro
-    // versi: sotto l'acqua resta un filo di bordo, come sulle carte.
+    // The shore is the same mask, lighter, shifted a hair in the four
+    // directions: under the water a thin edge remains, as on paper maps.
     const shore = mask(parseHex(MAP_STYLE.shore));
     for (const [ox, oy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]]) g.drawImage(shore, at + ox, at + oy, sz, sz);
     g.drawImage(mask(parseHex(MAP_STYLE.water)), at, at, sz, sz);
@@ -448,8 +448,8 @@ export class MapTiles {
         let lit = (dzdx * SUN.x + dzdy * SUN.y) / 0.07;
         if (lit > 1) lit = 1; else if (lit < -1) lit = -1;
         if (Math.abs(lit) > 0.02) flat = false;
-        // Ombra e luce come veli separati: il soft-light su una carta scura
-        // schiariva tutto, strade comprese, e la città sembrava nella nebbia.
+        // Shadow and light as separate veils: soft-light on a dark map
+        // lightened everything, roads included, and the city looked as if it were in fog.
         const o = (j * n + i) * 4;
         const v = lit > 0 ? 255 : 0;
         d[o] = d[o + 1] = d[o + 2] = v;
@@ -470,7 +470,7 @@ export class MapTiles {
   }
 }
 
-// Colori degli spazi aperti dentro gli isolati; 'own' usa il colore dell'arredo, scurito.
+// Colours of the open spaces inside the blocks; 'own' uses the furniture colour, darkened.
 const DECOR = {
   grass: '#253f2a', paddy: '#2c4430', pond: MAP_STYLE.water, plaza: '#2c3139',
   court: '#2b3a40', sandpit: '#3a3628', dirt: '#33302a', plots: '#2f3a24', path: '#2e333a',

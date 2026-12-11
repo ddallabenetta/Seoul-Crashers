@@ -1,12 +1,12 @@
-// Incontri (§5.51): quello che si fa con la gente per strada, e due fatti piccoli
-// che chiedono una mano invece di passarti accanto. Daniel: «mancano interazioni con
-// gli NPC: eventi casuali, poterci interagire».
+// Encounters (§5.51): what you do with people in the street, and two small events
+// that ask for a hand instead of walking past you. Daniel: “there's no interaction with
+// the NPCs: random events, being able to interact with them”.
 //
-// Come `life.js`, **nessuna entità nuova**: il passante è un pedone di `game.peds`,
-// la sua battuta è la nuvoletta che `scene.drawBubble` disegna già (`talkT`) più una
-// riga nell'HUD, l'auto in panne è un'auto in sosta. Il tasto è `F` a piedi (lo
-// stesso che i controlli touch mandano col bottone d'azione) e `G` per rapinare,
-// solo con un'arma da fuoco in mano.
+// Like `life.js`, **no new entity**: the passer-by is a pedestrian from `game.peds`,
+// their line is the speech bubble `scene.drawBubble` already draws (`talkT`) plus a
+// line in the HUD, the broken-down car is a parked car. The key is `F` on foot (the
+// same one the touch controls send with the action button) and `G` to rob,
+// only with a firearm in hand.
 import { Rng } from '../core/rng.js';
 import { createVehicle } from './vehicle.js';
 import { createPed } from './pedestrians.js';
@@ -18,17 +18,17 @@ import { dist } from '../core/math.js';
 
 export const ENCOUNTER = {
   on: true,
-  reach: 46,            // px: da quanto vicino si parla con qualcuno
-  every: [40, 80],      // s fra un fatto e il successivo
-  snatchLife: 55,       // s prima che lo scippatore la faccia franca
+  reach: 46,            // px: how close you have to be to talk to someone
+  every: [40, 80],      // s between one event and the next
+  snatchLife: 55,       // s before the snatcher gets away with it
   breakdownLife: 100,
-  fixTime: 2.4,         // s di mani nel cofano
-  robHeat: 12,          // calore del ricercato per una rapina a un passante: una stella
+  fixTime: 2.4,         // s of hands under the bonnet
+  robHeat: 12,          // wanted heat for robbing a passer-by: one star
   reward: { snatch: 20000, breakdown: 12000, photo: 3000 },
 };
 
-// Le battute. Poche per tipo e dette una alla volta: chi parla con lo stesso
-// passante tre volte sente tre righe diverse, poi lui ha da fare.
+// The lines. A few per type, said one at a time: whoever talks to the same
+// passer-by three times hears three different lines, then they have things to do.
 const LINES = {
   civil: [
     'Nice day, huh? For Seoul, I mean.',
@@ -67,7 +67,7 @@ const RAIN = ['No umbrella? Brave.', 'Three days of rain. The Han must be happy.
 const BUSY = 'I\'m busy, sorry.';
 const SCARED = 'Leave me alone! I\'m calling the police!';
 
-/** Chi si può fermare per strada: non chi ha un ruolo, un nome o un'arma puntata. */
+/** Who can be stopped in the street: not someone with a role, a name or a gun pointed at them. */
 function free(p) {
   return p && !p.dead && !p.gone && !p.cop && !p.hostile && !p.actor && !p.role && !p.turf
     && !p.dealer && !p.escort && p.state !== 'errand' && p.state !== 'post' && !(p.panic > 0) && !p.encounter;
@@ -82,7 +82,7 @@ export class EncounterSystem {
   constructor(city, rng = new Rng(20261211)) {
     this.city = city;
     this.rng = rng;
-    this.actions = [];          // a portata, ricostruiti ogni frame per l'HUD
+    this.actions = [];          // within reach, rebuilt every frame for the HUD
     this.event = null;
     this.eventT = rng.range(20, 35);
   }
@@ -100,7 +100,7 @@ export class EncounterSystem {
     if (this.event) this.updateEvent(dt, game);
     else this.maybeStart(dt, game);
     if (!pl.onFoot || pl.dying) return;
-    // Un punto della missione o un cortile vicino vincono: il tasto è lo stesso.
+    // A nearby mission point or yard wins: the key is the same.
     if (game.missions?.actions.length || game.turfs?.actions.length) return;
 
     const ev = this.event;
@@ -136,7 +136,7 @@ export class EncounterSystem {
     return best;
   }
 
-  /** Fermo, girato verso di te, con la nuvoletta: per strada è così che si vede una chiacchierata. */
+  /** Standing still, turned towards you, with the bubble: in the street, that's what a chat looks like. */
   face(p, game, secs = 2.6) {
     const pl = game.player;
     p.state = 'idle';
@@ -153,7 +153,7 @@ export class EncounterSystem {
   talk(p, game) {
     const rng = this.rng;
     if (game.wanted.level > 0) {
-      // Chi ha la polizia alle calcagna non attacca bottone: la gente scappa.
+      // Someone with the police on their heels doesn't strike up conversation: people run away.
       p.panic = 4;
       p.fleeFromX = game.player.x; p.fleeFromY = game.player.y;
       this.say(game, 'Passer-by', SCARED, 2.4);
@@ -168,7 +168,7 @@ export class EncounterSystem {
       return;
     }
     if (p.kind === 'gangster' && rng.chance(0.3)) {
-      // Un teppista a cui si rivolge la parola a volte la prende male.
+      // A thug you speak to sometimes takes it badly.
       p.hostile = true;
       p.state = 'hostile';
       this.say(game, 'Thug', 'What are you looking at? 뭘 봐? I\'ll show you.', 2.6);
@@ -179,7 +179,7 @@ export class EncounterSystem {
     const pool = (LINES[p.kind] || LINES.civil).slice();
     if (game.isNight) pool.push(...NIGHT);
     if (game.dayCycle.rain > 0.3) pool.push(...RAIN);
-    // Un fatto di cronaca in corso qui vicino: la gente ne parla.
+    // A news event under way nearby: people talk about it.
     const near = (game.life?.events || []).find((e) => dist(e.x, e.y, p.x, p.y) < 1400);
     if (near && rng.chance(0.6)) pool.length = 0, pool.push(near.kind === 'rob' ? `Did you hear? Someone's robbing a shop, off to the ${this.compass(p, near)}.` : `Gunshots, off to the ${this.compass(p, near)}. The gangs again.`);
     const who = { office: 'Office worker', student: 'Student', tourist: 'Tourist', worker: 'Worker', gangster: 'Thug' }[p.kind] || 'Passer-by';
@@ -209,11 +209,11 @@ export class EncounterSystem {
     p.fleeFromX = pl.x; p.fleeFromY = pl.y;
     game.audio?.pickup?.('ammo');
     game.hud.toast(`Robbery: +${won(amt)}`, 2);
-    // La vittima chiama il 112 appena gira l'angolo.
+    // The victim calls 112 as soon as they turn the corner.
     game.wanted.add(ENCOUNTER.robHeat, game);
   }
 
-  // --- fatti ----------------------------------------------------------------
+  // --- events --------------------------------------------------------------
 
   maybeStart(dt, game) {
     this.eventT -= dt;
@@ -225,9 +225,9 @@ export class EncounterSystem {
   }
 
   /**
-   * 소매치기. Uno scippatore strappa la borsa a un passante **in vista** (il fatto
-   * deve succedere davanti al giocatore, o non esiste) e scappa. Colpirlo, o
-   * fermarlo, gliela fa cadere: chi riporta la borsa alla vittima ha la ricompensa.
+   * 소매치기. A snatcher grabs a passer-by's bag **in view** (the event
+   * must happen in front of the player, or it doesn't exist) and runs. Hitting him, or
+   * stopping him, makes him drop it: whoever brings the bag back to the victim gets the reward.
    */
   startSnatch(game) {
     const pl = game.player;
@@ -246,7 +246,7 @@ export class EncounterSystem {
     thief.encounter = 'thief';
     thief.panic = ENCOUNTER.snatchLife;
     thief.fleeFromX = victim.x; thief.fleeFromY = victim.y;
-    thief.baseSpeed *= 0.82;   // abbastanza lento da essere raggiunto di corsa
+    thief.baseSpeed *= 0.82;   // slow enough to be caught on foot
     game.peds.push(thief);
     victim.encounter = 'victim';
     victim.state = 'idle';
@@ -259,23 +259,23 @@ export class EncounterSystem {
   }
 
   /**
-   * 고장. Un'auto ferma in uno stallo col cofano che fuma e il guidatore accanto.
-   * Una mano e riparte, e il guidatore ringrazia col portafoglio.
+   * 고장. A car stopped in a bay with a smoking bonnet and the driver beside it.
+   * Lend a hand and it starts again, and the driver says thanks with their wallet.
    */
   startBreakdown(game) {
     const pl = game.player;
     const ok = (x, y) => { const d = dist(x, y, pl.x, pl.y); return d > 260 && d < 1100; };
     const spots = (game.traffic?.parkingSpots || []).filter((q) => !q.taken && ok(q.x, q.y));
-    // Gli stalli lungo le vie sono pochi (un centinaio in tutta la Corea): valgono
-    // anche i parcheggi degli isolati composti (§5.47), col cortile asfaltato.
+    // The bays along the streets are few (about a hundred in the whole of Korea): the
+    // car parks of composite blocks (§5.47), with their tarmac yard, count too.
     for (const b of this.city.blocks) {
       const c = b.use === 'parking' && b.courtyard;
       if (c && c.w > 120 && c.h > 80 && ok(c.x + c.w / 2, c.y + c.h / 2)) {
         spots.push({ x: c.x + c.w / 2, y: c.y + c.h / 2, angle: c.w > c.h ? 0 : Math.PI / 2, lot: true });
       }
     }
-    // Altrimenti a lato di un'arteria, sulla corsia esterna e lontano dagli incroci,
-    // con le quattro frecce: chi arriva dietro la scansa (`traffic.laneLogic`).
+    // Otherwise beside an arterial road, in the outer lane and away from junctions,
+    // with the hazard lights on: whoever comes up behind swerves round it (`traffic.laneLogic`).
     if (!spots.length) {
       const edges = this.city.graph.edgesNear(pl.x, pl.y, 900).filter((e) => e.arterial && !e.curve && e.len > 420);
       const e = edges.length ? this.rng.pick(edges) : null;
@@ -297,7 +297,7 @@ export class EncounterSystem {
     game.vehicles.push(car);
     const spec = VEHICLE_TYPES[car.kind];
     const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
-    // Il guidatore sta sul lato del marciapiede, dove c'è il cofano aperto e non il traffico.
+    // The driver stands on the pavement side, where the open bonnet is and not the traffic.
     const sx = -sin * (spec.wid * 0.5 + 16), sy = cos * (spec.wid * 0.5 + 16);
     const side = game.city.isOnRoad?.(car.x + sx, car.y + sy) ? -1 : 1;
     const driver = createPed('civil', car.x + sx * side + cos * spec.len * 0.3, car.y + sy * side + sin * spec.len * 0.3, this.rng);
@@ -320,7 +320,7 @@ export class EncounterSystem {
       if (!victim || victim.dead || victim.gone) { this.endEvent(game, false); return; }
       victim.idleT = Math.max(victim.idleT, 1);
       if (!ev.bag && (thief.dead || thief.gone || thief.hp < thief.maxHp || dist(thief.x, thief.y, pl.x, pl.y) < 22)) {
-        // Colpito o raggiunto: molla la borsa e scappa a mani vuote.
+        // Hit or caught: he lets go of the bag and runs off empty-handed.
         ev.bag = true;
         if (!thief.dead) { thief.panic = 8; thief.fleeFromX = pl.x; thief.fleeFromY = pl.y; }
         thief.encounter = null;
@@ -345,7 +345,7 @@ export class EncounterSystem {
         game.fx?.addSmoke(car.x + Math.cos(car.angle) * spec.len * 0.38, car.y + Math.sin(car.angle) * spec.len * 0.38, 1, 0.6);
       }
       if (ev.t < 1.5 || ev.fix > 0) driver.talkT = Math.max(driver.talkT, 0.5);
-      // La mano si dà restando lì: allontanarsi interrompe e il lavoro riparte da zero.
+      // You lend a hand by staying there: walking away interrupts it and the work starts again from scratch.
       if (ev.fix > 0) {
         if (!pl.onFoot || dist(pl.x, pl.y, car.x, car.y) > 90) { ev.fix = 0; return; }
         ev.fix += dt;
@@ -387,7 +387,7 @@ export class EncounterSystem {
     game.player.money += ENCOUNTER.reward.breakdown;
     this.say(game, 'Driver', `It starts! You're a wizard. Here, take this at least. (+${won(ENCOUNTER.reward.breakdown)})`, 3.2);
     game.stats && (game.stats.goodDeeds = (game.stats.goodDeeds || 0) + 1);
-    // Il guidatore sale e se ne va: un'auto in sosta che torna traffico.
+    // The driver gets in and leaves: a parked car that becomes traffic again.
     driver.gone = true;
     car.broken = false;
     car.hazard = false;
