@@ -1,22 +1,22 @@
-// Rete stradale e isolati da tracciati liberi (Busan e Jeju, §5.41).
+// Road network and blocks from free-form layouts (Busan and Jeju, §5.41).
 //
-// La maglia di Seoul è un reticolo: `vLines`/`hLines` con un array `on[]`, e il
-// grafo nasce dagli incroci di tutte le linee con tutte. Funziona finché la città
-// è una scacchiera; una strada costiera che segue la riva, o che cala da un passo
-// di montagna, in un reticolo vorrebbe un'ottantina di linee quasi tutte spente.
-// Qui il punto di partenza è l'opposto: **tracciati** (poligonali con lati
-// assiali) e il grafo nasce dai loro incroci, con un nodo solo dove serve.
+// Seoul's grid is a lattice: `vLines`/`hLines` with an `on[]` array, and the
+// graph is born from the crossings of every line with every other. It works as long as the city
+// is a chessboard; a coast road following the shore, or coming down from a mountain
+// pass, would need some eighty lines in a lattice, almost all switched off.
+// Here the starting point is the opposite: **layouts** (polylines with axis-aligned
+// sides), and the graph is born from their crossings, with a node only where needed.
 //
-// Il contratto verso il resto del gioco non cambia — è lo stesso che `buildRoadGraph`
-// produce per Seoul:
-//  - `city.vLines` / `city.hLines`: una linea per tratto rettilineo, con `c`,
-//    `width`, `arterial`, `segments` (l'asfalto, già prolungato di mezza carreggiata
-//    perché negli angoli non resti un quadrante di terra) e `marks` (la segnaletica,
-//    che si ferma prima degli incroci). Niente `on[]`: `korea.buildLaneMarks` lascia
-//    stare le linee che i `marks` li portano già.
+// The contract towards the rest of the game doesn't change — it is the same one `buildRoadGraph`
+// produces for Seoul:
+//  - `city.vLines` / `city.hLines`: one line per straight stretch, with `c`,
+//    `width`, `arterial`, `segments` (the tarmac, already extended by half a carriageway
+//    so that no quadrant of earth is left in the corners) and `marks` (the road markings,
+//    which stop before junctions). No `on[]`: `korea.buildLaneMarks` leaves
+//    alone the lines that already carry their `marks`.
 //  - `city.graph`, `city.intersections`, `city.crosswalks`.
-// Larghezze e corsie non si discutono (§3): boulevard 144 px (due corsie per
-// senso), strada 76 px (una).
+// Widths and lanes are not up for discussion (§3): boulevard 144 px (two lanes each
+// way), street 76 px (one).
 import { SpatialGrid } from '../core/spatial.js';
 import { graphFromParts, SIGNAL_CYCLE } from './roadgraph.js';
 
@@ -25,7 +25,7 @@ export const W_BLVD = 144;
 
 const R = Math.round;
 
-/** Poligonale con lati assiali → tratti. */
+/** Polyline with axis-aligned sides → stretches. */
 export function pathLegs(pts, arterial = false) {
   const legs = [];
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -40,13 +40,13 @@ export function pathLegs(pts, arterial = false) {
 }
 
 /**
- * Costruisce linee, grafo, incroci e strisce pedonali dai tratti. Modifica `city`
- * e restituisce i tratti normalizzati (utili a chi vuole controllare il disegno).
+ * Builds lines, graph, junctions and zebra crossings from the stretches. Modifies `city`
+ * and returns the normalised stretches (useful for anyone wanting to check the drawing).
  */
 export function buildNetwork(city, input) {
-  // --- 1. normalizza e fondi i tratti collineari -----------------------------
-  // Si fondono solo tratti con la stessa gerarchia: un boulevard che incontra in
-  // linea retta una strada da 76 resta due tratti, perché la larghezza cambia.
+  // --- 1. normalise and merge collinear stretches ---------------------------
+  // Only stretches of the same hierarchy are merged: a boulevard meeting a
+  // 76-wide street in a straight line stays two stretches, because the width changes.
   const groups = new Map();
   for (const l0 of input) {
     const l = { axis: l0.axis, c: R(l0.c), a: R(Math.min(l0.a, l0.b)), b: R(Math.max(l0.a, l0.b)), arterial: !!l0.arterial };
@@ -71,7 +71,7 @@ export function buildNetwork(city, input) {
   const hLegs = legs.filter((l) => l.axis === 'h');
   for (const l of legs) l.nodes = [];
 
-  // --- 2. nodi: estremi di ogni tratto e incroci fra tratti di assi diversi ----
+  // --- 2. nodes: ends of every stretch and crossings between stretches on different axes ----
   const nodes = [];
   const byPos = new Map();
   const nodeAt = (x, y) => {
@@ -105,7 +105,7 @@ export function buildNetwork(city, input) {
     attach(h, n);
   }
 
-  // --- 3. archi ------------------------------------------------------------
+  // --- 3. edges -------------------------------------------------------------
   const edges = [];
   for (const l of legs) {
     const along = l.axis === 'v' ? (n) => n.y : (n) => n.x;
@@ -130,7 +130,7 @@ export function buildNetwork(city, input) {
     }
   }
 
-  // --- 4. linee per il renderer ---------------------------------------------
+  // --- 4. lines for the renderer ---------------------------------------------
   const vLines = [];
   const hLines = [];
   for (const l of legs) {
@@ -138,10 +138,10 @@ export function buildNetwork(city, input) {
     (l.axis === 'v' ? vLines : hLines).push(line);
     l.line = line;
   }
-  // Un tratto che finisce contro un altro asse **sborda di mezza carreggiata** oltre il
-  // nodo: senza, in un angolo resta un quadrante di terra (la stessa giunzione sfasata
-  // che si vedeva guidando l'autostrada, §5.25). Un vicolo cieco non sborda: ci pensa
-  // la testata (`korea.accorciaStrade`).
+  // A stretch that ends against another axis **overhangs by half a carriageway** beyond the
+  // node: without that, a quadrant of earth is left in a corner (the same misaligned joint
+  // that could be seen driving the motorway, §5.25). A dead end doesn't overhang:
+  // the end cap takes care of it (`korea.accorciaStrade`).
   const crossWidth = (n, axis) => (axis === 'v' ? n.hWidth : n.vWidth);
   for (const n of nodes) {
     n.vWidth = n.vLeg ? n.vLeg.width : 0;
@@ -151,8 +151,8 @@ export function buildNetwork(city, input) {
     n.arterial = !!(n.vLeg?.arterial && n.hLeg?.arterial);
     const hasV = n.out.some((o) => o.edge.axis === 'v');
     const hasH = n.out.some((o) => o.edge.axis === 'h');
-    // Il semaforo serve dove due assi si incrociano davvero e almeno uno è una
-    // arteria: un angolo con due soli rami non ha traffico trasversale da regolare.
+    // A traffic light is needed where two axes really cross and at least one is an
+    // arterial road: a corner with only two branches has no cross traffic to regulate.
     n.signal = hasV && hasH && n.out.length >= 3 && !!(n.vLeg?.arterial || n.hLeg?.arterial);
     n.tOffset = (((Math.max(0, n.vi) * 7 + Math.max(0, n.hi) * 11) % 8) * (SIGNAL_CYCLE / 8));
   }
@@ -163,9 +163,9 @@ export function buildNetwork(city, input) {
     const a = l.a - pad(first);
     const b = l.b + pad(last);
     l.line.segments.push([a, b]);
-    // Segnaletica: da un nodo al successivo, ritirata di mezza carreggiata trasversale
-    // agli incroci. Dove un nodo è solo un punto lungo la via (nessun asse
-    // trasversale) le strisce continuano.
+    // Road markings: from one node to the next, pulled back by half the crossing carriageway
+    // at junctions. Where a node is just a point along the street (no crossing
+    // axis) the lines carry on.
     const along = l.axis === 'v' ? (n) => n.y : (n) => n.x;
     for (let i = 0; i + 1 < l.nodes.length; i++) {
       const p = l.nodes[i];
@@ -176,7 +176,7 @@ export function buildNetwork(city, input) {
     }
   }
 
-  // --- 5. incroci e strisce pedonali -----------------------------------------
+  // --- 5. junctions and zebra crossings ---------------------------------------
   const intersections = [];
   const crosswalks = [];
   for (const n of nodes) {
@@ -187,7 +187,7 @@ export function buildNetwork(city, input) {
       const e = o.edge;
       const vertical = e.axis === 'v';
       const off = (vertical ? n.hWidth : n.vWidth) / 2 + 8;
-      // Direzione uscente dal nodo lungo l'asse: il segno dice da che lato sta il braccio.
+      // Direction leaving the node along the axis: the sign says which side the arm is on.
       const sgn = o.dir > 0 ? Math.sign(vertical ? e.dy : e.dx) : -Math.sign(vertical ? e.dy : e.dx);
       if (vertical) crosswalks.push({ x: n.x, y: n.y + sgn * off, w: e.width, h: 16, horiz: true });
       else crosswalks.push({ x: n.x + sgn * off, y: n.y, w: 16, h: e.width, horiz: false });
@@ -202,7 +202,7 @@ export function buildNetwork(city, input) {
   return legs;
 }
 
-/** Rettangoli d'asfalto di una rete già costruita, nel formato che usa `roadIndex`. */
+/** Tarmac rectangles of an already built network, in the format `roadIndex` uses. */
 export function roadRects(city) {
   const out = [];
   for (const l of city.vLines) for (const [a, b] of l.segments) out.push({ x: l.c - l.width / 2, y: a, w: l.width, h: b - a });
@@ -210,7 +210,7 @@ export function roadRects(city) {
   return out;
 }
 
-/** Indice «questo punto è su una carreggiata?» per il solo tempo di generazione. */
+/** An “is this point on a carriageway?” index, for generation time only. */
 export function makeRoadHit(city) {
   const grid = new SpatialGrid(city.w, city.h, 320);
   for (const r of roadRects(city)) grid.insertRect(r);
@@ -226,7 +226,7 @@ export function makeRoadHit(city) {
 }
 
 // ---------------------------------------------------------------------------
-// ISOLATI
+// BLOCKS
 // ---------------------------------------------------------------------------
 
 const lowerBound = (arr, v) => {
@@ -240,20 +240,20 @@ const lowerBound = (arr, v) => {
 };
 
 /**
- * Isolati = **spazio libero** fra le strade, ritagliato in rettangoli.
+ * Blocks = **free space** between the roads, carved into rectangles.
  *
- * Seoul li ottiene fondendo le celle libere di un reticolo; qui la griglia non c'è,
- * quindi si costruisce una griglia *comprimessa* sulle sole coordinate che contano
- * (i bordi di ogni carreggiata e di ogni isolato già fatto, più un passo fisso che
- * serve alla riva), si marcano le celle occupate e si fondono quelle libere in
- * rettangoli più grandi possibile. Più passate con passo decrescente: la prima copre
- * la terraferma, le successive riempiono le fasce rimaste lungo la costa, e ogni
- * isolato nuovo è fatto solo di celle asciutte — quindi **niente isolato in acqua e
- * niente isolato su una strada**, per costruzione.
+ * Seoul gets them by merging the free cells of a lattice; here there is no grid,
+ * so a *compressed* grid is built on just the coordinates that matter
+ * (the edges of every carriageway and of every block already made, plus a fixed step that
+ * serves the shore), the occupied cells are marked and the free ones merged into
+ * the largest possible rectangles. Several passes with a decreasing step: the first covers
+ * the mainland, the following ones fill the strips left along the coast, and every
+ * new block is made only of dry cells — so **no block in the water and
+ * no block on a road**, by construction.
  *
- * `reserved` sono rettangoli già assegnati (aeroporto, porto, landmark) e contano
- * come occupati. `land(x, y)` è la maschera: il bordo di un isolato non si ritira
- * sulla riva, ci arriva (la battigia disegnata ha il suo spessore).
+ * `reserved` are rectangles already assigned (airport, port, landmarks) and count
+ * as occupied. `land(x, y)` is the mask: a block's edge doesn't pull back
+ * from the shore, it reaches it (the drawn shoreline has its own thickness).
  */
 export function carveBlocks(city, { roads, reserved = [], land, steps = [200, 100], minSize = 56, maxW = 720, maxH = 720, inset = 0 }) {
   const blocks = [];
@@ -284,10 +284,10 @@ export function carveBlocks(city, { roads, reserved = [], land, steps = [200, 10
       const i1 = lowerBound(xs, r.x + r.w - 1.5);
       const j0 = lowerBound(ys, r.y + 1.5);
       const j1 = lowerBound(ys, r.y + r.h - 1.5);
-      // La cella i sta fra xs[i] e xs[i+1]: è dentro il rettangolo se il suo bordo
-      // sinistro è >= r.x e il destro <= r.x+w. `lowerBound` restituisce l'indice
-      // del primo bordo >= valore, quindi le celle coperte sono [i0-1 .. i1-1] al
-      // netto dell'arrotondamento: si ricontrolla sulle coordinate vere.
+      // Cell i lies between xs[i] and xs[i+1]: it is inside the rectangle if its left
+      // edge is >= r.x and its right one <= r.x+w. `lowerBound` returns the index
+      // of the first edge >= value, so the covered cells are [i0-1 .. i1-1] give or take
+      // rounding: it is rechecked on the real coordinates.
       for (let j = Math.max(0, j0 - 1); j <= Math.min(ny - 1, j1); j++) {
         if (ys[j + 1] <= r.y + 1.5 || ys[j] >= r.y + r.h - 1.5) continue;
         for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 1, i1); i++) {
@@ -301,7 +301,7 @@ export function carveBlocks(city, { roads, reserved = [], land, steps = [200, 10
       if (occ[j * nx + i]) continue;
       const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
       const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
-      // Nove campioni: una cella appena lambita dall'acqua non è terra.
+      // Nine samples: a cell barely brushed by water isn't land.
       if (land(x0 + 1, y0 + 1) && land(x1 - 1, y0 + 1) && land(x0 + 1, y1 - 1) && land(x1 - 1, y1 - 1)
         && land(xm, ym) && land(xm, y0 + 1) && land(xm, y1 - 1) && land(x0 + 1, ym) && land(x1 - 1, ym)) free[j * nx + i] = 1;
     }
@@ -331,9 +331,9 @@ export function carveBlocks(city, { roads, reserved = [], land, steps = [200, 10
 }
 
 /**
- * Quanto di ciascun lato di un isolato confina con una strada, con l'acqua o con
- * niente (terra aperta). Serve a decidere dove un palazzo può avere la porta e
- * dove invece c'è il retro, la spiaggia o il bosco.
+ * How much of each side of a block borders a road, water or
+ * nothing (open land). Used to decide where a building can have its door and
+ * where instead there is the back, the beach or the woods.
  */
 export function sideProfile(b, hit, land) {
   const sample = (px, py) => (hit(px, py) ? 'road' : !land(px, py) ? 'water' : 'open');
@@ -353,18 +353,18 @@ export function sideProfile(b, hit, land) {
 }
 
 // ---------------------------------------------------------------------------
-// TRACCIATI CHE SEGUONO UNA CURVA
+// LAYOUTS THAT FOLLOW A CURVE
 // ---------------------------------------------------------------------------
 
 /**
- * Poligonale assiale che **segue una curva** campionata (`samples`): è il modo in cui
- * una strada costiera o di fondovalle esiste in un mondo di sole strade ortogonali.
- * L'isteresi decide dove si piega: la gamba orizzontale tiene la sua quota finché lo
- * scarto verticale dalla curva non supera `thr`, poi scatta una gamba verticale (e
- * viceversa). Dove la curva è quasi retta le gambe sono lunghe, dove corre in
- * diagonale i gradini valgono `thr` — che quindi **non deve scendere sotto la somma
- * delle mezze carreggiate** (144 per un'arteria), o due gambe parallele si mangiano
- * l'asfalto. `closed` chiude l'anello con due lati assiali.
+ * An axis-aligned polyline that **follows a sampled curve** (`samples`): it's how
+ * a coast or valley-floor road exists in a world of orthogonal roads only.
+ * Hysteresis decides where it bends: the horizontal leg keeps its height until the
+ * vertical deviation from the curve exceeds `thr`, then a vertical leg kicks in (and
+ * vice versa). Where the curve is almost straight the legs are long; where it runs
+ * diagonally the steps are worth `thr` — which therefore **must not drop below the sum
+ * of the half carriageways** (144 for an arterial), or two parallel legs eat into each other's
+ * tarmac. `closed` closes the ring with two axis-aligned sides.
  */
 export function staircase(samples, { thr = 220, snap = 20, closed = false, start = 'h', exactEnd = false } = {}) {
   const q = (v) => Math.round(v / snap) * snap;
@@ -394,8 +394,8 @@ export function staircase(samples, { thr = 220, snap = 20, closed = false, start
   const last = mode === 'h' ? [curX, fixed] : [fixed, curY];
   pts.push(last);
   if (exactEnd && !closed) {
-    // L'ultimo campione è un punto d'attacco (un incrocio con un'altra strada): ci si
-    // arriva esattamente, con un lato assiale in più se serve.
+    // The last sample is an attachment point (a junction with another road): it is
+    // reached exactly, with an extra axis-aligned side if needed.
     const t = [q(samples[samples.length - 1][0]), q(samples[samples.length - 1][1])];
     if (mode === 'h') { pts.push([t[0], fixed]); if (fixed !== t[1]) pts.push(t); } else { pts.push([fixed, t[1]]); if (fixed !== t[0]) pts.push(t); }
   }
@@ -413,10 +413,10 @@ export function staircase(samples, { thr = 220, snap = 20, closed = false, start
 }
 
 // ---------------------------------------------------------------------------
-// STRADE DI SERVIZIO
+// SERVICE ROADS
 // ---------------------------------------------------------------------------
 
-/** Taglia i tratti di un tracciato a una finestra di ascisse: via i tronconi che sporgono. */
+/** Clips a layout's stretches to a window of abscissas: the stubs sticking out go. */
 export function clipLegs(legs, x0, x1) {
   const out = [];
   for (const l of legs) {
@@ -436,10 +436,10 @@ export const horizontalAt = (legs, x) => {
 };
 
 /**
- * Strade di campagna: ponti fra due tratti ortogonali già esistenti, su un
- * reticolo largo. Ogni candidata si scarta se esce dalla terra, sale sul cono,
- * corre parallela a un'altra strada più vicina di `clearance`, o attraversa una
- * zona riservata.
+ * Country roads: bridges between two existing orthogonal stretches, on a
+ * wide lattice. Each candidate is discarded if it leaves the land, climbs onto the cone,
+ * runs parallel to another road closer than `clearance`, or crosses a
+ * reserved zone.
  */
 export function farmRoads(legs, { axis, lattice, ok, minGap = 420, maxGap = 1900, clearance = 230 }) {
   const out = [];
@@ -460,7 +460,7 @@ export function farmRoads(legs, { axis, lattice, ok, minGap = 420, maxGap = 1900
 
 
 // ---------------------------------------------------------------------------
-// SPEZZATE MORBIDE (§5.49): la Gyeongbu e le strade di campagna
+// SMOOTH POLYLINES (§5.49): the Gyeongbu and the country roads
 // ---------------------------------------------------------------------------
 
 export function chaikin(pts, iters) {
