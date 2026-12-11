@@ -1,48 +1,48 @@
-// Interni degli edifici: catalogo delle attività e generazione della pianta.
+// Building interiors: the business catalogue and floor-plan generation.
 //
-// Tre scelte reggono tutto il resto.
+// Three choices support everything else.
 //
-// **Gli interni non sono in scala.** Un negozio di Hongdae è largo 70 px in pianta:
-// dentro non ci si girerebbe, il giocatore è largo 18. La pianta nasce dal footprint
-// moltiplicato per 1.7 e poi limitata a una taglia giocabile. È la stessa bugia che
-// raccontano tutti i giochi con gli interni, e si nota solo se la si va a cercare.
+// **Interiors aren't to scale.** A Hongdae shop is 70 px wide in plan:
+// you couldn't turn round inside, the player is 18 wide. The floor plan is born from the footprint
+// multiplied by 1.7 and then capped at a playable size. It's the same lie
+// every game with interiors tells, and you only notice it if you go looking for it.
 //
-// **Coordinate locali.** Ogni piano vive in uno spazio suo, da (0,0) a (w,h). Fuori
-// dalla porta non c'è niente: quando il giocatore è dentro, la città non gira. Così
-// i solidi del piano stanno in una `SpatialGrid` identica a quella della città e
-// collisioni, raggi e linee di tiro funzionano senza sapere dove si trovano.
+// **Local coordinates.** Each floor lives in a space of its own, from (0,0) to (w,h). Outside
+// the door there's nothing: when the player is inside, the city doesn't run. So
+// the floor's solids sit in a `SpatialGrid` identical to the city's, and
+// collisions, rays and lines of fire work without knowing where they are.
 //
-// **Un edificio alto è una pila di attività.** A Seoul l'insegna non è una: è una
-// colonna, una per piano — 편의점 al piano terra, 피시방 al secondo, 노래방 al terzo.
-// Il numero di piani viene dall'altezza del volume, e la colonna di insegne che si
-// legge dalla strada dice davvero cosa c'è dentro (vedi `placeShops` in citygen).
+// **A tall building is a stack of businesses.** In Seoul the sign isn't one: it's a
+// column, one per floor — 편의점 on the ground floor, 피시방 on the second, 노래방 on the third.
+// The number of floors comes from the volume's height, and the column of signs read
+// from the street really says what's inside (see `placeShops` in citygen).
 import { Rng } from '../core/rng.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { clamp, rectsOverlap } from '../core/math.js';
 
-export const WALL = 12;      // spessore dei muri perimetrali
-const DOOR_W = 54;           // varco d'ingresso al piano terra
-export const BACK_W = 44;    // varco di servizio sul retro, sempre al piano terra
+export const WALL = 12;      // thickness of the perimeter walls
+const DOOR_W = 54;           // entrance gap on the ground floor
+export const BACK_W = 44;    // service gap at the back, always on the ground floor
 const STAIR_W = 58;
 const STAIR_H = 78;
 
 /**
- * Catalogo delle attività. `where` dice a che piano può stare: 'ground' vuole la
- * strada (un'armeria al quarto piano non la trova nessuno), 'upper' è quello che a
- * Seoul sta di sopra proprio perché l'affitto costa meno.
- * `shop` è la voce del listino in `entities/shops.js`; senza, è un posto da
- * esplorare e basta — ma la cassa da svuotare ce l'hanno quasi tutti.
+ * Business catalogue. `where` says which floor it can be on: 'ground' wants the
+ * street (nobody finds a gun shop on the fourth floor), 'upper' is what in
+ * Seoul is upstairs precisely because the rent is lower.
+ * `shop` is the price-list entry in `entities/shops.js`; without it, it's just a place to
+ * explore — but almost all of them have a till to empty.
  *
- * `open: [apre, chiude]` è l'orario in ore di gioco. Se la chiusura è **minore**
- * dell'apertura la fascia scavalca la mezzanotte: `[17, 4]` apre alle cinque del
- * pomeriggio e tira fino alle quattro. `[0, 24]` non chiude mai — e sono tre casi
- * scelti, non una scorciatoia: il 편의점 a Seoul è davvero aperto ventiquattr'ore,
- * il 병원 è anche il punto di risveglio dopo la morte (chiuderlo chiude la
- * partita) e il 주택 è casa di qualcuno, non un esercizio con una saracinesca.
+ * `open: [opens, closes]` is the opening time in game hours. If closing is **lower**
+ * than opening the band crosses midnight: `[17, 4]` opens at five in the
+ * afternoon and runs until four. `[0, 24]` never closes — and those are three cases
+ * chosen, not a shortcut: the 편의점 in Seoul really is open twenty-four hours,
+ * the 병원 is also the respawn point after death (closing it closes the
+ * game) and the 주택 is someone's home, not a business with a shutter.
  *
- * `radio: true` = qui dentro c'è una radio accesa (§5.14): il 편의점, la tavola
- * calda, il bar, la sala biliardo. Non l'ufficio e non il 노래방, che la sua
- * musica ce l'ha già, e non il 병원.
+ * `radio: true` = there's a radio on in here (§5.14): the 편의점, the
+ * diner, the bar, the billiard hall. Not the office and not the 노래방, which already has its
+ * own music, and not the 병원.
  */
 export const BUSINESSES = {
   guns: {
@@ -72,8 +72,8 @@ export const BUSINESSES = {
   },
   bunsik: {
     id: 'bunsik', hangul: '분식', label: 'snack bar', where: 'any', layout: 'eatery',
-    // Apre presto, e non è pignoleria: la partita comincia alle 8:24 e il 분식 è
-    // l'unico posto dove si mangia, cioè l'unico modo di curarsi che si può pagare.
+    // It opens early, and it isn't pedantry: the game starts at 8:24 and the 분식 is
+    // the only place to eat, that is the only affordable way to heal.
     shop: 'food', keeper: 'civil', crowd: 3, open: [8, 22], radio: true,
     pal: { floor: '#4b3f36', wall: '#5d4c3e', trim: '#8a6a4a', accent: '#ffa229' },
   },
@@ -82,8 +82,8 @@ export const BUSINESSES = {
     shop: 'food', keeper: 'gangster', crowd: 4, open: [17, 4], radio: true,
     pal: { floor: '#33292c', wall: '#43353a', trim: '#6b4a52', accent: '#ff5fa2' },
   },
-  // Tre locali di mare (§5.41): non esistono nei mix di Seoul, quindi la capitale
-  // non cambia di un byte. Stesso impianto della tavola calda, un'altra insegna.
+  // Three seaside venues (§5.41): they don't exist in Seoul's mixes, so the capital
+  // doesn't change by a byte. Same layout as the diner, another sign.
   hoe: {
     id: 'hoe', hangul: '횟집', label: 'raw fish restaurant', where: 'any', layout: 'eatery',
     shop: 'food', keeper: 'civil', crowd: 3, open: [11, 23], radio: true,
@@ -135,10 +135,10 @@ export const BUSINESSES = {
     pal: { floor: '#5a5f66', wall: '#6c727a', trim: '#8f959e', accent: '#e8595e' },
   },
 
-  // **Le due stanze della storia** (§5.42). `where: 'story'` non è in nessuna riga di
-  // `DISTRICT_MIX`, quindi la generazione non le pesca mai e l'rng non si sposta: esistono
-  // solo perché una missione le chiede (`story/m7.js`, `story/m8.js`) e le mette dietro una
-  // porta con `shops.stage` o con una vetrina inventata.
+  // **The story's two rooms** (§5.42). `where: 'story'` is in no row of
+  // `DISTRICT_MIX`, so generation never picks them and the rng doesn't shift: they exist
+  // only because a mission asks for them (`story/m7.js`, `story/m8.js`) and puts them behind a
+  // door with `shops.stage` or with an invented shopfront.
   jail: {
     id: 'jail', hangul: '유치장', label: 'holding cell', where: 'story', layout: 'cells',
     keeper: 'cop', crowd: 0, open: [0, 24],
@@ -149,8 +149,8 @@ export const BUSINESSES = {
     crowd: 0, open: [0, 24],
     pal: { floor: '#3b3a37', wall: '#55514b', trim: '#77716a', accent: '#e8595e' },
   },
-  // **La sala d'attesa del terminal** (§5.43, «Le sedie arancioni»). Niente personale e niente
-  // clienti: chi c'è lo mette la storia, e di notte non c'è nessuno. Sempre aperta, come il molo.
+  // **The terminal waiting room** (§5.43, “The orange chairs”). No staff and no
+  // customers: whoever is there is put there by the story, and at night there's nobody. Always open, like the pier.
   waiting: {
     id: 'waiting', hangul: '대합실', label: 'waiting room', where: 'story', layout: 'waiting',
     crowd: 0, open: [0, 24],
@@ -158,7 +158,7 @@ export const BUSINESSES = {
   },
 };
 
-/** Un tipo di attività è aperto a quell'ora? Fascia chiusa a sinistra, aperta a destra. */
+/** Is a type of business open at that hour? Band closed on the left, open on the right. */
 export function bizOpenAt(bizId, hour) {
   const b = BUSINESSES[bizId];
   if (!b || !b.open) return true;
@@ -168,12 +168,12 @@ export function bizOpenAt(bizId, hour) {
 }
 
 /**
- * Quanta gente di passaggio c'è dentro, ora per ora, in frazione di `biz.crowd`.
- * È una tabella come le chiavi della luce (`daycycle.KEYS`) e per lo stesso
- * motivo: un 술집 non si riempie seguendo una sinusoide, si riempie alle undici.
- * Le fasce che scavalcano la mezzanotte si scrivono come gli orari (`[23, 2]`).
+ * How many passers-by are inside, hour by hour, as a fraction of `biz.crowd`.
+ * It's a table like the light keys (`daycycle.KEYS`) and for the same
+ * reason: a 술집 doesn't fill up following a sine wave, it fills up at eleven.
+ * Bands that cross midnight are written like opening times (`[23, 2]`).
  *
- * Fuori dall'orario di apertura non serve: un locale chiuso è vuoto comunque.
+ * Outside opening hours it isn't needed: a closed venue is empty anyway.
  */
 const RUSH = {
   bar:       [[17, 20, 0.4], [20, 23, 1], [23, 2, 1.2], [2, 4, 0.35]],
@@ -191,7 +191,7 @@ const RUSH = {
   pcbang:    [[14, 18, 0.6], [18, 23, 1.1], [23, 3, 1.2], [3, 4, 0.4]],
   noraebang: [[16, 20, 0.4], [20, 24, 1.1], [0, 3, 1.2], [3, 5, 0.4]],
   billiards: [[15, 19, 0.6], [19, 24, 1.1], [0, 3, 0.7]],
-  // Un 주택 è pieno quando la gente è a casa, cioè quando tutto il resto è chiuso.
+  // A 주택 is full when people are at home, that is when everything else is closed.
   home:      [[0, 7, 1.2], [7, 9, 0.8], [9, 18, 0.2], [18, 22, 1], [22, 24, 1.2]],
   clinic:    [[0, 8, 0.4], [8, 12, 1.2], [12, 18, 1], [18, 24, 0.6]],
 };
@@ -206,18 +206,18 @@ export function rushAt(bizId, hour) {
   return 0.4;
 }
 
-/** Quanti clienti ci sono su questo piano a quest'ora. */
+/** How many customers are on this floor at this hour. */
 export function crowdAt(biz, hour) {
   return Math.round((biz.crowd || 0) * rushAt(biz.id, hour));
 }
 
-/** Sempre aperto: `[0, 24]`, l'unica fascia che non ha senso scrivere su un cartello. */
+/** Always open: `[0, 24]`, the only band that makes no sense to write on a sign. */
 export function bizAlwaysOpen(bizId) {
   const b = BUSINESSES[bizId];
   return !b || !b.open || (b.open[0] === 0 && b.open[1] === 24);
 }
 
-/** Ora da cartello: `9.5` → `09:30`. */
+/** Time as on a sign: `9.5` → `09:30`. */
 export function clockLabel(h) {
   const t = ((h % 24) + 24) % 24;
   const hh = Math.floor(t);
@@ -225,9 +225,9 @@ export function clockLabel(h) {
 }
 
 /**
- * Che cosa apre, e dove. Le ripetizioni sono i pesi: a Itaewon si beve, a Gangnam
- * si lavora, ai moli non c'è niente che non sia utile a chi non fa domande.
- * Il piano terra vuole la strada, i piani alti sono quelli che a Seoul costano meno.
+ * What opens, and where. Repetitions are the weights: in Itaewon people drink, in Gangnam
+ * they work, at the docks there's nothing that isn't useful to someone who asks no questions.
+ * The ground floor wants the street; the upper floors are the ones that cost less in Seoul.
  */
 export const DISTRICT_MIX = {
   hongdae: {
@@ -261,14 +261,14 @@ export const DISTRICT_MIX = {
 };
 
 // ---------------------------------------------------------------------------
-// GENERAZIONE
+// GENERATION
 // ---------------------------------------------------------------------------
 
 /**
- * Interno completo di un edificio: una pianta per piano, dal terra in su.
- * `back` dice se il piano terra ha l'uscita di servizio: lo decide chi conosce il
- * mondo fuori (`shops.backDoorSpot`), perché dietro un edificio attaccato al
- * palazzo accanto non c'è nessun posto in cui sbucare.
+ * A building's complete interior: one floor plan per floor, from the ground up.
+ * `back` says whether the ground floor has the service exit: it's decided by whoever knows the
+ * world outside (`shops.backDoorSpot`), because behind a building attached to the
+ * next one there's nowhere to come out.
  */
 export function buildInterior(shop, back = false) {
   const rng = new Rng(shop.seed);
@@ -281,33 +281,33 @@ export function buildInterior(shop, back = false) {
 function buildFloor(rng, biz, idx, total, w, h, back) {
   const f = {
     idx, biz, w, h,
-    // `npcs` è il ruolino (chi lavora qui, sempre gli stessi), `guests` sono i
-    // posti in cui *può* esserci un cliente: quanti se ne occupano davvero lo
-    // decide l'ora, a ogni visita (vedi `crowdAt` e `shops.refreshCrowd`).
+    // `npcs` is the roster (who works here, always the same people), `guests` are the
+    // spots where a customer *can* be: how many are actually taken is
+    // decided by the hour, on every visit (see `crowdAt` and `shops.refreshCrowd`).
     walls: [], furni: [], npcs: [], guests: [],
     stairUp: null, stairDown: null,
     entry: null, till: null, robbed: false,
     grid: null,
   };
 
-  // Muri: perimetro chiuso, con il varco della porta solo al piano terra.
+  // Walls: closed perimeter, with the door gap only on the ground floor.
   const gap = idx === 0 ? { a: w / 2 - DOOR_W / 2, b: w / 2 + DOOR_W / 2 } : null;
-  // Porta di servizio sul retro, anche lei solo al piano terra: è il contrappeso
-  // all'assedio della porta principale — senza una seconda uscita un negozio è una
-  // trappola, con la porta sul retro è una scelta. Sta all'**estremo** del muro di
-  // fondo e non in mezzo: quello è il muro dell'arredo (frigoriferi, rastrelliere,
-  // cucina), e un varco al centro lo spezzerebbe in due tronconi troppo corti per
-  // starci qualcosa. `band` si accorcia di conseguenza, e le piante la rispettano
-  // da sole perché usano solo quella.
+  // Service door at the back, it too only on the ground floor: it's the counterweight
+  // to the siege of the main door — without a second exit a shop is a
+  // trap, with the back door it's a choice. It sits at the **end** of the back
+  // wall and not in the middle: that's the furniture wall (fridges, racks,
+  // kitchen), and a gap in the centre would break it into two stretches too short for
+  // anything to fit. `band` is shortened accordingly, and the floor plans respect it
+  // by themselves because they use only that.
   f.back = back && idx === 0 ? { x: WALL + 14, w: BACK_W } : null;
   if (f.back) {
     f.walls.push({ x: 0, y: 0, w: f.back.x, h: WALL });
     f.walls.push({ x: f.back.x + f.back.w, y: 0, w: w - f.back.x - f.back.w, h: WALL });
   } else {
-    f.walls.push({ x: 0, y: 0, w, h: WALL });               // fondo (retro)
+    f.walls.push({ x: 0, y: 0, w, h: WALL });               // back (rear)
   }
-  f.walls.push({ x: 0, y: 0, w: WALL, h });                 // sinistra
-  f.walls.push({ x: w - WALL, y: 0, w: WALL, h });           // destra
+  f.walls.push({ x: 0, y: 0, w: WALL, h });                 // left
+  f.walls.push({ x: w - WALL, y: 0, w: WALL, h });           // right
   if (gap) {
     f.walls.push({ x: 0, y: h - WALL, w: gap.a, h: WALL });
     f.walls.push({ x: gap.b, y: h - WALL, w: w - gap.b, h: WALL });
@@ -315,20 +315,20 @@ function buildFloor(rng, biz, idx, total, w, h, back) {
     f.walls.push({ x: 0, y: h - WALL, w, h: WALL });
   }
 
-  // I due vani scala stanno sempre negli stessi angoli: si imparano in due visite,
-  // ed è l'unica cosa che deve restare uguale fra attività diversissime.
+  // The two stairwells are always in the same corners: they're learnt in two visits,
+  // and it's the only thing that must stay the same across very different businesses.
   if (idx < total - 1) f.stairUp = { x: w - WALL - STAIR_W, y: WALL, w: STAIR_W, h: STAIR_H, dir: 1 };
   if (idx > 0) f.stairDown = { x: WALL, y: WALL, w: STAIR_W, h: STAIR_H, dir: -1 };
 
-  // Dove ci si ritrova entrando: sulla porta al piano terra, sul pianerottolo sopra.
+  // Where you find yourself on entering: at the door on the ground floor, on the landing above.
   f.entry = idx === 0
     ? { x: w / 2, y: h - WALL - 28, angle: -Math.PI / 2 }
     : { x: WALL + STAIR_W / 2, y: WALL + STAIR_H + 22, angle: Math.PI / 2 };
 
-  // Dove si esce sul retro, visto da dentro.
+  // Where you exit at the back, seen from inside.
   f.backExit = f.back ? { x: f.back.x + f.back.w / 2, y: WALL + 26, angle: -Math.PI / 2 } : null;
 
-  // Zone da non ingombrare: scale, pianerottoli e i corridoi delle due porte.
+  // Areas to keep clear: stairs, landings and the corridors of the two doors.
   const keep = [];
   if (f.stairUp) keep.push(pad(f.stairUp, 16));
   if (f.stairDown) keep.push(pad(f.stairDown, 16));
@@ -338,18 +338,18 @@ function buildFloor(rng, biz, idx, total, w, h, back) {
   f.keep = keep;
 
   const area = { x: WALL + 6, y: WALL + 6, w: w - WALL * 2 - 12, h: h - WALL * 2 - 12 };
-  // Due regioni, e le piante usano solo queste. `band` è la striscia libera lungo
-  // il muro di fondo (frigoriferi, rastrelliere, cucina), `body` è il resto della
-  // sala. Senza, ai piani alti i due vani scala mangiano tutto il muro di fondo e
-  // le attività di sopra restano stanze vuote: è successo, e si vedeva.
+  // Two regions, and the floor plans use only these. `band` is the free strip along
+  // the back wall (fridges, racks, kitchen), `body` is the rest of the
+  // room. Without them, on the upper floors the two stairwells eat the whole back wall and
+  // the businesses upstairs remain empty rooms: it happened, and it showed.
   f.band = backBand(f, area);
   f.body = f.stairDown
     ? { x: area.x, y: WALL + STAIR_H + 12, w: area.w, h: area.y + area.h - WALL - STAIR_H - 12 }
     : area;
   LAYOUTS[biz.layout](rng, f, area, biz);
 
-  // Indice dei solidi: stessa struttura della città, così `player.resolveCollisions`
-  // e `weapons.rayCast` non sanno nemmeno di essere dentro un edificio.
+  // Solids index: same structure as the city, so `player.resolveCollisions`
+  // and `weapons.rayCast` don't even know they're inside a building.
   f.grid = new SpatialGrid(w, h, 56);
   for (const s of f.walls) f.grid.insertRect(s);
   for (const o of f.furni) if (o.solid) f.grid.insertRect(o);
@@ -360,7 +360,7 @@ function pad(r, m) {
   return { x: r.x - m, y: r.y - m, w: r.w + m * 2, h: r.h + m * 2 };
 }
 
-/** Tratto di muro di fondo non occupato dai vani scala né dalla porta sul retro. */
+/** Stretch of back wall not taken by the stairwells or the back door. */
 function backBand(f, a) {
   let x0 = a.x;
   let x1 = a.x + a.w;
@@ -370,7 +370,7 @@ function backBand(f, a) {
   return { x: x0, w: Math.max(0, x1 - x0) };
 }
 
-/** Aggiunge un mobile se non pesta niente di già messo né le zone riservate. */
+/** Adds a piece of furniture if it treads on nothing already placed nor on the reserved areas. */
 function put(f, o) {
   if (o.w < 5 || o.h < 5) return null;
   if (o.x < WALL || o.y < WALL || o.x + o.w > f.w - WALL || o.y + o.h > f.h - WALL) return null;
@@ -386,14 +386,14 @@ function npc(f, kind, x, y, role = 'idle') {
   f.npcs.push({ kind, x, y, role });
 }
 
-/** Un posto da cliente: esiste sempre, ma è occupato solo a certe ore. */
+/** A customer spot: it always exists, but is taken only at certain hours. */
 function guest(f, kind, x, y, role = 'wander') {
   f.guests.push({ kind, x, y, role });
 }
 
 /**
- * Cassa: sta *sopra* il bancone, quindi entra nell'elenco senza passare dal
- * controllo di sovrapposizione — è l'unico mobile che deve pestarne un altro.
+ * Till: it sits *on top of* the counter, so it enters the list without going through the
+ * overlap check — it's the only piece of furniture that has to tread on another.
  */
 function till(f, x, y, cash) {
   f.till = { x, y, cash };
@@ -401,11 +401,11 @@ function till(f, x, y, cash) {
 }
 
 /**
- * Sparpaglia i **posti** dei clienti nello spazio ancora libero. Se ne prepara
- * qualcuno in più di quanti ne servano a regime: nell'ora di punta un locale è più
- * pieno del suo `crowd`, e cercare un posto libero a runtime vorrebbe dire rifare
- * il campionamento a ogni visita — questi invece sono sempre gli stessi, e la sala
- * non si riarreda ogni volta che si apre la porta.
+ * Scatters the customers' **spots** in the space still free. A few more are prepared
+ * than are needed at normal times: at rush hour a venue is fuller
+ * than its `crowd`, and looking for a free spot at runtime would mean redoing
+ * the sampling on every visit — these instead are always the same, and the room
+ * isn't refurnished every time the door opens.
  */
 function crowd(rng, f, area, biz, role = 'wander') {
   const kinds = ['civil', 'student', 'office', 'tourist'];
@@ -425,10 +425,10 @@ function crowd(rng, f, area, biz, role = 'wander') {
   }
 }
 
-// --- piante ------------------------------------------------------------------
+// --- floor plans ------------------------------------------------------------
 
 const LAYOUTS = {
-  /** Bancone di traverso, merce alle pareti: armeria, pegni, vestiti. */
+  /** Counter across, goods on the walls: gun shop, pawnshop, clothes. */
   counter(rng, f, a, biz) {
     const b = f.body;
     const cy = b.y + b.h * 0.36;
@@ -438,8 +438,8 @@ const LAYOUTS = {
     till(f, cx + cw - 22, cy + 8, rng.int(3, 9) * 10000);
     npc(f, biz.keeper, cx + cw - 46, cy - 20, 'keeper');
 
-    // Dietro il bancone: rastrelliere a muro. Ai lati: merce lungo le pareti, che
-    // è come sono fatti davvero i negozi stretti — il centro resta per camminarci.
+    // Behind the counter: wall racks. On the sides: goods along the walls, which
+    // is how narrow shops really are — the centre stays clear for walking.
     const rackType = biz.id === 'guns' ? 'rack' : biz.id === 'clothes' ? 'rail' : 'shelf';
     for (let x = f.band.x; x < f.band.x + f.band.w - 40; x += 62) {
       put(f, { x, y: WALL, w: Math.min(54, f.band.x + f.band.w - x), h: 15, type: rackType, z: 34 });
@@ -451,7 +451,7 @@ const LAYOUTS = {
         const x = side ? a.x + a.w - 17 : a.x;
         put(f, { x, y: lowY + rng.range(0, 14), w: 17, h: lowH * rng.range(0.55, 0.9), type: rackType, z: 30 });
       }
-      // Un'isola per lato del corridoio d'ingresso, mai davanti alla porta.
+      // An island on each side of the entrance corridor, never in front of the door.
       for (const side of [-1, 1]) {
         const w = rng.range(40, 62);
         const x = side < 0 ? a.x + 26 : a.x + a.w - 26 - w;
@@ -462,7 +462,7 @@ const LAYOUTS = {
     crowd(rng, f, a, biz);
   },
 
-  /** Corsie e frigo a muro: minimarket e farmacia. */
+  /** Aisles and wall fridges: minimarket and pharmacy. */
   market(rng, f, a, biz) {
     const b = f.body;
     const rows = clamp(Math.floor(b.h / 48) - 1, 2, 4);
@@ -471,7 +471,7 @@ const LAYOUTS = {
       const w = b.w * rng.range(0.55, 0.82);
       put(f, { x: b.x + (r % 2 ? b.w - w : 0), y, w, h: 19, type: 'shelf', z: 30 });
     }
-    // Il muro di frigoriferi in fondo è la firma di un 편의점 visto dall'alto.
+    // The wall of fridges at the back is a 편의점's signature seen from above.
     for (let x = f.band.x; x < f.band.x + f.band.w - 40; x += 50) {
       put(f, { x, y: WALL, w: Math.min(44, f.band.x + f.band.w - x), h: 18, type: 'fridge', z: 40 });
     }
@@ -484,7 +484,7 @@ const LAYOUTS = {
     crowd(rng, f, a, biz);
   },
 
-  /** Cucina lungo un muro, tavolini e sgabelli: 분식 e 술집. */
+  /** Kitchen along a wall, small tables and stools: 분식 and 술집. */
   eatery(rng, f, a, biz) {
     const band = f.band;
     const kw = band.w * 0.6;
@@ -509,7 +509,7 @@ const LAYOUTS = {
     crowd(rng, f, a, biz);
   },
 
-  /** File di postazioni: 피시방 e uffici. */
+  /** Rows of workstations: 피시방 and offices. */
   desks(rng, f, a, biz) {
     const pc = biz.id === 'pcbang';
     const b = f.body;
@@ -528,11 +528,11 @@ const LAYOUTS = {
     crowd(rng, f, a, biz);
   },
 
-  /** Corridoio e stanzette: karaoke e appartamenti. */
+  /** Corridor and small rooms: karaoke and apartments. */
   rooms(rng, f, a, biz) {
     const home = biz.id === 'home';
-    // Il corridoio corre in orizzontale a metà altezza: le stanze si aprono sopra
-    // e sotto, con una porta ciascuna. È come sono fatti davvero.
+    // The corridor runs horizontally at mid-height: the rooms open above
+    // and below, with a door each. That's how they really are.
     const b = f.body;
     const hallY = b.y + b.h * 0.5;
     const n = clamp(Math.floor(b.w / 86), 2, 4);
@@ -543,7 +543,7 @@ const LAYOUTS = {
         const ry = side < 0 ? b.y : hallY + 26;
         const rh = side < 0 ? hallY - 26 - b.y : b.y + b.h - hallY - 26;
         if (rh < 44) continue;
-        // Tramezzi: due lati e il muro verso il corridoio bucato da una porta.
+        // Partitions: two sides and the wall towards the corridor pierced by a door.
         if (i > 0) f.walls.push({ x: rx - 3, y: ry, w: 6, h: rh });
         const dw = 26;
         const dx = rx + rw * 0.5 - dw / 2;
@@ -559,8 +559,8 @@ const LAYOUTS = {
           put(f, { x: inner.x, y: inner.y + inner.h - 20, w: Math.min(52, inner.w), h: 18, type: 'sofa', z: 20 });
           put(f, { x: inner.x + inner.w * 0.5 - 12, y: inner.y + 4, w: 24, h: 16, type: 'tv', z: 26, solid: false });
         }
-        // Una stanzetta occupata è un posto da cliente come gli altri: alle tre di
-        // notte un 노래방 ne ha una sola accesa, alle undici tutte.
+        // An occupied small room is a customer spot like the others: at three in the
+        // morning a 노래방 has only one lit, at eleven all of them.
         if (rng.chance(0.8)) guest(f, rng.pick(['student', 'civil', 'office']), inner.x + inner.w * 0.5, inner.y + inner.h * 0.5, 'sit');
       }
     }
@@ -571,13 +571,13 @@ const LAYOUTS = {
     }
   },
 
-  /** Sala aperta con oggetti grandi: biliardo e corsia d'ospedale. */
+  /** Open room with large objects: billiards and hospital ward. */
   hall(rng, f, a, biz) {
     const med = biz.id === 'clinic';
     const ow = med ? 34 : 62;
     const oh = med ? 52 : 36;
-    // Passo stretto: ai piani alti il corpo della sala è alto ~140 px, e con un
-    // passo largo ci sta una fila sola — una sala biliardo con due tavoli.
+    // Tight step: on the upper floors the room body is ~140 px tall, and with a
+    // wide step only one row fits — a billiard hall with two tables.
     const gapX = med ? 24 : 20;
     const gapY = med ? 30 : 22;
     const b = f.body;
@@ -591,7 +591,7 @@ const LAYOUTS = {
         if (med) put(f, { x: x + ow + 4, y: y + 6, w: 14, h: 14, type: 'stool', z: 16 });
       }
     }
-    // Stecche e sedie a muro: riempiono la striscia di fondo, che qui resterebbe vuota.
+    // Cues and chairs on the wall: they fill the back strip, which would otherwise stay empty here.
     for (let x = f.band.x; x < f.band.x + f.band.w - 30; x += 44) {
       put(f, { x, y: WALL, w: 36, h: 14, type: med ? 'shelf' : 'rack', z: 30 });
     }
@@ -603,16 +603,16 @@ const LAYOUTS = {
   },
 
   /**
-   * La camera di sicurezza di M7: due celle affiancate sopra, un corridoio sotto con la
-   * scrivania di chi sorveglia. Le sbarre sono solide — **dentro la cella non si esce**, e
-   * non serve nessuna serratura nel motore: chi apre è la missione, all'ora giusta. Quella
-   * a sinistra è la tua; Byeon sta in quella a destra, dall'altra parte delle sbarre.
+   * M7's holding cell: two cells side by side above, a corridor below with the
+   * guard's desk. The bars are solid — **you can't get out of the cell**, and
+   * no lock is needed in the engine: whoever opens is the mission, at the right time. The one
+   * on the left is yours; Byeon is in the one on the right, on the other side of the bars.
    */
   cells(rng, f, a, biz) {
     const midX = Math.round(f.w / 2);
     const front = WALL + 138;
-    // Il divisorio **prima** della fronte, e fermo due pixel sopra: `put` scarta ciò che tocca un
-    // mobile già messo, e con le due sbarre attaccate la seconda spariva senza un errore.
+    // The divider **before** the front, and stopped two pixels above: `put` discards whatever touches a
+    // piece of furniture already placed, and with the two bars attached the second vanished without an error.
     put(f, { x: midX - 4, y: WALL, w: 8, h: front - WALL - 4, type: 'grate', z: 40 });
     put(f, { x: WALL, y: front, w: f.w - WALL * 2, h: 8, type: 'grate', z: 40 });
     put(f, { x: WALL + 6, y: WALL + 8, w: 58, h: 26, type: 'cot', z: 16 });
@@ -625,10 +625,10 @@ const LAYOUTS = {
   },
 
   /**
-   * La sala d'attesa del terminal dei traghetti: **tre file di sei sedie di plastica arancioni**, un
-   * distributore acceso sul fondo e un bancone spento. Le sedie non sono solide — ci si sta sopra, ed è
-   * così che si siede un personaggio visto dall'alto — e stanno sempre negli stessi posti: la storia
-   * ne sceglie due per riga (`story/terminale.js`).
+   * The ferry terminal waiting room: **three rows of six orange plastic chairs**, a
+   * lit vending machine at the back and a dark counter. The chairs aren't solid — you stand on them, and that's
+   * how a character seen from above sits — and they're always in the same places: the story
+   * picks two per row (`story/terminale.js`).
    */
   waiting(rng, f, a, biz) {
     const rows = 3;
@@ -647,9 +647,9 @@ const LAYOUTS = {
   },
 
   /**
-   * Il cortile cieco di M8: quattro muri, una sola porta, casse e fusti, e **una
-   * telecamera per angolo** (la 10ª tavola del copione: «quattro telecamere, tutte e quattro
-   * puntate lì»). Niente personale e niente clienti: chi c'è lo mette la missione.
+   * M8's blind courtyard: four walls, a single door, crates and drums, and **a
+   * camera per corner** (the script's 10th board: “four cameras, all four
+   * pointed there”). No staff and no customers: whoever is there is put there by the mission.
    */
   yard(rng, f, a, biz) {
     const slots = [[0.14, 0.16], [0.74, 0.14], [0.12, 0.52], [0.78, 0.5], [0.46, 0.3]];
