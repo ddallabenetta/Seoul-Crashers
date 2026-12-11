@@ -19,9 +19,9 @@ stimati a 50 per un loop da 5 s, ~10 per un colpo da 1 s (piano free: 10.000 al 
 | **A1** | veicoli: motori a due giri per 5 famiglie + barca e aereo, voci di passaggio delle auto vicine, sirene (lamento e yelp), rotore, gomme, traffico, urti, vetro, clacson, portiera | ~990 spesi | **fatta** |
 | **A2** | ambiente: fondo urbano a quattro anelli (centro/campagna × giorno/notte), pioggia fuori e sotto un tetto, tre tuoni, vento, risacca, tono di stanza per 5 famiglie di locali | ~1270 spesi | **fatta** (metro esclusa: vedi sotto) |
 | **A3** | armi: cinque bocche da fuoco + minigun a loop, colpo lontano, colpo a vuoto, cambio arma, fendente e tre tonfi (pugno, mazza, katana), lancio, due esplosioni, molotov, fuoco, canne della minigun | ~400 spesi | **fatta** (la ricarica non esiste nel gioco) |
-| **A4** | persone: passi su asfalto, erba, interni, acqua; urla e lamenti per i 4 timbri di `VOICES`; caduta di un corpo; manette; il chiacchiericcio di `life.chatter` | ~400 | da fare |
-| **A5** | interfaccia e gioco: menu, raccolta, soldi, stella del ricercato, squelch della radio, anteprima, bip; stacchi di vittoria e sconfitta | ~150 | da fare |
-| **A6** | cutscene: i letti e gli sfx dei pannelli (§5.37: fruscio della `91.45`, cane, campana, sirena lontana) | ~200 | da fare |
+| **A4** | persone: passi su asfalto, erba, interni, acqua; urla e lamenti per i 4 timbri di `VOICES`; caduta di un corpo; manette; il chiacchiericcio di `life.chatter`; il tuffo | ~300 spesi | **fatta** |
+| **A5** | interfaccia e gioco: menu, raccolta, soldi, stella del ricercato, squelch della radio, campanello, morte; stacchi di partenza e arresto | ~200 spesi | **fatta** (scorrimento del menu, bip della mina e anteprima del mixer restano sintetici) |
+| **A6** | cutscene: i letti e gli sfx dei pannelli (§5.37: fruscio della `91.45`, cane, sirena lontana) | ~165 spesi | **fatta** |
 | (fuori) | **metro** (annuncio a due note, treno che entra, §5.24): rimandata da A2 in attesa dell'utente | ~150 | da discutere |
 | (fuori) | **musica** (`music.js`, tema e caccia): ElevenLabs Music può farla, ma cambia la natura della musica a passi programmati (§5.19). Da decidere con l'utente, non dentro questo rework | — | da discutere |
 
@@ -72,6 +72,47 @@ Livelli (`armi-census.scene`, rms dei primi 300 ms, campioni contro `--procedura
 minigun 0,055 / 0,054; fuoco 0,009 / 0,008. I picchi restano quelli di prima (0,35-0,56). L'autobomba ha
 rms 0,15 contro 0,1 con un picco più basso: un botto registrato è denso fino in fondo.
 
+### A4 — com'è venuta
+
+29 file in `assets/audio/persone/` (300 KB). Le prese `_1`, `_2`… sono alternative dello stesso suono:
+`_any(base)` ne sceglie una a caso, perché un passo identico ripetuto cento volte si riconosce.
+
+- **Passi** (`step`, chiamato da `updateWalk`): la superficie la sceglie `_surface` — dentro piastrelle,
+  con la pioggia la pozza, in campagna fuori strada (`urbanAt < 0,3` e non `isOnRoad`) l'erba, il resto
+  asfalto. Livelli per superficie in `STEP_LV`: l'asfalto registrato ha più massa dell'erba.
+- **Grida e colpi incassati** (`scream`, `hurt`): un file per timbro di `VOICES`, due prese dove sono
+  venute buone. Il grido di chi vede arrivare la macchina (`hurt` true) è lo stesso file a `rate` 1,14;
+  il protagonista ha la gola dell'uomo a 0,9.
+- **Chiacchiericcio** (`chatter`): un file solo di 1,5 s, di cui si suona un tratto a caso di mezzo
+  secondo (`_play` con `offset` e `len`, che sfuma in coda), spostato verso la voce con `CHAT_RATE`.
+- **Caduta, manette, tuffo**: un colpo ciascuno.
+
+### A5 — com'è venuta
+
+17 file in `assets/audio/interfaccia/` (220 KB). Il generatore ha dato **muti** il clic di scorrimento e il
+bip della mina (picco 0,00): restano sintetici, ed è giusto così, un tic da 40 ms è quello che fa un
+oscillatore. Rifatti con un prompt nuovo la stella in su (il primo partiva dopo 0,8 s di nulla), la chiusura
+dello squelch (muta) e le banconote (un clic in coda).
+
+- Clic di menu (`ui` ok/deny/open/close), raccolta (`PICKUP_SMP` per tipo), soldi presi e dati, stella su e
+  giù, squelch della `91.45`, campanello del 편의점, la morte: `_flat(name, vol, bus)` suona un colpo senza
+  posizione e torna `false` se il file manca, così ogni metodo tiene il suo ripiego sotto.
+- **Stacchi** (`music.sting`): `sting_go` e `sting_busted` sostituiscono le note; passano sul bus `stings`
+  della musica, quindi suonano anche a pezzo spento, come prima.
+
+### A6 — com'è venuta
+
+3 file in `assets/audio/cutscene/` (200 KB): il cane lontano del colpo `dog`, e due loop per i letti dei
+pannelli, `radio_static` sotto `beds.kkachi` (anche in strada, durante le chiamate) e `siren_far` sotto
+`beds.sirenFar`. I due letti hanno ora il loro `_split`; il loop si attacca solo quando il letto si apre.
+
+Livelli (`persone-census.scene`, rms dei primi 300 ms, minimo di tre prove, campioni contro `--procedurale`):
+passi 0,002-0,004 / 0,001; grida 0,010-0,015 / 0,004-0,007; colpi incassati 0,004-0,015 / 0,003-0,005;
+chiacchiericcio 0,002-0,006 / 0,001-0,002; caduta 0,017 / 0,024; tuffo 0,031 / 0,032; clic di menu
+0,008-0,010 / 0,004-0,009; stelle 0,012-0,014 / 0,010-0,014; morte 0,049 / 0,051; stacchi 0,040 e 0,020 /
+0,037 e 0,016; fruscio 0,011 / 0,008; sirena lontana 0,038 / 0,040. Le persone stanno apposta un po' sopra
+il ripiego, che era quasi inudibile (un passo a 0,001 è sotto il fondo della città).
+
 ## Come funziona
 
 - **`assets/audio/manifest.js`** elenca `{ nome: { src, prompt } }`. Il `prompt` è quello usato:
@@ -97,7 +138,7 @@ rms 0,15 contro 0,1 con un picco più basso: un botto registrato è denso fino i
 ## Generare e preparare un suono
 
 1. Un nodo `sfx` con `eleven_text_to_sound_v3` su un flow ElevenLabs (A1: «Seoul Crashers —
-   audio veicoli», A2: «… audio ambiente (A2)», A3: «… audio armi (A3)»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
+   audio veicoli», A2: «… audio ambiente (A2)», A3: «… audio armi (A3)», A4: «… audio persone (A4)», A5 e A6: «… audio interfaccia e cutscene (A5-A6)»). Prompt corto e concreto, una cosa sola, «no other sounds» in fondo. Per i
    letti `loop: true` e una durata (4-10 s); per i colpi la durata del colpo. `prompt_influence`
    0.6.
 2. Scaricato l'mp3, **guardalo prima di usarlo**: inviluppo rms a finestre di 100 ms (vedi lo
@@ -106,7 +147,7 @@ rms 0,15 contro 0,1 con un picco più basso: un botto registrato è denso fino i
    file a mono, rms 0.1 (loop) o picco 0.9 (colpi), mp3 96 kbps. `--start/--len` ritaglia un
    tratto buono e lo richiude ad anello; `--flatten` spiana il volume.
 4. Una riga in `assets/audio/manifest.js`, il ramo `smp` in `audio.js`, e **il livello si
-   misura**: `veicoli-census.scene` (`ambiente-census.scene` per i fondi, `armi-census.scene` per le armi) attacca un analizzatore a ogni letto, e va lanciata con e senza
+   misura**: `veicoli-census.scene` (`ambiente-census.scene` per i fondi, `armi-census.scene` per le armi, `persone-census.scene` per persone, interfaccia e pannelli) attacca un analizzatore a ogni letto, e va lanciata con e senza
    `--procedurale` per confrontare le colonne.
 
 Chromium decodifica questi mp3 senza silenzio in testa (verificato: 5 s = 220.500 campioni
