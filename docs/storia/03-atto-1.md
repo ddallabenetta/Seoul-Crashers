@@ -1,408 +1,406 @@
-# Atto I — 상속 · L'eredità (M1-M4)
+# Act I — 상속 · The inheritance (M1-M4)
 
-> Indice: [`README.md`](README.md) · Forma dei capitoli: vedi la tabella nel README.
-> Precede: [`02-cutscene-iniziale.md`](02-cutscene-iniziale.md). Segue: [`04-atto-2.md`](04-atto-2.md).
+> Index: [`README.md`](README.md) · Shape of the chapters: see the table in the README.
+> Before: [`02-cutscene-iniziale.md`](02-cutscene-iniziale.md). After: [`04-atto-2.md`](04-atto-2.md).
 
-**Cosa fa questo atto.** Insegna la città a piedi e in macchina, presenta il quartiere e il
-suo registro, e chiude ribaltando il morto: nella bara non c'è Seo Dong-hyeok.
-**Tono:** notte, pioggia, insegne. Si sta quasi sempre a nord del 한강.
-**Ora del giorno:** M1 mattina, M2 pomeriggio, M3 notte fonda, M4 notte.
-
----
-
-## M1 · «Il cappotto di un altro» — 남의 옷
-
-**Dove / quando** — Hongdae → Myeongdong. Mattina, `08:24`. Asfalto bagnato dalla notte.
-
-**Innesco** — Automatico: è la prima cosa dopo la cutscene iniziale. Kkachi parla appena il
-motore è acceso.
-
-### Apertura (3 pannelli)
-
-**1 ·** L'auto ferma nel vicolo, di giorno. Le insegne di Hongdae spente, i cartelli
-`철거예정` bagnati e mezzi staccati.
-
-> Narratore: `백호파, la Tigre Bianca. È la banda di suo padre, e riscuote in questo`
-> `quartiere da trent'anni.`
-
-**2 ·** Il quadrante della radio, `91.45`.
-
-> 91.45: «Il 백호파 riscuote il pizzo di martedì, sempre negli stessi tre posti. Oggi è
-> martedì e non è andato nessuno.»
-> Jae-min: «Non sono affari miei.»
-> 91.45: «Hai addosso il giubbotto di chi li riscuoteva. Per il quartiere basta quello.»
-
-**3 ·** Mappa disegnata a mano, tre punti cerchiati: un 당구장 a Hongdae, un 술집 a
-Myeongdong, un banco al mercato. Sotto, scritto storto: `화요일`.
-
-> Narratore: `당구장, sala biliardo. 술집, bar. In fondo al foglio: 화요일, martedì.`
-
-### Svolgimento
-
-1. **Guidare fino al 당구장** (sala biliardo, primo piano). Tutorial di guida: nessun timer,
-   nessuna pressione. Kkachi commenta i tre ponti e dice, come per caso, quale distretto è già
-   stato periziato.
-2. **Salire e riscuotere.** Dentro, quattro uomini che giocano e uno che paga senza discutere.
-3. **Secondo punto, il 술집 di Myeongdong.** Qui il padrone paga, e mentre conta dice la riga
-   che vale tutta la missione:
-
-   > Padrone: «Ma ha già ritirato ieri sera. Lei. Ieri. Stesso giubbotto.»
-   > Jae-min: «Ieri sera ero al funerale di mio padre.»
-   > Padrone: *(ride)* «Certo, certo.» *(smette di ridere)* «…Certo.»
-   > *(nota)* Ieri sera qualcuno con quel giubbotto ha riscosso a Myeongdong.
-
-4. **Terzo punto: nessuno.** Il banco del mercato è chiuso con la serranda, e sopra c'è un
-   sigillo. È il primo muro della storia: non c'è niente da riscuotere, perché il debitore non
-   esiste più come indirizzo.
-
-   > Narratore: `Sulla serranda un sigillo di 한성개발: 감정 중 — perizia in corso.`
-   > `Il banco è chiuso da nove giorni.`
-
-5. **Ritorno al 당구장.** Chun-sik aspetta. Prima scena in cui il giocatore lo vede seduto.
-
-**Fallimento** — Nessuno. È la missione che insegna: si può sbagliare strada, prendere una
-stella, scappare, tornare. Se il giocatore finisce in cella (§5.16), riprende dal punto in cui
-era, ed è **una battuta in più di Chun-sik**, non un game over.
-
-### Chiusura (2 pannelli)
-
-**4 ·** Il tavolo del biliardo con i soldi contati sopra, molto meno di quello che serve.
-**5 ·** Chun-sik che guarda il sigillo di perizia fotografato sul telefono.
-
-> Chun-sik: «Funziona così: prima mettono il sigillo, poi sgomberano, poi arriva la gru. Tre
-> anni fa erano due strade. L'anno scorso sei. Adesso è il mercato.»
-> Jae-min: «E il 백호파 che fa?»
-> Chun-sik: «Il 백호파 riscuote il martedì, ragazzo.»
-
-*(Sono tre battute e fanno due lavori: dicono in chiaro cos'è una perizia — la parola che
-regge tutto il gioco — e dicono che nessuno ha un piano. La seconda cosa si capisce perché la
-prima è stata detta.)*
-
-**Poggia su** — guida e traffico (§5.10) · interni con orario, 당구장 e 술집 (§5.8, §5.11) ·
-ricercato e volanti (§5.5) · radio (§5.14).
-**Chiederebbe** — un marcatore di missione sulla mappa; un modo per dire «questa porta oggi è
-sigillata».
+**What this act does.** It teaches the city on foot and by car, introduces the neighbourhood and
+its ledger, and closes by overturning the dead man: Seo Dong-hyeok isn't in the coffin.
+**Tone:** night, rain, signs. You're almost always north of the 한강.
+**Time of day:** M1 morning, M2 afternoon, M3 dead of night, M4 night.
 
 ---
 
-## M2 · «Quello che resta in pegno» — 저당
+## M1 · “Someone else's coat” — 남의 옷
 
-**Dove / quando** — 전당포 di Hongdae. Pomeriggio, sereno. **La sola missione dell'atto con la
-luce piena**, ed è voluto: è la missione in cui si guarda.
+**Where / when** — Hongdae → Myeongdong. Morning, `08:24`. Tarmac wet from the night.
 
-**Innesco** — Kkachi, in macchina: «Prima di chiedere a un vivo, chiedi a uno scaffale.»
+**Trigger** — Automatic: it's the first thing after the opening cutscene. Kkachi speaks as soon as
+the engine is on.
 
-### Apertura (2 pannelli)
+### Opening (3 panels)
 
-**1 ·** L'insegna `전당포` con la lampada al neon che ronza. Dentro, buio e scaffali fino al
-soffitto.
+**1 ·** The car parked in the alley, by day. Hongdae's signs switched off, the `철거예정` notices
+wet and half torn off.
 
-> Narratore: `전당포, il banco dei pegni.`
+> Narrator: `백호파, the White Tiger. It's his father's gang, and it has collected in this`
+> `neighbourhood for thirty years.`
 
-**2 ·** Jo Ok-bun dietro il banco, gli occhi chiusi, che pesa in mano un accendino.
+**2 ·** The radio dial, `91.45`.
 
-> Narratore: `조옥분 · Jo Ok-bun, 78 anni. Tiene questo banco da quarantun anni.`
-> `Cieca da nove.`
+> 91.45: “The 백호파 collects protection money on Tuesdays, always in the same three places.
+> Today is Tuesday and nobody went.”
+> Jae-min: “That's none of my business.”
+> 91.45: “You're wearing the jacket of the man who collected it. For the neighbourhood, that's
+> enough.”
+
+**3 ·** A hand-drawn map, three places circled: a 당구장 in Hongdae, a 술집 in Myeongdong, a stall
+at the market. Underneath, written crookedly: `화요일`.
+
+> Narrator: `당구장, pool hall. 술집, bar. At the bottom of the sheet: 화요일, Tuesday.`
+
+### Playthrough
+
+1. **Drive to the 당구장** (pool hall, first floor). Driving tutorial: no timer, no pressure.
+   Kkachi comments on the three bridges and says, as if by chance, which district has already
+   been appraised.
+2. **Go up and collect.** Inside, four men playing and one who pays without arguing.
+3. **Second place, the 술집 in Myeongdong.** Here the owner pays, and while he counts he says the
+   line that the whole mission is worth:
+
+   > Owner: “But you already collected last night. You. Yesterday. Same jacket.”
+   > Jae-min: “Last night I was at my father's funeral.”
+   > Owner: *(laughs)* “Sure, sure.” *(stops laughing)* “…Sure.”
+   > *(note)* Last night someone in that jacket collected in Myeongdong.
+
+4. **Third place: nobody.** The market stall is closed with its shutter down, and there's a seal
+   on it. It's the story's first wall: there's nothing to collect, because the debtor no longer
+   exists as an address.
+
+   > Narrator: `A 한성개발 seal on the shutter: 감정 중 — appraisal in progress.`
+   > `The stall has been shut for nine days.`
+
+5. **Back to the 당구장.** Chun-sik is waiting. The first scene in which the player sees him
+   sitting down.
+
+**Failure** — None. It's the mission that teaches: you can take the wrong road, get a star, run
+away, come back. If the player ends up in a cell (§5.16), they resume from where they were, and
+it's **one more line from Chun-sik**, not a game over.
+
+### Close (2 panels)
+
+**4 ·** The pool table with the counted money on it, far less than what's needed.
+**5 ·** Chun-sik looking at the appraisal seal photographed on his phone.
+
+> Chun-sik: “It goes like this: first they put the seal on, then they clear people out, then the
+> crane arrives. Three years ago it was two streets. Last year, six. Now it's the market.”
+> Jae-min: “And what does the 백호파 do?”
+> Chun-sik: “The 백호파 collects on Tuesdays, boy.”
+
+*(They're three lines and they do two jobs: they say plainly what an appraisal is — the word that
+holds up the whole game — and they say that nobody has a plan. The second thing is understood
+because the first has been said.)*
+
+**Relies on** — driving and traffic (§5.10) · interiors with opening hours, 당구장 and 술집 (§5.8,
+§5.11) · wanted level and squad cars (§5.5) · radio (§5.14).
+**Would need** — a mission marker on the map; a way to say “this door is sealed today”.
+
+---
+
+## M2 · “What stays in pawn” — 저당
+
+**Where / when** — the Hongdae 전당포. Afternoon, clear. **The only mission in the act in full
+daylight**, and that's deliberate: it's the mission in which you look.
+
+**Trigger** — Kkachi, in the car: “Before you ask the living, ask a shelf.”
+
+### Opening (2 panels)
+
+**1 ·** The `전당포` sign with its humming neon tube. Inside, darkness and shelves up to the
+ceiling.
+
+> Narrator: `전당포, the pawnshop.`
+
+**2 ·** Jo Ok-bun behind the counter, eyes closed, weighing a lighter in her hand.
+
+> Narrator: `조옥분 · Jo Ok-bun, 78. She has run this counter for forty-one years.`
+> `Blind for nine.`
 >
-> Jo: «Passo pesante a destra. Scarpa nuova. Uomo di novanta chili che ne dichiara ottanta.»
-> Jae-min: «Sono—»
-> Jo: «So chi sei. Cammini come tuo padre e ti fermi come un altro.»
-> *(nota)* Non ha alzato la testa e non ha aperto gli occhi.
+> Jo: “Heavy on the right foot. New shoes. A ninety-kilo man who claims eighty.”
+> Jae-min: “I'm—”
+> Jo: “I know who you are. You walk like your father and stop like someone else.”
+> *(note)* She hasn't raised her head and hasn't opened her eyes.
 
-### Svolgimento
+### Playthrough
 
-1. **La richiesta.** Jae-min cerca di sapere del molo 7. Jo non risponde alle domande: fa
-   pesare gli oggetti. È qui che il gioco dice, una volta sola e in chiaro, **cos'è il
-   registro del quartiere** — la cosa per cui si ammazzano tutti, e che fino a questo punto
-   nessuno ha nominato:
+1. **The request.** Jae-min tries to find out about pier 7. Jo doesn't answer questions: she has
+   objects weighed. It's here that the game says, only once and plainly, **what the
+   neighbourhood's ledger is** — the thing everyone kills for, and which nobody has named up to
+   this point:
 
-   > Jae-min: «Voglio sapere del molo 7.»
-   > Jo: «Io non so. Io tengo.» *(batte la mano sullo scaffale)* «Ogni cosa qui sopra è uno che
-   > a un certo punto non ha più potuto pagare. Mi ricordo chi, quanto, e a chi.»
-   > Jae-min: «E sta scritto dove?»
-   > Jo: «Da nessuna parte. Nel quartiere non c'è un libro dei debiti: ci sono gli scaffali,
-   > e ci sono io. Chi si ricorda comanda, ed è per questo che sono ancora aperta.»
-   > Jae-min: «E il molo 7?»
-   > Jo: «Il molo 7 non è roba mia. Riportami tre cose e vediamo di chi è.»
+   > Jae-min: “I want to know about pier 7.”
+   > Jo: “I don't know. I keep.” *(pats the shelf)* “Everything up here is someone who at some
+   > point couldn't pay any more. I remember who, how much, and to whom.”
+   > Jae-min: “And where is that written?”
+   > Jo: “Nowhere. There's no debt ledger in this neighbourhood: there are the shelves, and
+   > there's me. Whoever remembers is in charge, and that's why I'm still open.”
+   > Jae-min: “And pier 7?”
+   > Jo: “Pier 7 isn't my business. Bring me back three things and we'll see whose it is.”
 
-   Da qui partono **tre pegni scaduti** da recuperare in giro per Hongdae e Itaewon: è il modo
-   in cui la missione insegna al giocatore la città a piedi, i vicoli, le scale che le auto non
-   salgono.
+   From here **three expired pledges** start, to be recovered around Hongdae and Itaewon: it's
+   how the mission teaches the player the city on foot, the alleys, the stairways cars can't
+   climb.
 
-2. **I tre recuperi**, ognuno con una micro-scena di due battute:
-   - un giradischi da un 노래방 — la sala per cantare:
+2. **The three recoveries**, each with a two-line micro-scene:
+   - a record player from a 노래방 — the singing room:
 
-     > Padrone: «Me lo riprende adesso? Adesso che ho imparato la canzone?»
-     > Jae-min: «Quale canzone?»
-     > Padrone: *(piange)* «Una sola. Sempre quella.»
+     > Owner: “You're taking it back now? Now that I've learned the song?”
+     > Jae-min: “Which song?”
+     > Owner: *(crying)* “Just one. Always the same one.”
 
-   - una cassetta di attrezzi dal cortile del 철마파, quelli che smontano le auto — **il primo
-     contatto con una banda**, e si può risolvere pagando, minacciando o rubando: tre strade,
-     stesso esito;
+   - a toolbox from the yard of the 철마파, the ones who strip cars — **the first contact with a
+     gang**, and it can be resolved by paying, threatening or stealing: three ways, same
+     outcome;
 
-     > Capocortile: «Quella cassetta è di uno che non viene più a prendersela.»
-     > Jae-min: «Infatti vengo io.»
+     > Yard boss: “That toolbox belongs to someone who isn't coming for it any more.”
+     > Jae-min: “Right. So I'm here instead.”
 
-   - una scatola di latta da un appartamento vuoto, con il sigillo `철거예정` sulla porta.
-     Nessuno con cui parlare: è il punto della scena.
+   - a tin box from an empty flat, with the `철거예정` seal on the door. Nobody to talk to:
+     that's the point of the scene.
 
-3. **La rapina.** Mentre Jae-min è dentro al 전당포 a consegnare, **entrano due a rapinare il
-   banco**. È esattamente l'evento che il gioco già fa da solo (§5.26), qui messo in scena:
-   il giocatore può sparare, menare, o lasciar fare. Jo non si muove e non urla.
+3. **The robbery.** While Jae-min is inside the 전당포 handing things over, **two men come in to
+   rob the counter**. It's exactly the event the game already does by itself (§5.26), staged
+   here: the player can shoot, fight, or let it happen. Jo doesn't move and doesn't scream.
 
-   > Jo *(mentre quelli scappano)*: «Hanno preso i soldi del cassetto e non hanno guardato gli
-   > scaffali. Sanno cosa vale. Qui non è mai venuto nessuno a caso.»
+   > Jo *(as they run off)*: “They took the money from the drawer and didn't look at the
+   > shelves. They know what's valuable. Nobody has ever come in here by chance.”
 
-4. **Il pagamento.** Jo tira fuori dal fondo **l'orologio che Jae-min ha impegnato a
-   diciannove anni**. Non gliel'ha mai chiesto nessuno, e lei non l'ha mai venduto.
+4. **The payment.** Jo pulls out from the back **the watch Jae-min pawned at nineteen**. Nobody
+   ever asked her for it, and she never sold it.
 
-   > Jo: «Quindici anni sullo scaffale. Nessuno l'ha chiesto e io non l'ho dato.»
-   > Jae-min: «Perché?»
-   > Jo: «Perché era già di qualcuno.»
+   > Jo: “Fifteen years on the shelf. Nobody asked for it and I didn't give it.”
+   > Jae-min: “Why?”
+   > Jo: “Because it already belonged to someone.”
 
-### Chiusura (3 pannelli)
+### Close (3 panels)
 
-**3 ·** L'orologio nella mano di Jae-min. Cinturino consumato.
+**3 ·** The watch in Jae-min's hand. A worn strap.
 
-> Narratore: `L'orologio che ha impegnato qui a diciannove anni per quattrocentomila won.`
+> Narrator: `The watch he pawned here at nineteen for four hundred thousand won.`
 
-**4 ·** Il retro della cassa dell'orologio, girato verso lo schermo. Un'incisione a punta.
+**4 ·** The back of the watch case, turned towards the screen. An engraving scratched with a point.
 
 > `구만기`
 >
-> Narratore: `Un nome inciso sul retro: 구만기 · Ku Man-gi. Non è Seo.`
+> Narrator: `A name engraved on the back: 구만기 · Ku Man-gi. It isn't Seo.`
 
-**5 ·** Jo che rimette a posto sullo scaffale nove oggetti scompagnati — una radiolina, una
-chiave inglese, un portafoto, un accendino — e li allinea in un ordine che sembra a caso.
+**5 ·** Jo putting nine odd objects back on the shelf — a little radio, a spanner, a photo frame,
+a lighter — and lining them up in an order that looks random.
 
-> Jae-min: «Chi è 구만기?»
-> Jo: «Uno che ha smesso di poter pagare.»
-> Jae-min: «Quando?»
-> Jo: «Tanto tempo fa. Torna quando sai fare la domanda giusta.»
-> *(nota)* Non ha detto che non sa. Ha detto che la domanda è un'altra.
+> Jae-min: “Who is 구만기?”
+> Jo: “Someone who could no longer pay.”
+> Jae-min: “When?”
+> Jo: “A long time ago. Come back when you know the right question.”
+> *(note)* She didn't say she doesn't know. She said it's a different question.
 
-*(Seme della rivelazione 2, e adesso è un seme che si vede: un nome che non è il suo, inciso su
-una cosa sua. Il giocatore non ha ancora nessun motivo di legarlo a sé — ma sa che c'è, e sa
-che Jo sa. Chi ci torna dopo M6 trova Jo che risponde in modo diverso: vedi
-[`07-radio-kkachi.md`](07-radio-kkachi.md), «le visite che cambiano».)*
+*(Seed of revelation 2, and now it's a seed you can see: a name that isn't his, engraved on
+something of his. The player has no reason yet to connect it to himself — but he knows it's there,
+and he knows Jo knows. Whoever comes back after M6 finds Jo answering differently: see
+[`07-radio-kkachi.md`](07-radio-kkachi.md), “the visits that change”.)*
 
-**Poggia su** — 전당포 e listino di quartiere (§5.8) · interni e piani (§5.8) · rapine
-spontanee (§5.26) · cortili delle bande (§5.12) · scalinate e vicoli (§5.1-5.3).
-**Chiederebbe** — un oggetto di missione trasportabile; il banco che risponde in modo diverso
-in base a quanto la storia è avanzata.
+**Relies on** — the 전당포 and the neighbourhood price list (§5.8) · interiors and floors (§5.8) ·
+spontaneous robberies (§5.26) · gang yards (§5.12) · stairways and alleys (§5.1-5.3).
+**Would need** — a carryable mission object; the counter answering differently depending on how
+far the story has advanced.
 
 ---
 
-## M3 · «Il turno di notte» — 야간 근무
+## M3 · “The night shift” — 야간 근무
 
-**Dove / quando** — Itaewon, un 편의점 all'incrocio. **Comincia alle `03:20`, il consegnatario
-arriva alle `04:00`.** Piove. È la missione che insegna l'orologio e il meteo.
+**Where / when** — Itaewon, a 편의점 at the crossroads. **It starts at `03:20`, the recipient
+arrives at `04:00`.** It's raining. It's the mission that teaches the clock and the weather.
 
-**Innesco** — Kkachi dà un posto e un'ora, e nient'altro:
+**Trigger** — Kkachi gives a place and a time, and nothing else:
 
-> 91.45: «Alle quattro, all'incrocio di Itaewon, quello del minimarket. Guarda e basta: non
-> entrare.»
+> 91.45: “At four, at the Itaewon crossroads, the one with the convenience store. Just watch:
+> don't go in.”
 
-### Apertura (2 pannelli)
+### Opening (2 panels)
 
-**1 ·** L'incrocio di Itaewon di notte sotto l'acqua: una sola insegna accesa, `편의점`, verde.
-**2 ·** Dall'altra parte della strada, dentro un'auto ferma con i vetri appannati, **una
-seconda persona sta guardando lo stesso posto**. Non si vede chi.
+**1 ·** The Itaewon crossroads at night under the rain: a single lit sign, `편의점`, green.
+**2 ·** On the other side of the street, inside a parked car with fogged-up windows, **a second
+person is watching the same spot**. You can't see who.
 
-> *(nota)* Il motore è spento e i vetri sono appannati da dentro. È lì da un pezzo.
+> *(note)* The engine is off and the windows are fogged up from inside. It has been there a while.
 
-### Svolgimento
+### Playthrough
 
-1. **Aspettare.** Quaranta minuti di gioco = poco più di un minuto reale (§5.11: 24 minuti
-   reali per 24 ore). Il giocatore può passarli come vuole: in macchina, sul cordolo, dentro
-   il minimarket a comprare qualcosa. **Se entra e si mette a parlare col commesso**, il
-   commesso racconta metà quartiere — è il pezzo comico della missione, ed è dove sta il
-   secondo «ma se l'ho visto ieri»:
+1. **Wait.** Forty game minutes = little more than one real minute (§5.11: 24 real minutes for 24
+   hours). The player can spend them however they like: in the car, on the kerb, inside the
+   convenience store buying something. **If he goes in and starts talking to the clerk**, the
+   clerk tells him about half the neighbourhood — it's the comic part of the mission, and it's
+   where the second “but I saw you yesterday” is:
 
-   > Commesso: «Il caffè caldo l'ha già preso stanotte, no? Alle due.»
-   > Jae-min: «Alle due dormivo.»
-   > Commesso: «Sì sì.» *(pausa)* «Comunque uguale, sono milleduecento.»
+   > Clerk: “You already had your hot coffee tonight, didn't you? At two.”
+   > Jae-min: “At two I was asleep.”
+   > Clerk: “Sure, sure.” *(pause)* “Same as before anyway, that's twelve hundred.”
 
-2. **Le quattro.** Arriva un'auto. Scende un uomo del 백호파 con una busta e la lascia **dentro
-   il 편의점**, sul banco, senza dire niente. Se ne va.
-3. **Alle 04:06 arriva la seconda auto.** Nera, pulita, targa nuova. Scende **una donna in
-   completo**, ritira la busta e paga un caffè con la carta.
-4. **Seguire la seconda auto** senza farsi vedere. Inseguimento lento, a fari spenti, sotto
-   l'acqua: è l'unico pezzo di guida «piano» del gioco, e la pioggia rende tutto più difficile
-   (§5.11: sul bagnato si frena peggio). All'inizio del pedinamento, due battute:
+2. **Four o'clock.** A car arrives. A 백호파 man gets out with an envelope and leaves it **inside
+   the 편의점**, on the counter, without saying anything. He leaves.
+3. **At 04:06 the second car arrives.** Black, clean, new number plate. **A woman in a suit** gets
+   out, collects the envelope and pays for a coffee by card.
+4. **Follow the second car** without being seen. A slow chase, lights off, in the rain: it's the
+   only “slow” driving in the game, and the rain makes everything harder (§5.11: braking is worse
+   on the wet). At the start of the tailing, two lines:
 
-   > 91.45: «Abbassa.»
-   > Jae-min: «Sei una radio. Non ti sente nessuno.»
-   > 91.45: «Abbassa lo stesso.»
+   > 91.45: “Turn it down.”
+   > Jae-min: “You're a radio. Nobody can hear you.”
+   > 91.45: “Turn it down anyway.”
 
-   **E il volume scende davvero** — quello che sta suonando: la stazione coreana se il
-   giocatore ce l'ha accesa, la musica del gioco se è partita. Non risale da solo: quando il
-   pedinamento finisce resta basso finché non è il giocatore a rialzarlo. È il pezzo di
-   [`00-soggetto.md`](00-soggetto.md), §6 — il gioco che tratta le proprie manopole come fatti
-   del mondo — e sta qui perché è l'unica scena in cui *stare zitti* è già la meccanica.
+   **And the volume really goes down** — whatever is playing: the Korean station if the player
+   has it on, the game's music if it has started. It doesn't come back up by itself: when the
+   tailing ends it stays low until the player turns it up again. It's the piece from
+   [`00-soggetto.md`](00-soggetto.md), §6 — the game treating its own knobs as facts of the world
+   — and it's here because it's the only scene in which *keeping quiet* is already the mechanic.
 
-   *(La battuta di Jae-min è la difesa del copione contro sé stesso: dire ad alta voce che è
-   assurdo è il modo di farlo passare. E resta un indizio, perché una radio che chiede di
-   essere abbassata sta dicendo che dall'altra parte c'è qualcuno che ascolta.)*
-5. **La destinazione:** un parcheggio interrato di Gangnam, sotto una torre di vetro con
-   l'insegna `한성개발`. Qui la missione dice la sua unica cosa importante, e la dice piana:
+   *(Jae-min's line is the script's defence against itself: saying out loud that it's absurd is
+   the way to make it work. And it remains a clue, because a radio asking to be turned down is
+   saying that there's someone listening on the other side.)*
+5. **The destination:** an underground car park in Gangnam, under a glass tower with the
+   `한성개발` sign. Here the mission says its one important thing, and says it plainly:
 
-   > Jae-min: «Il 백호파 non gli sta chiedendo il pizzo.»
-   > 91.45: «No.»
-   > Jae-min: «Glielo sta pagando. La busta parte da noi e arriva a loro.»
-   > 91.45: «Ogni martedì e ogni venerdì. Da dodici anni.»
-   > Jae-min: «Perché?»
-   > 91.45: «Perché quello che paga non lo demoliscono.»
+   > Jae-min: “The 백호파 isn't squeezing them for protection money.”
+   > 91.45: “No.”
+   > Jae-min: “It's paying them. The envelope starts with us and ends up with them.”
+   > 91.45: “Every Tuesday and every Friday. For twelve years.”
+   > Jae-min: “Why?”
+   > 91.45: “Because whoever pays doesn't get demolished.”
 
-6. **L'imprevisto.** All'uscita del parcheggio, un'altra auto blocca la rampa: **l'ispettrice
-   Yoon Ha-eun**, che stava seguendo la stessa busta dall'altro capo.
+6. **The unexpected.** At the car park exit, another car blocks the ramp: **Inspector Yoon
+   Ha-eun**, who was following the same envelope from the other end.
 
-### Chiusura (3 pannelli)
+### Close (3 panels)
 
-**3 ·** Due auto muso a muso nella rampa. Fari accesi. Pioggia che entra dalla bocca del
-parcheggio.
-**4 ·** Ha-eun che fotografa la targa di Jae-min con il telefono, dal suo sedile, senza
-scendere. Il tesserino è appoggiato sul cruscotto, girato verso di lui.
+**3 ·** Two cars nose to nose on the ramp. Headlights on. Rain coming in through the car park's
+mouth.
+**4 ·** Ha-eun photographing Jae-min's number plate with her phone, from her seat, without getting
+out. Her badge is resting on the dashboard, turned towards him.
 
-> Narratore: `윤하은 · Yoon Ha-eun, ispettrice della squadra omicidi di 종로.`
-> `Diciassette anni di servizio.`
+> Narrator: `윤하은 · Yoon Ha-eun, inspector, 종로 homicide squad.`
+> `Seventeen years on the force.`
 >
-> Ha-eun *(finestrino abbassato di dieci centimetri)*: «Bel giubbotto. Le sta grande.»
-> Jae-min: «Era di mio padre.»
-> Ha-eun: «Lo so di chi era. E so che il giorno del funerale quel giubbotto era a Myeongdong,
-> addosso a uno che camminava.» *(risale il vetro)* «Se ne vada. Non oggi.»
-> *(nota)* Il giorno del funerale quel giubbotto era in un sacchetto, alla camera ardente di
-> Hongdae, e gliel'ha messo in mano suo zio.
+> Ha-eun *(window down ten centimetres)*: “Nice jacket. It's too big for you.”
+> Jae-min: “It was my father's.”
+> Ha-eun: “I know whose it was. And I know that on the day of the funeral it was in Myeongdong,
+> on someone who was walking around.” *(the window goes back up)* “Go away. Not today.”
+> *(note)* On the day of the funeral that jacket was in a bag at the Hongdae funeral hall, and
+> his uncle put it in his hands.
 
-**5 ·** L'auto di Ha-eun che esce per prima. Sul sedile del passeggero, una cartellina aperta.
+**5 ·** Ha-eun's car leaving first. On the passenger seat, an open folder.
 
-> Narratore: `Dentro la cartellina, una planimetria di Hongdae. Strada per strada, con i`
-> `numeri civici e i nomi di chi ci abita.`
-> *(nota)* Non è una mappa di reati. È una mappa di case.
+> Narrator: `Inside the folder, a site plan of Hongdae. Street by street, with`
+> `house numbers and the names of the people who live there.`
+> *(note)* It isn't a map of crimes. It's a map of homes.
 
-**Poggia su** — orologio e orari dei negozi (§5.11) · pioggia e frenata sul bagnato (§5.11) ·
-편의점 aperto 24h e commesso (§5.8) · vista ridotta della polizia di notte (§5.11) · traffico
-notturno (§5.10) · volumi separati di radio e musica (§5.14, §5.19).
-**Chiederebbe** — un pedinamento con soglia di distanza («ti ha visto / l'hai perso»): è la
-meccanica nuova più leggera dell'atto e torna in M6 e M9 · **una riga di copione che abbassa il
-volume** e non lo rialza (§5.19 espone già `music.direct`; la radio vera è un'altra manopola, e
-la scena le tocca tutte e due).
+**Relies on** — the clock and shop opening hours (§5.11) · rain and braking on the wet (§5.11) ·
+the 24h 편의점 and its clerk (§5.8) · the police's reduced sight at night (§5.11) · night traffic
+(§5.10) · separate radio and music volumes (§5.14, §5.19).
+**Would need** — a tailing mechanic with a distance threshold (“he saw you / you lost him”): it's
+the lightest new mechanic in the act and it comes back in M6 and M9 · **a script line that turns
+the volume down** and doesn't turn it back up (§5.19 already exposes `music.direct`; the real
+radio is another knob, and the scene touches both).
 
 ---
 
-## M4 · «Molo 7» — 7번 부두
+## M4 · “Pier 7” — 7번 부두
 
-**Dove / quando** — 인천항, il porto. Notte, `22:40`. Vento. È il pezzo grosso dell'atto:
-container, gru, sparatoria, fuga in barca.
+**Where / when** — 인천항, the port. Night, `22:40`. Wind. It's the act's big set piece:
+containers, cranes, a gunfight, an escape by boat.
 
-**Innesco** — Dopo M3, Chun-sik chiama e chiede di **non** andare al porto. Il giocatore ci va.
+**Trigger** — After M3, Chun-sik calls and asks him **not** to go to the port. The player goes.
 
-### Apertura (4 pannelli)
+### Opening (4 panels)
 
-**1 ·** Il porto di notte dall'alto: file di container, le gru come scheletri, l'acqua nera.
-**2 ·** Un ufficio di banchina illuminato al neon, con dentro un uomo solo davanti a un
-registro di carico.
+**1 ·** The port at night from above: rows of containers, the cranes like skeletons, black water.
+**2 ·** A quayside office lit by neon, with a single man inside in front of a cargo log.
 
-> Narratore: `오세중 · Oh Se-jung, medico legale. L'autopsia di martedì l'ha firmata lui.`
-> `Il porto non è il suo posto di lavoro.`
+> Narrator: `오세중 · Oh Se-jung, medical examiner. He signed Tuesday's autopsy.`
+> `The port is not where he works.`
 
-**3 ·** Sul tavolo, due fogli. Uno è il referto dell'autopsia. L'altro è il registro dei
-movimenti del molo, quello che segna cosa ha spostato la gru e a che ora.
-**4 ·** Oh, che parla senza voltarsi:
+**3 ·** On the table, two sheets. One is the autopsy report. The other is the pier's movement log,
+the one that records what the crane moved and when.
+**4 ·** Oh, speaking without turning round:
 
-> Oh: «Il container del molo 7, quella notte, non è mai stato movimentato. Lo dice il registro
-> della gru. Non lo dico io.»
-> Jae-min: «Sul referto c'è scritto che l'ha schiacciato un container.»
-> Oh: «Sul referto c'è scritto quello che mi hanno fatto scrivere. Quell'uomo è morto
-> annegato: aveva l'acqua nei polmoni.» *(gli gira il foglio)* «E era alto un metro e
-> settantuno.»
+> Oh: “The container on pier 7 was never moved that night. The crane log says so. Not me.”
+> Jae-min: “The report says a container crushed him.”
+> Oh: “The report says what they made me write. That man drowned: he had water in his lungs.”
+> *(turns the sheet towards him)* “And he was one metre seventy-one.”
 
-### Svolgimento
+### Playthrough
 
-1. **Il registro.** Prendere i due fogli. Fuori, si accendono i fari di sei furgoni.
-2. **La sparatoria fra i container.** Corridoi stretti, angoli ciechi, uomini che entrano dai
-   due capi. È il primo combattimento serio del gioco e insegna la copertura vera.
-3. **Oh Se-jung muore** a metà scena, e muore male: non eroicamente, non dicendo l'ultima
-   frase utile. Cade fra due container mentre Jae-min sta ricaricando, e il gioco **non fa un
-   pannello**. Si sente e basta. *(Regola del tono: il gioco non celebra le morti minori.)*
-4. **La gru.** Salire sulla gru per prendere il varco: dall'alto si vede tutto il porto, e per
-   la prima volta si vede quanto è grande la mappa.
-5. **La fuga in barca.** Dal molo, un motoscafo. Dietro, le **motovedette** (§5.5). Rotta verso
-   la foce del Han, con l'elicottero che arriva a tre stelle.
+1. **The log.** Take the two sheets. Outside, the headlights of six vans come on.
+2. **The gunfight among the containers.** Narrow corridors, blind corners, men coming in from both
+   ends. It's the game's first serious fight and it teaches real cover.
+3. **Oh Se-jung dies** halfway through the scene, and he dies badly: not heroically, not saying a
+   last useful sentence. He falls between two containers while Jae-min is reloading, and the game
+   **doesn't make a panel**. You just hear it. *(Rule of tone: the game doesn't celebrate minor
+   deaths.)*
+4. **The crane.** Climb the crane to find the way out: from above you can see the whole port, and
+   for the first time you see how big the map is.
+5. **The escape by boat.** From the pier, a speedboat. Behind, the **patrol boats** (§5.5). Course
+   for the mouth of the Han, with the helicopter arriving at three stars.
 
-**Fallimento** — Morire riporta al 병원 (§5.16), e la missione si riprende dall'ufficio di
-banchina. Farsi arrestare **non è previsto**: da tre stelle in su non ammanetta più nessuno,
-e questa scena passa quasi subito le tre stelle. È voluto: al molo 7 non si viene presi vivi.
+**Failure** — Dying takes you back to the 병원 (§5.16), and the mission resumes from the quayside
+office. Getting arrested **isn't planned for**: from three stars upwards nobody handcuffs you any
+more, and this scene passes three stars almost at once. That's deliberate: at pier 7 nobody is
+taken alive.
 
-### Chiusura — **il primo ribaltamento** (5 pannelli)
+### Close — **the first reversal** (5 panels)
 
-**5 ·** L'alba sulla foce, la barca ferma, il motore spento, l'acqua che batte.
-**6 ·** I due fogli, bagnati, sul fondo della barca. Sul referto, una riga cerchiata:
+**5 ·** Dawn at the river mouth, the boat stopped, the engine off, the water slapping.
+**6 ·** The two sheets, wet, at the bottom of the boat. On the report, a circled line:
 `신장 171 cm`.
 
-> Narratore: `신장 171 cm — statura, un metro e settantuno.`
-> `Sulla patente di Seo Dong-hyeok: un metro e ottantatré.`
+> Narrator: `신장 171 cm — height, one metre seventy-one.`
+> `On Seo Dong-hyeok's driving licence: one metre eighty-three.`
 
-**7 ·** Il ritratto del funerale, in ricordo — e adesso, accanto, una fotografia vecchia di
-Dong-hyeok in cui **la cicatrice sta a destra**.
+**7 ·** The funeral portrait, as a memory — and now, beside it, an old photograph of Dong-hyeok in
+which **the scar is on the right**.
 
-> Narratore: `Nel ritratto del funerale la cicatrice sta a destra. In questa foto sta a`
-> `sinistra. La stampa del funerale è specchiata, e farne una così costa mille won.`
+> Narrator: `In the funeral portrait the scar is on the right. In this photo it's on the`
+> `left. The funeral print is mirrored, and making one like that costs a thousand won.`
 >
-> *(Destra e sinistra sono invertite rispetto alla prima stesura, e a ragione: a schermo il
-> ritratto del funerale ha la cicatrice **a destra di chi guarda** dal §5.28 — sta nella griglia
-> di `pixelkit`, ed è il pannello 11 dell'apertura. Il testo dice quello che si vede, non il
-> contrario. Chi tocca `m4-7` guardi quel pannello prima di girare un `flip`.)*
+> *(Right and left are swapped compared with the first draft, and rightly so: on screen the
+> funeral portrait has had the scar **on the viewer's right** since §5.28 — it's in `pixelkit`'s
+> grid, and it's panel 11 of the opening. The text says what you see, not the opposite. Whoever
+> touches `m4-7` should look at that panel before applying a `flip`.)*
 
-**8 ·** Kkachi, quadrante della radio della barca.
+**8 ·** Kkachi, the dial of the boat's radio.
 
-> Jae-min: «Chi c'è nella bara.»
-> 91.45: «Un uomo che il 12 marzo è entrato in acqua e il 14 ne è uscito. Cinque mesi in un
-> cassetto dell'obitorio e nessuno che lo cercasse. È il tipo di morto che serve, quando ne
-> devi seppellire uno con il nome di un altro.»
-> Jae-min: «E mio padre dov'è?»
-> 91.45: *(fruscio, tre secondi)* «Non ho detto niente di sbagliato, quindi non è quella la
-> domanda.»
-> *(nota)* Parola per parola, la stessa frase della prima notte in macchina.
+> Jae-min: “Who's in the coffin.”
+> 91.45: “A man who went into the water on 12 March and came out of it on the 14th. Five months
+> in a mortuary drawer and nobody looking for him. He's the kind of dead man you need, when you
+> have to bury one under someone else's name.”
+> Jae-min: “And where is my father?”
+> 91.45: *(static, three seconds)* “I didn't say anything wrong, so that's not the question.”
+> *(note)* Word for word, the same line as the first night in the car.
 
-*(La battuta ripetuta è il primo indizio che la voce non improvvisa: ricicla. La *(nota)* serve
-a chi ha saltato la cutscene e a chi l'ha vista otto ore fa — senza, la ripetizione si legge
-come una svista di chi ha scritto.)*
+*(The repeated line is the first clue that the voice doesn't improvise: it recycles. The *(note)*
+is for whoever skipped the cutscene and whoever saw it eight hours ago — without it, the repetition
+reads like a slip by the writer.)*
 
-**9 ·** Ultimo pannello dell'atto: il molo 7 vuoto, di giorno, con un sigillo `한성개발`
-inchiodato sul container.
+**9 ·** The last panel of the act: pier 7 empty, by day, with a `한성개발` seal nailed onto the
+container.
 
-> Narratore: `Perizia in corso. Demolizione prevista: 21 settembre.`
-> `È la stessa data del manifesto di Hongdae.`
+> Narrator: `Appraisal in progress. Demolition scheduled: 21 September.`
+> `The same date as the poster in Hongdae.`
 
-**Poggia su** — porto e container (§5.9) · barche e motovedette (§5.5, §5.9) · elicottero a
-tre stelle (§5.5) · combattimento e coperture (§5.4) · alba e ciclo della luce (§5.11) ·
-ospedale al risveglio (§5.16).
-**Chiederebbe** — salire su una gru (quota percorribile che oggi non c'è); due oggetti-documento
-da consultare; una scena in barca ferma.
+**Relies on** — port and containers (§5.9) · boats and patrol boats (§5.5, §5.9) · helicopter at
+three stars (§5.5) · combat and cover (§5.4) · dawn and the light cycle (§5.11) · hospital on
+waking (§5.16).
+**Would need** — climbing a crane (a walkable height that doesn't exist today); two document objects
+to consult; a scene in a stationary boat.
 
 ---
 
-## Raccordo R1 · «Il tè freddo» — dopo M4
+## Link R1 · “Cold tea” — after M4
 
-Scena breve, tre pannelli, nessun gioco. Retro del 당구장, mattina.
+A short scene, three panels, no gameplay. The back of the 당구장, morning.
 
-**1 ·** Chun-sik seduto davanti a un tavolo con tre tazze. Due vuote, una piena e fredda.
-**2 ·** Jae-min in piedi, i fogli del porto in mano, che non li posa.
+**1 ·** Chun-sik sitting at a table with three cups. Two empty, one full and cold.
+**2 ·** Jae-min standing, the port papers in his hand, not putting them down.
 
-> Jae-min: «Sapevi che non era lui.»
-> Chun-sik: «Sapevo che dovevo seppellire qualcuno. Chi fosse non me l'hanno detto e non l'ho
-> chiesto.»
-> Jae-min: «Zio.»
-> Chun-sik: «Ragazzo, tuo padre **dice** sempre una cosa: che a Seoul si mente per rispetto.»
-> Jae-min: *(molto piano)* «Dice.»
+> Jae-min: “You knew it wasn't him.”
+> Chun-sik: “I knew I had to bury someone. They didn't tell me who, and I didn't ask.”
+> Jae-min: “Uncle.”
+> Chun-sik: “Boy, your father always **says** one thing: in Seoul, people lie out of respect.”
+> Jae-min: *(very quietly)* “Says.”
 
-**3 ·** Chun-sik che si accorge del verbo. Non lo corregge. Beve il tè freddo.
+**3 ·** Chun-sik noticing the verb. He doesn't correct it. He drinks the cold tea.
 
-> *(nota)* È la terza volta in tre giorni che ne parla al presente.
+> *(note)* It's the third time in three days he has talked about him in the present.
 >
-> Narratore: `Fine del primo atto.`
+> Narrator: `End of the first act.`
 
-*(È qui che il giocatore capisce, se sta attento, che la rivelazione dell'Atto III era già
-sul tavolo dalla cutscene iniziale. La *(nota)* non dice cosa significhi il presente: dice
-solo che è successo tre volte, che è quanto basta per smettere di crederlo un refuso.)*
+*(This is where the player understands, if paying attention, that Act III's revelation was already
+on the table from the opening cutscene. The *(note)* doesn't say what the present tense means: it
+only says it has happened three times, which is enough to stop believing it a typo.)*

@@ -87,7 +87,7 @@ Whoever adds a scene checks here before glossing again.
 | `백호파` | the White Tiger, the father's gang | cutscene 17, repeated in M1 for whoever skips |
 | `전당포` | the pawnshop | M2, panel 1 |
 | “the ledger” | who owes what to whom: not a book, some shelves and a memory | M2, playthrough 1 |
-| `당구장` · `술집` · `노래방` | billiard hall · bar · singing room | M1 panel 3, M2 |
+| `당구장` · `술집` · `노래방` | pool hall · bar · singing room | M1 panel 3, M2 |
 | `황소파` · `철마파` · `흑사파` | Yellow Ox (loan sharking) · Iron Horse (cars) · Black Snake (smuggling) | M5 · M2 and M5 · M10 |
 | *hyung* | older brother | M5, leaving the yard |
 | `피시방` | the PC room | M8, panel 1 |
