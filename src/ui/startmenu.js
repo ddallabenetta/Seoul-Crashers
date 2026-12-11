@@ -42,11 +42,11 @@ export class StartMenu {
     const i = latestSlot();
     this.latest = i >= 0 ? { slot: i, data: readSlot(i) } : null;
     this.items = [];
-    if (this.latest) this.items.push({ id: 'continue', label: 'Continua' });
-    this.items.push({ id: 'new', label: 'Nuova partita' });
-    this.items.push({ id: 'load', label: 'Carica partita' });
+    if (this.latest) this.items.push({ id: 'continue', label: 'Continue' });
+    this.items.push({ id: 'new', label: 'New game' });
+    this.items.push({ id: 'load', label: 'Load game' });
     this.items.push({ id: 'audio', label: 'Audio' });
-    this.items.push({ id: 'controls', label: 'Comandi' });
+    this.items.push({ id: 'controls', label: 'Controls' });
     this.index = 0;
   }
 
@@ -55,10 +55,10 @@ export class StartMenu {
       const d = describe(this.latest.data, game);
       return `${d.place} · ${d.clock}`;
     }
-    if (item.id === 'new') return 'Seoul, un funerale e nessun piano';
-    if (item.id === 'load') return 'Tre slot più il salvataggio automatico';
-    if (item.id === 'audio') return game.mobileControls?.active ? 'Volumi e audio' : 'Volumi · F4 per il muto';
-    return game.mobileControls?.active ? 'Stick, pulsanti e gesti touch' : 'Tastiera e mouse';
+    if (item.id === 'new') return 'Seoul, a funeral and no plan';
+    if (item.id === 'load') return 'Three slots plus the autosave';
+    if (item.id === 'audio') return game.mobileControls?.active ? 'Volume and audio' : 'Volume · F4 to mute';
+    return game.mobileControls?.active ? 'Sticks, buttons and touch gestures' : 'Keyboard and mouse';
   }
 
   update(dt, game) {
@@ -175,7 +175,7 @@ export class StartMenu {
     }
     ctx.fillStyle = 'rgba(235,240,250,0.42)';
     ctx.font = '500 13px system-ui, sans-serif';
-    ctx.fillText('Dodici anni fuori. Un funerale. Una città che ha già venduto il nome di tuo padre.', 66, bar + 212);
+    ctx.fillText('Twelve years away. One funeral. A city that has already sold your father\'s name.', 66, bar + 212);
 
     const mx = game.input.mouse.x;
     const my = game.input.mouse.y;
@@ -212,9 +212,9 @@ export class StartMenu {
     ctx.fillStyle = 'rgba(235,240,250,0.3)';
     ctx.font = '500 12px system-ui, sans-serif';
     const legend = this.focus === 'load'
-      ? 'W/S per lo slot · A/D per l\'azione · Invio conferma · F autosave · ESC per tornare'
+      ? 'W/S pick a slot · A/D pick an action · Enter confirms · F autosave · ESC goes back'
       : this.focus === 'audio' ? Mixer.LEGEND
-        : 'W/S per navigare · Invio per confermare · F4 muto';
+        : 'W/S to navigate · Enter to confirm · F4 mute';
     ctx.fillText(legend, 60, h - bar - 26);
 
     if (this.tab) {
@@ -231,7 +231,7 @@ export class StartMenu {
         panelCard(ctx, px, py, size, size, 'Salvataggi');
         ctx.fillStyle = 'rgba(235,240,250,0.4)';
         ctx.font = '500 12px system-ui, sans-serif';
-        ctx.fillText('Nel browser, non sul disco: svuotare i dati del sito li porta via.', px + 28, py + 64);
+        ctx.fillText('Stored in the browser, not on disk: clearing site data deletes them.', px + 28, py + 64);
         this.saves.draw(ctx, game, px + 28, py + 84, size - 56, size - 110, this.focus === 'load');
       }
     }
@@ -274,12 +274,12 @@ export class StartMenu {
       } else {
         ctx.fillStyle = 'rgba(235,240,250,0.4)';
         ctx.font = '500 10px system-ui, sans-serif';
-        ctx.fillText('Salvataggi nel browser', x + 28, py + 58, panelW - 56);
+        ctx.fillText('Saves are kept in this browser', x + 28, py + 58, panelW - 56);
         this.saves.draw(ctx, game, x + 28, py + 78, panelW - 56, Math.max(130, ph - 100), this.focus === 'load', L);
       }
       ctx.fillStyle = 'rgba(235,240,250,0.42)';
       ctx.font = '500 11px system-ui, sans-serif';
-      ctx.fillText(this.focus === 'items' ? 'ESC · chiudi menu' : 'ESC · torna alle voci', x + 18, h - safeBottom - 10);
+      ctx.fillText(this.focus === 'items' ? 'ESC · close menu' : 'ESC · return to the list', x + 18, h - safeBottom - 10);
       return;
     }
 
@@ -314,7 +314,7 @@ export class StartMenu {
     if (!L.short) {
       ctx.fillStyle = 'rgba(235,240,250,0.42)';
       ctx.font = '500 11px system-ui, sans-serif';
-      ctx.fillText(L.controls ? 'tocca una voce · conferma o torna indietro' : 'W/S · scegli  Invio · conferma  F4 · muto', x + 18, h - safeBottom - 10);
+      ctx.fillText(L.controls ? 'tap an item · confirm or go back' : 'W/S · choose  Enter · confirm  F4 · mute', x + 18, h - safeBottom - 10);
     }
   }
 }

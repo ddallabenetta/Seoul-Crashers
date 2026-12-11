@@ -167,17 +167,17 @@ export class TurfSystem {
     if (held) {
       // L'insegna vecchia si mostra solo se era di un'altra banda: «백호파 → 백호파»
       // sarebbe un passaggio di mano che non si vede.
-      game.hud.toast(before === t.hangul ? `${t.hangul} · ${place} è tuo` : `${before} → ${t.hangul} · ${place} è tuo`, 3.2);
+      game.hud.toast(before === t.hangul ? `${t.hangul} · ${place} is yours` : `${before} → ${t.hangul} · ${place} is yours`, 3.2);
       // Cosa vuol dire averne uno si dice **una volta sola**, alla prima presa: da
       // lì in poi il giocatore lo sa, e il gioco non spiega due volte (§7).
       if (!this.told) {
         this.told = true;
-        game.hud.toast('Un cortile tuo mette da parte una busta: torna a prenderla', 5);
-        if (before !== t.hangul) game.hud.toast(`E il suo banco adesso tratta ${t.trade}, non più ${beforeTrade}`, 5.5);
+        game.hud.toast('A yard of yours puts cash aside in an envelope: come back to collect it', 5);
+        if (before !== t.hangul) game.hud.toast(`And its counter now deals in ${t.trade}, no longer ${beforeTrade}`, 5.5);
       }
       game.audio?.ui('ok');
     } else if (wasMine) {
-      game.hud.toast(`${place} — te l'ha preso il ${t.hangul}`, 3.6);
+      game.hud.toast(`${place} — the ${t.hangul} took it from you`, 3.6);
       game.audio?.ui('deny');
     }
     return true;
@@ -210,13 +210,13 @@ export class TurfSystem {
       base: YARD_PRICE,
       mul,
       price: this.price(t),
-      detail: () => 'il cortile passa a te, gli uomini se ne vanno',
+      detail: () => 'the yard becomes yours and the crew moves out',
       buy: (g) => {
         if (!this.claim(t, PLAYER_GANG, g, 'deal')) return null;
         // Il pannello ha in testa l'insegna di chi il cortile non ce l'ha più:
         // si chiude invece di restare aperto su un banco che non esiste.
         g.shopMenu.close(g);
-        return `${place} — è tuo`;
+        return `${place} — it is yours`;
       },
     };
   }
@@ -281,17 +281,17 @@ export class TurfSystem {
       // I nomi dei cortili cominciano con l'articolo («Il vicolo dei debiti»),
       // quindi il posto va davanti: «la busta di Il vicolo» non lo scrive nessuno.
       text: amount >= POT_MIN
-        ? `${t.hangul} · ${t.place} — la busta: ${won(amount)}`
-        : `${t.hangul} · ${t.place} — nella busta non c'è ancora niente`,
+        ? `${t.hangul} · ${t.place} — the envelope: ${won(amount)}`
+        : `${t.hangul} · ${t.place} — the envelope is still empty`,
       run: () => {
         if (amount < POT_MIN) {
-          game.hud.toast('La busta si riempie da sola: torna più tardi', 2.6);
+          game.hud.toast('The envelope fills up on its own: come back later', 2.6);
           game.audio?.ui('deny');
           return;
         }
         t.pot = 0;
         game.player.money += amount;
-        game.hud.toast(`${t.place} — la busta: ${won(amount)}`, 2.8);
+        game.hud.toast(`${t.place} — the envelope: ${won(amount)}`, 2.8);
         game.audio?.cash(false);
       },
     });

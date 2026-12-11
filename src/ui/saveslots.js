@@ -16,9 +16,9 @@ import { uiLayout, insideRect, ellipsisText } from './layout.js';
 // Azioni di uno slot. `Salva` vale sempre, le altre due solo su uno slot
 // occupato: A/D scelgono la colonna, W/S la riga, Invio conferma.
 const ACTIONS = [
-  { id: 'save', label: 'Salva' },
-  { id: 'load', label: 'Carica' },
-  { id: 'wipe', label: 'Cancella' },
+  { id: 'save', label: 'Save' },
+  { id: 'load', label: 'Load' },
+  { id: 'wipe', label: 'Delete' },
 ];
 
 // Sulla scheda dell'autosave `Salva` era un pulsante spento per definizione — lo
@@ -26,9 +26,9 @@ const ACTIONS = [
 // posto serve a scorrerle. Stessa lunghezza dell'altra fila: passando da uno
 // slot manuale a questo la colonna scelta resta valida.
 const AUTO_ACTIONS = [
-  { id: 'older', label: 'Precedente' },
-  { id: 'load', label: 'Carica' },
-  { id: 'wipe', label: 'Cancella' },
+  { id: 'older', label: 'Older' },
+  { id: 'load', label: 'Load' },
+  { id: 'wipe', label: 'Delete' },
 ];
 
 export class SaveSlots {
@@ -113,7 +113,7 @@ export class SaveSlots {
     }
     if (input.wasPressed('KeyF')) {
       const on = toggleAutosave();
-      game.hud.toast(on ? 'Autosave acceso' : 'Autosave sospeso', 2);
+      game.hud.toast(on ? 'Autosave on' : 'Autosave paused', 2);
       audio?.ui('ok');
     }
     const go = input.wasPressed('Space') || input.wasPressed('Enter')
@@ -140,9 +140,9 @@ export class SaveSlots {
     const action = this.actions(i)[this.action].id;
     const audio = game.audio;
     if (!this.enabled(i, action)) {
-      const why = action === 'save' ? 'non c\'è ancora niente da salvare'
-        : action === 'older' ? 'ne ha ancora una sola'
-          : 'è vuoto';
+      const why = action === 'save' ? 'nothing to save yet'
+        : action === 'older' ? 'only one so far'
+          : 'empty';
       game.hud.toast(`${this.label(i)}: ${why}`, 1.8);
       audio?.ui('deny');
       return null;
@@ -170,7 +170,7 @@ export class SaveSlots {
     if (action === 'save') {
       const ok = writeSlot(i, game);
       this.refresh();
-      game.hud.toast(ok ? `Partita salvata nello ${slotLabel(i).toLowerCase()}` : 'Il browser non lascia salvare', 2.4);
+      game.hud.toast(ok ? `Game saved to ${slotLabel(i).toLowerCase()}` : 'The browser won\'t allow saving', 2.4);
       audio?.ui(ok ? 'ok' : 'deny');
       return null;
     }
@@ -178,13 +178,13 @@ export class SaveSlots {
       const what = this.label(i);
       clearSlot(i, i === AUTO_SLOT ? this.gen : 0);
       this.refresh();
-      game.hud.toast(`${what} cancellato`, 2);
+      game.hud.toast(`${what} deleted`, 2);
       audio?.ui('ok');
       return null;
     }
     apply(game, this.data(i));
     audio?.ui('ok');
-    game.hud.toast(`${this.label(i)} caricato`, 2.6);
+    game.hud.toast(`${this.label(i)} loaded`, 2.6);
     return 'loaded';
   }
 
@@ -234,19 +234,19 @@ export class SaveSlots {
         const on = autosaveOn();
         ctx.fillStyle = on ? 'rgba(90,220,150,0.9)' : 'rgba(235,240,250,0.3)';
         ctx.font = `${L.compact ? '600 9px' : '600 11px'} system-ui, sans-serif`;
-        ctx.fillText(on ? '· ACCESO  (F)' : '· SOSPESO  (F)', after, cy + (L.compact ? 18 : 24), w - (after - x) - 12);
+        ctx.fillText(on ? '· ON  (F)' : '· PAUSED  (F)', after, cy + (L.compact ? 18 : 24), w - (after - x) - 12);
       }
 
       if (!data) {
         ctx.fillStyle = 'rgba(235,240,250,0.32)';
         ctx.font = `${L.compact ? '500 10px' : '500 13px'} system-ui, sans-serif`;
-        ctx.fillText('vuoto', x + (L.compact ? 12 : 18), cy + (L.compact ? 38 : 48));
+        ctx.fillText('empty', x + (L.compact ? 12 : 18), cy + (L.compact ? 38 : 48));
       } else {
         const d = describe(data, game);
         ctx.textAlign = 'right';
         ctx.fillStyle = 'rgba(235,240,250,0.35)';
         ctx.font = `${L.compact ? '500 9px' : '500 11px'} system-ui, sans-serif`;
-        ctx.fillText(d.at.toLocaleString('it-IT', {
+        ctx.fillText(d.at.toLocaleString('en-US', {
           day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
         }), x + w - (L.compact ? 12 : 18), cy + (L.compact ? 18 : 24));
         ctx.textAlign = 'left';
@@ -307,9 +307,9 @@ export class SaveSlots {
     if (this.confirm >= 0 && active) {
       ctx.fillStyle = '#ff5fa2';
       ctx.font = `${L.compact ? '700 10px' : '700 12px'} system-ui, sans-serif`;
-      const what = this.actions(this.slot)[this.confirm].id === 'save' ? 'sovrascrivere' : 'cancellare';
+      const what = this.actions(this.slot)[this.confirm].id === 'save' ? 'overwrite' : 'delete';
       ctx.fillText(
-        ellipsisText(ctx, `Invio di nuovo per ${what} ${this.label(this.slot).toLowerCase()}`, w),
+        ellipsisText(ctx, `Press Enter again to ${what} ${this.label(this.slot).toLowerCase()}`, w),
         x, Math.min(y + h - 4, y + visibleCount * (cardH + gap) + 8), w
       );
     }

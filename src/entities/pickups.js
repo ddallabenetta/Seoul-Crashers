@@ -9,19 +9,19 @@ const RESPAWN = 55;
 const REACH = 26;
 
 export const PICKUP_KINDS = {
-  bat:     { kind: 'bat', weapon: 'bat', label: 'mazza', color: '#c9a24a' },
+  bat:     { kind: 'bat', weapon: 'bat', label: 'bat', color: '#c9a24a' },
   katana:  { kind: 'katana', weapon: 'katana', label: 'katana', color: '#dfe6ef' },
-  pistol:  { kind: 'pistol', weapon: 'pistol', ammo: 34, label: 'pistola', color: '#8fb6e8' },
-  shotgun: { kind: 'shotgun', weapon: 'shotgun', ammo: 14, label: 'pompa', color: '#e8785a' },
+  pistol:  { kind: 'pistol', weapon: 'pistol', ammo: 34, label: 'pistol', color: '#8fb6e8' },
+  shotgun: { kind: 'shotgun', weapon: 'shotgun', ammo: 14, label: 'shotgun', color: '#e8785a' },
   smg:     { kind: 'smg', weapon: 'smg', ammo: 90, label: 'SMG', color: '#e8a04a' },
-  rifle:   { kind: 'rifle', weapon: 'rifle', ammo: 75, label: 'fucile d\'assalto', color: '#a0e85a' },
-  sniper:  { kind: 'sniper', weapon: 'sniper', ammo: 8, label: 'fucile di precisione', color: '#5ad2e8' },
+  rifle:   { kind: 'rifle', weapon: 'rifle', ammo: 75, label: 'assault rifle', color: '#a0e85a' },
+  sniper:  { kind: 'sniper', weapon: 'sniper', ammo: 8, label: 'sniper rifle', color: '#5ad2e8' },
   minigun: { kind: 'minigun', weapon: 'minigun', ammo: 180, label: 'minigun', color: '#ffd23f' },
   molotov: { kind: 'molotov', weapon: 'molotov', ammo: 5, label: 'molotov', color: '#ff7a2f' },
-  grenade: { kind: 'grenade', weapon: 'grenade', ammo: 5, label: 'granate', color: '#8fbf6a' },
-  mine:    { kind: 'mine', weapon: 'mine', ammo: 3, label: 'mine', color: '#c33a33' },
-  ammo:    { kind: 'ammo', label: 'munizioni', color: '#c9a24a' },
-  health:  { kind: 'health', heal: 45, label: 'kit medico', color: '#e8595e' },
+  grenade: { kind: 'grenade', weapon: 'grenade', ammo: 5, label: 'grenades', color: '#8fbf6a' },
+  mine:    { kind: 'mine', weapon: 'mine', ammo: 3, label: 'mines', color: '#c33a33' },
+  ammo:    { kind: 'ammo', label: 'ammo', color: '#c9a24a' },
+  health:  { kind: 'health', heal: 45, label: 'medkit', color: '#e8595e' },
 };
 
 // Distribuzione: i kit medici sono comuni, l'arsenale pesante è raro e il fucile di
@@ -210,7 +210,7 @@ export class PickupSystem {
     }
     if (s.weapon) {
       pl.giveWeapon(s.weapon, s.ammo || 0);
-      game.hud.toast(s.ammo ? `${s.label} · ${s.ammo} colpi` : s.label, 1.6);
+      game.hud.toast(s.ammo ? `${s.label} · ${s.ammo} rounds` : s.label, 1.6);
       game.audio?.pickup('weapon');
       return true;
     }
@@ -222,7 +222,7 @@ export class PickupSystem {
       const spec = WEAPONS[id];
       if (!spec || spec.infinite || spec.thrown) continue;
       if (pl.giveAmmo(id, Math.round(spec.maxAmmo * 0.28))) {
-        game.hud.toast(`munizioni ${spec.label}`, 1.4);
+        game.hud.toast(`${spec.label} ammo`, 1.4);
         game.audio?.pickup('ammo');
         return true;
       }

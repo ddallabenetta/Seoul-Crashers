@@ -10,6 +10,8 @@ import { wrapLines } from './text.js';
 const MINIMAP = 196;
 const MINIMAP_WORLD = 1000; // porzione di mondo inquadrata
 const CLOCK_W = 224;
+// Day phases keep their Italian ids in `daycycle.js`: this only maps how they read.
+const PHASE_LABEL = { notte: 'Night', alba: 'Dawn', giorno: 'Broad daylight', tramonto: 'Sunset' };
 const CLOCK_H = 48;
 
 export class Hud {
@@ -198,8 +200,8 @@ export class Hud {
     ctx.fillStyle = 'rgba(235,240,250,0.8)';
     // 'giorno' da solo si confonde col contatore dei giorni, a due centimetri.
     const ph = dc.phase;
-    const phase = ph === 'giorno' ? 'Pieno giorno' : ph[0].toUpperCase() + ph.slice(1);
-    const day = dc.day > 1 ? `  ·  GIORNO ${dc.day}` : '';
+    const phase = PHASE_LABEL[ph] || ph;
+    const day = dc.day > 1 ? `  ·  DAY ${dc.day}` : '';
     const phaseText = ellipsisText(ctx, `${phase} · ${dc.weather.label}${day}`, Math.max(60, cw - 30));
     shadowText(ctx, phaseText, tx, y + (small ? 32 : 37));
     ctx.restore();
@@ -308,8 +310,8 @@ export class Hud {
     ctx.fillStyle = pal.accent;
     ctx.textAlign = 'left';
     const suffix = game.metro?.inside
-      ? `${f.label} · BANCHINA`
-      : `${f.idx === 0 ? 'PIANO TERRA' : `${f.idx + 1}° PIANO`} / ${game.shops.active.floors.length}`;
+      ? `${f.label} · PLATFORM`
+      : `${f.idx === 0 ? 'GROUND FLOOR' : `FLOOR ${f.idx + 1}`} / ${game.shops.active.floors.length}`;
     ctx.fillText(`${f.biz.hangul}  ${suffix}`, x + 2, y - 12);
   }
 
@@ -364,7 +366,7 @@ export class Hud {
     // Quello che si ha in mano (`core/carry.js`). Sta qui e non in un riquadro
     // suo perché è **della missione**: fuori da una non se ne porta nessuno, e
     // due riquadri per due righe sono un HUD che cresce a ogni tappa.
-    const held = game.carry?.item ? `◆ in mano: ${game.carry.item.label}` : null;
+    const held = game.carry?.item ? `◆ carrying: ${game.carry.item.label}` : null;
     const h = (L.short ? 22 : 26) + hintLines.length * lineH + (hintLines.length ? 6 : 0)
       + (held ? lineH + 4 : 0);
     const fade = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -535,7 +537,7 @@ export class Hud {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
     ctx.font = `${L.compact ? '900 15px' : '900 19px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillText('체포 · FERMO!', w / 2, y - 12);
+    ctx.fillText('체포 · FREEZE!', w / 2, y - 12);
     ctx.fillStyle = 'rgba(10,12,15,0.72)';
     roundPath(ctx, x, y, bw, 9, 4);
     ctx.fill();
@@ -544,7 +546,7 @@ export class Hud {
     ctx.fill();
     ctx.fillStyle = 'rgba(235,240,250,0.7)';
     ctx.font = `${L.compact ? '600 10px' : '600 12px'} system-ui, sans-serif`;
-    ctx.fillText(ellipsisText(ctx, 'scappa, sali in macchina o tira fuori la pistola', bw), w / 2, y + 24, bw);
+    ctx.fillText(ellipsisText(ctx, 'run, get in a car or pull out a gun', bw), w / 2, y + 24, bw);
     ctx.restore();
   }
 
@@ -565,7 +567,7 @@ export class Hud {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
     ctx.font = `${L.compact ? '900 15px' : '900 19px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillText('점령 · IL CORTILE', w / 2, y - 12);
+    ctx.fillText('점령 · THE YARD', w / 2, y - 12);
     ctx.fillStyle = 'rgba(10,12,15,0.72)';
     roundPath(ctx, x, y, bw, 9, 4);
     ctx.fill();
@@ -574,7 +576,7 @@ export class Hud {
     ctx.fill();
     ctx.fillStyle = 'rgba(235,240,250,0.7)';
     ctx.font = `${L.compact ? '600 10px' : '600 12px'} system-ui, sans-serif`;
-    ctx.fillText(ellipsisText(ctx, 'resta nel recinto finché il tag non cambia', bw), w / 2, y + 24, bw);
+    ctx.fillText(ellipsisText(ctx, 'stay inside the fence until the tag changes', bw), w / 2, y + 24, bw);
     ctx.restore();
   }
 
@@ -600,7 +602,7 @@ export class Hud {
     ctx.textAlign = 'center';
     ctx.fillStyle = risk > 0.05 ? '#ff8a5c' : '#ffffff';
     ctx.font = `${L.compact ? '900 15px' : '900 19px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillText('미행 · PEDINAMENTO', w / 2, y - 12);
+    ctx.fillText('미행 · TAILING', w / 2, y - 12);
     // La pista, con le due zone rosse ai capi. Larghe quanto il serbatoio che
     // stanno riempiendo: quella che ti sta fregando cresce mentre ti frega.
     ctx.fillStyle = 'rgba(10,12,15,0.72)';
@@ -623,9 +625,9 @@ export class Hud {
     ctx.font = `${L.compact ? '600 10px' : '600 12px'} system-ui, sans-serif`;
     const why = tail.heat > tail.slip && tail.heat > 0.05
       ? (game.isNight && !game.player.onFoot && game.player.vehicle?.lightsOn
-        ? 'spegni i fari'
-        : 'stai troppo attaccato')
-      : tail.slip > 0.05 ? 'lo stai perdendo'
+        ? 'turn off your headlights'
+        : 'you are too close')
+      : tail.slip > 0.05 ? 'you are losing them'
       : `${tail.label ? `${tail.label} · ` : ''}${fmtDistance(tail.d)}`;
     ctx.fillText(ellipsisText(ctx, why, bw), w / 2, y + 24, bw);
     ctx.restore();
@@ -656,7 +658,7 @@ export class Hud {
     ctx.fillText('사망', w / 2, h / 2 - 6);
     ctx.fillStyle = '#f0f2f6';
     ctx.font = `${L.compact ? '700 14px' : '700 22px'} system-ui, sans-serif`;
-    ctx.fillText(ellipsisText(ctx, 'CI HAI LASCIATO LE PENNE', w - L.safeX * 2), w / 2, h / 2 + (L.compact ? 20 : 26), w - L.safeX * 2);
+    ctx.fillText(ellipsisText(ctx, 'WASTED', w - L.safeX * 2), w / 2, h / 2 + (L.compact ? 20 : 26), w - L.safeX * 2);
     ctx.restore();
   }
 
@@ -1122,7 +1124,7 @@ export class Hud {
       ctx.fillText(`${alt} m`, cx, cy - 20);
       ctx.font = '600 9px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(230,235,245,0.45)';
-      ctx.fillText('QUOTA', cx, cy - 32);
+      ctx.fillText('ALT', cx, cy - 32);
     }
     ctx.restore();
   }
@@ -1211,15 +1213,15 @@ export class Hud {
       if (p.onFoot) {
         const v = p.findNearbyVehicle(game);
         if (v) lines.push(L.controls
-          ? `sali in ${VEHICLE_TYPES[v.kind].label}`
-          : `E  —  sali in ${VEHICLE_TYPES[v.kind].label}`);
+          ? `get in the ${VEHICLE_TYPES[v.kind].label}`
+          : `E  —  get in the ${VEHICLE_TYPES[v.kind].label}`);
       } else if (VEHICLE_TYPES[p.vehicle.kind].air) {
         // Comandi di volo: sono l'unica cosa in tutto il gioco che non si indovina
         // dai tasti di guida, quindi restano scritti finché si è a bordo.
-        lines.push(L.controls ? 'controlli quota: salita · discesa' : 'SPAZIO  —  sali   ·   SHIFT  —  scendi');
-        if (p.vehicle.z <= 6) lines.push(L.controls ? 'scendi dal mezzo' : 'E  —  scendi');
+        lines.push(L.controls ? 'altitude controls: climb · descend' : 'SPACE  —  climb   ·   SHIFT  —  descend');
+        if (p.vehicle.z <= 6) lines.push(L.controls ? 'get out' : 'E  —  get out');
       } else if (Math.abs(p.vehicle.speed) < 40) {
-        lines.push(L.controls ? 'scendi dal mezzo' : 'E  —  scendi');
+        lines.push(L.controls ? 'get out' : 'E  —  get out');
       }
     }
     if (!lines.length) return;
@@ -1266,19 +1268,19 @@ export class Hud {
   drawDebug(ctx, game, w, h) {
     const lines = [
       `fps ${game.loop.fps}`,
-      `veicoli ${game.vehicles.length}  pedoni ${game.peds.length}`,
-      `edifici ${this.city.stats.buildings}  props ${this.city.stats.props}`,
-      `nodi ${this.city.stats.nodes}  archi ${this.city.stats.edges}`,
-      `scalinate ${this.city.stats.stairs}  ostili ${game.peds.filter((p) => p.hostile).length}`,
-      `wanted ${game.wanted.level}  heat ${game.wanted.heat.toFixed(0)}  ${game.wanted.seen ? 'visto' : `fuga ${game.wanted.unseenT.toFixed(1)}s`}`,
-      `polizia ${game.police.cops.length}p ${game.police.cars.length}v  blocchi ${game.police.blocks.length}`,
+      `vehicles ${game.vehicles.length}  peds ${game.peds.length}`,
+      `buildings ${this.city.stats.buildings}  props ${this.city.stats.props}`,
+      `nodes ${this.city.stats.nodes}  edges ${this.city.stats.edges}`,
+      `stairs ${this.city.stats.stairs}  hostile ${game.peds.filter((p) => p.hostile).length}`,
+      `wanted ${game.wanted.level}  heat ${game.wanted.heat.toFixed(0)}  ${game.wanted.seen ? 'seen' : `escape ${game.wanted.unseenT.toFixed(1)}s`}`,
+      `police ${game.police.cops.length}p ${game.police.cars.length}v  blocks ${game.police.blocks.length}`,
       game.life.info,
-      `esplosivi ${game.projectiles.items.length}v ${game.projectiles.mines.length}m ${game.projectiles.fires.length}f  scoppi ${game.stats.blasts || 0}`,
+      `explosives ${game.projectiles.items.length}v ${game.projectiles.mines.length}m ${game.projectiles.fires.length}f  blasts ${game.stats.blasts || 0}`,
       game.indoors
         ? game.metro?.inside
-          ? `metro ${game.metro.station?.id}  banchina  gente ${game.metro.floor.people.length}`
-          : `dentro ${game.shops.floor.biz.id} piano ${game.shops.active.cur + 1}/${game.shops.active.floors.length}  gente ${game.shops.floor.people.length}`
-        : `negozi ${this.city.stats.shops} locali ${this.city.stats.venues}  ₩${game.player.money}`,
+          ? `metro ${game.metro.station?.id}  platform  people ${game.metro.floor.people.length}`
+          : `inside ${game.shops.floor.biz.id} floor ${game.shops.active.cur + 1}/${game.shops.active.floors.length}  people ${game.shops.floor.people.length}`
+        : `shops ${this.city.stats.shops} venues ${this.city.stats.venues}  ₩${game.player.money}`,
       `pos ${Math.round(game.player.x)}, ${Math.round(game.player.y)}`,
       `zoom ${game.camera.zoom.toFixed(2)}`,
     ];

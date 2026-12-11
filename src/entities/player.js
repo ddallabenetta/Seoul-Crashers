@@ -170,7 +170,7 @@ export class Player {
     }
     if (!this.overheated && this.heat >= 1) {
       this.overheated = true;
-      game.hud.toast('Canne surriscaldate — lascia raffreddare', 1.8);
+      game.hud.toast('Barrels overheated — let them cool down', 1.8);
       game.fx.addSmoke(this.x, this.y, 7, 1.2);
       game.audio?.dryFire(this.x, this.y);
     } else if (this.overheated) {
@@ -190,7 +190,7 @@ export class Player {
       if (!input.wasPressed(WEAPON_KEYS[i])) continue;
       const row = WEAPON_SLOTS[i].filter((id) => this.owned.has(id));
       if (!row.length) {
-        game.hud.toast(`${WEAPONS[WEAPON_SLOTS[i][0]].label}: non ce l'hai`, 1.3);
+        game.hud.toast(`${WEAPONS[WEAPON_SLOTS[i][0]].label}: you don't have it`, 1.3);
         game.audio?.ui('deny');
         continue;
       }
@@ -271,7 +271,7 @@ export class Player {
     // sono piccole e cadrebbero tutte dentro il mare, all'angolo nord-ovest.
     if (!game.indoors && game.city.isWater(this.x, this.y)) {
       game.fx.addSplash?.(this.x, this.y);
-      game.hud.toast('Sei finito in acqua', 2.4);
+      game.hud.toast('You ended up in the water', 2.4);
       this.die(game);
       return;
     }
@@ -362,7 +362,7 @@ export class Player {
     }
     if (this.shots <= 0) {
       this.fireCd = 0.3;
-      game.hud.toast(`${spec.label}: caricatore vuoto`, 1.2);
+      game.hud.toast(`${spec.label}: magazine empty`, 1.2);
       game.audio?.dryFire(this.x, this.y);
       return;
     }
@@ -394,7 +394,7 @@ export class Player {
   useThrown(game, spec, vehicle = null) {
     if (this.shots <= 0) {
       this.fireCd = 0.35;
-      game.hud.toast(`${spec.label}: finite`, 1.2);
+      game.hud.toast(`${spec.label}: none left`, 1.2);
       game.audio?.dryFire(this.x, this.y);
       return;
     }
@@ -410,7 +410,7 @@ export class Player {
       const bx = (vehicle ? vehicle.x : this.x) - cos * back;
       const by = (vehicle ? vehicle.y : this.y) - sin * back;
       game.projectiles.place(game, this, spec, bx, by);
-      game.hud.toast('mina posata — si arma quando ti allontani', 1.8);
+      game.hud.toast('mine placed — it arms once you move away', 1.8);
       game.audio?.beep(bx, by);
       return;
     }
@@ -459,7 +459,7 @@ export class Player {
     this.vy = v.vy;
 
     if (input.wasPressed('KeyE') && this.enterCooldown <= 0) {
-      if (v.z > 8) game.hud.toast('Prima atterra (Shift per scendere)', 1.6);
+      if (v.z > 8) game.hud.toast('Land first (Shift to descend)', 1.6);
       else this.exitVehicle(game);
     }
     if (input.wasPressed('KeyH')) {
@@ -492,7 +492,7 @@ export class Player {
   driveBy(game, spec, v) {
     if (this.shots <= 0) {
       this.fireCd = 0.4;
-      game.hud.toast(`${spec.label}: caricatore vuoto`, 1.2);
+      game.hud.toast(`${spec.label}: magazine empty`, 1.2);
       game.audio?.dryFire(v.x, v.y);
       return;
     }
@@ -691,7 +691,7 @@ export class Player {
     }
     if (!placed) {
       if (!forced && (spec.marine || wet(door))) {
-        game.hud.toast('Accosta a un molo per scendere', 1.8);
+        game.hud.toast('Pull up to a pier to get out', 1.8);
         return;
       }
       this.x = door.x;

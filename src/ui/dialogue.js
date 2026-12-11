@@ -141,7 +141,7 @@ export class Dialogue {
     ctx.textAlign = 'right';
     const footer = L.controls
       ? `${this.i + 1} / ${this.lines.length}`
-      : `${this.i + 1} / ${this.lines.length}  ·  Spazio`;
+      : `${this.i + 1} / ${this.lines.length}  ·  Space`;
     ctx.fillText(footer, x + bw - pad, y + bh - (compact ? 9 : 12));
     ctx.textAlign = 'left';
     ctx.restore();

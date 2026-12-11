@@ -562,13 +562,13 @@ export const CAST = {
     head: 'tassista',
     hair: '#2b2433', hairHi: '#443b4e',
     coat: '#2a3542', coatHi: '#3b4959', shirt: '#aeb8c6', pants: '#232b35',
-    accent: '#161b23', cap: '#2b323e', capHi: '#3d4655', build: 9, name: 'Tassista',
+    accent: '#161b23', cap: '#2b323e', capHi: '#3d4655', build: 9, name: 'Taxi driver',
   },
   commesso: {
     head: 'commesso',
     hair: '#272036', hairHi: '#463b5e',
     coat: '#1d5a44', coatHi: '#2a8062', shirt: '#dfe6ee', pants: '#252b34',
-    accent: '#5fe0a8', build: 9, name: 'Commesso',
+    accent: '#5fe0a8', build: 9, name: 'Clerk',
   },
   donghyeok: {
     head: 'donghyeok',
@@ -620,7 +620,7 @@ export const CAST = {
     hair: '#1f1a24', hairHi: '#3b3346',
     coat: '#e8d58a', coatHi: '#f5e6a6', shirt: '#fff4d8', pants: '#b9c4d6',
     // Il rosa delle guance (`a` nella griglia), e della cintura della tutina.
-    accent: '#e79a9a', build: 4, name: 'Bambino',
+    accent: '#e79a9a', build: 4, name: 'Child',
   },
   kumangi: {
     head: 'kumangi',
@@ -995,9 +995,9 @@ function drawArt(P, img, x, y, w, h, { flip = false, dim = 0, rim = true } = {})
 
 // Il nome che le battute mettono in `who` → il personaggio del cast.
 const WHO = {
-  'Jae-min': 'jaemin', 'Chun-sik': 'chunsik', 'Zio': 'chunsik', 'Lo zio Chun-sik': 'chunsik',
+  'Jae-min': 'jaemin', 'Chun-sik': 'chunsik', Uncle: 'chunsik', 'Uncle Chun-sik': 'chunsik',
   Jo: 'jo', Dulchae: 'dulchae', 'Mi-rae': 'mirae', Jeong: 'jeong', 'Ha-eun': 'haeun',
-  Pyo: 'pyo', Nam: 'nam', Ko: 'ko', Oh: 'sejung', Commesso: 'commesso', Tassista: 'tassista',
+  Pyo: 'pyo', Nam: 'nam', Ko: 'ko', Oh: 'sejung', Clerk: 'commesso', 'Taxi driver': 'tassista',
 };
 
 /**

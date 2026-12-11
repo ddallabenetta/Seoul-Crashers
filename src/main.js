@@ -189,17 +189,17 @@ class Game {
 
   async boot(onProgress) {
     this.resize();
-    await onProgress('Disegno le strade della Corea…', 0.05);
+    await onProgress('Drawing the roads of Korea…', 0.05);
     this.city = createRegion();
 
-    await onProgress('Verniciano le carrozzerie…', 0.45);
+    await onProgress('Painting the car bodies…', 0.45);
     await loadAssets();
     preloadSprites();
 
-    await onProgress('Stampo le mappe turistiche…', 0.72);
+    await onProgress('Printing the tourist maps…', 0.72);
     this.mapTexture = buildMapTexture(this.city);
 
-    await onProgress('Accendo i semafori…', 0.88);
+    await onProgress('Switching on the traffic lights…', 0.88);
     this.scene = new Scene(this.city);
     this.player = new Player(this.city.spawn.x, this.city.spawn.y);
     this.player.district = this.city.districtAt(this.player.x, this.player.y);
@@ -327,16 +327,16 @@ class Game {
     this.hud.showDistrict(this.player.district);
     if (loaded) return;
     if (this.mobileControls?.active) {
-      this.hud.toast('Stick sinistro: muoviti · stick destro: mira e spara', 5);
-      this.hud.toast('L\'icona luminosa mostra l\'azione disponibile', 6.5);
-      this.hud.toast('La radio compare quando sali su un mezzo', 8);
+      this.hud.toast('Left stick: move · right stick: aim and shoot', 5);
+      this.hud.toast('The glowing icon shows the available action', 6.5);
+      this.hud.toast('The radio appears when you get in a vehicle', 8);
     } else {
-      this.hud.toast('E per rubare un\'auto · M per la mappa', 5);
-      this.hud.toast('Mouse per mirare e sparare · 1-6 per l\'arma', 6.5);
-      this.hud.toast('E sulla porta di un negozio per entrare · F svuota la cassa', 8);
+      this.hud.toast('E to steal a car · M for the map', 5);
+      this.hud.toast('Mouse to aim and shoot · 1-6 to pick a weapon', 6.5);
+      this.hud.toast('E at a shop door to go in · F robs the till', 8);
       // Che esista una radio è un comando, non un avviso di Kkachi: la regola 2
       // del copione vieta di segnalare *lui*, non di dire dov'è la manopola.
-      this.hud.toast('R accende la radio quando sei alla guida', 9.5);
+      this.hud.toast('R turns on the radio while you drive', 9.5);
     }
   }
 
@@ -427,7 +427,7 @@ class Game {
       // Un interurbano costa tempo: il treno per Busan non è la metro di due
       // fermate, e il traghetto per Jeju ancora meno.
       this.dayCycle.advance(toArea.id === 'jeju' || fromArea?.id === 'jeju' ? 2 : 1.25);
-      this.hud.toast(`Arrivo a ${toArea.hangul} ${toArea.name}`, 3.4);
+      this.hud.toast(`Arriving in ${toArea.hangul} ${toArea.name}`, 3.4);
     }
     if (station) this.hud.toast(`${station.hangul} · ${station.name}`, 2.4);
   }
@@ -631,7 +631,7 @@ class Game {
   onEnterVehicle(v) {
     this.stats.stolen++;
     v.protect = true;
-    this.hud.toast(`${VEHICLE_TYPES[v.kind].label} acquisita`, 1.8);
+    this.hud.toast(`${VEHICLE_TYPES[v.kind].label} acquired`, 1.8);
     // Rubare un'auto vuota in un vicolo non lo denuncia nessuno; strapparla dalle
     // mani di qualcuno sotto gli occhi di un testimone sì, e a una pattuglia ancora
     // di più. **È una condizione del ricercato, non dell'evento**: qui c'era un
@@ -711,7 +711,7 @@ class Game {
     this.audio.splash(v.x, v.y, 1.6);
     if (v.driver === 'player') {
       this.player.exitVehicle(this, true);
-      this.hud.toast('Sei finito in acqua', 2.4);
+      this.hud.toast('You ended up in the water', 2.4);
       this.player.die(this);
     }
     v.dead = true;
@@ -760,7 +760,7 @@ class Game {
     const inCar = !this.player.onFoot && this.player.vehicle;
     const inShop = this.indoors && this.shops.floor?.openNow && this.shops.floor?.biz.radio;
     if (!inCar && !inShop) {
-      this.hud.toast('La radio è in macchina (o in un locale che ce l\'ha)', 1.8);
+      this.hud.toast('The radio is in the car (or in a venue that has one)', 1.8);
       return;
     }
     if (shift) {
@@ -837,13 +837,13 @@ class Game {
     // i soldi servono a qualcosa, e non svuota le tasche a chi ha appena cominciato.
     const bill = Math.round(pl.money * 0.25);
     pl.money -= bill;
-    this.hud.toast(`Ospedale di ${best.name}: ti hanno ricucito, l'arsenale no`, 4);
-    if (bill > 0) this.hud.toast(`Conto della clinica: ${won(bill)}`, 4);
+    this.hud.toast(`${best.name} hospital: they patched you up, but your weapons are gone`, 4);
+    if (bill > 0) this.hud.toast(`Hospital bill: ${won(bill)}`, 4);
     this.emit('respawn', best);
     // Uscire dall'ospedale è un punto pulito: niente stelle, HP pieni, in piedi
     // davanti a una porta. Se una sconfitta non si salva qui, l'unico modo di
     // riavere quello che si aveva prima è non ricaricare mai.
-    autosave(this, 'ospedale');
+    autosave(this, 'hospital');
   }
 
   /**
@@ -885,11 +885,11 @@ class Game {
     this.hud.showDistrict(pl.district);
     this.audio.playerDown();
     this.audio.music?.sting('busted');
-    this.hud.toast(`Arrestato — commissariato di ${best.name}`, 4);
-    this.hud.toast('Sei ore dentro, e l\'arsenale se lo tengono', 4);
-    if (bail > 0) this.hud.toast(`Cauzione: ${won(bail)}`, 4);
+    this.hud.toast(`Arrested — ${best.name} police station`, 4);
+    this.hud.toast('Six hours inside, and they keep your weapons', 4);
+    if (bail > 0) this.hud.toast(`Bail: ${won(bail)}`, 4);
     this.emit('busted', best);
-    autosave(this, 'uscito di cella');
+    autosave(this, 'out of the cell');
   }
 
   // --- ciclo ----------------------------------------------------------------
@@ -930,7 +930,7 @@ class Game {
     }
     if (input.wasPressed('F3')) this.debug = !this.debug;
     if (input.wasPressed('F4')) {
-      this.hud.toast(this.audio.toggleMute() ? 'Audio: muto' : 'Audio: acceso', 1.6);
+      this.hud.toast(this.audio.toggleMute() ? 'Audio: muted' : 'Audio: on', 1.6);
     }
 
     const canUseMetro = this.metro.open || (!this.menu.open && !this.mapView.open && !this.shopMenu.open && this.mode.playerRuns);
@@ -1109,8 +1109,8 @@ class Game {
     for (const v of this.vehicles) {
       if (v.driver !== 'player') v.lightsOn = this._wasNight;
     }
-    const place = this.areaAt(this.player.x, this.player.y)?.name || 'Corea';
-    this.hud.toast(this._wasNight ? `Cala la sera su ${place}` : `Sorge il sole su ${place}`, 3);
+    const place = this.areaAt(this.player.x, this.player.y)?.name || 'Korea';
+    this.hud.toast(this._wasNight ? `Night falls over ${place}` : `The sun rises over ${place}`, 3);
   }
 
   /** Tracce di gomma per i veicoli che slittano nei paraggi. */
@@ -1198,6 +1198,6 @@ game.boot(progress).then(() => {
   loading.classList.add('done');
   setTimeout(() => loading.remove(), 700);
 }).catch((err) => {
-  loadingText.textContent = `Errore: ${err.message}`;
+  loadingText.textContent = `Error: ${err.message}`;
   console.error(err);
 });

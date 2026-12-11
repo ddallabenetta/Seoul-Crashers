@@ -75,7 +75,7 @@ export function won(n) {
   let s = wonCache.get(r);
   if (s === undefined) {
     if (wonCache.size > 512) wonCache.clear();
-    s = `₩${r.toLocaleString('it-IT')}`;
+    s = `₩${r.toLocaleString('en-US')}`;
     wonCache.set(r, s);
   }
   return s;
@@ -205,15 +205,15 @@ function weaponItem(id, m, used = 1) {
     mul: m.guns,
     price: roundPrice(base * m.guns),
     detail: (game) => {
-      if (s.infinite) return 'non finisce mai';
+      if (s.infinite) return 'never runs out';
       // Gli esplosivi si contano a pezzi: «10 colpi di molotov» non lo dice nessuno.
-      const unit = s.thrown ? 'pezzi' : 'colpi';
-      if (game.player.owned.has(id)) return `ce l'hai già: altri ${s.pickup * 2} ${unit}`;
-      return `${s.pickup * 2} ${unit} inclusi`;
+      const unit = s.thrown ? 'pieces' : 'rounds';
+      if (game.player.owned.has(id)) return `you already have it: ${s.pickup * 2} more ${unit}`;
+      return `${s.pickup * 2} ${unit} included`;
     },
     buy(game) {
       game.player.giveWeapon(id, s.pickup ? s.pickup * 2 : 0);
-      return s.infinite ? s.label : `${s.label} — caricata`;
+      return s.infinite ? s.label : `${s.label} — loaded`;
     },
   };
 }
@@ -223,16 +223,16 @@ function ammoItem(id, m) {
   const n = s.pickup * 3;
   return {
     key: `a:${id}`,
-    label: `munizioni ${s.label}`,
+    label: `${s.label} ammo`,
     hangul: '탄약',
     base: s.ammoPrice,
     mul: m.ammo,
     price: roundPrice(s.ammoPrice * m.ammo),
-    detail: (game) => `${n} colpi · hai ${game.player.ammo[id] || 0}/${s.maxAmmo}`,
+    detail: (game) => `${n} rounds · you have ${game.player.ammo[id] || 0}/${s.maxAmmo}`,
     need: (game) => game.player.owned.has(id),
     buy(game) {
       if (!game.player.giveAmmo(id, n)) return null;
-      return `+${n} colpi ${s.label}`;
+      return `+${n} ${s.label} rounds`;
     },
   };
 }
@@ -245,7 +245,7 @@ function healItem(key, label, hangul, price, heal, m) {
     base: price,
     mul: m.goods,
     price: roundPrice(price * m.goods),
-    detail: () => (heal >= 100 ? 'rimette in piedi del tutto' : `+${heal} salute`),
+    detail: () => (heal >= 100 ? 'fully back on your feet' : `+${heal} health`),
     buy(game) {
       const p = game.player;
       if (p.hp >= p.maxHp) return null;
@@ -258,20 +258,20 @@ function healItem(key, label, hangul, price, heal, m) {
 function outfitItem(m) {
   return {
     key: 'outfit',
-    label: 'cambio d\'abito',
+    label: 'change of clothes',
     hangul: '옷 갈아입기',
     base: OUTFIT_PRICE,
     mul: m.goods,
     price: roundPrice(OUTFIT_PRICE * m.goods),
     // Uscire vestito diverso è l'unico modo di far calare le stelle senza nasconderti,
     // e costa: senza prezzo sarebbe un pulsante "annulla il ricercato".
-    detail: (game) => (game.wanted.level > 0 ? 'e una stella in meno' : 'nuovo colore del bomber'),
+    detail: (game) => (game.wanted.level > 0 ? 'and one star less' : 'new bomber jacket colour'),
     buy(game) {
       const p = game.player;
       p.outfit = (p.outfit + 1) % HERO_OUTFITS.length;
       if (game.wanted.level > 0) {
         game.wanted.drop(game);
-        return `${HERO_OUTFITS[p.outfit].label} — non ti riconoscono più`;
+        return `${HERO_OUTFITS[p.outfit].label} — nobody recognizes you now`;
       }
       return HERO_OUTFITS[p.outfit].label;
     },
@@ -303,17 +303,17 @@ export function stockFor(bizId, game) {
         if (!s || s.infinite || !s.price) continue;
         list.push({
           key: `s:${id}`,
-          label: `vendi ${s.label}`,
+          label: `sell ${s.label}`,
           hangul: '팝니다',
           base: -Math.round(s.price * MARKET_BASE.pawn),
           mul: m.pawn / MARKET_BASE.pawn,
           price: -roundPrice(s.price * m.pawn),
-          detail: () => `ricomprata al ${pct}%, munizioni comprese`,
+          detail: () => `bought back at ${pct}%, ammo included`,
           buy(game) {
             game.player.owned.delete(id);
             game.player.ammo[id] = 0;
             if (game.player.weapon === id) game.player.setWeapon('fists');
-            return `${s.label} venduta`;
+            return `${s.label} sold`;
           },
         });
       }
@@ -321,19 +321,19 @@ export function stockFor(bizId, game) {
     }
     case 'conv':
       return [
-        healItem('kimbap', 'triangolo di riso', '삼각김밥', 3000, 20, m),
-        healItem('dosirak', 'schiscetta calda', '도시락', 9000, 55, m),
+        healItem('kimbap', 'rice triangle', '삼각김밥', 3000, 20, m),
+        healItem('dosirak', 'hot lunch box', '도시락', 9000, 55, m),
         {
-          key: 'molotov', label: 'soju e benzina', hangul: '화염병 재료',
+          key: 'molotov', label: 'soju and petrol', hangul: '화염병 재료',
           base: 24000, mul: m.goods, price: roundPrice(24000 * m.goods),
-          detail: () => 'due molotov, nessuna domanda',
-          buy(game) { game.player.giveWeapon('molotov', 2); return 'due molotov nel borsone'; },
+          detail: () => 'two molotovs, no questions asked',
+          buy(game) { game.player.giveWeapon('molotov', 2); return 'two molotovs in the bag'; },
         },
       ];
     case 'pharma':
       return [
-        healItem('pain', 'antidolorifici', '진통제', 12000, 45, m),
-        healItem('kit', 'kit di pronto soccorso', '구급상자', 26000, 100, m),
+        healItem('pain', 'painkillers', '진통제', 12000, 45, m),
+        healItem('kit', 'first aid kit', '구급상자', 26000, 100, m),
       ];
     case 'food':
       return [
@@ -345,8 +345,8 @@ export function stockFor(bizId, game) {
       return [outfitItem(m)];
     case 'clinic':
       return [
-        healItem('visit', 'medicazione', '치료', 14000, 50, m),
-        healItem('surgery', 'ricovero lampo', '입원', 32000, 100, m),
+        healItem('visit', 'dressing', '치료', 14000, 50, m),
+        healItem('surgery', 'quick admission', '입원', 32000, 100, m),
       ];
     default:
       return [];
@@ -389,8 +389,8 @@ export function gangStock(turf, game) {
     case 'heuksa': {
       const list = [
         weaponItem('molotov', m), weaponItem('grenade', m), weaponItem('mine', m),
-        healItem('pain', 'antidolorifici', '진통제', 12000, 45, m),
-        healItem('kit', 'kit di pronto soccorso', '구급상자', 26000, 100, m),
+        healItem('pain', 'painkillers', '진통제', 12000, 45, m),
+        healItem('kit', 'first aid kit', '구급상자', 26000, 100, m),
       ];
       for (const it of list) bagged(it);
       return [...list, ...coda];
@@ -403,17 +403,17 @@ export function gangStock(turf, game) {
         if (!s || s.infinite || !s.price) continue;
         list.push({
           key: `s:${id}`,
-          label: `vendi ${s.label}`,
+          label: `sell ${s.label}`,
           hangul: '팝니다',
           base: -Math.round(s.price * MARKET_BASE.pawn),
           mul: m.pawn / MARKET_BASE.pawn,
           price: -roundPrice(s.price * m.pawn),
-          detail: () => `${pct}% e nessuna domanda`,
+          detail: () => `${pct}%, no questions asked`,
           buy(game) {
             game.player.owned.delete(id);
             game.player.ammo[id] = 0;
             if (game.player.weapon === id) game.player.setWeapon('fists');
-            return `${s.label} venduta`;
+            return `${s.label} sold`;
           },
         });
       }
@@ -779,10 +779,10 @@ export class ShopSystem {
     if (seal) {
       // Una porta sigillata non ha un'ora di apertura da dire: dirne una sarebbe
       // una bugia, e il giocatore tornerebbe domani per niente.
-      game.hud.toast(typeof seal === 'string' ? seal : 'Serranda abbassata e sigillata', 2.8);
+      game.hud.toast(typeof seal === 'string' ? seal : 'Shutter down and sealed', 2.8);
     } else {
       const n = this.nextOpening(shop, game);
-      game.hud.toast(`${n.biz.hangul} — apre alle ${clockLabel(n.at)}`, 2.4);
+      game.hud.toast(`${n.biz.hangul} — opens at ${clockLabel(n.at)}`, 2.4);
     }
     game.audio?.doorClose(game.player.x, game.player.y);
   }
@@ -846,7 +846,7 @@ export class ShopSystem {
     game.peds = f.people;
     game.pedGrid.rebuild(game.peds);
     game.hud.showVenue(f);
-    if (!f.openNow) game.hud.toast(`${f.biz.hangul} — chiuso · apre alle ${clockLabel(f.biz.open[0])}`, 2.6);
+    if (!f.openNow) game.hud.toast(`${f.biz.hangul} — closed · opens at ${clockLabel(f.biz.open[0])}`, 2.6);
     // Il varco unico per arrivare su un piano — porta, scala, risveglio dal futon —
     // quindi è l'unico posto da cui una fase di missione può sapere dove sei.
     game.emit('floorShown', this.active.shop, f.idx, f);
@@ -867,7 +867,7 @@ export class ShopSystem {
     const spot = this.backSpot;
     if (!this.active || !spot) return;
     this.stepOutside(game, spot.x, spot.y, spot.angle);
-    game.hud.toast('Uscita sul retro', 1.8);
+    game.hud.toast('Out the back door', 1.8);
   }
 
   stepOutside(game, x, y, angle) {
@@ -997,18 +997,18 @@ export class ShopSystem {
       let act;
       if (openIdx < 0) {
         const n = this.nextOpening(shop, game);
-        act = { key: 'E', text: `${biz.hangul} — chiuso · apre alle ${clockLabel(n.at)}`, run: () => this.knock(shop, game) };
+        act = { key: 'E', text: `${biz.hangul} — closed · opens at ${clockLabel(n.at)}`, run: () => this.knock(shop, game) };
       } else if (openIdx === 0) {
         act = {
           key: 'E',
-          text: `entra in ${biz.hangul} · ${biz.label}${shop.biz.length > 1 ? ` (+${shop.biz.length - 1} piani)` : ''}`,
+          text: `enter ${biz.hangul} · ${biz.label}${shop.biz.length > 1 ? ` (+${shop.biz.length - 1} ${shop.biz.length > 2 ? 'floors' : 'floor'})` : ''}`,
           run: () => this.enter(shop, game),
         };
       } else {
         const up = BUSINESSES[shop.biz[openIdx]];
         act = {
           key: 'E',
-          text: `entra — ${biz.hangul} è chiuso, ${up.hangul} aperto al ${ordinal(openIdx + 1)} piano`,
+          text: `enter — ${biz.hangul} is closed, ${up.hangul} is open on the ${ordinal(openIdx + 1)} floor`,
           run: () => this.enter(shop, game),
         };
       }
@@ -1022,14 +1022,14 @@ export class ShopSystem {
     if (desk) {
       const { v, cop } = this.vehicleAtDoor(desk, game);
       if (cop && !v) {
-        this.actions.push({ key: 'F', text: '전당포 — una volante non la compra nessuno', run: () => {
-          game.hud.toast('전당포 — «quella riportala dove l\'hai presa»', 2.4);
+        this.actions.push({ key: 'F', text: '전당포 — nobody buys a squad car', run: () => {
+          game.hud.toast('전당포 — “take that back where you found it”', 2.4);
         } });
       } else if (v) {
         const price = this.vehiclePrice(v, marketOf(desk.district));
         this.actions.push({
           key: 'F',
-          text: `vendi ${VEHICLE_TYPES[v.kind].label} — ${won(price)}`,
+          text: `sell the ${VEHICLE_TYPES[v.kind].label} — ${won(price)}`,
           run: () => this.sellVehicle(v, desk, game),
         });
       }
@@ -1067,15 +1067,15 @@ export class ShopSystem {
     // Azioni contestuali: scala, porta, bancone, cassa.
     if (f.stairUp && pointInRect(pl.x, pl.y, padRect(f.stairUp, STAIR_PAD))) {
       const up = this.active.floors[this.active.cur + 1].biz;
-      const shut = this.floorOpen(this.active.shop, up.id, game) ? '' : ` — ${up.hangul} è chiuso`;
-      this.actions.push({ key: 'E', text: `sali al ${ordinal(this.active.cur + 2)} piano${shut}`, run: () => this.useStairs(1, game) });
+      const shut = this.floorOpen(this.active.shop, up.id, game) ? '' : ` — ${up.hangul} is closed`;
+      this.actions.push({ key: 'E', text: `go upstairs to the ${ordinal(this.active.cur + 2)} floor${shut}`, run: () => this.useStairs(1, game) });
     } else if (f.stairDown && pointInRect(pl.x, pl.y, padRect(f.stairDown, STAIR_PAD))) {
-      this.actions.push({ key: 'E', text: this.active.cur === 1 ? 'scendi al piano terra' : `scendi al ${ordinal(this.active.cur)} piano`, run: () => this.useStairs(-1, game) });
+      this.actions.push({ key: 'E', text: this.active.cur === 1 ? 'go downstairs to the ground floor' : `go downstairs to the ${ordinal(this.active.cur)} floor`, run: () => this.useStairs(-1, game) });
     } else if (f.idx === 0 && dist(pl.x, pl.y, f.entry.x, f.entry.y) < 34) {
-      this.actions.push({ key: 'E', text: 'esci in strada', run: () => this.leave(game) });
+      this.actions.push({ key: 'E', text: 'go out to the street', run: () => this.leave(game) });
     } else if (f.idx === 0 && f.backExit && this.backSpot
       && dist(pl.x, pl.y, f.backExit.x, f.backExit.y) < 32) {
-      this.actions.push({ key: 'E', text: 'esci sul retro', run: () => this.leaveBack(game) });
+      this.actions.push({ key: 'E', text: 'leave by the back door', run: () => this.leaveBack(game) });
     }
 
     // Il futon di un 주택: l'unico modo di far passare il tempo senza aspettarlo
@@ -1088,7 +1088,7 @@ export class ShopSystem {
         const to = sleepTarget(game.dayCycle.hour);
         this.actions.push({
           key: 'E',
-          text: `dormi fino alle ${clockLabel(to.at)} · ${to.wait.toFixed(0)}h`,
+          text: `sleep until ${clockLabel(to.at)} · ${to.wait.toFixed(0)}h`,
           run: () => this.sleep(game),
         });
       }
@@ -1098,10 +1098,10 @@ export class ShopSystem {
     // un 총포상 alle tre di notte sarebbe contante gratis senza nessuno a difenderlo.
     if (f.till && f.openNow && dist(pl.x, pl.y, f.till.x, f.till.y) < DESK_REACH) {
       if (f.biz.shop) {
-        this.actions.push({ key: 'E', text: `${f.biz.hangul} — vedi il listino`, run: () => game.shopMenu.show(f, game) });
+        this.actions.push({ key: 'E', text: `${f.biz.hangul} — see the price list`, run: () => game.shopMenu.show(f, game) });
       }
       if (!f.robbed) {
-        this.actions.push({ key: 'F', text: 'svuota la cassa', run: () => this.rob(game) });
+        this.actions.push({ key: 'F', text: 'rob the till', run: () => this.rob(game) });
       }
     }
 
@@ -1134,7 +1134,7 @@ export class ShopSystem {
     const dc = game.dayCycle;
     const pl = game.player;
     if (game.wanted.level >= 3) {
-      game.hud.toast('Con le sirene là fuori non chiudi occhio', 2.6);
+      game.hud.toast('With sirens out there you can\'t sleep a wink', 2.6);
       game.audio?.ui('deny');
       return;
     }
@@ -1147,17 +1147,17 @@ export class ShopSystem {
     // che sono passate otto ore.
     this.fade = 2.4;
     pl.enterCooldown = 0.5;
-    game.hud.toast(`Hai dormito ${to.wait.toFixed(0)} ore · ${clockLabel(dc.hour)}`, 3);
+    game.hud.toast(`You slept ${to.wait.toFixed(0)} hours · ${clockLabel(dc.hour)}`, 3);
     // Svegliarsi ancora malmessi va detto, o sembra che il letto sia rotto.
     if (pl.hp < pl.maxHp - 1) {
-      game.hud.toast('Il riposo arriva fin qui: il resto lo rimette a posto un 병원', 3.4);
+      game.hud.toast('Rest only gets you this far: a 병원 has to fix the rest', 3.4);
     }
     // L'ora è un'altra: il piano va riletto come se ci si fosse appena arrivati —
     // aperture, luci e gente di passaggio.
     this.showFloor(game, this.floor);
     // Il letto è il punto di salvataggio di qualunque gioco che ne abbia uno: ci
     // si dorme apposta quando si è messo via qualcosa da non perdere.
-    autosave(game, 'dopo il sonno');
+    autosave(game, 'after sleeping');
   }
 
   /**
@@ -1171,7 +1171,7 @@ export class ShopSystem {
     const keeper = f.people.find((p) => p.role === 'keeper' && !p.dead);
     const armed = !WEAPONS[pl.weapon].melee;
     if (keeper && !armed) {
-      game.hud.toast('Il commesso non si muove: serve qualcosa di più convincente', 2.4);
+      game.hud.toast('The clerk won\'t budge: you need something more persuasive', 2.4);
       game.audio?.ui('deny');
       return;
     }
@@ -1180,7 +1180,7 @@ export class ShopSystem {
     game.audio?.cash(true);
     this.robbed++;
     game.stats.robberies = (game.stats.robberies || 0) + 1;
-    game.hud.toast(`Cassa svuotata: ${won(f.till.cash)}`, 2.6);
+    game.hud.toast(`Till emptied: ${won(f.till.cash)}`, 2.6);
     game.wanted.report('rob', game);
     this.alarm(f.till.x, f.till.y, 900, game, pl);
   }
@@ -1271,7 +1271,7 @@ export class ShopSystem {
     if (i >= 0) game.vehicles.splice(i, 1);
     game.fx.addSmoke(v.x, v.y, 4, 1.3);
     const sign = gang ? place.hangul : '전당포';
-    game.hud.toast(`${sign} — ${won(price)} per ${VEHICLE_TYPES[v.kind].label}, e non l'hai mai vista`, 3.2);
+    game.hud.toast(`${sign} — ${won(price)} for the ${VEHICLE_TYPES[v.kind].label}, and you never saw it`, 3.2);
     // Il mezzo è già fuori dalla lista, ma l'oggetto è ancora quello: chi ascolta
     // può leggere i marchi che ci ha messo sopra (M5 conta le auto di un cortile).
     game.emit('vehicleSold', v, place, price);
@@ -1327,14 +1327,14 @@ export class ShopSystem {
         const price = this.vehiclePrice(v, gangMarket('cheolma', marketOf(turf.district)));
         this.actions.push({
           key: 'F',
-          text: `${turf.hangul} — vendi ${VEHICLE_TYPES[v.kind].label} · ${won(price)}`,
+          text: `${turf.hangul} — sell the ${VEHICLE_TYPES[v.kind].label} · ${won(price)}`,
           run: () => this.sellVehicle(v, turf, game, 'cheolma'),
         });
       } else {
         this.actions.push({
           key: 'F',
-          text: `${turf.hangul} — comprano mezzi, non chiacchiere`,
-          run: () => game.hud.toast(`${turf.hangul} — «portala qui davanti e ferma»${cop ? ', ma non una volante' : ''}`, 2.6),
+          text: `${turf.hangul} — they buy wheels, not small talk`,
+          run: () => game.hud.toast(`${turf.hangul} — “bring it round the front and stop”${cop ? ', but not a squad car' : ''}`, 2.6),
         });
       }
     }
@@ -1352,7 +1352,7 @@ export class ShopSystem {
     this.near = turf;
     this.actions.push({
       key: 'E',
-      text: turf.gang === 'cheolma' ? `${turf.hangul} — il cortile è in vendita` : `${turf.hangul} — ${turf.trade}`,
+      text: turf.gang === 'cheolma' ? `${turf.hangul} — the yard is for sale` : `${turf.hangul} — ${turf.trade}`,
       run: () => game.shopMenu.showStock(gangCounter(turf), () => gangStock(turf, game), game),
     });
   }
@@ -1370,11 +1370,11 @@ export class ShopSystem {
       // una per distretto e di negozi no (al porto e in campagna non ce n'è nessuno).
       const price = roundPrice(GARAGE_PRICE * marketOf(g.district).goods);
       if (Math.abs(v.speed) > 60) {
-        game.hud.toast('도색 — fermati nella piazzola', 1.2);
+        game.hud.toast('도색 — stop in the bay', 1.2);
         return;
       }
       if (pl.money < price) {
-        game.hud.toast(`도색 — ${won(price)}, non ce li hai`, 2);
+        game.hud.toast(`도색 — ${won(price)}, and you don't have it`, 2);
         this.garageT = 3;
         return;
       }
@@ -1391,7 +1391,7 @@ export class ShopSystem {
       const had = game.wanted.level;
       game.wanted.reset();
       game.police.standDown(game, true);
-      game.hud.toast(had > 0 ? `도색 — ${won(price)}: verniciata e nessuno ti cerca` : `도색 — ${won(price)}: come nuova`, 3);
+      game.hud.toast(had > 0 ? `도색 — ${won(price)}: repainted, and nobody is looking for you` : `도색 — ${won(price)}: good as new`, 3);
       return;
     }
   }
@@ -1578,7 +1578,7 @@ export class ShopSystem {
     this.alarmT = ALARM_DELAY;
     this.alarmCaller = witness;
     witness.calling = true;
-    game.hud.toast('Un testimone ha il telefono in mano', 2.8);
+    game.hud.toast('A witness has a phone out', 2.8);
   }
 
   /**
@@ -1609,7 +1609,7 @@ export class ShopSystem {
       if (!other) {
         this.alarmT = 0;
         this.alarmCaller = null;
-        game.hud.toast('Nessuno ha fatto in tempo a chiamare', 2.6);
+        game.hud.toast('Nobody had time to call', 2.6);
         return;
       }
       this.alarmCaller = other;
@@ -1624,7 +1624,7 @@ export class ShopSystem {
     // ai 22 della cassa porta la seconda stella. Farla franca vuol dire non
     // lasciare nessuno in piedi, o non farsi trovare lì.
     game.wanted.report('rob', game, { mul: 0.55 });
-    game.hud.toast('112 — «rapina in corso», e hanno il tuo indirizzo', 3.2);
+    game.hud.toast('112 — “robbery in progress”, and they have your address', 3.2);
   }
 }
 
@@ -1681,5 +1681,5 @@ function padRect(r, m) {
 }
 
 function ordinal(n) {
-  return ['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto'][n] || `${n}°`;
+  return ['', '1st', '2nd', '3rd'][n] || `${n}th`;
 }

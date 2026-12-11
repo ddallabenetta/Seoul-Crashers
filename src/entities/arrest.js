@@ -89,7 +89,7 @@ export class ArrestSequence {
     pl.angle = Math.atan2(cop.y - pl.y, cop.x - pl.x) + Math.PI;
     this.pickCar(game);
     game.audio?.handcuffs();
-    game.hud.toast('체포 · In manette', 2.4);
+    game.hud.toast('체포 · Cuffed', 2.4);
     return true;
   }
 

@@ -8,11 +8,11 @@ import { uiLayout, ellipsisText } from './layout.js';
 
 // Righe del pannello: la chiave è il bus in `AudioSystem.mix`.
 const MIXER = [
-  ['master', 'Generale'],
-  ['sfx', 'Effetti'],
-  ['ambient', 'Ambiente'],
-  ['music', 'Musica'],
-  ['ui', 'Interfaccia'],
+  ['master', 'Master'],
+  ['sfx', 'Effects'],
+  ['ambient', 'Ambience'],
+  ['music', 'Music'],
+  ['ui', 'Interface'],
   ['radio', 'Radio'],
 ];
 
@@ -76,7 +76,7 @@ export class Mixer {
     const rowH = L.compact ? (L.short ? 26 : 42) : 58;
     ctx.font = `${L.compact ? '600 10px' : '600 12px'} system-ui, sans-serif`;
     ctx.fillStyle = muted ? '#ff5fa2' : 'rgba(90,220,150,0.9)';
-    ctx.fillText(muted ? 'MUTO' : 'ACCESO', x + w - 68, y - 48);
+    ctx.fillText(muted ? 'MUTED' : 'ON', x + w - 68, y - 48);
 
     this.bars.length = 0;
     MIXER.forEach(([bus, label], i) => {
@@ -109,13 +109,13 @@ export class Mixer {
       ctx.fillStyle = 'rgba(235,240,250,0.4)';
       ctx.font = `${L.compact ? '500 9px' : '500 12px'} system-ui, sans-serif`;
       ctx.fillText(ellipsisText(ctx, !audio || !audio.ready
-        ? 'Il browser accende l\'audio al primo clic o tasto premuto.'
-        : 'Tutto sintetizzato, nessun file audio. La radio no: è in streaming (R in macchina).', Math.max(60, w)),
+        ? 'The browser turns audio on at the first click or key press.'
+        : 'All sound ships with the game. Only the radio streams (R in a vehicle).', Math.max(60, w)),
       x, y + rows * rowH + (L.compact ? 10 : 12), Math.max(60, w));
     }
   }
 
   static get LEGEND() {
-    return 'W/S per la riga · A/D per il volume · Invio per il muto · ESC per tornare';
+    return 'W/S pick a row · A/D volume · Enter mutes · ESC goes back';
   }
 }

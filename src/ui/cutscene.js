@@ -184,10 +184,10 @@ export class Cutscene {
         ctx.fillStyle = 'rgba(226,236,248,0.4)';
         const promptY = Math.min(h - (L.compact ? 10 : 14), progressY + (L.compact ? 18 : 22));
         const promptW = Math.max(70, r.w * 0.58);
-        ctx.fillText('Spazio o clic per continuare', r.x, promptY, promptW);
+        ctx.fillText('Space or click to continue', r.x, promptY, promptW);
         ctx.textAlign = 'right';
         ctx.fillStyle = hexA(PAPER, 0.42);
-        ctx.fillText(ellipsisText(ctx, 'ESC per saltare l\'introduzione', promptW), r.x + r.w, promptY, promptW);
+        ctx.fillText(ellipsisText(ctx, 'ESC to skip the intro', promptW), r.x + r.w, promptY, promptW);
         ctx.textAlign = 'left';
       }
     }

@@ -137,7 +137,7 @@ export class WantedSystem {
     this.heat = LEVEL_HEAT[this.level];
     this.unseenT = 0;
     game.audio?.star(false);
-    if (this.level === 0) game.hud.toast('Li hai seminati', 2.4);
+    if (this.level === 0) game.hud.toast('You lost them', 2.4);
   }
 
   reset() {

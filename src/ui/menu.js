@@ -8,35 +8,35 @@ import { uiLayout, insideRect, ellipsisText } from './layout.js';
 // Esportata perché la usa anche il menu iniziale (§5.18): i comandi sono uno solo,
 // e una seconda copia sarebbe una copia che invecchia.
 export const CONTROLS = [
-  ['W A S D / Frecce', 'muoviti · guida'],
-  ['Shift', 'corri (a piedi)'],
-  ['Spazio', 'freno a mano'],
-  ['E', 'sali / scendi · entra nei negozi · scale'],
-  ['F', 'svuota la cassa di un negozio'],
-  ['H', 'clacson'],
-  ['Mouse', 'mira dove punti'],
-  ['Click sin.', 'spara · colpisci · lancia · drive-by'],
-  ['Click des.', 'mirino (fucile di precisione)'],
-  ['1-6 / rotella', 'barra armi (ripremi = scorri la fila)'],
-  ['M', 'mappa a tutto schermo'],
-  ['ESC', 'pausa'],
-  ['F3', 'informazioni tecniche'],
-  ['F4', 'audio muto'],
-  ['R', 'radio: accendi · stazione dopo'],
-  ['Shift + R', 'radio: spegni'],
+  ['W A S D / Arrows', 'move · drive'],
+  ['Shift', 'run (on foot)'],
+  ['Space', 'handbrake'],
+  ['E', 'get in / out · enter shops · stairs'],
+  ['F', 'rob a shop\'s till'],
+  ['H', 'horn'],
+  ['Mouse', 'aim where you point'],
+  ['Left click', 'shoot · strike · throw · drive-by'],
+  ['Right click', 'scope (sniper rifle)'],
+  ['1-6 / wheel', 'weapon bar (press again = cycle the slot)'],
+  ['M', 'full-screen map'],
+  ['ESC', 'pause'],
+  ['F3', 'debug info'],
+  ['F4', 'mute audio'],
+  ['R', 'radio: on · next station'],
+  ['Shift + R', 'radio: off'],
 ];
 
 const TOUCH_CONTROLS = [
-  ['Stick sinistro', 'muoviti · sterza'],
-  ['Stick destro', 'mira · spara · drive-by'],
-  ['Icona luminosa', 'azione disponibile · sali/scendi · entra'],
-  ['Icona secondaria', 'azione alternativa · clacson'],
-  ['Corsa / quota', 'corri · frena · sali/scendi di quota'],
-  ['Mirino', 'fucile di precisione'],
-  ['Cambio arma', 'arma successiva'],
-  ['Mappa / pausa', 'apri i relativi pannelli'],
-  ['Radio', 'solo a bordo · tocca: stazione · tieni: spegni'],
-  ['Pinza / trascina', 'zoom e spostamento mappa'],
+  ['Left stick', 'move · steer'],
+  ['Right stick', 'aim · shoot · drive-by'],
+  ['Glowing icon', 'available action · get in/out · enter'],
+  ['Secondary icon', 'alternative action · horn'],
+  ['Run / level', 'run · brake · go up/down a level'],
+  ['Scope', 'sniper rifle'],
+  ['Switch weapon', 'next weapon'],
+  ['Map / pause', 'open their panels'],
+  ['Radio', 'in a vehicle only · tap: station · hold: off'],
+  ['Pinch / drag', 'zoom and pan the map'],
 ];
 
 export class PauseMenu {
@@ -46,13 +46,13 @@ export class PauseMenu {
     this.index = 0;
     this.tab = 'map';
     this.items = [
-      { id: 'resume', label: 'Riprendi', hint: 'Torna in strada' },
-      { id: 'map', label: 'Mappa', hint: 'Vista completa di Seoul' },
-      { id: 'saves', label: 'Salvataggi', hint: 'Tre slot più l\'autosave' },
-      { id: 'audio', label: 'Audio', hint: 'Volumi · F4 per il muto' },
-      { id: 'controls', label: 'Comandi', hint: 'Tastiera e mouse' },
-      { id: 'stats', label: 'Statistiche', hint: 'La tua corsa finora' },
-      { id: 'title', label: 'Esci al titolo', hint: 'Quello che non hai salvato lo perdi' },
+      { id: 'resume', label: 'Resume', hint: 'Back to the streets' },
+      { id: 'map', label: 'Map', hint: 'The full map' },
+      { id: 'saves', label: 'Saves', hint: 'Three slots plus the autosave' },
+      { id: 'audio', label: 'Audio', hint: 'Volume · F4 to mute' },
+      { id: 'controls', label: 'Controls', hint: 'Keyboard and mouse' },
+      { id: 'stats', label: 'Stats', hint: 'Your run so far' },
+      { id: 'title', label: 'Quit to title', hint: 'Anything you haven\'t saved is lost' },
     ];
     this.hover = -1;
     this.hitRects = [];
@@ -190,7 +190,7 @@ export class PauseMenu {
     ctx.fillText('CRASHERS', 64, 134);
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = '600 13px system-ui, "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('서울 크래셔스  ·  PAUSA', 64, 158);
+    ctx.fillText('서울 크래셔스  ·  PAUSED', 64, 158);
 
     // Voci
     const mx = game.input.mouse.x;
@@ -216,7 +216,7 @@ export class PauseMenu {
       }
       ctx.fillStyle = arming ? '#ffd23f' : (active ? '#ffffff' : 'rgba(235,240,250,0.62)');
       ctx.font = `${active ? '700' : '600'} 20px system-ui, sans-serif`;
-      ctx.fillText(arming ? 'Uscire? Invio conferma' : item.label, boxX + 20, y);
+      ctx.fillText(arming ? 'Quit? Enter to confirm' : item.label, boxX + 20, y);
       y += 54;
     });
 
@@ -225,7 +225,7 @@ export class PauseMenu {
     ctx.fillStyle = this.quitConfirm ? 'rgba(255,210,63,0.7)' : 'rgba(235,240,250,0.45)';
     ctx.font = '500 13px system-ui, sans-serif';
     ctx.fillText(
-      this.quitConfirm ? 'Torni al titolo e la partita ricomincia · ESC annulla' : this.items[this.index].hint,
+      this.quitConfirm ? 'You go back to the title and the game starts over · ESC cancels' : this.items[this.index].hint,
       76, y + 6
     );
 
@@ -233,8 +233,8 @@ export class PauseMenu {
     ctx.font = '500 12px system-ui, sans-serif';
     const legend = {
       audio: Mixer.LEGEND,
-      saves: 'W/S per lo slot · A/D per l\'azione · Invio conferma · F autosave · ESC per tornare',
-      items: 'W/S per navigare · Invio per confermare · ESC per riprendere',
+      saves: 'W/S pick a slot · A/D pick an action · Enter confirms · F autosave · ESC goes back',
+      items: 'W/S to navigate · Enter to confirm · ESC to resume',
     };
     ctx.fillText(legend[this.focus] || legend.items, 60, h - 42);
 
@@ -272,9 +272,9 @@ export class PauseMenu {
     if (detail) {
       // Nei pannelli stretti il dettaglio prende tutta la scheda: comandi e
       // salvataggi non possono dividere la colonna con sette voci senza tagliarsi.
-      const title = this.tab === 'controls' ? 'Comandi'
-        : this.tab === 'stats' ? 'Statistiche'
-          : this.tab === 'audio' ? 'Audio' : 'Salvataggi';
+      const title = this.tab === 'controls' ? 'Controls'
+        : this.tab === 'stats' ? 'Stats'
+          : this.tab === 'audio' ? 'Audio' : 'Saves';
       const py = safeTop + 78;
       const ph = h - py - safeBottom - 28;
       panelCard(ctx, x + 12, py, panelW - 24, ph, title);
@@ -285,8 +285,8 @@ export class PauseMenu {
       ctx.fillStyle = 'rgba(235,240,250,0.45)';
       ctx.font = '500 11px system-ui, sans-serif';
       const backHint = L.controls
-        ? (this.focus === 'items' ? 'indietro · chiudi menu' : 'indietro · torna alle voci')
-        : (this.focus === 'items' ? 'ESC · chiudi menu' : 'ESC · torna alle voci');
+        ? (this.focus === 'items' ? 'back · close menu' : 'back · return to the list')
+        : (this.focus === 'items' ? 'ESC · close menu' : 'ESC · return to the list');
       ctx.fillText(backHint, x + 18, h - safeBottom - 10);
       return;
     }
@@ -343,12 +343,12 @@ export class PauseMenu {
     if (!L.short) {
       ctx.fillStyle = 'rgba(235,240,250,0.34)';
       ctx.font = '500 10px system-ui, sans-serif';
-      ctx.fillText('W/S · scegli  Invio · conferma  ESC · riprendi', x + 18, h - safeBottom - 10);
+      ctx.fillText('W/S · choose  Enter · confirm  ESC · resume', x + 18, h - safeBottom - 10);
     }
   }
 
   drawControls(ctx, x, y, size, h = size, L = null) {
-    panelCard(ctx, x, y, size, size, 'Comandi');
+    panelCard(ctx, x, y, size, size, 'Controls');
     drawControlsList(ctx, x + 24, y + 80, L?.compact ? { maxW: size - 48, lineHeight: 21, compact: true, touch: L.controls } : {});
   }
 
@@ -359,35 +359,35 @@ export class PauseMenu {
 
   /** Quattro schede: i tre slot manuali e quello dell'autosave. */
   drawSaves(ctx, game, x, y, size, h = size, L = null) {
-    panelCard(ctx, x, y, size, h, 'Salvataggi');
+    panelCard(ctx, x, y, size, h, 'Saves');
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = '500 12px system-ui, sans-serif';
     const note = L?.compact
-      ? 'Salvataggi conservati in questo browser'
-      : 'Nel browser, non sul disco: svuotare i dati del sito li porta via.';
+      ? 'Saves are kept in this browser'
+      : 'Stored in the browser, not on disk: clearing site data deletes them.';
     ctx.fillText(ellipsisText(ctx, note, size - 56), x + 28, y + 64, size - 56);
     this.saves.draw(ctx, game, x + 28, y + 84, size - 56, Math.max(100, h - 110), this.focus === 'saves', L);
   }
 
   drawStats(ctx, game, x, y, size, h = size, L = null) {
-    panelCard(ctx, x, y, size, h, 'Statistiche');
+    panelCard(ctx, x, y, size, h, 'Stats');
     const s = game.stats;
     const rows = [
-      ['Tempo in strada', formatTime(game.time)],
-      ['Distanza percorsa', `${(s.distance / 1000).toFixed(2)} km`],
-      ['Velocità massima', `${Math.round(KMH(s.topSpeed))} km/h`],
-      ['Veicoli rubati', String(s.stolen)],
-      ['Incidenti', String(s.crashes)],
-      ['Cadaveri lasciati', String(s.kills)],
-      ['Volte all\'ospedale', String(s.deaths)],
-      ['Volte in cella', String(s.busted || 0)],
-      ['Quartieri visitati', `${s.districts.size} / 5`],
-      ['Divise stese', String(s.copsKilled || 0)],
-      ['Ricercato massimo', '★'.repeat(s.maxWanted || 0) || '—'],
-      ['Esplosioni', String(s.blasts || 0)],
-      ['Contanti', `₩${game.player.money.toLocaleString('it-IT')}`],
-      ['Locali visitati', String(s.visits || 0)],
-      ['Casse svuotate', String(s.robberies || 0)],
+      ['Time on the streets', formatTime(game.time)],
+      ['Distance travelled', `${(s.distance / 1000).toFixed(2)} km`],
+      ['Top speed', `${Math.round(KMH(s.topSpeed))} km/h`],
+      ['Vehicles stolen', String(s.stolen)],
+      ['Crashes', String(s.crashes)],
+      ['Bodies left behind', String(s.kills)],
+      ['Hospital visits', String(s.deaths)],
+      ['Times busted', String(s.busted || 0)],
+      ['Districts visited', `${s.districts.size} / 5`],
+      ['Cops taken down', String(s.copsKilled || 0)],
+      ['Highest wanted level', '★'.repeat(s.maxWanted || 0) || '—'],
+      ['Explosions', String(s.blasts || 0)],
+      ['Cash', `₩${game.player.money.toLocaleString('en-US')}`],
+      ['Venues visited', String(s.visits || 0)],
+      ['Tills robbed', String(s.robberies || 0)],
     ];
     // Due colonne: in una sola il pannello (quadrato, largo quanto 0.44 dello
     // schermo) non ci sta già a sei voci.

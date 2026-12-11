@@ -54,7 +54,7 @@ export class ShopMenu {
     this.cooldown = 0.25;
     this.open = this.items.length > 0;
     game.audio?.ui(this.open ? 'open' : 'deny');
-    if (!this.open) game.hud.toast(`${counter.hangul} — oggi non hanno niente per te`, 2.4);
+    if (!this.open) game.hud.toast(`${counter.hangul} — nothing for you today`, 2.4);
   }
 
   close(game) {
@@ -98,18 +98,18 @@ export class ShopMenu {
     if (!it) return;
     const pl = game.player;
     if (it.need && !it.need(game)) {
-      this.say('Prima serve l\'arma', false);
+      this.say('You need the weapon first', false);
       game.audio?.ui('deny');
       return;
     }
     if (it.price > 0 && pl.money < it.price) {
-      this.say(`Ti mancano ${won(it.price - pl.money)}`, false);
+      this.say(`You are ${won(it.price - pl.money)} short`, false);
       game.audio?.ui('deny');
       return;
     }
     const msg = it.buy(game);
     if (msg === null) {
-      this.say('Non ti serve', false);
+      this.say('You don\'t need it', false);
       game.audio?.ui('deny');
       return;
     }
@@ -198,7 +198,7 @@ export class ShopMenu {
     ctx.fillText(won(game.player.money), x + pw - (L.compact ? 18 : 26), y + (L.compact ? 38 : 50));
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = `${L.compact ? '600 9px' : '600 11px'} system-ui, sans-serif`;
-    ctx.fillText('CONTANTI', x + pw - (L.compact ? 18 : 26), y + (L.compact ? 51 : 66));
+    ctx.fillText('CASH', x + pw - (L.compact ? 18 : 26), y + (L.compact ? 51 : 66));
 
     ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.lineWidth = 1;
@@ -287,7 +287,7 @@ export class ShopMenu {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = `${L.compact ? '500 10px' : '500 12px'} system-ui, sans-serif`;
-    ctx.fillText(L.controls ? 'su/giù · tocca per comprare · indietro per uscire' : 'W / S — scegli · E — compra · ESC — esci', x + pw / 2, y + ph - (L.compact ? 12 : 18), pw - 24);
+    ctx.fillText(L.controls ? 'up/down · tap to buy · back to leave' : 'W / S — choose · E — buy · ESC — leave', x + pw / 2, y + ph - (L.compact ? 12 : 18), pw - 24);
     if (this.items.length > shown) {
       ctx.textAlign = 'right';
       ctx.fillStyle = hexA(accent, 0.55);
@@ -298,7 +298,7 @@ export class ShopMenu {
     if (deviation) {
       ctx.fillStyle = 'rgba(235,240,250,0.32)';
       ctx.font = `${L.compact ? '500 9px' : '500 11px'} system-ui, sans-serif`;
-      ctx.fillText(ellipsisText(ctx, `${market.hangul} — scostamento dal listino di Seoul: rosso = ci rimetti, verde = ci guadagni`, pw - 28), x + pw / 2, y + ph - (L.compact ? 44 : 56), pw - 28);
+      ctx.fillText(ellipsisText(ctx, `${market.hangul} — difference from Seoul prices: red = you lose, green = you gain`, pw - 28), x + pw / 2, y + ph - (L.compact ? 44 : 56), pw - 28);
     }
     ctx.restore();
   }
@@ -313,7 +313,7 @@ function ellipsis(ctx, text, max) {
 }
 
 function hoursLabel(biz) {
-  return bizAlwaysOpen(biz.id) ? '· 24 ORE' : `· CHIUDE ALLE ${clockLabel(biz.open[1])}`;
+  return bizAlwaysOpen(biz.id) ? '· 24 HOURS' : `· CLOSES AT ${clockLabel(biz.open[1])}`;
 }
 
 function hexA(hex, a) {

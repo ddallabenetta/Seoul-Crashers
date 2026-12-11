@@ -46,32 +46,32 @@ const STAIR_H = 78;
  */
 export const BUSINESSES = {
   guns: {
-    id: 'guns', hangul: '총포상', label: 'armeria', where: 'ground', layout: 'counter',
+    id: 'guns', hangul: '총포상', label: 'gun shop', where: 'ground', layout: 'counter',
     shop: 'guns', keeper: 'gangster', crowd: 0, blip: '#ff6b5a', open: [10, 20],
     pal: { floor: '#39332b', wall: '#4b4238', trim: '#6d5a42', accent: '#ffd23f' },
   },
   pawn: {
-    id: 'pawn', hangul: '전당포', label: 'banco dei pegni', where: 'ground', layout: 'counter',
+    id: 'pawn', hangul: '전당포', label: 'pawnshop', where: 'ground', layout: 'counter',
     shop: 'pawn', keeper: 'civil', crowd: 1, blip: '#c9a24a', open: [10, 21],
     pal: { floor: '#3b352f', wall: '#4e453a', trim: '#7a6440', accent: '#c9a24a' },
   },
   clothes: {
-    id: 'clothes', hangul: '옷가게', label: 'negozio di vestiti', where: 'ground', layout: 'counter',
+    id: 'clothes', hangul: '옷가게', label: 'clothes shop', where: 'ground', layout: 'counter',
     shop: 'clothes', keeper: 'student', crowd: 2, blip: '#b48cff', open: [11, 22], radio: true,
     pal: { floor: '#46414a', wall: '#5a5360', trim: '#8f7fa0', accent: '#b48cff' },
   },
   conv: {
-    id: 'conv', hangul: '편의점', label: 'minimarket', where: 'ground', layout: 'market',
+    id: 'conv', hangul: '편의점', label: 'convenience store', where: 'ground', layout: 'market',
     shop: 'conv', keeper: 'student', crowd: 2, blip: '#4ad98a', open: [0, 24], radio: true,
     pal: { floor: '#4a4a4e', wall: '#5c5c62', trim: '#7f8189', accent: '#4ad98a' },
   },
   pharma: {
-    id: 'pharma', hangul: '약국', label: 'farmacia', where: 'ground', layout: 'market',
+    id: 'pharma', hangul: '약국', label: 'pharmacy', where: 'ground', layout: 'market',
     shop: 'pharma', keeper: 'office', crowd: 1, blip: '#e8595e', open: [9, 20], radio: true,
     pal: { floor: '#4e5054', wall: '#62656b', trim: '#8b9099', accent: '#e8595e' },
   },
   bunsik: {
-    id: 'bunsik', hangul: '분식', label: 'tavola calda', where: 'any', layout: 'eatery',
+    id: 'bunsik', hangul: '분식', label: 'snack bar', where: 'any', layout: 'eatery',
     // Apre presto, e non è pignoleria: la partita comincia alle 8:24 e il 분식 è
     // l'unico posto dove si mangia, cioè l'unico modo di curarsi che si può pagare.
     shop: 'food', keeper: 'civil', crowd: 3, open: [8, 22], radio: true,
@@ -85,22 +85,22 @@ export const BUSINESSES = {
   // Tre locali di mare (§5.41): non esistono nei mix di Seoul, quindi la capitale
   // non cambia di un byte. Stesso impianto della tavola calda, un'altra insegna.
   hoe: {
-    id: 'hoe', hangul: '횟집', label: 'ristorante di pesce', where: 'any', layout: 'eatery',
+    id: 'hoe', hangul: '횟집', label: 'raw fish restaurant', where: 'any', layout: 'eatery',
     shop: 'food', keeper: 'civil', crowd: 3, open: [11, 23], radio: true,
     pal: { floor: '#34464a', wall: '#46606a', trim: '#6f9aa4', accent: '#49d7e0' },
   },
   heuk: {
-    id: 'heuk', hangul: '흑돼지', label: 'griglia di maiale nero', where: 'any', layout: 'eatery',
+    id: 'heuk', hangul: '흑돼지', label: 'black pork grill', where: 'any', layout: 'eatery',
     shop: 'food', keeper: 'civil', crowd: 4, open: [12, 2], radio: true,
     pal: { floor: '#3a2f2a', wall: '#4d3c33', trim: '#7a5a42', accent: '#ff8a3d' },
   },
   gukbap: {
-    id: 'gukbap', hangul: '돼지국밥', label: 'zuppa di maiale', where: 'any', layout: 'eatery',
+    id: 'gukbap', hangul: '돼지국밥', label: 'pork soup', where: 'any', layout: 'eatery',
     shop: 'food', keeper: 'civil', crowd: 4, open: [6, 23], radio: true,
     pal: { floor: '#4a3c34', wall: '#6a5042', trim: '#a07858', accent: '#ffb347' },
   },
   cafe: {
-    id: 'cafe', hangul: '카페', label: 'caffè', where: 'any', layout: 'eatery',
+    id: 'cafe', hangul: '카페', label: 'café', where: 'any', layout: 'eatery',
     shop: 'food', keeper: 'student', crowd: 3, open: [8, 22], radio: true,
     pal: { floor: '#4a4238', wall: '#6a5e4e', trim: '#a08a68', accent: '#f3c98b' },
   },
@@ -110,7 +110,7 @@ export const BUSINESSES = {
     pal: { floor: '#2b2f38', wall: '#373d48', trim: '#4c5566', accent: '#38d6ff' },
   },
   office: {
-    id: 'office', hangul: '사무실', label: 'ufficio', where: 'upper', layout: 'desks',
+    id: 'office', hangul: '사무실', label: 'office', where: 'upper', layout: 'desks',
     keeper: 'office', crowd: 3, open: [9, 19],
     pal: { floor: '#4c4e52', wall: '#5e6167', trim: '#7c818a', accent: '#8fb6e8' },
   },
@@ -120,17 +120,17 @@ export const BUSINESSES = {
     pal: { floor: '#2e2733', wall: '#3d3244', trim: '#5d4a6b', accent: '#ff5fa2' },
   },
   home: {
-    id: 'home', hangul: '주택', label: 'appartamenti', where: 'upper', layout: 'rooms',
+    id: 'home', hangul: '주택', label: 'apartments', where: 'upper', layout: 'rooms',
     crowd: 2, open: [0, 24],
     pal: { floor: '#4a4238', wall: '#5a5044', trim: '#7d6d55', accent: '#ffcf4a' },
   },
   billiards: {
-    id: 'billiards', hangul: '당구장', label: 'sala biliardo', where: 'upper', layout: 'hall',
+    id: 'billiards', hangul: '당구장', label: 'pool hall', where: 'upper', layout: 'hall',
     keeper: 'gangster', crowd: 4, open: [15, 3], radio: true,
     pal: { floor: '#39413c', wall: '#47514a', trim: '#5e6b62', accent: '#41e0a3' },
   },
   clinic: {
-    id: 'clinic', hangul: '병원', label: 'ospedale', where: 'ground', layout: 'hall',
+    id: 'clinic', hangul: '병원', label: 'hospital', where: 'ground', layout: 'hall',
     shop: 'clinic', keeper: 'office', crowd: 2, blip: '#eef2f8', open: [0, 24],
     pal: { floor: '#5a5f66', wall: '#6c727a', trim: '#8f959e', accent: '#e8595e' },
   },
@@ -140,19 +140,19 @@ export const BUSINESSES = {
   // solo perché una missione le chiede (`story/m7.js`, `story/m8.js`) e le mette dietro una
   // porta con `shops.stage` o con una vetrina inventata.
   jail: {
-    id: 'jail', hangul: '유치장', label: 'camera di sicurezza', where: 'story', layout: 'cells',
+    id: 'jail', hangul: '유치장', label: 'holding cell', where: 'story', layout: 'cells',
     keeper: 'cop', crowd: 0, open: [0, 24],
     pal: { floor: '#3a3d42', wall: '#4b4f56', trim: '#6c727c', accent: '#8fa6c2' },
   },
   yard: {
-    id: 'yard', hangul: '막다른 골목', label: 'cortile cieco', where: 'story', layout: 'yard',
+    id: 'yard', hangul: '막다른 골목', label: 'blind yard', where: 'story', layout: 'yard',
     crowd: 0, open: [0, 24],
     pal: { floor: '#3b3a37', wall: '#55514b', trim: '#77716a', accent: '#e8595e' },
   },
   // **La sala d'attesa del terminal** (§5.43, «Le sedie arancioni»). Niente personale e niente
   // clienti: chi c'è lo mette la storia, e di notte non c'è nessuno. Sempre aperta, come il molo.
   waiting: {
-    id: 'waiting', hangul: '대합실', label: 'sala d\'attesa', where: 'story', layout: 'waiting',
+    id: 'waiting', hangul: '대합실', label: 'waiting room', where: 'story', layout: 'waiting',
     crowd: 0, open: [0, 24],
     pal: { floor: '#5d646e', wall: '#464d58', trim: '#808a99', accent: '#f08a2a' },
   },

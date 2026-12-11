@@ -256,7 +256,7 @@ export class PoliceSystem {
     }
     if (this.bustT === 0 && this._bustCd === 0) {
       this._bustCd = 6;
-      game.hud.toast('«Fermo! Mani in alto»', 2);
+      game.hud.toast('“Freeze! Hands up!”', 2);
       game.audio?.ui('deny');
     }
     this.bustT += dt;
@@ -753,7 +753,7 @@ export class PoliceSystem {
           game, p, WEAPONS.grenade,
           p.x + Math.cos(aim) * 14, p.y + Math.sin(aim) * 14, aim, d
         );
-        game.hud.toast('Granata in arrivo', 1.6);
+        game.hud.toast('Grenade incoming', 1.6);
         game.audio?.throwItem(p.x, p.y);
         return { x: p.x, y: p.y, speed: 0 };
       }
@@ -1349,7 +1349,7 @@ export class PoliceSystem {
     }
 
     this.blocks.push(block);
-    game.hud.toast('Posto di blocco davanti a te', 2.4);
+    game.hud.toast('Roadblock ahead', 2.4);
     return block;
   }
 
@@ -1380,7 +1380,7 @@ export class PoliceSystem {
     strip.cy = py;
     strip.t = 0;
     this.spikes.push(strip);
-    game.hud.toast('Chiodi sull\'asfalto', 2.2);
+    game.hud.toast('Spikes on the road', 2.2);
     return strip;
   }
 
@@ -1427,7 +1427,7 @@ export class PoliceSystem {
       game.fx.addSparks(v.x, v.y, -v.vx, -v.vy, isPlayer ? 12 : 6);
       if (isPlayer) {
         game.camera.addShake(7);
-        game.hud.toast('Gomme a terra', 2.6);
+        game.hud.toast('Tyres blown', 2.6);
       }
       break;
     }
@@ -1520,7 +1520,7 @@ export class PoliceSystem {
     v.copAi = { edge: null, dir: 1, lane: 0, s: 0, jamT: 0, recoverT: 0, recoverSteer: 1, fireT: 1.2 };
     game.vehicles.push(v);
     this.boats.push(v);
-    game.hud.toast('경비정 — motovedetta in arrivo', 2.6);
+    game.hud.toast('경비정 — patrol boat incoming', 2.6);
     return v;
   }
 
@@ -1607,7 +1607,7 @@ export class PoliceSystem {
         beamX: f.x, beamY: f.y, lit: false,
         hp: CHOPPER_HP, fireT: 3, t: 0,
       };
-      game.hud.toast('Elicottero in arrivo', 2.6);
+      game.hud.toast('Helicopter incoming', 2.6);
       return;
     }
 
@@ -1674,7 +1674,7 @@ export class PoliceSystem {
     game.fx.addExplosion(c.x, c.y);
     game.camera.addShake(22);
     game.audio?.explosion(c.x, c.y, 1.3);
-    game.hud.toast('Elicottero abbattuto', 3);
+    game.hud.toast('Helicopter down', 3);
     game.stats.choppers = (game.stats.choppers || 0) + 1;
     this.chopper = null;
     this.chopperCd = 40;

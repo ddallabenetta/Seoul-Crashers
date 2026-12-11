@@ -330,9 +330,9 @@ export class PedestrianSystem {
         t.warned = true;
         // Il mestiere della banda si legge entrando: è l'unico posto in cui il
         // giocatore può scoprire che qui si commercia, e perché adesso non può.
-        if (mine) game.hud.toast(`${t.hangul} · ${t.place} — è tuo`, 3);
+        if (mine) game.hud.toast(`${t.hangul} · ${t.place} — it is yours`, 3);
         else game.hud.toast(`${t.hangul} · ${t.trade} — ${t.place}`, 3);
-        if (provoking) game.hud.toast('Con questa addosso non trattano', 2.8);
+        if (provoking) game.hud.toast('They won\'t deal while you carry that', 2.8);
       } else if (!inside && t.warned && dist(pl.x, pl.y, t.cx, t.cy) > 700) {
         t.warned = false;
       }

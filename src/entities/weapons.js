@@ -17,11 +17,11 @@ import { angleDiff, clamp, wrapAngle } from '../core/math.js';
 // a una frazione dello stesso numero.
 export const WEAPONS = {
   fists: {
-    id: 'fists', label: 'pugni', hangul: '맨주먹', melee: true, slot: 0,
+    id: 'fists', label: 'fists', hangul: '맨주먹', melee: true, slot: 0,
     damage: 15, rate: 0.34, range: 36, arc: 1.15, knock: 130, infinite: true,
   },
   bat: {
-    id: 'bat', label: 'mazza', hangul: '방망이', melee: true, slot: 0,
+    id: 'bat', label: 'bat', hangul: '방망이', melee: true, slot: 0,
     price: 18000,
     damage: 46, rate: 0.52, range: 50, arc: 1.35, knock: 260, infinite: true,
   },
@@ -31,13 +31,13 @@ export const WEAPONS = {
     damage: 92, rate: 0.4, range: 64, arc: 1.55, knock: 230, infinite: true,
   },
   pistol: {
-    id: 'pistol', label: 'pistola', hangul: '권총', slot: 1,
+    id: 'pistol', label: 'pistol', hangul: '권총', slot: 1,
     price: 65000, ammoPrice: 9000,
     damage: 27, rate: 0.22, range: 640, spread: 0.028, pellets: 1,
     shake: 1.6, maxAmmo: 180, pickup: 34,
   },
   shotgun: {
-    id: 'shotgun', label: 'pompa', hangul: '산탄총', slot: 2,
+    id: 'shotgun', label: 'shotgun', hangul: '산탄총', slot: 2,
     price: 145000, ammoPrice: 15000,
     damage: 13, rate: 0.84, range: 330, spread: 0.105, pellets: 8,
     shake: 4.4, knock: 210, maxAmmo: 60, pickup: 14,
@@ -49,7 +49,7 @@ export const WEAPONS = {
     shake: 1.1, maxAmmo: 420, pickup: 90,
   },
   rifle: {
-    id: 'rifle', label: 'fucile d\'assalto', hangul: '돌격소총', auto: true, slot: 3,
+    id: 'rifle', label: 'assault rifle', hangul: '돌격소총', auto: true, slot: 3,
     price: 380000, ammoPrice: 34000,
     damage: 24, rate: 0.105, range: 780, spread: 0.042, pellets: 1,
     shake: 2, maxAmmo: 300, pickup: 75, driveby: false,
@@ -59,7 +59,7 @@ export const WEAPONS = {
   // vederlo proprio. `pierce` è quello che rende la palla da cecchino diversa da
   // una pallottola grossa: passa da parte a parte e prende chi c'è dietro.
   sniper: {
-    id: 'sniper', label: 'fucile di precisione', hangul: '저격총', slot: 4,
+    id: 'sniper', label: 'sniper rifle', hangul: '저격총', slot: 4,
     price: 620000, ammoPrice: 48000,
     damage: 145, rate: 1.35, range: 1900, spread: 0.004, pellets: 1, pierce: 2,
     shake: 6.5, maxAmmo: 30, pickup: 8, scope: 2.3, driveby: false,
@@ -79,13 +79,13 @@ export const WEAPONS = {
     fire: { r: 78, life: 9.5, dps: 26 }, maxAmmo: 20, pickup: 5,
   },
   grenade: {
-    id: 'grenade', label: 'granata', hangul: '수류탄', slot: 5, thrown: true,
+    id: 'grenade', label: 'grenade', hangul: '수류탄', slot: 5, thrown: true,
     price: 45000,
     rate: 1, range: 480, fuse: 2.2, shake: 3,
     blast: { r: 155, dmg: 190 }, maxAmmo: 20, pickup: 5,
   },
   mine: {
-    id: 'mine', label: 'mina', hangul: '지뢰', slot: 5, thrown: true, placed: true,
+    id: 'mine', label: 'mine', hangul: '지뢰', slot: 5, thrown: true, placed: true,
     price: 62000,
     rate: 0.85, range: 60, shake: 0,
     blast: { r: 140, dmg: 220 }, maxAmmo: 10, pickup: 3,

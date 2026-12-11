@@ -98,10 +98,10 @@ export class Radio {
   /** Etichetta per l'HUD: dice sempre a che punto è, anche quando non suona. */
   get label() {
     if (!this.on) return 'spenta';
-    if (this.state === 'cerco') return 'cerco stazioni…';
+    if (this.state === 'cerco') return 'searching for stations…';
     const s = this.stations[this.pending];
-    if (!s) return this.note || 'nessuna stazione';
-    if (this.state === 'sintonizzo') return `${s.name} · sintonizzo…`;
+    if (!s) return this.note || 'no station';
+    if (this.state === 'sintonizzo') return `${s.name} · tuning…`;
     return s.name;
   }
 
@@ -170,7 +170,7 @@ export class Radio {
           if (!usable(url, s.codec)) continue;
           if (found.some((o) => o.url === url) || this.stations.some((o) => o.url === url)) continue;
           found.push({
-            name: (s.name || 'senza nome').trim().slice(0, 34),
+            name: (s.name || 'unnamed').trim().slice(0, 34),
             url,
             tag: [s.codec, s.bitrate ? `${s.bitrate}k` : ''].filter(Boolean).join(' '),
           });
@@ -181,12 +181,12 @@ export class Radio {
       } catch { /* mirror giù o rete assente: si prova il prossimo */ }
     }
     if (!this.stations.some((s) => !s.kkachi)) {
-      this.note = 'nessuna stazione raggiungibile';
+      this.note = 'no station reachable';
       // **La radio non si spegne più**: `91.45` c'è comunque, e spegnerla perché
       // la rete non risponde toglierebbe l'unica stazione che non ne ha mai
       // avuto bisogno. Si resta dov'è, e a dirlo ci pensa Kkachi.
       this.state = 'acceso';
-      this.toast('Radio: non riesco a raggiungere l\'elenco delle stazioni');
+      this.toast('Radio: cannot reach the station list');
       return;
     }
     // Se la partita scorsa era su una stazione che c'è ancora, si riparte da lì.
@@ -207,7 +207,7 @@ export class Radio {
     if (!this.on) { this.tuneTo(0); return; }
     if (this.state === 'cerco') return;
     if (!this.discovered) {
-      this.toast('Radio: cerco le stazioni…');
+      this.toast('Radio: searching for stations…');
       this.discover(() => this.step(dir));
       return;
     }
@@ -218,7 +218,7 @@ export class Radio {
   step(dir) {
     const n = this.stations.length;
     if (n <= 1) {
-      this.toast('Radio: nessun\'altra stazione');
+      this.toast('Radio: no other station');
       return;
     }
     let i = (this.pending + dir + n) % n;
@@ -247,7 +247,7 @@ export class Radio {
     this.tuned = -1;
     this.state = 'off';
     if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
-    this.toast('Radio spenta');
+    this.toast('Radio off');
     this.save();
   }
 
@@ -301,7 +301,7 @@ export class Radio {
       return;
     }
     this._stall += dt;
-    if (this._stall > STALL_LIMIT) this.fail('non risponde');
+    if (this._stall > STALL_LIMIT) this.fail('is not responding');
   }
 
   /**
@@ -347,7 +347,7 @@ export class Radio {
     // **Niente `crossOrigin`**: chiederlo trasformerebbe ogni Icecast senza CORS
     // in un errore invece che in musica (e non serve, perché non passiamo da
     // WebAudio).
-    el.addEventListener('error', () => this.fail('non risponde'));
+    el.addEventListener('error', () => this.fail('is not responding'));
     el.addEventListener('ended', () => this.fail('interrotta'));
     this.el = el;
   }
@@ -372,11 +372,11 @@ export class Radio {
     if (!left) {
       // Si torna su 까치 invece di spegnersi: la radio resta accesa perché una
       // stazione c'è sempre, e che le altre non rispondano lo dice lei.
-      this.toast('Radio: nessuna stazione risponde');
+      this.toast('Radio: no station is responding');
       this.tuneTo(0);
       return;
     }
-    this.toast(`Radio: ${s.name} ${why}, passo alla prossima`);
+    this.toast(`Radio: ${s.name} ${why}, skipping to the next one`);
     this.step(1);
   }
 

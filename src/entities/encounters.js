@@ -31,41 +31,41 @@ export const ENCOUNTER = {
 // passante tre volte sente tre righe diverse, poi lui ha da fare.
 const LINES = {
   civil: [
-    'Bella giornata, eh? Per Seoul, intendo.',
-    'Il 7016 è passato pieno anche stamattina.',
-    'Un 편의점 ogni cento metri e io sono sempre senza latte.',
-    'Mia madre dice che una volta qui erano tutte risaie. Mia madre dice tante cose.',
+    'Nice day, huh? For Seoul, I mean.',
+    'The 7016 bus came by packed again this morning.',
+    'A 편의점 every hundred metres and I\'m still always out of milk.',
+    'My mother says this was all rice paddies once. My mother says a lot of things.',
   ],
   office: [
-    'Scusa, ho una call fra due minuti.',
-    'Il 회식 di stasera finisce alle tre, me lo sento.',
-    'Il capo ha detto «facciamo veloce». Due ore fa.',
-    'Se vedi un caffè aperto, non dirlo a nessuno: è mio.',
+    'Sorry, I have a call in two minutes.',
+    'Tonight\'s 회식 will run till three, I can feel it.',
+    'The boss said “let\'s keep it quick”. Two hours ago.',
+    'If you see a café that\'s open, don\'t tell anyone: it\'s mine.',
   ],
   student: [
-    'Esami fra una settimana. Sto benissimo. Benissimo.',
-    'Il 떡볶이 qui dietro è il migliore del quartiere, fidati.',
-    'Hai visto il nuovo video di quel gruppo? No? Peccato.',
-    'Mi presti mille won? Scherzo. Più o meno.',
+    'Exams in a week. I\'m totally fine. Totally.',
+    'The 떡볶이 round the back is the best in the neighbourhood, trust me.',
+    'Have you seen that group\'s new video? No? Shame.',
+    'Can you lend me a thousand won? Kidding. Sort of.',
   ],
   tourist: [
-    'Scusi, è questa la strada per la metro? 지하철?',
-    'Seoul è enorme! Mi sono perso tre volte, ed è solo mezzogiorno.',
+    'Excuse me, is this the way to the subway? 지하철?',
+    'Seoul is huge! I\'ve got lost three times and it\'s only noon.',
   ],
   worker: [
-    'Attento, qui sopra cade di tutto.',
-    'Turno di notte. Il terzo di fila.',
-    'Questo cantiere lo finiamo per Natale. Non chiedermi quale.',
+    'Careful, all sorts of things fall from up there.',
+    'Night shift. Third in a row.',
+    'We\'ll finish this site by Christmas. Don\'t ask me which one.',
   ],
   gangster: [
-    'Gira al largo, questo isolato è nostro.',
-    'Che guardi? 뭘 봐?',
+    'Keep moving, this block is ours.',
+    'What are you looking at? 뭘 봐?',
   ],
 };
-const NIGHT = ['A quest\'ora in giro? Torna a casa, ragazzo.', 'Di notte questa strada non mi piace.'];
-const RAIN = ['Senza ombrello? Coraggioso.', 'Piove da tre giorni. Il Han sarà contento.'];
-const BUSY = 'Ho da fare, scusa.';
-const SCARED = 'Lasciami stare! Chiamo la polizia!';
+const NIGHT = ['Out at this hour? Go home, kid.', 'I don\'t like this street at night.'];
+const RAIN = ['No umbrella? Brave.', 'Three days of rain. The Han must be happy.'];
+const BUSY = 'I\'m busy, sorry.';
+const SCARED = 'Leave me alone! I\'m calling the police!';
 
 /** Chi si può fermare per strada: non chi ha un ruolo, un nome o un'arma puntata. */
 function free(p) {
@@ -110,10 +110,10 @@ export class EncounterSystem {
     if (!this.actions.length) {
       const p = this.nearestPed(game);
       if (p) {
-        this.actions.push({ key: 'F', text: p.kind === 'tourist' && !p.photo ? 'fai una foto al turista' : 'parla', run: () => this.talk(p, game) });
+        this.actions.push({ key: 'F', text: p.kind === 'tourist' && !p.photo ? 'take a photo for the tourist' : 'talk', run: () => this.talk(p, game) });
         const gun = WEAPONS[pl.weapon];
         if (gun && !gun.melee && !gun.thrown && !p.robbed) {
-          this.actions.push({ key: 'G', text: 'rapina', run: () => this.rob(p, game) });
+          this.actions.push({ key: 'G', text: 'rob', run: () => this.rob(p, game) });
         }
       }
     }
@@ -147,7 +147,7 @@ export class EncounterSystem {
   }
 
   say(game, who, text, secs = 3.2) {
-    game.hud.toast(`${who}: «${text}»`, secs);
+    game.hud.toast(`${who}: “${text}”`, secs);
   }
 
   talk(p, game) {
@@ -156,7 +156,7 @@ export class EncounterSystem {
       // Chi ha la polizia alle calcagna non attacca bottone: la gente scappa.
       p.panic = 4;
       p.fleeFromX = game.player.x; p.fleeFromY = game.player.y;
-      this.say(game, 'Passante', SCARED, 2.4);
+      this.say(game, 'Passer-by', SCARED, 2.4);
       return;
     }
     p.chatN = (p.chatN || 0) + 1;
@@ -164,31 +164,31 @@ export class EncounterSystem {
       p.photo = true;
       this.face(p, game, 3);
       game.player.money += ENCOUNTER.reward.photo;
-      this.say(game, 'Turista', `Una foto? Grazie! 감사합니다! Tieni, per il caffè. (+${won(ENCOUNTER.reward.photo)})`);
+      this.say(game, 'Tourist', `A photo? Thanks! 감사합니다! Here, have a coffee on me. (+${won(ENCOUNTER.reward.photo)})`);
       return;
     }
     if (p.kind === 'gangster' && rng.chance(0.3)) {
       // Un teppista a cui si rivolge la parola a volte la prende male.
       p.hostile = true;
       p.state = 'hostile';
-      this.say(game, 'Teppista', 'Che guardi? 뭘 봐? Adesso vedi.', 2.6);
+      this.say(game, 'Thug', 'What are you looking at? 뭘 봐? I\'ll show you.', 2.6);
       return;
     }
     this.face(p, game);
-    if (p.chatN > 3) { this.say(game, 'Passante', BUSY, 2); p.idleT = 0.6; return; }
+    if (p.chatN > 3) { this.say(game, 'Passer-by', BUSY, 2); p.idleT = 0.6; return; }
     const pool = (LINES[p.kind] || LINES.civil).slice();
     if (game.isNight) pool.push(...NIGHT);
     if (game.dayCycle.rain > 0.3) pool.push(...RAIN);
     // Un fatto di cronaca in corso qui vicino: la gente ne parla.
     const near = (game.life?.events || []).find((e) => dist(e.x, e.y, p.x, p.y) < 1400);
-    if (near && rng.chance(0.6)) pool.length = 0, pool.push(near.kind === 'rob' ? `Hai sentito? Stanno rapinando un negozio, verso ${this.compass(p, near)}.` : `Spari, verso ${this.compass(p, near)}. Le bande, di nuovo.`);
-    const who = { office: 'Impiegato', student: 'Studente', tourist: 'Turista', worker: 'Operaio', gangster: 'Teppista' }[p.kind] || 'Passante';
+    if (near && rng.chance(0.6)) pool.length = 0, pool.push(near.kind === 'rob' ? `Did you hear? Someone's robbing a shop, off to the ${this.compass(p, near)}.` : `Gunshots, off to the ${this.compass(p, near)}. The gangs again.`);
+    const who = { office: 'Office worker', student: 'Student', tourist: 'Tourist', worker: 'Worker', gangster: 'Thug' }[p.kind] || 'Passer-by';
     this.say(game, who, rng.pick(pool));
   }
 
   compass(from, to) {
     const a = Math.atan2(to.y - from.y, to.x - from.x);
-    const names = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
+    const names = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
     return names[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
   }
 
@@ -199,7 +199,7 @@ export class EncounterSystem {
     if (p.kind === 'gangster' || p.kind === 'worker' && rng.chance(0.3)) {
       p.hostile = true;
       p.state = 'hostile';
-      this.say(game, p.kind === 'gangster' ? 'Teppista' : 'Operaio', 'A me? Hai sbagliato persona.', 2.4);
+      this.say(game, p.kind === 'gangster' ? 'Thug' : 'Worker', 'Me? You picked the wrong guy.', 2.4);
       return;
     }
     const range = { office: [20000, 60000], tourist: [15000, 45000], student: [2000, 8000] }[p.kind] || [5000, 20000];
@@ -208,7 +208,7 @@ export class EncounterSystem {
     p.panic = 6;
     p.fleeFromX = pl.x; p.fleeFromY = pl.y;
     game.audio?.pickup?.('ammo');
-    game.hud.toast(`Rapina: +${won(amt)}`, 2);
+    game.hud.toast(`Robbery: +${won(amt)}`, 2);
     // La vittima chiama il 112 appena gira l'angolo.
     game.wanted.add(ENCOUNTER.robHeat, game);
   }
@@ -254,7 +254,7 @@ export class EncounterSystem {
     victim.talkT = 3;
     victim.vx = 0; victim.vy = 0;
     this.event = { kind: 'snatch', x: victim.x, y: victim.y, victim, thief, t: 0, bag: false, life: ENCOUNTER.snatchLife };
-    this.say(game, 'Passante', 'Al ladro! 도둑이야! Mi ha preso la borsa!', 3.4);
+    this.say(game, 'Passer-by', 'Stop, thief! 도둑이야! Someone took my bag!', 3.4);
     return this.event;
   }
 
@@ -324,11 +324,11 @@ export class EncounterSystem {
         ev.bag = true;
         if (!thief.dead) { thief.panic = 8; thief.fleeFromX = pl.x; thief.fleeFromY = pl.y; }
         thief.encounter = null;
-        game.hud.toast('Hai recuperato la borsa: riportala a chi l\'ha persa', 3);
+        game.hud.toast('You got the bag back: return it to its owner', 3);
       }
       if (ev.bag) victim.talkT = Math.max(victim.talkT, 0.6);
       else if (dist(thief.x, thief.y, pl.x, pl.y) > 1500) {
-        game.hud.toast('Lo scippatore è sparito fra la folla', 2.4);
+        game.hud.toast('The bag snatcher vanished into the crowd', 2.4);
         this.endEvent(game, false);
       }
     } else if (ev.kind === 'breakdown') {
@@ -353,7 +353,7 @@ export class EncounterSystem {
       }
       if (!ev.told && dist(pl.x, pl.y, car.x, car.y) < 260) {
         ev.told = true;
-        this.say(game, 'Automobilista', 'Mi ha lasciato a piedi in mezzo alla strada. Mi dai una mano?', 3.2);
+        this.say(game, 'Driver', 'It died on me in the middle of the road. Can you give me a hand?', 3.2);
       }
     }
   }
@@ -361,13 +361,13 @@ export class EncounterSystem {
   eventActions(ev, game) {
     const pl = game.player;
     if (ev.kind === 'snatch' && ev.bag && dist(pl.x, pl.y, ev.victim.x, ev.victim.y) < ENCOUNTER.reach + 10) {
-      return [{ key: 'F', text: 'restituisci la borsa', run: () => this.returnBag(game) }];
+      return [{ key: 'F', text: 'return the bag', run: () => this.returnBag(game) }];
     }
     if (ev.kind === 'breakdown' && ev.fix === 0 && dist(pl.x, pl.y, ev.car.x, ev.car.y) < 80) {
-      return [{ key: 'F', text: 'dai una mano col motore', run: () => { ev.fix = 0.01; this.face(ev.driver, game, 3); } }];
+      return [{ key: 'F', text: 'help with the engine', run: () => { ev.fix = 0.01; this.face(ev.driver, game, 3); } }];
     }
     if (ev.kind === 'breakdown' && ev.fix > 0) {
-      return [{ key: 'F', text: `al lavoro… ${Math.round((ev.fix / ENCOUNTER.fixTime) * 100)}%`, run: () => {} }];
+      return [{ key: 'F', text: `working… ${Math.round((ev.fix / ENCOUNTER.fixTime) * 100)}%`, run: () => {} }];
     }
     return [];
   }
@@ -376,7 +376,7 @@ export class EncounterSystem {
     const ev = this.event;
     this.face(ev.victim, game, 3);
     game.player.money += ENCOUNTER.reward.snatch;
-    this.say(game, 'Passante', `La mia borsa! 고맙습니다, davvero. Tieni. (+${won(ENCOUNTER.reward.snatch)})`, 3.4);
+    this.say(game, 'Passer-by', `My bag! 고맙습니다, really. Take this. (+${won(ENCOUNTER.reward.snatch)})`, 3.4);
     game.stats && (game.stats.goodDeeds = (game.stats.goodDeeds || 0) + 1);
     this.endEvent(game, false);
   }
@@ -385,7 +385,7 @@ export class EncounterSystem {
     const ev = this.event;
     const { car, driver } = ev;
     game.player.money += ENCOUNTER.reward.breakdown;
-    this.say(game, 'Automobilista', `Riparte! Sei un mago. Prendi, almeno questo. (+${won(ENCOUNTER.reward.breakdown)})`, 3.2);
+    this.say(game, 'Driver', `It starts! You're a wizard. Here, take this at least. (+${won(ENCOUNTER.reward.breakdown)})`, 3.2);
     game.stats && (game.stats.goodDeeds = (game.stats.goodDeeds || 0) + 1);
     // Il guidatore sale e se ne va: un'auto in sosta che torna traffico.
     driver.gone = true;

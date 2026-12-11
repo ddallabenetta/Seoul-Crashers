@@ -16,7 +16,7 @@ const KIOSK_PRICE = 2500;
 // Il servizio che collega due aree. Da quando la mappa è unica il treno non è
 // più l'unico modo di arrivarci — si può guidare fino a Busan e volare o
 // navigare fino a Jeju — ma resta il più rapido, e va detto quale mezzo è.
-const AREA_SERVICE = { seoul: 'KTX', busan: 'KTX', jeju: 'Volo · traghetto' };
+const AREA_SERVICE = { seoul: 'KTX', busan: 'KTX', jeju: 'Flight · ferry' };
 
 function solid(x, y, w, h, type, extra = {}) {
   return { x, y, w, h, type, solid: true, z: extra.z ?? 28, ...extra };
@@ -104,7 +104,7 @@ function buildStationFloor(station) {
     platform: { x: 540, y: 486 },
     trainDoor: { x: 540, y: 506 },
     kiosk: { x: 242, y: 132, price: KIOSK_PRICE, fixture: kioskFixture },
-    biz: { id: 'metro', hangul: '지하철', label: 'metropolitana', pal },
+    biz: { id: 'metro', hangul: '지하철', label: 'subway', pal },
     label: `${station.hangul} ${station.name}`,
     station,
   };
@@ -149,18 +149,18 @@ export class MetroSystem {
     if (this.open) return null;
     if (!this.inside) {
       const s = this.nearestEntrance(game);
-      return s ? `E  —  scendi in metro · ${s.hangul} ${s.name}` : null;
+      return s ? `E  —  take the subway · ${s.hangul} ${s.name}` : null;
     }
     if (dist(game.player.x, game.player.y, this.floor.exit.x, this.floor.exit.y) < ACTION_REACH) {
-      return 'E  —  risali in strada';
+      return 'E  —  back up to the street';
     }
     if (dist(game.player.x, game.player.y, this.floor.trainDoor.x, this.floor.trainDoor.y) < ACTION_REACH + 14) {
-      return 'E  —  consulta le destinazioni e sali sul treno';
+      return 'E  —  check destinations and board the train';
     }
     if (dist(game.player.x, game.player.y, this.floor.kiosk.x, this.floor.kiosk.y) < ACTION_REACH + 10) {
-      return 'E  —  compra 김밥 e caffè · ₩2.500';
+      return 'E  —  buy 김밥 and coffee · ₩2,500';
     }
-    return 'Attraversa i tornelli e raggiungi la banchina';
+    return 'Go through the turnstiles to the platform';
   }
 
   buildOptions(game) {
@@ -179,14 +179,14 @@ export class MetroSystem {
         station: s.id,
         title: `${s.hangul}  ${s.name}`,
         detail: s.region === hereId
-          ? `Metro ${(s.lines || []).join(' · ')}`
+          ? `Subway ${(s.lines || []).join(' · ')}`
           : `${s.regionHangul || ''} ${s.regionName || ''} · ${AREA_SERVICE[s.region] || 'KTX'}`.trim(),
       }));
   }
 
   enterStation(game, station) {
     if (game.wanted?.level > 0) {
-      game.hud.toast('Con la polizia addosso i tornelli restano chiusi', 2.2);
+      game.hud.toast('With the police on you, the turnstiles stay shut', 2.2);
       game.audio?.ui('deny');
       return false;
     }
@@ -241,14 +241,14 @@ export class MetroSystem {
   buyAtKiosk(game) {
     const pl = game.player;
     if (pl.money < KIOSK_PRICE) {
-      game.hud.toast('편의점 — ti mancano i won per 김밥 e caffè', 2.2);
+      game.hud.toast('편의점 — not enough won for 김밥 and coffee', 2.2);
       game.audio?.ui('deny');
       return;
     }
     pl.money -= KIOSK_PRICE;
     pl.heal(22);
     pl.stamina = 1;
-    game.hud.toast('편의점 — 김밥 e caffè · ₩2.500', 2.2);
+    game.hud.toast('편의점 — 김밥 and coffee · ₩2,500', 2.2);
     game.audio?.ui('ok');
   }
 
@@ -417,10 +417,10 @@ export class MetroSystem {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#eef5ff';
     ctx.font = `${L.compact ? '800 18px' : '800 27px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillText(ellipsisText(ctx, '승강장 · PROSSIMO TRENO', pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 30 : 42), pw - 54);
+    ctx.fillText(ellipsisText(ctx, '승강장 · NEXT TRAIN', pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 30 : 42), pw - 54);
     ctx.fillStyle = '#64c7ff';
     ctx.font = `${L.compact ? '600 10px' : '600 13px'} system-ui, sans-serif`;
-    ctx.fillText(ellipsisText(ctx, `Banchina: ${this.station?.hangul || ''} ${this.station?.name || ''}`, pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 52 : 66), pw - 54);
+    ctx.fillText(ellipsisText(ctx, `Platform: ${this.station?.hangul || ''} ${this.station?.name || ''}`, pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 52 : 66), pw - 54);
 
     const columns = L.compact ? (this.options.length > 4 ? 2 : 1) : (this.options.length > 9 ? 2 : 1);
     const allRows = Math.ceil(this.options.length / columns);
@@ -465,8 +465,8 @@ export class MetroSystem {
     ctx.fillStyle = 'rgba(235,241,250,0.48)';
     ctx.font = `${L.compact ? '500 10px' : '500 12px'} system-ui, sans-serif`;
     const footer = L.controls
-      ? 'su/giù · conferma per salire · indietro resta in banchina'
-      : 'W/S o frecce: scegli · E/Invio: sali · ESC: resta in banchina';
+      ? 'up/down · confirm to board · back to stay on the platform'
+      : 'W/S or arrows: choose · E/Enter: board · ESC: stay on the platform';
     ctx.fillText(ellipsisText(ctx, footer, pw - 54), x + (L.compact ? 18 : 30), y + ph - (L.compact ? 12 : 24), pw - 54);
     ctx.restore();
   }

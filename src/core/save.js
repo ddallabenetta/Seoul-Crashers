@@ -232,7 +232,7 @@ export function describe(data, game) {
   const mm = Math.floor((h - hh) * 60);
   return {
     place: d ? `${d.hangul} ${d.name}` : (regionNames[regionId] || '서울 Seoul'),
-    clock: `Giorno ${data.clock.day} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+    clock: `Day ${data.clock.day} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
     money: data.player.money,
     stars: data.wanted.level,
     at: new Date(data.at),
@@ -454,7 +454,7 @@ export function autosave(game, reason) {
   const ok = writeSlot(AUTO_SLOT, game);
   game.autoT = AUTO_EVERY;
   if (ok) {
-    game.hud.toast(`Salvataggio automatico · ${reason}`, 2);
+    game.hud.toast(`Autosave · ${reason}`, 2);
     game.audio?.ui('move');
   }
   return ok;
@@ -471,5 +471,5 @@ export function tickAutosave(dt, game) {
   game.autoT -= dt;
   if (game.autoT > 0) return;
   game.autoT = AUTO_RETRY;
-  autosave(game, 'in strada');
+  autosave(game, 'on the street');
 }

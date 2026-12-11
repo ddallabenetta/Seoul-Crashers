@@ -105,38 +105,38 @@ function sprite(key, w, h, draw, opts = null) {
 // VEICOLI
 // ---------------------------------------------------------------------------
 export const VEHICLE_TYPES = {
-  hatch:   { len: 66, wid: 30, mass: 0.85, topSpeed: 300, accel: 235, grip: 1.02, hp: 100, cabin: [0.30, 0.66], label: 'utilitaria' },
-  sedan:   { len: 78, wid: 32, mass: 1.0,  topSpeed: 330, accel: 220, grip: 1.0,  hp: 115, cabin: [0.30, 0.62], label: 'berlina' },
+  hatch:   { len: 66, wid: 30, mass: 0.85, topSpeed: 300, accel: 235, grip: 1.02, hp: 100, cabin: [0.30, 0.66], label: 'hatchback' },
+  sedan:   { len: 78, wid: 32, mass: 1.0,  topSpeed: 330, accel: 220, grip: 1.0,  hp: 115, cabin: [0.30, 0.62], label: 'sedan' },
   taxi:    { len: 78, wid: 32, mass: 1.0,  topSpeed: 325, accel: 225, grip: 1.0,  hp: 115, cabin: [0.30, 0.62], label: 'taxi' },
   suv:     { len: 88, wid: 36, mass: 1.35, topSpeed: 315, accel: 205, grip: 0.94, hp: 155, cabin: [0.28, 0.68], label: 'suv' },
-  sport:   { len: 80, wid: 34, mass: 0.95, topSpeed: 440, accel: 300, grip: 1.12, hp: 100, cabin: [0.32, 0.58], label: 'sportiva' },
-  van:     { len: 96, wid: 36, mass: 1.5,  topSpeed: 280, accel: 175, grip: 0.9,  hp: 175, cabin: [0.52, 0.86], label: 'furgone' },
-  truck:   { len: 132, wid: 40, mass: 2.4, topSpeed: 250, accel: 140, grip: 0.82, hp: 240, cabin: [0.62, 0.92], label: 'camion' },
-  bus:     { len: 158, wid: 41, mass: 2.8, topSpeed: 235, accel: 125, grip: 0.78, hp: 280, cabin: [0.0, 1.0], label: 'autobus' },
+  sport:   { len: 80, wid: 34, mass: 0.95, topSpeed: 440, accel: 300, grip: 1.12, hp: 100, cabin: [0.32, 0.58], label: 'sports car' },
+  van:     { len: 96, wid: 36, mass: 1.5,  topSpeed: 280, accel: 175, grip: 0.9,  hp: 175, cabin: [0.52, 0.86], label: 'van' },
+  truck:   { len: 132, wid: 40, mass: 2.4, topSpeed: 250, accel: 140, grip: 0.82, hp: 240, cabin: [0.62, 0.92], label: 'truck' },
+  bus:     { len: 158, wid: 41, mass: 2.8, topSpeed: 235, accel: 125, grip: 0.78, hp: 280, cabin: [0.0, 1.0], label: 'bus' },
   scooter: { len: 44, wid: 17, mass: 0.4,  topSpeed: 290, accel: 260, grip: 1.05, hp: 45,  cabin: [0.3, 0.6], label: 'scooter' },
-  police:  { len: 82, wid: 34, mass: 1.1,  topSpeed: 380, accel: 260, grip: 1.06, hp: 150, cabin: [0.30, 0.62], label: 'volante' },
-  swat:    { len: 100, wid: 38, mass: 1.9, topSpeed: 320, accel: 200, grip: 0.95, hp: 260, cabin: [0.55, 0.88], label: 'furgone SWAT' },
-  tractor: { len: 80, wid: 40, mass: 1.9,  topSpeed: 135, accel: 105, grip: 0.84, hp: 190, cabin: [0.24, 0.6], label: 'trattore' },
+  police:  { len: 82, wid: 34, mass: 1.1,  topSpeed: 380, accel: 260, grip: 1.06, hp: 150, cabin: [0.30, 0.62], label: 'squad car' },
+  swat:    { len: 100, wid: 38, mass: 1.9, topSpeed: 320, accel: 200, grip: 0.95, hp: 260, cabin: [0.55, 0.88], label: 'SWAT van' },
+  tractor: { len: 80, wid: 40, mass: 1.9,  topSpeed: 135, accel: 105, grip: 0.84, hp: 190, cabin: [0.24, 0.6], label: 'tractor' },
 
   // Velivoli. `air` è il tipo di sostentamento: 'rotor' sale da fermo, 'wing'
   // pretende di aver preso velocità sulla pista (`rotate`). `ceiling` è la quota
   // massima, `climb` quanti px/s si guadagnano tenendo premuto.
   heli:    {
     len: 100, wid: 34, mass: 1.7, topSpeed: 460, accel: 190, grip: 1.5, hp: 210,
-    cabin: [0.46, 0.9], label: 'elicottero', air: 'rotor', climb: 130, ceiling: 400, rotor: 56,
+    cabin: [0.46, 0.9], label: 'helicopter', air: 'rotor', climb: 130, ceiling: 400, rotor: 56,
   },
   plane:   {
     len: 132, wid: 96, mass: 2.1, topSpeed: 620, accel: 175, grip: 2.4, hp: 190,
-    cabin: [0.5, 0.86], label: 'turboelica', air: 'wing', climb: 105, ceiling: 460, rotate: 250,
+    cabin: [0.5, 0.86], label: 'turboprop', air: 'wing', climb: 105, ceiling: 460, rotate: 250,
   },
   // Imbarcazioni. `marine` significa: galleggia, l'asfalto la ferma come un muro,
   // e il grip laterale bassissimo è quello che fa scarrocciare la poppa in virata.
-  boat:    { len: 90, wid: 30, mass: 1.0, topSpeed: 400, accel: 165, grip: 0.34, hp: 130, cabin: [0.24, 0.6], label: 'motoscafo', marine: true },
-  ferry:   { len: 154, wid: 54, mass: 3.4, topSpeed: 215, accel: 82, grip: 0.26, hp: 340, cabin: [0.34, 0.68], label: 'battello', marine: true },
+  boat:    { len: 90, wid: 30, mass: 1.0, topSpeed: 400, accel: 165, grip: 0.34, hp: 130, cabin: [0.24, 0.6], label: 'speedboat', marine: true },
+  ferry:   { len: 154, wid: 54, mass: 3.4, topSpeed: 215, accel: 82, grip: 0.26, hp: 340, cabin: [0.34, 0.68], label: 'ferry', marine: true },
   // Motovedetta della polizia. Più lenta del motoscafo civile ma più robusta: in
   // acqua non ci sono vicoli in cui infilarsi, e se ti raggiungesse in dieci
   // secondi la fuga in barca smetterebbe di essere una fuga.
-  patrol:  { len: 104, wid: 34, mass: 1.4, topSpeed: 355, accel: 150, grip: 0.33, hp: 190, cabin: [0.24, 0.62], label: 'motovedetta', marine: true },
+  patrol:  { len: 104, wid: 34, mass: 1.4, topSpeed: 355, accel: 150, grip: 0.33, hp: 190, cabin: [0.24, 0.62], label: 'patrol boat', marine: true },
 };
 
 export const VEHICLE_COLORS = [
@@ -852,11 +852,11 @@ const HERO = {
  * 옷가게 per togliersi una stella di dosso.
  */
 export const HERO_OUTFITS = [
-  { id: 'baekho', label: 'bomber nero', jacket: '#242935' },
-  { id: 'track', label: 'tuta blu', jacket: '#27466f' },
-  { id: 'work', label: 'giacca da lavoro', jacket: '#5a5343' },
-  { id: 'club', label: 'giacca da club', jacket: '#5c2740' },
-  { id: 'suit', label: 'completo grigio', jacket: '#4a4d55' },
+  { id: 'baekho', label: 'black bomber jacket', jacket: '#242935' },
+  { id: 'track', label: 'blue tracksuit', jacket: '#27466f' },
+  { id: 'work', label: 'work jacket', jacket: '#5a5343' },
+  { id: 'club', label: 'club jacket', jacket: '#5c2740' },
+  { id: 'suit', label: 'grey suit', jacket: '#4a4d55' },
 ];
 
 /**

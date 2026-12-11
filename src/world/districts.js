@@ -264,8 +264,8 @@ export const SIGN_WORDS = [
 // Le bande. Ognuna occupa una o due zone (§ turf in citygen): il colore serve al
 // tag dipinto a terra, al blip sulla mappa e all'anello sotto i piedi dei suoi.
 export const GANGS = [
-  { id: 'baekho', name: 'Tigre Bianca', hangul: '백호파', color: '#e8e2d0', trade: 'armi' },
-  { id: 'heuksa', name: 'Serpe Nera', hangul: '흑사파', color: '#7d5ce0', trade: 'contrabbando' },
-  { id: 'cheolma', name: 'Cavallo di Ferro', hangul: '철마파', color: '#ff7a29', trade: 'auto rubate' },
-  { id: 'hwangso', name: 'Bue Giallo', hangul: '황소파', color: '#ffd23f', trade: 'usura' },
+  { id: 'baekho', name: 'White Tiger', hangul: '백호파', color: '#e8e2d0', trade: 'weapons' },
+  { id: 'heuksa', name: 'Black Snake', hangul: '흑사파', color: '#7d5ce0', trade: 'smuggling' },
+  { id: 'cheolma', name: 'Iron Horse', hangul: '철마파', color: '#ff7a29', trade: 'stolen cars' },
+  { id: 'hwangso', name: 'Yellow Ox', hangul: '황소파', color: '#ffd23f', trade: 'loan sharking' },
 ];

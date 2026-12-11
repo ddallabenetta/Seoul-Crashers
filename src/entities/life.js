@@ -162,7 +162,7 @@ export class LifeSystem {
 
   /** Riga per il pannello di debug (F3). */
   get info() {
-    return `vita ${this.air.length}a ${this.boats.length}b ${this.farmers.length}c`
+    return `life ${this.air.length}a ${this.boats.length}b ${this.farmers.length}c`
       + ` · ${this.crowds.length}rad ${this.events.length}ev ${this.units.length}u`;
   }
 
@@ -995,7 +995,7 @@ export class LifeSystem {
           // Il nome dell'attività si mette dopo i due punti e non dentro la frase:
           // `BUSINESSES` ha etichette di genere diverso («tavola calda», «banco dei
           // pegni»), e qualunque articolo scritto qui sarebbe sbagliato per metà.
-          this.tell(game, ev, `강도 — rapina in corso: ${ev.shop.hangul} ${ev.shop.name}`);
+          this.tell(game, ev, `강도 — robbery in progress: ${ev.shop.hangul} ${ev.shop.name}`);
         }
         break;
       }
@@ -1192,7 +1192,7 @@ export class LifeSystem {
       ev.guards.push(g);
     }
     this.events.push(ev);
-    this.tell(game, ev, `전쟁 — ${gang.hangul} contro ${turf.hangul}`);
+    this.tell(game, ev, `전쟁 — ${gang.hangul} against ${turf.hangul}`);
     return ev;
   }
 
@@ -1396,7 +1396,7 @@ export class LifeSystem {
         if (p.arrestT > 1.4) {
           p.arrestT = 0;
           foe.gone = true;
-          this.tell(game, ev, '체포 — se lo portano via', 2);
+          this.tell(game, ev, '체포 — taken into custody', 2);
         }
         return { x: p.x, y: p.y, speed: 0 };
       }

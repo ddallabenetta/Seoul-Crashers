@@ -146,7 +146,7 @@ export class MapView {
       ctx.fillStyle = t.color;
       ctx.font = `700 ${Math.max(8, 10 * Math.min(2, zoom))}px system-ui, "Apple SD Gothic Neo", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(mine ? `${t.hangul} · tuo` : t.hangul, (a.x + b.x) / 2, a.y - 3);
+      ctx.fillText(mine ? `${t.hangul} · yours` : t.hangul, (a.x + b.x) / 2, a.y - 3);
       ctx.restore();
     }
 
@@ -365,7 +365,7 @@ export class MapView {
     ctx.font = `${L.compact ? '800 20px' : '800 26px'} system-ui, sans-serif`;
     // La carta è una sola: il titolo dice dove si è, non quale mappa è aperta.
     const here = game.areaAt?.(game.player.x, game.player.y)
-      || { name: 'Corea', hangul: '대한민국' };
+      || { name: 'Korea', hangul: '대한민국' };
     ctx.fillText(ellipsisText(ctx, here.name.toUpperCase(), infoW), px, infoY + 30, infoW);
     ctx.fillStyle = '#ff5fa2';
     ctx.font = `${L.compact ? '700 14px' : '700 18px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
@@ -382,18 +382,18 @@ export class MapView {
       ctx.fillText(ellipsisText(ctx, value, infoW), px, ly + 19, infoW);
       ly += L.compact ? 28 : 44;
     };
-    if (d) line('quartiere', `${d.name} · ${d.hangul}`, d.accent);
-    line('posizione', `${Math.round(game.player.x)} / ${Math.round(game.player.y)}`);
+    if (d) line('district', `${d.name} · ${d.hangul}`, d.accent);
+    line('position', `${Math.round(game.player.x)} / ${Math.round(game.player.y)}`);
     const veh = game.player.vehicle;
-    line('mezzo', game.player.onFoot || !veh ? 'a piedi' : VEHICLE_TYPES[veh.kind].label);
-    line('contanti', `₩${game.player.money.toLocaleString('it-IT')}`, '#ffd23f');
+    line('vehicle', game.player.onFoot || !veh ? 'on foot' : VEHICLE_TYPES[veh.kind].label);
+    line('cash', `₩${game.player.money.toLocaleString('en-US')}`, '#ffd23f');
     // La riga che spiega la linea gialla: dove porta e quanta strada è. Quando le
     // strade non ci arrivano lo dice, invece di far sembrare navigabile una retta
     // sul mare.
     const tgt = game.route?.target;
     if (tgt) {
       line(
-        game.route.direct ? 'obiettivo · in linea d\'aria' : 'obiettivo · strada da fare',
+        game.route.direct ? 'target · as the crow flies' : 'target · by road',
         `${tgt.label ? `${tgt.label} — ` : ''}${fmtDistance(game.route.length)}`,
         '#ffd23f',
       );
@@ -401,8 +401,8 @@ export class MapView {
 
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = `${L.compact ? '500 11px' : '500 12px'} system-ui, sans-serif`;
-    ctx.fillText(L.controls ? 'pinza/trascina: zoom e sposta' : 'rotella: zoom · trascina: sposta', px, ly + 4, infoW);
-    ctx.fillText(L.controls ? 'indietro: chiudi · tocca una voce per orientarti' : 'M o ESC: chiudi', px, ly + 22, infoW);
+    ctx.fillText(L.controls ? 'pinch/drag: zoom and pan' : 'wheel: zoom · drag: pan', px, ly + 4, infoW);
+    ctx.fillText(L.controls ? 'back: close · tap an item to get your bearings' : 'M or ESC: close', px, ly + 22, infoW);
 
     ctx.restore();
   }

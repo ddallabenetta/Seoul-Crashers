@@ -64,10 +64,10 @@ function lampsAt(h) {
  * l'unica ragione per cui un temporale non diventa il tempo normale di Seoul.
  */
 export const WEATHERS = {
-  clear:  { id: 'clear',  label: 'Sereno',    rain: 0,    cloud: 0,    wind: 0.1, hours: [7, 22] },
-  cloudy: { id: 'cloudy', label: 'Nuvoloso',  rain: 0,    cloud: 0.42, wind: 0.4, hours: [5, 16] },
-  rain:   { id: 'rain',   label: 'Pioggia',   rain: 0.55, cloud: 0.62, wind: 0.5, hours: [4, 12] },
-  storm:  { id: 'storm',  label: 'Temporale', rain: 1,    cloud: 0.8,  wind: 0.9, hours: [2, 6] },
+  clear:  { id: 'clear',  label: 'Clear',    rain: 0,    cloud: 0,    wind: 0.1, hours: [7, 22] },
+  cloudy: { id: 'cloudy', label: 'Cloudy',  rain: 0,    cloud: 0.42, wind: 0.4, hours: [5, 16] },
+  rain:   { id: 'rain',   label: 'Rain',   rain: 0.55, cloud: 0.62, wind: 0.5, hours: [4, 12] },
+  storm:  { id: 'storm',  label: 'Storm', rain: 1,    cloud: 0.8,  wind: 0.9, hours: [2, 6] },
 };
 
 // Catena di Markov del meteo: da sereno non si passa mai direttamente a

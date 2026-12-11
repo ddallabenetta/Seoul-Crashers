@@ -47,7 +47,7 @@ export class CarrySystem {
   take(game, item) {
     this.item = item;
     this.dropped = null;
-    game.hud.toast(`In mano: ${item.label}`, 2.8);
+    game.hud.toast(`Carrying: ${item.label}`, 2.8);
     game.audio?.pickup('weapon');
     return item;
   }
@@ -86,7 +86,7 @@ export class CarrySystem {
     const at = this.landNear(game, this._x, this._y);
     this.dropped = { item: this.item, x: at.x, y: at.y };
     this.item = null;
-    game.hud.toast(`${this.dropped.item.label} — ti è rimasto dov'eri`, 4);
+    game.hud.toast(`${this.dropped.item.label} — left behind where you were`, 4);
   }
 
   update(dt, game) {
