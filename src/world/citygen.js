@@ -1352,7 +1352,8 @@ function placeTurfs(city) {
       // Gyeonggi può restare senza un solo piazzale da moli, e la banda finirebbe in città.
       const [mw, mh] = b.type === 'rural' ? [100, 74] : [200, 150];
       for (const y of b.yards) {
-        if (y.w > mw && y.h > mh) { spots.push({ block: b, area: y }); break; }
+        // Un isolato rurale attraversa più distretti: le sue aie sono tutte candidate.
+        if (y.w > mw && y.h > mh) { spots.push({ block: b, area: y }); if (b.type !== 'rural') break; }
       }
     }
   }
@@ -1367,7 +1368,8 @@ function placeTurfs(city) {
     // non può ritrovarsi con un cortile di Gangnam perché era due metri più vicino.
     // Solo se in quel distretto non c'è proprio niente si allarga la ricerca.
     let best = null;
-    for (const strict of [true, false]) {
+    // 2: isolato e cortile nel distretto; 1: almeno il cortile; 0: il più vicino.
+    for (const strict of [2, 1, 0]) {
       let bestD = Infinity;
       for (const s of spots) {
         if (s.taken) continue;
@@ -1375,7 +1377,9 @@ function placeTurfs(city) {
         const cy = s.area.y + s.area.h / 2;
         // Conta dove sta il cortile, non il centro dell'isolato: un isolato rurale
         // enorme è "di Gyeonggi" anche quando il suo piazzale cade già nei moli.
-        if (strict && (s.block.district !== a.district || districtAtNorm(cx / city.w, cy / city.h).id !== a.district)) continue;
+        const here = districtAtNorm(cx / city.w, cy / city.h).id === a.district;
+        if (strict === 2 && (s.block.district !== a.district || !here)) continue;
+        if (strict === 1 && !here) continue;
         // A parità di distanza vince lo spazio più grande: in un fazzoletto di
         // cento pixel non ci sta né il tag a terra né chi dovrebbe difenderlo.
         const dd = ((cx - ax) ** 2 + (cy - ay) ** 2) / (1 + (s.area.w * s.area.h) / 26000);
