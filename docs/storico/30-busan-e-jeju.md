@@ -1,120 +1,113 @@
-# La forma di Busan e Jeju
+# The shape of Busan and Jeju
 
-> §5.41 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.41 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.41 — Tappa T9d del rework: due città che non sono più Seoul su un'altra costa
+### 5.41 — Stage T9d of the rework: two cities that are no longer Seoul on another coast
 
-Un audit misurato aveva trovato Jeju come un rettangolo con gli angoli arrotondati su un reticolo
-uniforme (95 blocchi su 226 senza edifici), Busan come una scacchiera con la costa a ovest e la
-campagna vuota a est, e i sette distretti **clonati** da Seoul con le stesse tinte e gli stessi
-negozi. **Seoul e l'rng `new Rng(20260730)` non sono stati toccati**: un hash di edifici, prop,
-negozi, officine, cortili, isolati, nodi, ospedali, fermate e landmark *dentro Seoul* è identico
-prima e dopo (`stats` e luoghi delle missioni M1-M4 compresi). Busan e Jeju hanno seed propri e
-sono state riscritte da zero.
+A measured audit had found Jeju to be a rectangle with rounded corners on a uniform grid (95 blocks out of 226
+with no buildings), Busan a chessboard with the coast to the west and empty countryside to the east, and the
+seven districts **cloned** from Seoul with the same colours and the same shops. **Seoul and the `new
+Rng(20260730)` rng were not touched**: a hash of buildings, props, shops, garages, yards, blocks, nodes,
+hospitals, stops and landmarks *inside Seoul* is identical before and after (`stats` and the locations of
+missions M1–M4 included). Busan and Jeju have their own seeds and were rewritten from scratch.
 
-## Il meccanismo nuovo (tre moduli, nessuna dipendenza)
+## The new mechanism (three modules, no dependencies)
 
-- **`world/coastmask.js`** — la costa è un insieme di *poligoni* (terra, baie, isolotti)
-  rasterizzati in una maschera a 8 px (`createMask`, `paint`, `blobPoly`, `roughen` a punto medio).
-  `isWater` diventa una lettura di memoria; `shoreDist` (chamfer a 16 px) dice quanto un punto di
-  terra è lontano dal mare. `contour` lancia raggi da un perno e dà una curva parallela alla riva.
-- **`world/netgen.js`** — la rete stradale nasce da **tracciati** (poligonali con lati assiali),
-  non da un reticolo con `on[]`: `buildNetwork` ricava linee, grafo (`roadgraph.graphFromParts`,
-  estratto da `buildRoadGraph`), incroci e strisce. `staircase` segue una curva con isteresi (gambe
-  lunghe dove è dritta, gradini ≥ `thr` dove corre in diagonale: **mai sotto la somma delle mezze
-  carreggiate**). `carveBlocks` ritaglia gli isolati dallo **spazio libero** (griglia comprimessa
-  sui bordi delle strade, passate a passo decrescente per la riva): niente isolato in acqua né su una
-  strada, per costruzione. Le linee portano i loro `marks`; `korea.buildLaneMarks` le lascia stare.
-- **`world/regionkit.js`** — una sola implementazione di edifici, isolati urbani/parco/campo/porto,
-  vetrine, officine, ospedali, bande, fermate e landmark (prima erano due copie divergenti).
-  Quello che cambia fra regioni sta nei **distretti**: palette, `mix` di negozi, `signWords`,
-  `lotScale`/`gapScale`.
+- **`world/coastmask.js`** — the coast is a set of *polygons* (land, bays, islets) rasterised into an 8 px mask
+  (`createMask`, `paint`, `blobPoly`, midpoint `roughen`). `isWater` becomes a memory read; `shoreDist` (16 px
+  chamfer) says how far a land point is from the sea. `contour` casts rays from a pivot and gives a curve
+  parallel to the shore.
+- **`world/netgen.js`** — the road network is born from **paths** (polylines with axis-aligned sides), not from a
+  grid with `on[]`: `buildNetwork` derives lines, graph (`roadgraph.graphFromParts`, extracted from
+  `buildRoadGraph`), junctions and markings. `staircase` follows a curve with hysteresis (long legs where it's
+  straight, steps ≥ `thr` where it runs diagonally: **never below the sum of the half-carriageways**).
+  `carveBlocks` cuts the blocks out of the **free space** (a grid compressed onto the road edges, passes at
+  decreasing step for the shoreline): no block in the water or on a road, by construction. Lines carry their
+  own `marks`; `korea.buildLaneMarks` leaves them alone.
+- **`world/regionkit.js`** — a single implementation of buildings, urban/park/field/port blocks, shop fronts,
+  garages, hospitals, gangs, stops and landmarks (before there were two diverging copies). What changes between
+  regions lives in the **districts**: palette, shop `mix`, `signWords`, `lotScale`/`gapScale`.
 
 ## Jeju
 
-Isola 7200×4800 (era 5400²): ellisse lunga con costa rugosa, il promontorio di Seongsan e quattro
-isolotti. **Hallasan** è un cono (quota 300, crateri e 14 *oreum* parassiti) senza una strada sopra
-la quota alta. **일주도로**: anello a gradini a ~400-700 px dalla riva, dritto dove attraversa
-Jeju-si (nord, con lungomare e porto con tre moli e gru) e Seogwipo (sud); l'**aeroporto** sta fra
-costa e anello (pista 760 px, piazzale, eliporto, terminale sulla strada). Anello interno attorno
-al cono, strade di campagna a ponte fra due tratti, sei villaggi (Aewol…), strada del promontorio
-(vicolo cieco con testata). Campi di mandarini con **muretti di basalto** (`stonewall` in
-`blockdecor`), spiagge di sabbia o basalto (`ground.drawRegionalWater` colora la terra entro 120 px
-dall'acqua, `shoreKind`), stile di facciata `stone`. Resta un'isola: 0 nodi raggiungibili da Seoul.
+An island of 7200×4800 (it was 5400²): a long ellipse with a rugged coast, the Seongsan headland and four
+islets. **Hallasan** is a cone (elevation 300, craters and 14 parasitic *oreum*) with no road above the high
+ground. **일주도로**: a stepped ring ~400–700 px from the shore, straight where it crosses Jeju-si (north, with a
+seafront and a port with three piers and cranes) and Seogwipo (south); the **airport** sits between the coast
+and the ring (760 px runway, apron, heliport, terminal on the road). An inner ring around the cone, country
+roads bridging between two stretches, six villages (Aewol…), the headland road (a dead end with a cap). Tangerine
+fields with **basalt walls** (`stonewall` in `blockdecor`), sand or basalt beaches (`ground.drawRegionalWater`
+colours the land within 120 px of the water, `shoreKind`), a `stone` façade style. It's still an island: 0 nodes
+reachable from Seoul.
 
 ## Busan
 
-Cuneo che punta a sud-est (6400×5600): foce del Nakdong a ovest, porto con l'isola di Yeongdo
-(ponte), baia di Suyeong con il **ponte Gwangan**, penisola di Marine City, spiaggia di
-Haeundae a est. Otto monti (Geumjeongsan, Hwangnyeongsan, Jangsan…) spezzano la scacchiera; le strade
-principali sono scalinate che seguono il fondovalle (asse Gyeongbu → Dongnae → Seomyeon → Nampo),
-le griglie dei quartieri hanno il perimetro chiuso (niente vicoli ciechi). **Gradoni**: nelle zone
-`TERRACES` la quota sale a terrazze (`makeElevation`), quindi i palazzi dei pendii stanno a quote
-diverse. Fronte mare occidentale con cinque moli (due container, traghetti, Jagalchi, Nampo).
-**Cuciture con il mondo**: `busan.SEAM` fissa dove il mare d'ovest e d'est incontra il bordo; in
-`korea.makeGeography` costa sud ed est sono raccordate (a sud di Busan è tutto mare, la Gyeongbu
-entra da nord a x locale 3700, arteria da 144).
+A wedge pointing south-east (6400×5600): the Nakdong estuary to the west, the port with Yeongdo island (bridge),
+Suyeong Bay with the **Gwangan Bridge**, the Marine City peninsula, Haeundae beach to the east. Eight mountains
+(Geumjeongsan, Hwangnyeongsan, Jangsan…) break up the chessboard; the main roads are staircases following the
+valley floor (Gyeongbu → Dongnae → Seomyeon → Nampo axis), the neighbourhood grids have a closed perimeter (no
+dead ends). **Terraces**: in the `TERRACES` zones the elevation rises in steps (`makeElevation`), so buildings on
+the slopes sit at different heights. A western sea front with five piers (two container, ferries, Jagalchi,
+Nampo). **Seams with the world**: `busan.SEAM` fixes where the western and eastern sea meet the edge; in
+`korea.makeGeography` the south and east coasts are blended (south of Busan it's all sea, the Gyeongbu enters from
+the north at local x 3700, a 144-wide arterial).
 
-**Un ponte è un ponte (seconda passata).** Il copione dell'Atto III («Sotto il ponte 광안대교»)
-chiede le barche *sotto* e le auto *sopra*. `bridgeDecks` (busan.js) ricava dalle campate che
-attraversano l'acqua gli **impalcati** (`city.bridges`, non `isWater`: le auto non affondano) e i
-**piloni** (`city.pylons`, quadrati 28 px ai due bordi, uno ogni ~260 px di campata lunga più di 120).
-`city.underDeck(x,y)` è vero sul mare sotto un impalcato fuori dai piloni; `korea.isNavigable` =
-`isWater || underDeck` ed è quello che leggono `vehicle.resolveMarine` e la navigazione di `life.js`.
-I piloni restano solidi **solo** per le barche (corridoio fra l'uno e l'altro). Il disegno sta in
-`ground.js` (impalcato, cordoli, piloni, niente battigia sui bordi) e in `scene.drawUnderDeck`: una
-barca con il centro sotto un impalcato è disegnata *prima* e poi il terreno è ridipinto ritagliato
-sul rettangolo del ponte, così l'impalcato la copre e le auto sul ponte restano sopra. Verificato
-con una barca che entra da nord ed esce da sud a x 13820 e una berlina guidata dal giocatore
-da una sponda all'altra a 330 px/s senza affondare.
+**A bridge is a bridge (second pass).** The Act III script (“Under the 광안대교 bridge”) asks for boats
+*underneath* and cars *on top*. `bridgeDecks` (busan.js) derives from the spans crossing the water the **decks**
+(`city.bridges`, not `isWater`: cars don't sink) and the **pylons** (`city.pylons`, 28 px squares at both edges,
+one every ~260 px of span longer than 120). `city.underDeck(x,y)` is true on the sea under a deck outside the
+pylons; `korea.isNavigable` = `isWater || underDeck` and is what `vehicle.resolveMarine` and `life.js`'s
+navigation read. The pylons are solid **only** for boats (a corridor between one and the next). The drawing is in
+`ground.js` (deck, kerbs, pylons, no shoreline on the edges) and in `scene.drawUnderDeck`: a boat whose centre is
+under a deck is drawn *first* and then the ground is repainted, clipped to the bridge's rectangle, so the deck
+covers it and the cars on the bridge stay on top. Checked with a boat entering from the north and leaving from the
+south at x 13820 and a saloon driven by the player from one bank to the other at 330 px/s without sinking.
 
-## Densità e Seomyeon (seconda passata)
+## Density and Seomyeon (second pass)
 
-Busan 757 edifici e 200 negozi (prima del rifacimento 741 e 140; prima passata 450/90), Jeju 411 e 131
-(377/129; prima passata 150/40). Più griglie (`GRIDS`: oncheon, gimhae, daeyeon), lotti più stretti,
-**file di edifici nel cuore degli isolati grandi** (`fillUrban` con `inner`), periferia abitata a Jeju
-(`SUBURBS`), più villaggi pieni, `shopScale` per i negozi. **Seomyeon**: celle da 380-480 px (3×2
-isolati invece di 5×4), palazzi da 70 a 230 px; il piazzale (`PLAZA`) segue il blocco centrale.
-Busan ha 129 nodi (erano 163): meno incroci, e tutti raggiungibili.
+Busan 757 buildings and 200 shops (before the rework 741 and 140; first pass 450/90), Jeju 411 and 131 (377/129;
+first pass 150/40). More grids (`GRIDS`: oncheon, gimhae, daeyeon), narrower plots, **rows of buildings in the
+heart of large blocks** (`fillUrban` with `inner`), inhabited suburbs in Jeju (`SUBURBS`), more filled villages,
+`shopScale` for shops. **Seomyeon**: cells of 380–480 px (3×2 blocks instead of 5×4), buildings from 70 to 230 px;
+the forecourt (`PLAZA`) follows the central block. Busan has 129 nodes (it had 163): fewer junctions, and all
+reachable.
 
-## Identità
+## Identity
 
-Palette, mix di negozi (nuovi locali `hoe` 횟집, `heuk` 흑돼지, `cafe`, `gukbap` 돼지국밥, che nei mix
-di Seoul non compaiono), parole delle insegne e `lotScale` per distretto, in `busan.js` e `jeju.js`.
-`traffic.js` e `pedestrians.js` leggono il mix **del distretto della regione** (identico per Seoul).
+Palette, shop mix (new premises `hoe` 횟집, `heuk` 흑돼지, `cafe`, `gukbap` 돼지국밥, which don't appear in Seoul's
+mixes), sign words and `lotScale` per district, in `busan.js` and `jeju.js`. `traffic.js` and `pedestrians.js` read
+the mix **of the region's district** (identical for Seoul).
 
-## Atto III: i luoghi di Busan
+## Act III: the places in Busan
 
-`story/places.js` → `findBusan(game, chiave)` (e `findShop`/`findTurf` accettano `area:'busan'`).
-Non si cerca: i luoghi **esistono** come `city.landmarks` con id fisso, sempre nello stesso punto.
-`ingresso` (`busan-checkpoint`, posto di blocco M9) · `piazzale` (`seomyeon-square`, M9) ·
-`mercato` (`jagalchi-market`, M10) · `moli` (`nampo-piers`) · `officina` (`sasang-workshop`, Ko
-Eun-bi) · `baia` (`busan-bay`) · `ponte` (`gwangan-bridge`) · `traghetti` (`busan-ferry-terminal`,
-M11 e incontro facoltativo) · `container` · `spiaggia`. Il risultato ha `approach`, il nodo stradale
-più vicino (i landmark con edificio hanno il centro in un solido). `regioni-census.scene` li
-verifica: asciutti, fuori dai solidi, raggiungibili guidando da Seoul.
+`story/places.js` → `findBusan(game, chiave)` (and `findShop`/`findTurf` accept `area:'busan'`). Nothing is
+searched for: the places **exist** as `city.landmarks` with a fixed id, always in the same spot. `ingresso`
+(`busan-checkpoint`, M9 roadblock) · `piazzale` (`seomyeon-square`, M9) · `mercato` (`jagalchi-market`, M10) ·
+`moli` (`nampo-piers`) · `officina` (`sasang-workshop`, Ko Eun-bi) · `baia` (`busan-bay`) · `ponte`
+(`gwangan-bridge`) · `traghetti` (`busan-ferry-terminal`, M11 and the optional encounter) · `container` ·
+`spiaggia`. The result has `approach`, the nearest road node (landmarks with a building have their centre in a
+solid). `regioni-census.scene` checks them: dry, outside solids, reachable by driving from Seoul.
 
-## Cuciture rifatte (T9a/T9b sulla forma nuova)
+## Seams redone (T9a/T9b on the new shape)
 
-- **Testate**: `accorciaStrade` le rigenera (Busan 2, Jeju 1; solo vicoli ciechi voluti).
-- **Siepi**: Seoul resta sul rettangolo; Busan e Jeju hanno `korea.siepi`, calcolata dove un isolato
-  urbano confina con un campo o con terra aperta (`calcolaSiepi`).
-- **blocklife** gira sui blocchi nuovi (`theme` forza la tipologia: il piazzale di Seomyeon; campi di
-  Jeju con muretti).
-- Un salvataggio con il giocatore in acqua dove prima c'era terra lo riporta alla fermata più vicina.
+- **Caps**: `accorciaStrade` regenerates them (Busan 2, Jeju 1; only intended dead ends).
+- **Hedges**: Seoul stays on the rectangle; Busan and Jeju have `korea.siepi`, computed where an urban block borders
+  a field or open land (`calcolaSiepi`).
+- **blocklife** runs on the new blocks (`theme` forces the type: the Seomyeon forecourt; Jeju fields with walls).
+- A save with the player in the water where there used to be land brings them back to the nearest stop.
 
-## Verifica
+## Check
 
-`korea-census` (Busan 163/163 nodi raggiungibili, Jeju 0, tutti gli invarianti a 0),
-`regioni-census` (nuova, tutto `[]`), `impianto-campagna`/`missioni-run`/`atto-1` senza `false`,
-`walkers-census`, traffico a Busan (`window.__AREA`), `life-census`, hash di Seoul identico.
+`korea-census` (Busan 163/163 nodes reachable, Jeju 0, all invariants at 0), `regioni-census` (new, all `[]`),
+`impianto-campagna`/`missioni-run`/`atto-1` with no `false`, `walkers-census`, traffic in Busan (`window.__AREA`),
+`life-census`, Seoul hash identical.
 
-## Trappole nate qui
+## Traps born here
 
-- `staircase` con `thr` sotto 2×(larghezza/2) sovrappone gli asfalti; i raccordi forzati (`force`)
-  creano gradini piccoli: scegliere quote vicine a quelle naturali.
-- Un'arteria che attraversa una griglia in diagonale la rovina: il tracciato libero deve **attaccarsi
-  a una linea della griglia** (`exactEnd`) e attraversarla dritto.
-- Un landmark vicino alla riva va riservato **prima** di `carveBlocks`; dopo, `regions.reindex` lancia
-  «Landmark sulla carreggiata».
-- Isolati di meno di ~70 px sono strisce senza porte: `minSize 72`.
+- `staircase` with `thr` below 2×(width/2) overlaps the tarmac; forced blends (`force`) create small steps: choose
+  heights close to the natural ones.
+- An arterial road crossing a grid diagonally ruins it: the free path must **attach to a grid line** (`exactEnd`)
+  and cross it straight.
+- A landmark near the shore must be reserved **before** `carveBlocks`; afterwards, `regions.reindex` throws
+  “Landmark sulla carreggiata” (landmark on the carriageway).
+- Blocks smaller than ~70 px are strips with no doors: `minSize 72`.
