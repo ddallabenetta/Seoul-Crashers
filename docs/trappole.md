@@ -639,3 +639,7 @@ rampa o un passo guardi `accel` del mezzo più lento (`tractor`), non quella del
 già salito (`level` 1, `lz` 2) e chi lo segue ancora a terra devono urtarsi: filtrare per livello li faceva
 compenetrare. `sameLevel` confronta le quote.
 
+**Il soft-light su una carta scura la imbianca tutta** (§5.55). Il rilievo della texture vecchia, steso in
+soft-light, schiariva strade e isolati come una nebbia: sulla carta a tasselli ombre e luci sono due veli
+separati. E **a mappa aperta il mondo è fermo**: `route.update` non gira, e la carta lo chiama da sé, o un punto
+appena messo resta senza itinerario fino alla chiusura.

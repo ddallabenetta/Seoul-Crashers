@@ -17,6 +17,10 @@
 | Fascia di collisione del confine | `regions.BOUNDARY_DEPTH` | 64 px su tutti e quattro i lati |
 | Tempo di viaggio interurbano | `main.travelTo` | Seoul↔Busan 1,25 h · ogni tratta con Jeju 2 h |
 | Sagoma di Seoul | `districts.URBAN_BLOBS` | 12 macchie, raggio 0.11–0.195 della larghezza |
+| Carta a tasselli | `maptiles.LEVELS` · `CACHE_MAX` · `FRAME_BUDGET_MS` | 0,05 · 0,16 · 0,4 · 1 px/px, tasselli da 256 · 180 in cache · 7 ms a frame |
+| Mappa piena | `mapview.OPEN_SPAN` · `MAX_SCALE` · `HOLD_S` | 2600 px di mondo all'apertura · zoom massimo 1,7 · 0,55 s per mettere un punto su touch |
+| Punti del navigatore | `waypoints.MAX_WAYPOINTS` · `REACHED` | 5 · si tolgono entro 90 px |
+| Minimappa | `hud.MINIMAP_WORLD` · `MINIMAP_WORLD_FAST` | 1000 px di mondo da fermi · 1700 a tutta velocità |
 | Acqua regionale | `ground.drawRegionalWater` · `maptexture.drawWaterMask` | campione ogni 12 px nei tile · griglia 240×240 sulla carta |
 | Soglia città/campagna | `citygen.RURAL_U` | 0.26 (sotto: solo una arteria su due) |
 | Strade bianche in campagna | `citygen.carveMesh` | 6% dei tratti non arteriali |

@@ -15,6 +15,8 @@ import { KMH, clamp, dist } from './core/math.js';
 import { createRegion, REGION_IDS } from './world/regions.js';
 import { buildMapTexture } from './world/maptexture.js';
 import { RouteGuide } from './world/route.js';
+import { MapTiles } from './world/maptiles.js';
+import { Waypoints } from './world/waypoints.js';
 import { DayCycle } from './world/daycycle.js';
 import { Camera } from './render/camera.js';
 import { Scene } from './render/scene.js';
@@ -198,6 +200,7 @@ class Game {
 
     await onProgress('Printing the tourist maps…', 0.72);
     this.mapTexture = buildMapTexture(this.city);
+    this.mapTiles = new MapTiles(this.city, this.mapTexture);
 
     await onProgress('Switching on the traffic lights…', 0.88);
     this.scene = new Scene(this.city);
@@ -237,6 +240,7 @@ class Game {
     // niente e nessuno lo interroga durante un frame di gioco — lo leggono solo
     // la minimappa e la carta, che sono le due superfici su cui esiste.
     this.route = new RouteGuide(this.city);
+    this.waypoints = new Waypoints();
     this.pickups = new PickupSystem(this.city, this.rng);
     this.projectiles = new ProjectileSystem();
     this.wanted = new WantedSystem();
@@ -249,8 +253,8 @@ class Game {
     this.turfs = new TurfSystem(this.city);
     this.encounters = new EncounterSystem(this.city);
     this.interiorScene = new InteriorScene(this.scene);
-    this.hud = new Hud(this.city, this.mapTexture);
-    this.mapView = new MapView(this.city, this.mapTexture);
+    this.hud = new Hud(this.city, this.mapTiles);
+    this.mapView = new MapView(this.city, this.mapTiles);
     this.menu = new PauseMenu(this.mapView);
     this.startMenu = new StartMenu();
     this.shopMenu = new ShopMenu();
@@ -379,6 +383,7 @@ class Game {
     // L'itinerario è disegnato fra due punti che stanno per non voler più dire
     // niente (una partita caricata, un treno per Busan): si rifà al primo frame.
     this.route?.clear();
+    this.waypoints?.clear();
   }
 
   /**
@@ -984,6 +989,7 @@ class Game {
     // Subito dopo, e prima dei negozi: una fase che è appena cambiata ha già
     // spostato il blip, e l'itinerario che si disegna in questo frame è quello
     // della meta nuova. Dentro un edificio si ferma da sé (`route.update`).
+    this.waypoints.update(this);
     this.route.update(dt, this);
     // Poi i cortili, e **prima dei negozi** per la stessa ragione delle missioni:
     // dentro lo stesso recinto stanno il banco della banda e la busta del cortile,
@@ -1151,6 +1157,8 @@ class Game {
   render() {
     const ctx = this.ctx;
     const mode = this.mode;
+    // I tasselli chiesti dalla carta nel frame scorso, entro il loro tetto di tempo.
+    this.mapTiles?.tick();
     if (mode.frame) {
       this.camera.applyUI(ctx);
       mode.frame(this, ctx);
@@ -1164,13 +1172,16 @@ class Game {
       mode.overlay(this, ctx);
       return;
     }
-    this.hud.draw(ctx, this);
+    // La carta aperta copre tutto lo schermo: sotto non serve disegnare l'HUD, che
+    // chiederebbe anche i tasselli della minimappa. Restano solo i suoi avvisi.
+    if (!this.mapView.open) this.hud.draw(ctx, this);
     this.arrest.draw(ctx, this);
     // Sopra l'HUD e sotto i menu: è una cosa che succede in strada, non un
     // pannello. Il mondo continua a girare mentre si legge.
     drawRadioCall(ctx, this);
     drawPassengerCall(ctx, this);
     this.mapView.draw(ctx, this);
+    if (this.mapView.open) this.hud.drawToasts(ctx, this);
     this.menu.draw(ctx, this);
     this.shopMenu.draw(ctx, this);
     this.metro.draw(ctx, this);

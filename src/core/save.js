@@ -217,6 +217,8 @@ export function snapshot(game) {
     // (§5.33). Sta accanto alla storia perché è della storia: fuori da una
     // missione nessuno porta niente.
     carry: game.carry.snapshot(),
+    // I punti messi sulla carta: un giro pianificato non si rifà a ogni caricamento.
+    waypoints: game.waypoints?.snapshot(),
   };
 }
 
@@ -290,6 +292,7 @@ export function apply(game, data) {
   game.missions.restore(data.story, game);
   game.actors.restore(data.actors);
   game.kkachi.restore(data.kkachi);
+  game.waypoints?.restore(data.waypoints);
 
   const districts = new Set(data.stats.districts);
   Object.assign(game.stats, data.stats, { districts });

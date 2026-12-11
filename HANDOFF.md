@@ -5,7 +5,9 @@ kept short on purpose.** The real content lives in `docs/`, and you open one doc
 time — not all of them. `README.md` describes the game and its controls; this file covers what
 you need to *develop* it. Startup and constraints are in `CLAUDE.md`, which loads on its own.
 
-Last update: **layered landmarks and metro entrances** (§5.54): Seoul's six monuments drawn as
+Last update: **the tiled map** (§5.55): a sharp minimap and pause map, a full map that zooms from
+the neighbourhood to all of Korea, up to five navigator waypoints, an avatar with Jae-min's new head.
+Before that, **layered landmarks and metro entrances** (§5.54): Seoul's six monuments drawn as
 stacks of volumes, metro entrances on the pavement with a canopy and a line post. Before that,
 **the overpass** (§5.53): the new Route 1 crosses over the Gyeongbu, with height per entity
 instead of levels in the graph. Before that, **the audio rework wrapped up** (A4-A6 in
@@ -46,7 +48,7 @@ calm and angry drivers with motorcycle gangs, street encounters. Before that, **
 | write a date, an age or a count inside a scene | [`docs/storia/10-continuita.md`](docs/storia/10-continuita.md) **before** writing it |
 | draw a panel, a pixel-art character or a new expression | `docs/storico/17-pannelli-e-cutscene.md` (§5.28) |
 | **implement a mission**: phases, blips, points, dialogue, resuming | `docs/storico/18-missioni-m1-m2.md` (§5.29) |
-| draw on the map or minimap, or touch the route to the blip | `docs/storico/19-itinerario-sulla-carta.md` (§5.30) |
+| draw on the map or minimap, or touch the route to the blip | `docs/storico/44-carta-a-tasselli.md` (§5.55), then `docs/storico/19-itinerario-sulla-carta.md` (§5.30) |
 | touch the ownership of a yard, its stall or its envelope | `docs/storico/20-cortili-persistenti.md` (§5.31) |
 | give a sound to a panel (rustle, dog, distant siren) | `docs/storico/26-regia-sonora.md` (§5.37) |
 | **touch road ends**, dead-end heads, the terrain around the cities or the edge of the world | `docs/storico/27-cuciture-della-mappa.md` (§5.38) |
@@ -131,6 +133,7 @@ the comments is still valid: it resolves here.
 | §5.52 The countryside between the cities: biomes, villages, minor roads, gradients, hanok | `docs/storico/41-campagna.md` |
 | §5.53 The overpass: Route 1 over the Gyeongbu, height per entity | `docs/storico/42-cavalcavia.md` |
 | §5.54 Layered landmarks and metro entrances on the pavement | `docs/storico/43-landmark-e-metro.md` |
+| §5.55 The tiled map: sharp minimap and map, navigator waypoints, avatar | `docs/storico/44-carta-a-tasselli.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parameters | `docs/parametri.md` |
 | §9 Tools (`.claude/`) | `docs/strumenti.md` |

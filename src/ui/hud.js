@@ -1,23 +1,26 @@
 // HUD: minimappa, tachimetro, salute e arma, cartello del distretto, suggerimenti.
 import { KMH, PX_PER_M, clamp, dist } from '../core/math.js';
-import { MAP_W, MAP_H } from '../world/maptexture.js';
+import { drawWaypointPin } from './mapview.js';
 import { VEHICLE_TYPES, getHeroPortrait, getWeaponIcon } from '../render/sprites.js';
 import { WEAPONS, WEAPON_SLOTS } from '../entities/weapons.js';
 import { won } from '../entities/shops.js';
 import { uiLayout, ellipsisText } from './layout.js';
+import { assetFor } from '../render/assets.js';
 import { wrapLines } from './text.js';
 
 const MINIMAP = 196;
-const MINIMAP_WORLD = 1000; // porzione di mondo inquadrata
+const MINIMAP_WORLD = 1000; // porzione di mondo inquadrata da fermi
+const MINIMAP_WORLD_FAST = 1700; // a tutta velocità: si vede prima l'incrocio dove svoltare
 const CLOCK_W = 224;
 // Day phases keep their Italian ids in `daycycle.js`: this only maps how they read.
 const PHASE_LABEL = { notte: 'Night', alba: 'Dawn', giorno: 'Broad daylight', tramonto: 'Sunset' };
 const CLOCK_H = 48;
 
 export class Hud {
-  constructor(city, mapTexture) {
+  constructor(city, mapTiles) {
     this.city = city;
-    this.mapTexture = mapTexture;
+    this.mapTiles = mapTiles;
+    this.miniSpan = MINIMAP_WORLD;
     this.districtToast = 0;
     this.districtInfo = null;
     this.hint = null;
@@ -102,6 +105,15 @@ export class Hud {
     ctx.restore();
   }
 
+  /** I soli avvisi, sopra la carta a tutto schermo (che copre il resto dell'HUD). */
+  drawToasts(ctx, game) {
+    const w = game.camera.viewW;
+    const h = game.camera.viewH;
+    ctx.save();
+    this.drawMessages(ctx, w, h, uiLayout(w, h, game));
+    ctx.restore();
+  }
+
   /** Ritratto e salute: una riga sottile sotto la minimappa, larga quanto lei. */
   drawVitals(ctx, game, x, y, opts = {}) {
     const p = game.player;
@@ -109,12 +121,22 @@ export class Hud {
     const d = opts.h || 24;
     ctx.save();
     // Ritratto rotondo di Jae-min: sotto tiro pulsa di rosso.
-    const portrait = getHeroPortrait();
+    // La testa è quella dei pannelli (R2), la stessa faccia delle cutscene; il
+    // ritratto disegnato da codice resta il ripiego senza PNG.
+    const head = assetFor('cast:jaemin:head-fermo');
     ctx.save();
     ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, 6.2832);
-    ctx.fillStyle = 'rgba(10,12,15,0.8)'; ctx.fill();
+    const bg = ctx.createLinearGradient(x, y, x + d, y + d);
+    bg.addColorStop(0, '#4a2630');
+    bg.addColorStop(1, '#141820');
+    ctx.fillStyle = bg; ctx.fill();
     ctx.clip();
-    ctx.drawImage(portrait.canvas, x, y, d, d);
+    if (head) {
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(head.img, 40, 34, 176, 176, x, y, d, d);
+    } else {
+      ctx.drawImage(getHeroPortrait().canvas, x, y, d, d);
+    }
     if (p.hurtT > 0 || p.hp < p.maxHp * 0.3) {
       ctx.globalAlpha = Math.max(clamp(p.hurtT / 0.4, 0, 1) * 0.5,
         p.hp < p.maxHp * 0.3 ? 0.18 + 0.14 * Math.sin(game.time * 5) : 0);
@@ -759,14 +781,17 @@ export class Hud {
 
   _drawMinimap(ctx, game, x, y) {
     const p = game.player;
-    // La carta ha due scale diverse perché il mondo non è quadrato: il ritaglio
-    // della minimappa deve seguirle entrambe, o il nord si allunga.
-    const kx = MAP_W / this.city.w;
-    const ky = MAP_H / this.city.h;
-    const srcW = MINIMAP_WORLD * kx;
-    const srcH = MINIMAP_WORLD * ky;
-    const sx = p.x * kx - srcW / 2;
-    const sy = p.y * ky - srcH / 2;
+    // In auto la minimappa si allarga con la velocità, piano, per non far ballare la carta.
+    const v = p.vehicle;
+    const spec = v && !p.onFoot ? VEHICLE_TYPES[v.kind] : null;
+    const fast = spec ? clamp(Math.abs(v.speed) / (spec.topSpeed * 0.8), 0, 1) : 0;
+    const want = MINIMAP_WORLD + (MINIMAP_WORLD_FAST - MINIMAP_WORLD) * fast;
+    const now = performance.now();
+    const dt = this._miniT ? Math.min(0.1, (now - this._miniT) / 1000) : 0;
+    this._miniT = now;
+    this.miniSpan += (want - this.miniSpan) * Math.min(1, dt * 1.6);
+    const span = this.miniSpan;
+    const k = MINIMAP / span;
 
     ctx.save();
     // Cornice
@@ -775,9 +800,7 @@ export class Hud {
     ctx.fill();
     roundPath(ctx, x, y, MINIMAP, MINIMAP, 9);
     ctx.clip();
-    ctx.fillStyle = '#12151a';
-    ctx.fillRect(x, y, MINIMAP, MINIMAP);
-    ctx.drawImage(this.mapTexture, sx, sy, srcW, srcH, x, y, MINIMAP, MINIMAP);
+    this.mapTiles.draw(ctx, p.x - span / 2, p.y - span / 2, k, x, y, MINIMAP, MINIMAP);
     // Tinta della luce sopra il solo ritaglio della mappa: di notte la minimappa
     // deve leggersi come notte, ma blip e cornice restano fuori dalla tinta o
     // sparirebbero proprio quando servono.
@@ -792,8 +815,8 @@ export class Hud {
     }
 
     const toMap = (wx, wy) => ({
-      x: x + MINIMAP / 2 + ((wx - p.x) * MINIMAP) / MINIMAP_WORLD,
-      y: y + MINIMAP / 2 + ((wy - p.y) * MINIMAP) / MINIMAP_WORLD,
+      x: x + MINIMAP / 2 + (wx - p.x) * k,
+      y: y + MINIMAP / 2 + (wy - p.y) * k,
     });
 
     // Traffico
@@ -974,7 +997,7 @@ export class Hud {
 
     // La strada da fare, **sotto** i blip: la linea porta l'occhio, il rombo dice
     // dove si ferma. Sopra, il tratteggio la coprirebbe.
-    drawRoutePath(ctx, game.route, toMap, { width: 3, time: game.time });
+    drawRoutePath(ctx, game.route, toMap, { width: 3, time: game.time, color: game.route?.target?.color });
 
     // Gli altri punti della fase in corso, quelli che stanno in strada. Il caso
     // normale è che coincidano col blip (si riscuote dove si entra): si disegnano
@@ -1007,6 +1030,31 @@ export class Hud {
         {
           color,
           text: fmtDistance(dist(p.x, p.y, mk.x, mk.y)),
+          left: x + 6, right: x + MINIMAP - 6, top: y + 14, bottom: y + MINIMAP - 6,
+        },
+      );
+    }
+
+    // I punti del giocatore: tutti dentro il ritaglio, quello attivo anche fuori,
+    // con la punta sul bordo come il blip di missione.
+    const wps = game.waypoints;
+    for (const wp of wps?.list || []) {
+      const m = toMap(wp.x, wp.y);
+      const pad = 16;
+      const on = wps.activeN === wp.n;
+      if (m.x >= x + pad && m.x <= x + MINIMAP - pad && m.y >= y + pad && m.y <= y + MINIMAP - pad) {
+        drawWaypointPin(ctx, m.x, m.y, wp, { active: on, time: game.time, size: 0.72 });
+        continue;
+      }
+      if (!on) continue;
+      drawEdgeArrow(
+        ctx,
+        clamp(m.x, x + pad, x + MINIMAP - pad),
+        clamp(m.y, y + pad, y + MINIMAP - pad),
+        Math.atan2(wp.y - p.y, wp.x - p.x),
+        {
+          color: wp.color,
+          text: fmtDistance(dist(p.x, p.y, wp.x, wp.y)),
           left: x + 6, right: x + MINIMAP - 6, top: y + 14, bottom: y + MINIMAP - 6,
         },
       );
