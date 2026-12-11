@@ -1,102 +1,95 @@
-# L'impianto della campagna
+# The campaign's foundations
 
-> §5.27 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.27 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.27 — Cinque limiti tecnici tolti di mezzo prima di scrivere una missione
+### 5.27 — Five technical limits removed before writing a mission
 
-Questa tappa **non aggiunge niente che si veda**. Serviva a togliere i punti in cui il motore
-avrebbe fatto resistenza alla campagna: cinque cose che, lasciate lì, si sarebbero pagate a
-interessi composti a partire dalla prima missione.
+This stage **adds nothing you can see**. It was for removing the points where the engine would have
+resisted the campaign: five things that, left in place, would have been paid for at compound interest from
+the first mission onwards.
 
-Il criterio con cui sono state scelte: ognuna è un problema *del motore*, non della storia, e
-ognuna sarebbe stata **più cara dopo**. Quello che invece dipende dal copione — pannelli,
-cutscene, dialoghi — è rimasto fuori apposta.
-
----
-
-**1. Il bus di eventi (`core/events.js`).** I fatti del mondo si dicevano con otto callback
-fissi su `Game` (`onPedKilled`, `onVehicleDestroyed`, …), chiamati da tredici punti fra
-`vehicle.js`, `player.js`, `pedestrians.js`, `projectiles.js` e `shops.js`. Funzionava perché
-c'era **un solo** ascoltatore: `Game` stesso. Dodici missioni con cinque fasi e due condizioni
-per fase fanno un centinaio di inneschi, e a quel modo sarebbero stati un centinaio di `if`
-dentro `main.js`.
-
-I callback ci sono ancora e i chiamanti non sono stati toccati: ognuno **finisce con un
-`emit`**. Chi vuole *osservare* un fatto si iscrive. Due dettagli non sono decorativi: si itera
-su una **copia** della lista (un iscritto che si disiscrive mentre viene chiamato è il caso
-normale — una fase che si chiude proprio sull'evento che aspettava) e l'eccezione di un
-iscritto **non ferma il frame**, perché un innesco scritto male non deve spegnere il gioco a
-metà inseguimento.
-
-Il primo cliente vero è già in casa: `ActorSystem` sa che un personaggio è morto perché è
-iscritto a `pedKilled`, non perché lo controlla ogni frame.
-
-**2. La tabella delle modalità (`core/modes.js`).** `paused` era una riga di `main.update` con
-quattro `or` dentro, e le modalità del gioco erano dieci booleani sparsi (`started`, `paused`,
-`indoors`, `menu.open`, `mapView.open`, `shopMenu.open`, `metro.open`, `startMenu.open`,
-`shops.active`, `metro.inside`). Ha retto finché erano due e mezzo: si gioca, c'è un pannello
-davanti, si guarda il titolo.
-
-Le modalità che servono alla campagna non sono nessuna delle tre. Un dialogo di missione vuole
-il mondo fermo come un menu, il giocatore fermo come un menu e **qualcosa che anima lo stesso**
-come il gioco. Scritta a booleani sarebbe stata la quinta condizione di quella riga **più un
-ramo in ognuno dei posti che leggono `game.paused`** — e quelli sono in altri file.
-
-Adesso ogni modalità dichiara cosa concede (`worldRuns`, `playerRuns`, `duck`, `radioDuck`,
-`cursor`) e **`game.paused` è derivato**. Chi lo leggeva funziona senza saperlo; `audio.updateBeds`
-e `radio.contextGain` prendono i due `duck` dalla tabella invece di avere il numero scritto in
-casa. Non è una pila: l'ordine della lista *è* la priorità. Diventerà una pila il giorno che due
-modalità si sovrappongono davvero, e quel giorno cambia quel file e nient'altro.
-
-**3. Il salvataggio si migra invece di rifiutarsi (`core/save.js`).** Era il debito più
-pericoloso e il meno visibile: `readSlot` buttava qualunque slot con `v` diverso da `VERSION`.
-Cioè **il primo campo nuovo che qualcuno avesse aggiunto — l'avanzamento della storia, i cortili
-persistenti, un flag di finale — avrebbe cancellato la partita di chiunque.**
-
-Adesso c'è `MIGRATIONS`, una catena di scalini `n → n+1` applicati in fila: per un formato nuovo
-si scrive **solo l'ultimo scalino**, e chi arriva da tre versioni fa ci passa da solo. Uno slot
-*dal futuro* resta rifiutato, perché indovinare cosa contiene è peggio che dire «non lo so
-leggere». La **seed** resta l'unica ragione per buttarne uno davvero: una Seoul diversa rende le
-coordinate salvate prive di significato.
-
-Insieme è cambiato **chi possiede cosa**. `save.js` importava `WEATHERS` e leggeva a mano i
-campi interni di player, orologio, ricercato e negozi; adesso ogni sistema ha il suo
-`snapshot()`/`restore()` — `Player`, `DayCycle`, `WantedSystem`, `ShopSystem`, `ActorSystem` — e
-`save.js` non sa più *che cosa* contengano, sa dove metterli. Era già il modo in cui `ShopSystem`
-gestiva le casse svuotate: adesso vale per tutti. Il primo scalino, `1 → 2`, è proprio questo:
-i contatori dei negozi e le piante visitate stavano in due chiavi diverse e adesso stanno
-insieme.
-
-Il salvataggio resta di **0,8 kB**.
-
-**4. I personaggi nominati (`entities/actors.js`).** Tutto quello che cammina è streaming puro:
-compare fuori inquadratura, sparisce oltre l'anello, e se torni indietro non è la stessa persona.
-Va benissimo per una folla e non funziona per nessuno che abbia un nome — uno che ti aspetta
-dietro un banco non può svanire perché sei andato a prendere l'auto, né essere ricreato vivo
-dopo che l'hai ammazzato. L'unico precedente erano i mezzi `moored`.
-
-Vale la regola della polizia e della vita degli NPC: **nessuna entità nuova**. Un attore è un
-pedone di `game.peds` con `p.actor`. Quello che il sistema possiede non è il pedone, è la
-**definizione** — e la differenza è tutta lì: il pedone viene despawnato come tutti (con l'anello
-largo di chi è dentro un fatto di `life.js`) e **ricreato al suo posto** quando si torna, perché
-la posizione sta nella definizione; quello che non si ricrea è la **morte**, che sta anch'essa
-nella definizione, arriva dal bus e finisce nel salvataggio. Non gira dentro un edificio, dove
-`game.peds` è scambiato con la gente del piano.
-
-Oggi **non c'è nessun personaggio definito**: li definirà la prima missione che ne ha bisogno.
-Il meccanismo però è provato, e la prova sta nel §9.
-
-**5. Le due cose piccole.** Una porta può essere chiusa **senza che sia l'orario**
-(`shops.sealed`): è un fatto capitato a *quella* vetrina — la serranda col sigillo di perizia —
-non una proprietà dell'attività, passa da `shopOpen` che era già l'unico varco, e sta nel
-salvataggio. E `game.markers` esisteva da sempre, letto da `hud.drawMinimap` e da
-`mapview.drawPanel`, **senza che nessuno lo scrivesse**: adesso c'è `setMarker(id, …)`, con
-l'`id` perché il caso normale è spostare il blip, non accumularne.
+The criterion they were chosen by: each one is a problem *of the engine*, not of the story, and each would
+have been **more expensive later**. What depends on the script instead — panels, cutscenes, dialogue — was
+left out on purpose.
 
 ---
 
-**Cosa resta fuori, e perché.** I pannelli a fumetto e la cutscene iniziale erano la tappa A del
-piano in `docs/storia/08-domande-aperte.md` e non sono qui: dipendono dal copione e da scelte di
-resa grafica che si concordano guardandole, non si deducono. Restano da fare, con il loro
-impianto già pronto — `ui/text.js` (a capo automatico a corpo fisso, che il gioco non aveva mai
-avuto) è la parte di quella tappa che era utile a prescindere, e infatti è rimasta.
+**1. The event bus (`core/events.js`).** The world's facts were announced with eight fixed callbacks on
+`Game` (`onPedKilled`, `onVehicleDestroyed`, …), called from thirteen places across `vehicle.js`,
+`player.js`, `pedestrians.js`, `projectiles.js` and `shops.js`. It worked because there was **only one**
+listener: `Game` itself. Twelve missions with five phases and two conditions per phase make about a hundred
+triggers, and that way they would have been a hundred `if`s inside `main.js`.
+
+The callbacks are still there and the callers weren't touched: each one **ends with an `emit`**. Whoever
+wants to *observe* a fact subscribes. Two details aren't decorative: iteration runs over a **copy** of the
+list (a subscriber that unsubscribes while being called is the normal case — a phase that closes on the very
+event it was waiting for) and a subscriber's exception **doesn't stop the frame**, because a badly written
+trigger mustn't switch the game off halfway through a chase.
+
+The first real client is already in place: `ActorSystem` knows a character is dead because it's subscribed
+to `pedKilled`, not because it checks every frame.
+
+**2. The modes table (`core/modes.js`).** `paused` was a line in `main.update` with four `or`s in it, and
+the game's modes were ten scattered booleans (`started`, `paused`, `indoors`, `menu.open`, `mapView.open`,
+`shopMenu.open`, `metro.open`, `startMenu.open`, `shops.active`, `metro.inside`). It held while there were
+two and a half of them: you're playing, there's a panel in front, you're looking at the title.
+
+The modes the campaign needs are none of those three. A mission dialogue wants the world stopped like a
+menu, the player stopped like a menu and **something animating anyway** like the game. Written with
+booleans it would have been the fifth condition on that line **plus a branch in every place that reads
+`game.paused`** — and those are in other files.
+
+Now each mode declares what it allows (`worldRuns`, `playerRuns`, `duck`, `radioDuck`, `cursor`) and
+**`game.paused` is derived**. Whoever read it works without knowing; `audio.updateBeds` and
+`radio.contextGain` take the two `duck`s from the table instead of having the number written in-house. It
+isn't a stack: the order of the list *is* the priority. It will become a stack the day two modes really
+overlap, and that day that file changes and nothing else.
+
+**3. The save is migrated instead of refusing (`core/save.js`).** It was the most dangerous and least
+visible debt: `readSlot` threw away any slot with a `v` different from `VERSION`. That is, **the first new
+field anyone added — story progress, persistent yards, an ending flag — would have wiped everyone's game.**
+
+Now there's `MIGRATIONS`, a chain of `n → n+1` steps applied in a row: for a new format you write **only the
+last step**, and whoever comes from three versions ago passes through on their own. A slot *from the future*
+stays refused, because guessing what it contains is worse than saying “I can't read it”. The **seed** remains
+the only reason to really throw one away: a different Seoul makes the saved coordinates meaningless.
+
+Along with that, **who owns what** changed. `save.js` imported `WEATHERS` and read by hand the internal fields
+of the player, clock, wanted level and shops; now every system has its own `snapshot()`/`restore()` —
+`Player`, `DayCycle`, `WantedSystem`, `ShopSystem`, `ActorSystem` — and `save.js` no longer knows *what* they
+contain, only where to put them. It was already the way `ShopSystem` handled emptied tills: now it holds for
+everyone. The first step, `1 → 2`, is exactly this: the shop counters and the visited floor plans were in two
+different keys and now they're together.
+
+The save stays at **0.8 kB**.
+
+**4. Named characters (`entities/actors.js`).** Everything that walks is pure streaming: it appears out of
+frame, disappears beyond the ring, and if you go back it isn't the same person. That's fine for a crowd and
+doesn't work for anyone with a name — someone waiting for you behind a counter can't vanish because you went
+to fetch the car, nor be recreated alive after you killed him. The only precedent was `moored` vehicles.
+
+The rule of the police and of NPC life applies: **no new entities**. An actor is a pedestrian from
+`game.peds` with `p.actor`. What the system owns isn't the pedestrian, it's the **definition** — and the
+whole difference lies there: the pedestrian is despawned like everyone else (with the wide ring of whoever
+is inside a `life.js` event) and **recreated in its place** when you come back, because the position is in
+the definition; what isn't recreated is **death**, which is also in the definition, comes from the bus and
+ends up in the save. It doesn't run inside a building, where `game.peds` is swapped for the people on that
+floor.
+
+Today **no character is defined**: the first mission that needs one will define it. The mechanism, though, is
+tested, and the test is in §9.
+
+**5. The two small things.** A door can be closed **without it being closing time** (`shops.sealed`): it's
+something that happened to *that* shop front — the shutter with the appraisal seal — not a property of the
+business; it goes through `shopOpen`, which was already the only gate, and it's in the save. And
+`game.markers` had always existed, read by `hud.drawMinimap` and `mapview.drawPanel`, **without anyone
+writing it**: now there's `setMarker(id, …)`, with the `id` because the normal case is moving the blip, not
+piling them up.
+
+---
+
+**What stays out, and why.** The comic panels and the opening cutscene were stage A of the plan in
+`docs/storia/08-domande-aperte.md` and aren't here: they depend on the script and on rendering choices that
+are agreed by looking at them, not deduced. They remain to be done, with their foundations already ready —
+`ui/text.js` (automatic line wrapping at a fixed font size, which the game had never had) is the part of
+that stage that was useful regardless, and indeed it stayed.

@@ -1,95 +1,90 @@
-# L'Atto III, prima parte: M9 e M10
+# Act III, part one: M9 and M10
 
-> §5.43 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione: [`docs/storia/05-atto-3.md`](../storia/05-atto-3.md). L'atto prima: [§5.42](31-atto-ii-m7-m8-r3.md).
+> §5.43 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The script: [`docs/storia/05-atto-3.md`](../storia/05-atto-3.md). The previous act: [§5.42](31-atto-ii-m7-m8-r3.md).
 
-### 5.43 — Tappa G1 del rework: la Gyeongbu all'alba, e la baia di Suyeong
+### 5.43 — Stage G1 of the rework: the Gyeongbu at dawn, and Suyeong Bay
 
-L'Atto III comincia. Questa tappa porta **M9 «Gyeongbu»** (Chun-sik sul sedile accanto per
-quattrocento chilometri, e la confessione) e **M10 «자갈치»** (Nam Ji-uk, Ko Eun-bi alle quattro,
-la cassa dei nove oggetti e la corsa in barca sotto il 광안대교). R3 passa da solo a M9, e M9 a
-M10. Come per l'Atto II, **nessuno stato nuovo nel salvataggio**: quello che le due missioni
-ricordano sta nel taccuino (`missions.state`) e nei fatti (`flags`: `confessione`, `gyeongbu`,
-`hanseongSa`, `nove`).
+Act III begins. This stage brings **M9 “Gyeongbu”** (Chun-sik in the passenger seat for four hundred
+kilometres, and the confession) and **M10 “자갈치”** (Nam Ji-uk, Ko Eun-bi at four, the crate of nine
+objects and the boat chase under 광안대교). R3 leads to M9 by itself, and M9 to M10. As for Act II, **no new
+state in the save**: what the two missions remember is in the notebook (`missions.state`) and in the facts
+(`flags`: `confessione`, `gyeongbu`, `hanseongSa`, `nove`).
 
-Restano fuori, per scelta presa con l'utente a inizio sessione: l'**incontro facoltativo di
-Busan** («Le sedie arancioni»: la sala d'attesa e i suoi mobili ci sono già, manca
-`story/terminale.js`), la **visita di Chun-sik dopo M9**, il **conto delle occasioni su Dulchae** e
-le **chiamate 17 e 18 di 까치**. Sono il primo blocco della tappa successiva (G1b, §6.0).
+Left out, by a choice made with the user at the start of the session: the **optional Busan encounter**
+(“The orange chairs”: the waiting room and its furniture already exist, `story/terminale.js` is missing),
+**Chun-sik's visit after M9**, the **count of the chances at Dulchae** and **까치's calls 17 and 18**.
+They're the first block of the next stage (G1b, §6.0).
 
 ---
 
-## 1. Tre cose nuove nel motore
+## 1. Three new things in the engine
 
-- **Il passeggero che parla mentre si guida** (`core/passenger.js`). È il terzo modo in cui il
-  gioco fa parlare qualcuno, dopo il dialogo (che ferma il mondo) e 까치 (che ha il suo quadrante).
-  È una coda di righe che scorre da sola alla velocità di lettura, **solo se chi guida è su un
-  mezzo di terra**: sceso dall'auto la coda si ferma, risalito riprende. `phone: true` toglie il
-  vincolo della portiera (la risata di M10 arriva in barca). `hush` fa tacere la musica della
-  caccia e la radio vera, ed è il silenzio che il copione chiede per la confessione. **Kkachi tace
-  con qualcuno a bordo**: non è una regola nuova del personaggio, è la prima. Lo stato non entra nel
-  salvataggio, perché riprendere vuol dire ricominciare dal tratto.
-- **La nebbia bassa** (`dayCycle.fog`, `fogTarget`). Non è un meteo: non tocca luce, traffico né
-  asfalto, e non sta nel salvataggio. La scrive una missione a ogni frame e ricade a zero da sola
-  quando nessuno la chiede, così un caricamento a metà viaggio non resta nella nebbia.
-- **Le motovedette che girano attorno alla costa** (`entities/boatnav.js`). Inseguivano in linea
-  retta, e sulla costa di Busan la retta attraversa penisole e moli: una prova con la polizia vera
-  le ha misurate a 1300 px dopo dieci secondi. Ora una griglia d'acqua da 96 px e una visita in
-  ampiezza dicono **da che parte girare** quando la retta è bagnata a metà; i piloni dei ponti la
-  chiudono. Si aggiungono una **gomma elastica** (`v.pace`, fino a +30% oltre 520 px) e anelli di
-  nascita più larghi attorno al molo.
+- **The passenger who talks while you drive** (`core/passenger.js`). It's the third way the game makes
+  someone talk, after dialogue (which stops the world) and 까치 (which has its own dial). It's a queue of
+  lines that scrolls by itself at reading speed, **only while the driver is in a land vehicle**: once out of
+  the car the queue stops, and back in it resumes. `phone: true` removes the door constraint (M10's laugh
+  arrives on a boat). `hush` silences the chase music and the real radio, and it's the silence the script
+  asks for during the confession. **Kkachi stays quiet with someone on board**: it isn't a new rule for the
+  character, it's the first one. The state doesn't go into the save, because resuming means starting the
+  stretch again.
+- **Low fog** (`dayCycle.fog`, `fogTarget`). It isn't weather: it doesn't touch light, traffic or tarmac,
+  and isn't in the save. A mission writes it every frame and it falls back to zero by itself when nobody
+  asks for it, so loading halfway through the journey doesn't leave you in the fog.
+- **Patrol boats that steer round the coast** (`entities/boatnav.js`). They chased in a straight line, and
+  on the Busan coast the straight line crosses peninsulas and piers: a test with the real police measured
+  them at 1,300 px away after ten seconds. Now a 96 px water grid and a breadth-first search say **which way
+  to turn** when the straight line is wet halfway; the bridge piers close it off. Added: a **rubber band**
+  (`v.pace`, up to +30% beyond 520 px) and wider spawn rings around the pier.
 
-E un ritocco che vale per tutte le missioni: **il carico perso in acqua cade a riva**
-(`carry.landNear`). Prima restava dov'era il giocatore, cioè in mezzo alla baia.
+And a touch-up that holds for every mission: **cargo lost in the water falls on the shore**
+(`carry.landNear`). Before, it stayed where the player was, i.e. in the middle of the bay.
 
-## 2. M9 «Gyeongbu»
+## 2. M9 “Gyeongbu”
 
-Fasi: `viaggio` (il blip alla prima area di servizio), `alba` (si aspetta le 05:10 con `F`), i
-tre pannelli d'apertura, poi tre tratte — **nebbia** (Chun-sik racconta il quartiere di
-trent'anni fa), **convoglio** (tre furgoni e un SUV di scorta che sparano e speronano),
-**confessione** (sei battute, `hush`, nessun pannello) — e il **blocco** a quattro stelle
-all'ingresso di Busan, fino al piazzale di 서면. Chun-sik parla di Dong-hyeok **al presente**
-(«tuo padre dice») fino alla confessione.
+Phases: `viaggio` (the blip at the first service area), `alba` (wait for 05:10 with `F`), the three opening
+panels, then three stretches — **fog** (Chun-sik talks about the neighbourhood of thirty years ago),
+**convoy** (three vans and an escort SUV that shoot and ram), **confession** (six lines, `hush`, no panel) —
+and the four-star **roadblock** at the entrance to Busan, up to the 서면 forecourt. Chun-sik talks about
+Dong-hyeok **in the present tense** (“your father says”) until the confession.
 
-Scelte che il copione non dice, dichiarate in testa a `story/m9.js`:
-- si parte alla prima area di servizio della Gyeongbu, l'unico «posto all'uscita di Seoul» che
-  la strada ha;
-- **morire riporta all'ultima area di servizio superata**, con un'auto nuova e Chun-sik già a
-  bordo, e la conversazione ricomincia dal tratto. Lo stesso se salta l'auto;
-- sulla Gyeongbu **non ci sono stelle** finché non si arriva al blocco: nessuno chiama il 112 per
-  un convoglio privato;
-- la radio non cambia stazione con i chilometri, perché le stazioni sono stream veri (§5.14).
-  Chun-sik commenta quella che trova accesa, una volta.
+Choices the script doesn't state, declared at the top of `story/m9.js`:
+- you start at the first service area on the Gyeongbu, the only “place at the exit from Seoul” the road
+  has;
+- **dying takes you back to the last service area passed**, with a new car and Chun-sik already on board,
+  and the conversation starts again from the stretch. The same if the car blows up;
+- on the Gyeongbu **there are no stars** until you reach the roadblock: nobody calls 112 about a private
+  convoy;
+- the radio doesn't change station with the kilometres, because the stations are real streams (§5.14).
+  Chun-sik comments on whichever one he finds on, once.
 
-## 3. M10 «자갈치»
+## 3. M10 “자갈치”
 
-Fasi: un messaggio di Nam, il mercato, tre pannelli, **il prezzo** (il carico di stasera, non
-soldi), **l'officina di Ko** (riceve fra le 15:30 e le 17:00, si aspetta con `F`; alle sei dirà a
-한성개발 che sei a Busan: flag `hanseongSa`), **il carico** al molo di 남포동, **la barca** e
-**la corsa**: due motovedette, l'elicottero a tre stelle, la risata al telefono sotto
-l'impalcato, poi **un colpo prende il motore** (scafo al 25%, che non scende sotto la soglia
-finché non arrivi). Chiude in darsena, con i nove oggetti in fila sul cemento e la prima volta
-che 까치 si corregge.
+Phases: a message from Nam, the market, three panels, **the price** (tonight's cargo, not money), **Ko's
+workshop** (she sees people between 15:30 and 17:00, you wait with `F`; at six she'll tell 한성개발 that
+you're in Busan: flag `hanseongSa`), **the cargo** at the 남포동 pier, **the boat** and **the chase**: two
+patrol boats, the helicopter at three stars, the laugh on the phone under the deck, then **a shot hits the
+engine** (hull at 25%, which doesn't drop below the threshold until you arrive). It closes in the boat basin,
+with the nine objects lined up on the concrete and the first time 까치 corrects itself.
 
-Scelte dichiarate in testa a `story/m10.js`: l'ordine delle fasi (Ko prima del carico, perché il
-carico *è* la corsa); la cassa dei nove oggetti viaggia con il resto del carico; la darsena è il
-fondo della baia di Suyeong, a nord del ponte, così ci si arriva solo passandoci sotto; **morire in
-acqua rimette la fase al carico**, con la cassa a riva.
+Choices declared at the top of `story/m10.js`: the order of the phases (Ko before the cargo, because the
+cargo *is* the chase); the crate of nine objects travels with the rest of the cargo; the basin is the far end
+of Suyeong Bay, north of the bridge, so you can only get there by passing under it; **dying in the water
+resets the phase to the cargo**, with the crate on the shore.
 
-## 4. Come si verifica
+## 4. How to check it
 
-- `atto-3.scene` **asserisce** (45 voci): R3 che accende M9, l'alba con il tasto, la nebbia fitta
-  con Chun-sik che parla, il silenzio a piedi, la morte che riporta all'area di servizio, i quattro
-  mezzi del convoglio senza stelle, la confessione in silenzio, il blocco a quattro stelle, M10 da
-  sola dopo M9, Ko che a mezzogiorno non riceve, la cassa che in mare cade a riva, il colpo al
-  motore, la chiusura a mani vuote. `[]` vuol dire tutto a posto; con `--shot-dir` fa cinque scatti.
-- `cutscene-sheet.scene` e `cutscene-panel.scene` accettano `m9` e `m10`. Guardandoli è saltato
-  fuori un solo difetto, i tondi dei nove oggetti più grandi degli oggetti stessi (pannelli m10-4 e
-  m10-6), corretto.
+- `atto-3.scene` **asserts** (45 entries): R3 starting M9, dawn with the key, thick fog with Chun-sik
+  talking, silence on foot, death taking you back to the service area, the convoy's four vehicles without
+  stars, the confession in silence, the four-star roadblock, M10 starting by itself after M9, Ko not seeing
+  anyone at noon, the crate falling on the shore at sea, the shot to the engine, the empty-handed close. `[]`
+  means all is well; with `--shot-dir` it takes five screenshots.
+- `cutscene-sheet.scene` and `cutscene-panel.scene` accept `m9` and `m10`. Looking at them turned up a single
+  defect, the circles of the nine objects bigger than the objects themselves (panels m10-4 and m10-6), fixed.
 
-## 5. Cose da sapere
+## 5. Things to know
 
-- **La scena non prova il viaggio vero** da Seoul a Busan: teletrasporta lungo la Gyeongbu. Un
-  giro guidato intero vale la pena farlo a mano una volta, prima di chiudere l'atto.
-- **Le motovedette sono provate solo nella corsa di M10.** Fuori da Busan valgono le stesse regole,
-  ma nessuna scena le insegue sul Han.
+- **The scene doesn't test the real journey** from Seoul to Busan: it teleports along the Gyeongbu. A whole
+  drive is worth doing by hand once, before closing the act.
+- **The patrol boats are only tested in M10's chase.** Outside Busan the same rules hold, but no scene chases
+  them on the Han.
