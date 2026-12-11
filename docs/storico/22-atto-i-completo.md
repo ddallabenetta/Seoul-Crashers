@@ -1,162 +1,150 @@
-# L'Atto I completo: M3, M4, R1, il pedinamento e i fogli
+# Act I complete: M3, M4, R1, tailing and the papers
 
-> §5.33 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.33 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.33 — La tappa E: il primo ribaltamento, messo in mano al giocatore
+### 5.33 — Stage E: the first reversal, put in the player's hands
 
-La tappa B aveva dato al motore le missioni; questa gli dà **un atto intero**. M3, M4 e il
-raccordo R1 chiudono l'Atto I — dalla busta che scende in un parcheggio di Gangnam al referto
-bagnato sul fondo di una barca — e con loro entrano le due meccaniche che il copione chiedeva da
-due tappe: il **pedinamento con soglia di distanza** e l'**oggetto di missione trasportabile**.
+Stage B had given the engine missions; this one gives it **a whole act**. M3, M4 and the link R1 close Act I — from
+the envelope going down into a Gangnam car park to the soaked report at the bottom of a boat — and with them come the
+two mechanics the script had been asking for over two stages: **tailing with a distance threshold** and the
+**carriable mission object**.
 
-Il criterio è quello di sempre: quello che vale per più di una missione sta nel motore, quello
-che sa la trama sta sotto `src/story/`.
-
----
-
-## 1. Il pedinamento (`core/tail.js`)
-
-Una regola con **due capi**: troppo lontano e lo perdi, troppo vicino e ti vede. In mezzo c'è una
-fascia larga in cui non succede niente, ed è dove il giocatore deve imparare a stare — per questo
-l'indicatore non è una barra che si riempie ma **un cursore fra due bordi rossi**: dice da che
-parte stai sbagliando prima di dire quanto.
-
-Due decisioni che sembrano dettagli e non lo sono:
-
-- **niente si azzera di colpo.** Uscire dalla fascia riempie un serbatoio e rientrare lo svuota,
-  al doppio della velocità. Un semaforo perso non fa fallire una scena da quattro minuti;
-- **quello che ti fa notare non è solo la distanza.** I fari accesi di notte, la lamiera toccata
-  e le sirene addosso pesano quanto stargli sotto il paraurti, e sono le tre cose che un
-  giocatore fa senza accorgersene. L'indicatore le nomina, perché un fallimento che non si vede
-  a schermo sembra un bug.
-
-Il sistema **non decide cosa vuol dire fallire**: alza i due serbatoi e manda `tailLost` o
-`tailSpotted` sul bus. In M3 «l'hai perso» rimette la fase; in M9 potrebbe non essere nemmeno un
-fallimento.
-
-**Perché serviva un'auto che arriva.** Il traffico sceglie a caso a ogni incrocio (§5.10): nessuno
-di quei guidatori sta andando da qualche parte, e un pedinamento dietro a uno che gira a caso non
-è una scena. Adesso `traffic.spawnScripted` mette in strada un'auto della storia e
-`traffic.sendTo` le dà **una fila di incroci** — lo stesso A* che disegna l'itinerario sulla carta
-(§5.30), calcolato una volta alla partenza. Da lì l'auto non cerca più niente: a ogni incrocio
-prende l'arco che porta al nodo dopo. Tutto il resto del traffico continua a valere per lei —
-semafori, distanza di sicurezza, code — ed è quello che la fa sembrare un'auto e non un binario.
-
-## 2. L'oggetto trasportabile (`core/carry.js`)
-
-I tre pegni di M2 erano tre caselle in un taccuino: non si vedevano addosso e non si potevano
-perdere. Va bene per una lista della spesa e non va bene per i **due fogli del molo 7**, che sono
-la prova su cui gira l'atto e che si attraversa mezzo porto con addosso, sotto tiro.
-
-La differenza è tutta in una riga: **un oggetto trasportabile si perde.** Morire o farsi
-arrestare lo lascia per terra dov'eri — non lo confisca nessuno, la divisa prende l'arsenale
-(§5.16) e non un registro di carico — e non svanisce mai: sparire sarebbe un fallimento senza un
-posto dove andare a rimediare. Il punto in cui cade **non** è quello che ha il giocatore quando
-arriva `respawn`: lì è già in corsia. È l'ultimo punto buono in cui è stato visto, che il sistema
-tiene aggiornato a ogni frame per quella riga sola.
-
-Ce n'è **uno per volta**, come il blip e come il pedinamento: due vorrebbero dire un inventario, e
-questo gioco non ne ha uno. Sta nel salvataggio (v6, due campi) e l'HUD lo scrive sotto il titolo
-della missione, non in un riquadro suo — fuori da una missione non se ne porta nessuno.
-
-## 3. Tre cose che il motore non aveva
-
-**L'appuntamento** (`ctx.waitUntil`). Il copione fa cominciare M3 alle `03:20` e M6 alle `14:00`,
-e la decisione presa con l'utente è che il blip porti **dove si aspetta**, non dove si comincia.
-Chi arriva all'incrocio alle tre del pomeriggio non può stare dodici minuti veri a guardare
-l'orologio: si mette lì e passa la notte. L'orologio si fa **girare**, non si sposta
-(`dayCycle.advance`), o il meteo all'alba sarebbe quello di mezzanotte — e la tendina nera è
-quella del futon, che è già il modo in cui questo gioco dice «sono passate delle ore».
-
-**L'inquadratura tenuta da una scena** (`camera.holdZoom`). Dalla cima della gru di M4 si deve
-vedere quanto è grande il porto. Una quota percorribile non c'è e non è questa la tappa che la
-aggiunge, ma la camera sa allargarsi — solo che **il giocatore riscrive il bersaglio a ogni
-frame** (`player.update`), quindi senza un blocco una missione non tiene un'inquadratura nemmeno
-per mezzo secondo.
-
-**La morte per copione** (`actors.die`). Oh Se-jung cade a metà della sparatoria e deve cadere
-anche se in quel momento non è a schermo: il suo pedone può essere stato despawnato mentre eri
-dall'altra parte del piazzale, e una morte che dipende da dove guardi non è una morte.
-
-## 4. Le due missioni e il raccordo
-
-**M3 · «Il turno di notte»** — dieci fasi, cinque pannelli. Un appuntamento alle quattro davanti a
-un 편의점 di Itaewon sotto l'acqua, due auto che non si incontrano mai, e un pedinamento a fari
-spenti fino a una torre di vetro di Gangnam. Dice **il fatto dell'Atto I** e lo dice piano: il
-백호파 non riscuote da 한성개발, la paga. Perderla non è un game over — il giro si ripete il
-martedì e il venerdì, quindi la berlina ripassa.
-
-**E il volume scende davvero.** Quando Kkachi dice «abbassa», il gioco abbassa la manopola vera
-del mixer — quella della radio e quella della musica — e **non la rialza**. È il pezzo di
-`00-soggetto.md` §6, ed è l'unica scena in cui stare zitti *è* la meccanica.
-
-**M4 · «Molo 7»** — otto fasi, dieci pannelli. Il registro della gru, l'agguato fra i container,
-la gru, la barca e le motovedette. Oh Se-jung muore male e **il gioco non fa un pannello**: si
-sente e basta (regola di tono — non aggiungerlo). La chiusura è il primo ribaltamento: `171 cm` su
-un referto, e una fotografia che non è specchiata come quella del funerale.
-
-**R1 · «Il tè freddo»** — una fase e tre pannelli, ed è **una missione come le altre**: un
-raccordo con un impianto suo sarebbe un secondo motore da mantenere per quattro scene. Quello che
-fa sta in una parola: Chun-sik dice «dice» invece di «diceva», e non lo corregge nessuno.
-
-Due personaggi nuovi a pixel: **Yoon Ha-eun** (i capelli raccolti sono la sua faccia: la crocchia
-esce dal profilo, ed è l'unica sagoma del cast che sborda dalla testa) e **Oh Se-jung** (i baffi
-grigi, su una riga che le espressioni non riscrivono).
-
-## 5. La continuità della cicatrice
-
-Il copione di M4 dice che nel ritratto del funerale la cicatrice sta a sinistra. **A schermo sta a
-destra** dal §5.28, ed è scritto nella griglia di `pixelkit` che quella stampa è la specchiata.
-Il pannello e il narratore dicono quello che si vede — sinistra e destra scambiate rispetto al
-copione — perché l'indizio deve reggere per chi *guarda*, e la cutscene iniziale è già a schermo
-da due tappe. Chi tocca `m4-7` guardi il pannello 11 dell'apertura prima di girare un `flip`.
+The criterion is the usual one: what holds for more than one mission lives in the engine, what knows the plot lives
+under `src/story/`.
 
 ---
 
-## Quello che questa tappa ha trovato a schermo, e non nel sorgente
+## 1. Tailing (`core/tail.js`)
 
-- **Le figure finivano sotto il riquadro delle battute.** Ha-eun, Oh Se-jung e tutti e due i
-  personaggi di R1 erano disegnati a figura intera con i piedi in fondo al pannello: il gradiente
-  del testo si prende il terzo basso, e di loro non si vedeva un pixel. Un pannello con tre
-  battute ha spazio per una faccia **sopra**, e per niente altro.
-- **Il riquadro delle battute può uscire dal pannello.** Cinque voci di Kkachi in una tavola sola
-  e la prima riga finiva **oltre il bordo di sopra**. La regola scritta in `08-domande-aperte.md`
-  vale davvero: se un pannello risulta pieno di testo si taglia la battuta — o, come qui, si
-  divide in due tavole, e il fruscio di tre secondi diventa il pannello quasi vuoto che il
-  copione voleva.
-- **La condensa era sotto il finestrino.** Un velo chiaro messo a occhio «lì vicino» al vetro di
-  `car()` non è un vetro appannato: è un vetro rotto con un pezzo di compensato al posto suo. La
-  finestra va calcolata dagli stessi numeri che usa `car()`.
-- **Una nuca senza spalle è un vaso.** `figure(..., 'back')` con un `crop` corto disegna la sola
-  sagoma dei capelli, e a schermo sembra un oggetto sul tavolo.
-- **Di notte una gru scura sparisce.** Sul piazzale del porto i tralicci vanno **più chiari** del
-  fondo, non più scuri.
-- **Un minimarket senza scaffali è un manifesto.** Un rettangolo chiaro appeso a un muro non è una
-  vetrina: servono la fascia dell'insegna sopra il vetro, i montanti, e qualcosa di scuro dentro.
+A rule with **two ends**: too far and you lose him, too close and he sees you. In between there's a wide band in
+which nothing happens, and that's where the player has to learn to stay — which is why the indicator isn't a bar that
+fills but **a slider between two red edges**: it says which way you're going wrong before it says by how much.
 
-E quattro difetti che **solo la scena di prova poteva vedere**, perché nel sorgente sono corretti:
+Two decisions that look like details and aren't:
 
-- **`ai.arrived` sopravvive alla fase.** La berlina che ritira la busta arriva *al minimarket*,
-  quindi il pedinamento la trovava già «arrivata» e finiva nel frame in cui cominciava.
-- **Un agguato che nasce quando la fase comincia non c'è quando arrivi.** Morire mandava sei
-  uomini a presidiare un piazzale vuoto: lo streaming se li portava via mentre eri in corsia, e al
-  ritorno la sparatoria si chiudeva da sola senza che tu avessi sparato un colpo. Adesso nasce
-  quando ci sei, e si mette in pausa quando ti allontani.
-- **Una lamiera toccata dal traffico non è una lamiera toccata da te.** Con `hp < maxHp` il
-  pedinamento saltava per un tamponamento fra due estranei dall'altra parte dell'incrocio.
-- **Il giocatore riscrive lo zoom a ogni frame**, quindi la camera della gru durava un frame.
+- **nothing resets suddenly.** Leaving the band fills a tank and coming back drains it, twice as fast. One missed
+  traffic light doesn't make a four-minute scene fail;
+- **what gets you noticed isn't just distance.** Headlights on at night, touching bodywork and sirens on you weigh as
+  much as sitting on his bumper, and they're the three things a player does without realising. The indicator names
+  them, because a failure that can't be seen on screen looks like a bug.
 
-## Poggia su
+The system **doesn't decide what failing means**: it raises the two tanks and sends `tailLost` or `tailSpotted` on the
+bus. In M3 “you've lost him” resets the phase; in M9 it might not even be a failure.
 
-Impianto delle missioni, fasi, blip e ripresa (§5.29) · itinerario sulla carta e A* sul grafo
-(§5.30) · 까치 e la `91.45` (§5.32) · guida AI del traffico (§5.10) · orologio, pioggia e frenata
-sul bagnato (§5.11) · porto, moli e barche (§5.9) · motovedette ed elicottero (§5.5) · risveglio
-in corsia (§5.16) · pannelli, `panelkit` e `pixelkit` (§5.28).
+**Why a car that actually arrives was needed.** Traffic chooses at random at each junction (§5.10): none of those
+drivers is going anywhere, and a tail behind someone turning at random isn't a scene. Now `traffic.spawnScripted` puts
+a story car on the road and `traffic.sendTo` gives it **a row of junctions** — the same A* that draws the route on
+the map (§5.30), computed once at departure. From then on the car doesn't search for anything: at each junction it
+takes the edge leading to the next node. All the rest of traffic still applies to it — traffic lights, safety
+distance, queues — and that's what makes it look like a car and not a rail.
 
-## Chiederebbe
+## 2. The carriable object (`core/carry.js`)
 
-- **Una quota percorribile**, che è l'unica cosa del copione di M4 che non si è potuta fare: sulla
-  gru non ci si sale, ci si arriva sotto.
-- **Una risposta diversa da Jo dopo M6** (le «visite che cambiano»), rimasta indietro dalla B.
-- **Un secondo oggetto trasportabile insieme al primo**, il giorno che una missione ne chiederà
-  due: oggi è uno, e per M4 basta.
+M2's three pledges were three boxes in a notebook: they couldn't be seen on you and couldn't be lost. That's fine for
+a shopping list and not fine for the **two papers from pier 7**, which are the evidence the act turns on and which
+you carry across half the port under fire.
+
+The whole difference is in one line: **a carriable object can be lost.** Dying or getting arrested leaves it on the
+ground where you were — nobody confiscates it, the uniform takes the arsenal (§5.16) and not a cargo register — and it
+never vanishes: disappearing would be a failure with nowhere to go and put it right. The point where it falls **isn't**
+where the player is when `respawn` arrives: by then they're already on the ward. It's the last good point where they
+were seen, which the system keeps updated every frame for that line alone.
+
+There's **one at a time**, like the blip and like tailing: two would mean an inventory, and this game doesn't have one.
+It's in the save (v6, two fields) and the HUD writes it under the mission title, not in a box of its own — outside a
+mission you don't carry any.
+
+## 3. Three things the engine didn't have
+
+**The appointment** (`ctx.waitUntil`). The script starts M3 at `03:20` and M6 at `14:00`, and the decision taken with
+the user is that the blip leads **where you're expected**, not where it starts. Whoever reaches the junction at three
+in the afternoon can't spend twelve real minutes staring at the clock: they settle there and the night passes. The
+clock is **run forward**, not moved (`dayCycle.advance`), or the weather at dawn would be midnight's — and the black
+curtain is the futon's, which is already the way this game says “hours have passed”.
+
+**The framing held by a scene** (`camera.holdZoom`). From the top of M4's crane you need to see how big the port is.
+There's no walkable height and this isn't the stage that adds one, but the camera can widen — except that **the player
+rewrites the target every frame** (`player.update`), so without a lock a mission can't hold a framing for even half a
+second.
+
+**Death by script** (`actors.die`). Oh Se-jung falls halfway through the shoot-out and must fall even if he isn't on
+screen at that moment: his pedestrian may have been despawned while you were on the other side of the forecourt, and a
+death that depends on where you're looking isn't a death.
+
+## 4. The two missions and the link
+
+**M3 · “The Night Shift”** — ten phases, five panels. An appointment at four in front of an Itaewon 편의점 in the
+rain, two cars that never meet, and a tail with headlights off up to a glass tower in Gangnam. It states **the fact of
+Act I** and states it quietly: the 백호파 doesn't collect from 한성개발, it pays it. Losing her isn't game over — the
+round repeats on Tuesdays and Fridays, so the saloon comes past again.
+
+**And the volume really drops.** When Kkachi says “Turn it down”, the game turns down the mixer's real knob — the
+radio's and the music's — and **doesn't turn it back up**. It's the piece from `00-soggetto.md` §6, and it's the only
+scene in which keeping quiet *is* the mechanic.
+
+**M4 · “Pier 7”** — eight phases, ten panels. The crane's register, the ambush among the containers, the crane, the
+boat and the patrol boats. Oh Se-jung dies badly and **the game doesn't make a panel of it**: you just hear it (tone
+rule — don't add one). The close is the first reversal: `171 cm` on a report, and a photograph that isn't mirrored
+like the one at the funeral.
+
+**R1 · “Cold Tea”** — one phase and three panels, and it's **a mission like the others**: a link with a system of its
+own would be a second engine to maintain for four scenes. What it does fits in one word: Chun-sik says “says” instead
+of “said”, and nobody corrects him.
+
+Two new pixel characters: **Yoon Ha-eun** (her tied-back hair is her face: the bun sticks out of the profile, and
+it's the only silhouette in the cast that breaks out of the head) and **Oh Se-jung** (the grey moustache, on a row the
+expressions don't rewrite).
+
+## 5. The continuity of the scar
+
+M4's script says that in the funeral portrait the scar is on the left. **On screen it's been on the right** since
+§5.28, and it's written in `pixelkit`'s grid that the print is the mirrored one. The panel and the narrator say what
+can be seen — left and right swapped compared with the script — because the clue has to hold for whoever *looks*, and
+the opening cutscene has been on screen for two stages already. Whoever touches `m4-7` should look at panel 11 of the
+opening before turning a `flip`.
+
+---
+
+## What this stage found on screen, and not in the source
+
+- **The figures ended up under the dialogue box.** Ha-eun, Oh Se-jung and both of R1's characters were drawn full
+  length with their feet at the bottom of the panel: the text gradient takes the lower third, and not a pixel of them
+  could be seen. A panel with three lines has room for a face **above**, and for nothing else.
+- **The dialogue box can spill out of the panel.** Five Kkachi lines in a single plate and the first line ended up
+  **beyond the top edge**. The rule written in `08-domande-aperte.md` really holds: if a panel turns out full of text
+  the line is cut — or, as here, it's split into two plates, and the three seconds of static become the almost empty
+  panel the script wanted.
+- **The condensation was below the car window.** A light veil placed by eye “near” `car()`'s glass isn't a
+  misted-up window: it's a broken window with a piece of plywood in its place. The window has to be computed from the
+  same numbers `car()` uses.
+- **The back of a head without shoulders is a vase.** `figure(..., 'back')` with a short `crop` draws only the hair's
+  silhouette, and on screen it looks like an object on the table.
+- **At night a dark crane disappears.** On the port forecourt the lattices must be **lighter** than the background,
+  not darker.
+- **A convenience store without shelves is a poster.** A light rectangle hung on a wall isn't a shop window: it needs
+  the sign band above the glass, the mullions, and something dark inside.
+
+And four defects that **only the test scene could see**, because in the source they're correct:
+
+- **`ai.arrived` survives the phase.** The saloon collecting the envelope arrives *at the convenience store*, so the
+  tail found it already “arrived” and ended in the frame it started.
+- **An ambush spawned when the phase starts isn't there when you arrive.** Dying sent six men to guard an empty
+  forecourt: streaming took them away while you were on the ward, and on your return the shoot-out closed by itself
+  without you firing a shot. Now it spawns when you're there, and pauses when you move away.
+- **Bodywork touched by traffic isn't bodywork touched by you.** With `hp < maxHp` the tail broke because of a
+  collision between two strangers on the other side of the junction.
+- **The player rewrites the zoom every frame**, so the crane camera lasted one frame.
+
+## Relies on
+
+Mission system, phases, blips and resuming (§5.29) · route on the map and A* on the graph (§5.30) · 까치 and `91.45`
+(§5.32) · traffic AI driving (§5.10) · clock, rain and wet braking (§5.11) · port, piers and boats (§5.9) · patrol
+boats and helicopter (§5.5) · waking up on the ward (§5.16) · panels, `panelkit` and `pixelkit` (§5.28).
+
+## Would need
+
+- **A walkable height**, which is the only thing in M4's script that couldn't be done: you don't climb the crane, you
+  get to the bottom of it.
+- **A different answer from Jo after M6** (the “visits that change”), left behind from B.
+- **A second carriable object alongside the first**, the day a mission asks for two: today there's one, and for M4
+  that's enough.
