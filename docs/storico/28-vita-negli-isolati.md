@@ -1,119 +1,111 @@
-# Vita negli isolati
+# Life in the blocks
 
-> §5.39 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.39 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.39 — Tappa T9b del rework: parchi, campi, marciapiedi e moli smettono di essere tutti uguali
+### 5.39 — Stage T9b of the rework: parks, fields, pavements and piers stop all being the same
 
-L'audit della mappa aveva misurato il problema: un parco aveva 14-18 prop di 1,5-4,5 tipi
-(alberi, un sentiero, qualche cono), tutti identici; Jeju e Busan avevano 95 e 30 blocchi
-`park`/`rural` senza un edificio; Busan aveva 9 tipi di prop contro i 21 di Seoul e 0,29
-insegne per edificio contro 1,11; i docks di Seoul erano capannoni senza una parola scritta.
-Questa tappa aggiunge **vita** senza toccare la forma di niente.
+The map audit had measured the problem: a park had 14–18 props of 1.5–4.5 types (trees, a path, a few cones), all
+identical; Jeju and Busan had 95 and 30 `park`/`rural` blocks with no building; Busan had 9 prop types against
+Seoul's 21 and 0.29 signs per building against 1.11; Seoul's docks were sheds without a single written word. This
+stage adds **life** without changing the shape of anything.
 
-**Il vincolo che governa tutto.** La maglia di Seoul non si tocca e l'rng principale
-(`new Rng(20260730)`) non consuma un numero in più. Quindi tutto gira in **un passo in coda**,
-`vitaNegliIsolati(city)` in `src/world/blocklife.js`, chiamato da `regions.createRegion` **dopo**
-`reindex` (accessi metro, stalli e negozi sono già al loro posto) e con rng suoi: **uno per
-blocco**, derivato dalla posizione (`blockRng`), non dall'ordine di visita. Prima/dopo
-identici: `stats.blocks/nodes/edges`, hash di `shops`, `garages`, `turfs`, fermate, accessi
-metro, ospedali, blocchi, nodi e `traffic.parkingSpots` (90). Cambiano solo `buildings` e `props`,
-e il passo lascia `stats.base` con i valori di prima e `stats.vita` con quanto ha aggiunto.
+**The constraint that governs everything.** Seoul's grid isn't touched and the main rng (`new Rng(20260730)`)
+doesn't consume a single extra number. So everything runs in **one trailing pass**, `vitaNegliIsolati(city)` in
+`src/world/blocklife.js`, called by `regions.createRegion` **after** `reindex` (metro entrances, parking bays and
+shops are already in place) and with its own rngs: **one per block**, derived from the position (`blockRng`), not
+from the order of visit. Before/after identical: `stats.blocks/nodes/edges`, hash of `shops`, `garages`, `turfs`,
+stops, metro entrances, hospitals, blocks, nodes and `traffic.parkingSpots` (90). Only `buildings` and `props`
+change, and the pass leaves `stats.base` with the old values and `stats.vita` with what it added.
 
-**Riusabile.** Nessuna funzione conosce una regione: lavorano su qualunque blocco di
-qualunque `city`. Quello che dipende dalla regione è una tabella di pesi (`RURAL_THEMES`) e le
-parole delle insegne (`REGION_WORDS`). Quando T9d rifarà Busan e Jeju e T9c popolerà la campagna
-basta che i loro blocchi abbiano `type`, `fields` e `yards` come oggi.
+**Reusable.** No function knows about a region: they work on any block of any `city`. What depends on the region is
+a table of weights (`RURAL_THEMES`) and the sign words (`REGION_WORDS`). When T9d redoes Busan and Jeju and T9c
+populates the countryside, it's enough that their blocks have `type`, `fields` and `yards` as today.
 
-#### Cosa fa
+#### What it does
 
-- **Parchi** (`type: 'park'`): ogni blocco sceglie una tipologia compatibile con la sua taglia —
-  stagno con sponde e ninfee, campo da basket o da calcio con linee e recinto, 정자 su piazzale,
-  area giochi (altalena, scivolo, altalena a bilico) con sabbiera e recinto, mercato all'aperto
-  (bancarelle a telone che si guardano, tavoli 평상 e ombrelloni), orti urbani, piazzale con
-  panchine e fioriere, e il bosco di sempre (con cespugli e massi) come ripiego. La scelta è
-  pesata e **scoraggia la tipologia dei vicini** entro 900 px: due parchi accanto non sono uguali.
-- **Campagna** (`type: 'rural'`, per appezzamento di `block.fields`): frutteto (mandarini a Jeju,
-  peri e cachi altrove), serre 비닐하우스, cascina con aia, stoppia con balle 곤포, pascolo
-  recintato con abbeveratoi, risaia con le piantine in fila. Ogni blocco ha un tema dominante
-  (pesi per regione) e una quota di appezzamenti diversi.
-- **Moli** (`dock`, `port`): insegne sui magazzini che non ne avevano (parole di porto), fasce a
-  righe davanti ai portoni, **gru a portale** sul lato che guarda l'acqua (`harborcrane`, mai
-  `crane`: M4 cerca il `crane` più vicino al molo e spostarlo sposterebbe la missione), container
-  impilati nei vuoti del reticolo originale (anche di traverso), muletti, carrelli, gru mobile,
-  pallet e casse.
-- **Arredo urbano** lungo i bordi degli isolati: idranti, cestini, panchine, fermate, distributori,
-  chioschi con insegna in hangul, cassette della posta, rastrelliere, fioriere, barriere. Seoul è
-  il riferimento: la densità di arredo per 1000 px di marciapiede si misura (`furnitureDensity`) e
-  le altre regioni ricevono arredo in proporzione al loro deficit. Seoul non riceve arredo.
-- **Insegne** (`addSigns`): stessa idea, sul numero di insegne per edificio; un palazzo sulla
-  strada ne porta fino a due, uno nel cortile una. Parole di Seoul più quelle della regione
-  (돼지국밥, 밀면, 횟집 a Busan; 흑돼지, 감귤, 해녀 a Jeju).
+- **Parks** (`type: 'park'`): each block chooses a type compatible with its size — a pond with banks and water
+  lilies, a basketball or football pitch with lines and a fence, a 정자 on a forecourt, a playground (swing,
+  slide, seesaw) with a sandpit and fence, an open-air market (tarpaulin stalls facing each other, 평상 tables and
+  parasols), urban allotments, a forecourt with benches and planters, and the usual wood (with bushes and
+  boulders) as a fallback. The choice is weighted and **discourages the neighbours' type** within 900 px: two
+  adjacent parks aren't the same.
+- **Countryside** (`type: 'rural'`, per plot of `block.fields`): orchard (tangerines in Jeju, pears and persimmons
+  elsewhere), 비닐하우스 greenhouses, a farmhouse with a yard, stubble with 곤포 bales, fenced pasture with
+  troughs, rice paddies with seedlings in rows. Each block has a dominant theme (weights per region) and a share
+  of different plots.
+- **Piers** (`dock`, `port`): signs on warehouses that had none (port words), striped bands in front of the doors,
+  **gantry cranes** on the side facing the water (`harborcrane`, never `crane`: M4 looks for the `crane` nearest
+  the pier and moving it would move the mission), containers stacked in the gaps of the original grid (some
+  crosswise), forklifts, trolleys, a mobile crane, pallets and crates.
+- **Street furniture** along the edges of the blocks: hydrants, bins, benches, bus stops, vending machines, kiosks
+  with a hangul sign, post boxes, bike racks, planters, barriers. Seoul is the reference: furniture density per
+  1,000 px of pavement is measured (`furnitureDensity`) and the other regions get furniture in proportion to their
+  shortfall. Seoul gets none.
+- **Signs** (`addSigns`): the same idea, on the number of signs per building; a building on the street carries up
+  to two, one in the yard one. Seoul's words plus the region's (돼지국밥, 밀면, 횟집 in Busan; 흑돼지, 감귤, 해녀 in
+  Jeju).
 
-#### Dove vive cosa
+#### Where things live
 
-- **Pittura piatta** (stagni, campi, piazzali, orti, recinti, risaie, strisce): `block.decor`,
-  disegnata da `src/render/blockdecor.js` **dentro il tile del terreno** (un solo gancio in
-  `ground.js`). Costo per frame: zero. Se un blocco ha `decor` il sentiero generico del parco non
-  si disegna (lo disegna la tipologia).
-- **Prop nuovi** in `src/render/sprites.js` (`getPropSprite`): `stall`, `parasol`, `pavilion`,
-  `swing`, `slide`, `seesaw`, `hoop`, `goal`, `bush`, `rock`, `hay`, `orchard`, `forklift`,
-  `trolley`, `bikerack`, `planter`, `mailbox`, `bedplat`, `trough`, `harborcrane`, `mobilecrane`.
-  Guardati ingranditi con `sprite.mjs`. I prop del passo portano `life: true`.
-- **Edifici nuovi** (serre, cascine, container): `ctx.addBuilding`, con `elev` calcolata e
-  inseriti negli indici; hanno `edges: []`, quindi non diventano mai negozi.
+- **Flat paint** (ponds, fields, forecourts, allotments, fences, rice paddies, stripes): `block.decor`, drawn by
+  `src/render/blockdecor.js` **inside the ground tile** (a single hook in `ground.js`). Per-frame cost: zero. If a
+  block has `decor` the park's generic path isn't drawn (the type draws it).
+- **New props** in `src/render/sprites.js` (`getPropSprite`): `stall`, `parasol`, `pavilion`, `swing`, `slide`,
+  `seesaw`, `hoop`, `goal`, `bush`, `rock`, `hay`, `orchard`, `forklift`, `trolley`, `bikerack`, `planter`,
+  `mailbox`, `bedplat`, `trough`, `harborcrane`, `mobilecrane`. Looked at enlarged with `sprite.mjs`. The pass's
+  props carry `life: true`.
+- **New buildings** (greenhouses, farmhouses, containers): `ctx.addBuilding`, with `elev` computed and inserted
+  into the indices; they have `edges: []`, so they never become shops.
 
-#### Cosa il passo rispetta (e come)
+#### What the pass respects (and how)
 
-`makeCtx` costruisce una griglia di **zone vietate**: porte dei negozi (40 px), accessi metro
-(+44) e punti d'arrivo, fermate, officine, ospedali, landmark, piazzole di aerei e barche,
-strisce pedonali, scale, **tutte le posizioni possibili degli stalli di parcheggio** (la stessa
-formula di `traffic.collectParkingSpots`, senza il 60% di probabilità) e il **centro** (il 56%) di
-ogni cortile di banda: lì si sgombra e si resta sei secondi (§5.31), sui margini l'arredo può
-stare. Fuori da lì: niente acqua, niente carreggiata (`rectIntersectsRoad`), niente
-sovrapposizione con edifici e prop esistenti. Gli indici (`propGrid`, `solidGrid`) si rifanno
-alla fine (`rebuildIndices`) perché il passo **toglie** anche prop: gli alberi sotto una
-tipologia e i condizionatori dei cortili di Jeju finiti in mezzo ai campi.
+`makeCtx` builds a grid of **forbidden zones**: shop doors (40 px), metro entrances (+44) and arrival points, bus
+stops, garages, hospitals, landmarks, plane and boat stands, pedestrian crossings, stairs, **every possible
+position of the parking bays** (the same formula as `traffic.collectParkingSpots`, without the 60% probability) and
+the **centre** (56%) of every gang yard: that's where you clear and stay six seconds (§5.31), on the margins
+furniture can go. Beyond that: no water, no carriageway (`rectIntersectsRoad`), no overlap with existing buildings
+and props. The indices (`propGrid`, `solidGrid`) are rebuilt at the end (`rebuildIndices`) because the pass also
+**removes** props: the trees under a type and the Jeju yards' air-conditioning units that ended up in the middle
+of the fields.
 
-I prop **solidi** nuovi sono pochi e piccoli (bancarelle in un mercato di parco, balle, silo,
-chioschi e distributori): sul marciapiede l'arredo nuovo è quasi tutto non solido, perché la
-corsia dei pedoni sta a `SIDEWALK × 0,78` dal bordo e un prop solido di raggio 12 la chiude.
+The new **solid** props are few and small (stalls in a park market, bales, silos, kiosks and vending machines): on
+the pavement the new furniture is almost all non-solid, because the pedestrian lane is at `SIDEWALK × 0.78` from the
+edge and a solid prop with a radius of 12 blocks it.
 
-#### Misure (prima → dopo)
+#### Measurements (before → after)
 
-Stesso harness dell'audit, sul codice di partenza e sul nuovo, stesse coordinate (M01 Jeju
-interno, M02 Jeju sud, M03/M04/M14 Busan est e nord-est, M05 docks ovest di Seoul, M12 Jeju est).
+The same harness as the audit, on the starting code and on the new one, same coordinates (M01 Jeju interior, M02
+Jeju south, M03/M04/M14 Busan east and north-east, M05 Seoul's west docks, M12 Jeju east).
 
-| Regione | Tipi di prop | Prop | Insegne / edificio |
+| Region | Prop types | Props | Signs / building |
 | --- | --- | --- | --- |
-| Seoul | 21 → **37** | 1987 → 2422 | 1,13 → 1,07 |
-| Busan | 9 → **35** | 1456 → 2214 | 0,29 → **0,62** |
-| Jeju | 15 → **33** | 1376 → 1390 | 0,99 → 0,96 |
+| Seoul | 21 → **37** | 1,987 → 2,422 | 1.13 → 1.07 |
+| Busan | 9 → **35** | 1,456 → 2,214 | 0.29 → **0.62** |
+| Jeju | 15 → **33** | 1,376 → 1,390 | 0.99 → 0.96 |
 
-Le insegne per edificio di Seoul e Jeju scendono di pochissimo perché il passo aggiunge edifici
-(serre, cascine, container) e non vi mette insegne; il numero assoluto di insegne sale. Seoul
-totale: `buildings` 1958 → 2126, `props` 4847 → 6054 su tutta la Corea; **blocchi, nodi, archi,
-negozi (509), officine, cortili, fermate, accessi metro, ospedali e stalli (90) identici**.
+Signs per building in Seoul and Jeju drop very slightly because the pass adds buildings (greenhouses, farmhouses,
+containers) and puts no signs on them; the absolute number of signs goes up. Seoul total: `buildings` 1,958 →
+2,126, `props` 4,847 → 6,054 across the whole of Korea; **blocks, nodes, edges, shops (509), garages, yards, stops,
+metro entrances, hospitals and bays (90) identical**.
 
-Costo: nessun costo per frame nuovo (la pittura piatta è nel tile). Mediana di `scene.render`
-in JS, camera ferma a zoom 1, due giri a testa: Hongdae 2,2-2,5 → 2,2-2,9 ms; docks di Seoul
-1,2 → 1,6-1,8; parchi di Seoul 0,8 → 1,2-1,6; Busan est 2,0-2,3 → 2,2-2,4; Jeju 0,9-1,0 → 0,9-1,6.
-Il costo è quello dei prop in più nel campo visivo (docks 88 → 138). I fps misurati a occhio con
-`requestAnimationFrame` oscillano fra 15 e 60 su questa macchina condivisa, prima e dopo allo stesso
-modo: non dicono niente. Verifiche: `korea-census` invariato (Jeju 0 raggiungibili), `impianto-campagna`,
-`missioni-run` e `atto-1` `[]`, `walkers-census` senza pedoni piantati (`piantati: 0`; `dentroLamiera`
-147 prima, 146 dopo: è il difetto che c'era già, vedi backlog), censimento del traffico fianco a
-fianco nel rumore (una sola coppia: urti/min 25 e 33, flusso mediano 3793 e 3240).
+Cost: no new per-frame cost (the flat paint is in the tile). Median of `scene.render` in JS, camera still at zoom 1,
+two runs each: Hongdae 2.2–2.5 → 2.2–2.9 ms; Seoul docks 1.2 → 1.6–1.8; Seoul parks 0.8 → 1.2–1.6; Busan east
+2.0–2.3 → 2.2–2.4; Jeju 0.9–1.0 → 0.9–1.6. The cost is that of the extra props in the field of view (docks 88 →
+138). The fps measured by eye with `requestAnimationFrame` swing between 15 and 60 on this shared machine, before
+and after in the same way: they say nothing. Checks: `korea-census` unchanged (Jeju 0 reachable),
+`impianto-campagna`, `missioni-run` and `atto-1` `[]`, `walkers-census` with no stuck pedestrians (`piantati: 0`;
+`dentroLamiera` 147 before, 146 after: it's the defect that was already there, see backlog), side-by-side traffic
+census within the noise (a single pair: collisions/min 25 and 33, median flow 3,793 and 3,240).
 
-#### Trappole nate qui
+#### Traps born here
 
-- **`queryRect` della griglia restituisce i candidati delle celle, non solo chi sovrappone**: un
-  controllo «c'è un edificio in questo rettangolo?» va rifatto a mano sul risultato
-  (`ctx.hasSolid`). Il primo giro mi aveva fatto credere che i blocchi rurali di Jeju fossero già
-  pieni di edifici.
-- **I `rural` di Jeju portano `ac_unit` solidi dai cortili** (`decorateYards`): contarli come
-  «c'è già qualcosa» saltava i due terzi dei campi. Nei campi si tolgono.
-- **Un `turf` può coprire tutto il piazzale di un molo** (il porto di Incheon): se la zona vietata
-  è l'intero cortile, il molo non riceve niente. Si vieta il centro.
-- **Il numero di insegne per edificio non può salire sopra una soglia con una sola insegna per
-  facciata**: Busan ha solo 364 edifici su 815 con un lato strada, quasi tutti già con insegna.
-  Per avvicinarsi a Seoul servono la seconda insegna e quelle sui palazzi del cortile.
+- **The grid's `queryRect` returns the cells' candidates, not only what overlaps**: a check “is there a building in
+  this rectangle?” has to be redone by hand on the result (`ctx.hasSolid`). The first pass had made me believe
+  Jeju's rural blocks were already full of buildings.
+- **Jeju's `rural` blocks carry solid `ac_unit`s from the yards** (`decorateYards`): counting them as “there's
+  already something” skipped two thirds of the fields. In the fields they're removed.
+- **A `turf` can cover a pier's whole forecourt** (the port of Incheon): if the forbidden zone is the entire yard,
+  the pier gets nothing. The centre is forbidden instead.
+- **The number of signs per building can't go above a threshold with only one sign per façade**: Busan has only 364
+  buildings out of 815 with a side on the street, almost all already with a sign. Getting close to Seoul needs the
+  second sign and the ones on the yard buildings.
