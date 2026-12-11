@@ -1276,38 +1276,72 @@ export function getPropSprite(p) {
         g.fillRect(6, 16, w - 12, h - 22);
       });
     case 'metro_entrance':
-      return sprite(key, 86, 58, (g, w, h) => {
-        // Vano della scala: profondo, a gradini, con parapetti azzurri e totem M.
-        g.fillStyle = 'rgba(7,13,18,0.92)';
-        roundRect(g, 5, 9, w - 18, h - 14, 5); g.fill();
-        const stair = g.createLinearGradient(0, 12, 0, h - 7);
-        stair.addColorStop(0, '#151c22');
-        stair.addColorStop(1, '#6c7983');
-        g.fillStyle = stair;
-        roundRect(g, 12, 14, w - 34, h - 24, 3); g.fill();
-        g.fillStyle = 'rgba(235,242,248,0.26)';
-        for (let y = 18; y < h - 11; y += 6) g.fillRect(15, y, w - 40, 2);
-        g.strokeStyle = p.accent || '#54d7ff';
-        g.lineWidth = 3;
-        g.beginPath();
-        g.moveTo(9, 10); g.lineTo(9, h - 6);
-        g.moveTo(w - 19, 10); g.lineTo(w - 19, h - 6);
-        g.stroke();
-        // Totem verticale, leggibile anche quando l'accesso è lontano.
-        g.fillStyle = '#176ca1';
-        roundRect(g, w - 18, 1, 17, 40, 4); g.fill();
-        g.strokeStyle = '#bfefff';
-        g.lineWidth = 1.4;
-        g.stroke();
-        g.fillStyle = '#ffffff';
-        g.font = '900 15px system-ui, sans-serif';
-        g.textAlign = 'center';
-        g.fillText('M', w - 9.5, 18);
-        g.font = '800 6px system-ui, sans-serif';
-        g.fillText('지하철', w - 9.5, 29);
-        g.fillStyle = '#ffd33f';
-        g.fillRect(w - 15, 33, 11, 3);
+      // Pensilina di vetro sopra la scala, vista dall'alto: telaio d'acciaio, vetro
+      // verde-acqua con le centine, i gradini che scendono sotto. Nel riferimento
+      // dello sprite la strada è in basso e la bocca della scala a sinistra.
+      return sprite(key, 78, 40, (g, w, h) => {
+        const x0 = 2, y0 = 2, cw = w - 4, ch = h - 4;
+        // Vano: i gradini, chiari in cima e sempre più scuri verso il fondo che scende.
+        const st = g.createLinearGradient(x0, 0, x0 + cw, 0);
+        st.addColorStop(0, '#b3b8bd');
+        st.addColorStop(0.35, '#6f777e');
+        st.addColorStop(1, '#141a1f');
+        g.fillStyle = st;
+        g.fillRect(x0, y0 + 3, cw - 3, ch - 6);
+        g.fillStyle = 'rgba(0,0,0,0.4)';
+        for (let x = x0 + 3; x < x0 + cw - 6; x += 4.5) g.fillRect(x, y0 + 3, 1.4, ch - 6);
+        // Muretto di granito sui tre lati chiusi: la bocca, a sinistra, resta aperta.
+        g.fillStyle = '#9a9ea2';
+        g.fillRect(x0, y0, cw, 3.5);
+        g.fillRect(x0, y0 + ch - 3.5, cw, 3.5);
+        g.fillRect(x0 + cw - 4, y0, 4, ch);
+        g.fillStyle = 'rgba(0,0,0,0.3)';
+        g.fillRect(x0, y0 + 3.5, cw - 4, 1);
+        // Corrimano gialli ai due lati della scala.
+        g.fillStyle = '#e8c33a';
+        g.fillRect(x0 + 3, y0 + 6, cw - 9, 1.6);
+        g.fillRect(x0 + 3, y0 + ch - 7.6, cw - 9, 1.6);
+        // Pensilina: copre la scala dal secondo gradino in giù, la bocca resta scoperta.
+        const gx = x0 + 15, gw = cw - 15;
+        g.fillStyle = 'rgba(120,190,185,0.38)';
+        roundRect(g, gx, y0 - 1, gw, ch + 2, 5); g.fill();
+        const sh = g.createLinearGradient(0, y0, 0, y0 + ch);
+        sh.addColorStop(0, 'rgba(255,255,255,0.35)');
+        sh.addColorStop(0.45, 'rgba(255,255,255,0.05)');
+        sh.addColorStop(1, 'rgba(0,0,0,0.12)');
+        g.fillStyle = sh;
+        roundRect(g, gx, y0 - 1, gw, ch + 2, 5); g.fill();
+        g.strokeStyle = '#3d454c';
+        g.lineWidth = 1.8;
+        roundRect(g, gx, y0 - 1, gw, ch + 2, 5); g.stroke();
+        g.lineWidth = 1;
+        for (let x = gx + 8; x < gx + gw - 3; x += 8) {
+          g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + ch); g.stroke();
+        }
+        g.beginPath(); g.moveTo(gx, y0 + ch / 2); g.lineTo(gx + gw, y0 + ch / 2); g.stroke();
+        // Fascia della linea sul bordo d'ingresso della pensilina.
+        g.fillStyle = p.accent || '#54d7ff';
+        g.fillRect(gx - 1, y0, 3, ch);
       });
+    case 'metro_sign': {
+      // Il palo col pallino della linea: è la cosa che si riconosce da lontano, e si
+      // disegna sempre diritto, qualunque sia il verso della scala.
+      const label = p.word || 'M';
+      return sprite(key, 22, 30, (g, w, h) => {
+        g.fillStyle = '#2b3036';
+        roundRect(g, 1, 1, w - 2, h - 2, 4); g.fill();
+        g.fillStyle = p.accent || '#54d7ff';
+        g.beginPath(); g.arc(w / 2, 10, 7.5, 0, 6.2832); g.fill();
+        g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = '#ffffff';
+        g.font = `900 ${label.length > 1 ? 7 : 10}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(label, w / 2, 10.5);
+        g.font = '800 5.5px system-ui, sans-serif';
+        g.fillText('지하철', w / 2, 23);
+      });
+    }
     case 'busstop':
       return sprite(key, 54, 22, (g, w, h) => {
         g.fillStyle = 'rgba(180,200,220,0.35)';
