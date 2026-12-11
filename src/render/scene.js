@@ -656,6 +656,7 @@ export class Scene {
     // Tetto
     const rx = b.x + ox;
     const ry = b.y + oy;
+    if (b.style === 'hanok') { drawHanokRoof(ctx, b, rx, ry); return; }
     ctx.fillStyle = b.roofColor;
     ctx.fillRect(rx, ry, b.w, b.h);
     if (b.style !== 'tower' && b.style !== 'hill' && b.style !== 'greenhouse' && !b.isBelt) {
@@ -1542,4 +1543,59 @@ function hexGlow(hex, a) {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   return `rgba(${r},${g},${b},${a})`;
+}
+
+/**
+ * Tetto di un hanok (§5.52): gronda che sporge, file di coppi che scendono dal
+ * colmo e il colmo chiaro con le punte rialzate. Niente condizionatori né
+ * serbatoi: è la sagoma del tetto a dire che casa è.
+ */
+function drawHanokRoof(ctx, b, rx, ry) {
+  const o = 5;
+  const along = b.w >= b.h;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(rx - o + 2, ry - o + 3, b.w + o * 2, b.h + o * 2);
+  ctx.fillStyle = b.roofColor;
+  ctx.beginPath();
+  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
+  ctx.clip();
+  ctx.lineWidth = 1.4;
+  const len = along ? b.w + o * 2 : b.h + o * 2;
+  for (let t = 3; t < len; t += 4.5) {
+    ctx.strokeStyle = (t / 4.5) % 2 < 1 ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.09)';
+    ctx.beginPath();
+    if (along) { ctx.moveTo(rx - o + t, ry - o); ctx.lineTo(rx - o + t, ry + b.h + o); }
+    else { ctx.moveTo(rx - o, ry - o + t); ctx.lineTo(rx + b.w + o, ry - o + t); }
+    ctx.stroke();
+  }
+  // Falde: quella verso il sole più chiara.
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  if (along) ctx.fillRect(rx - o, ry - o, b.w + o * 2, b.h / 2 + o);
+  else ctx.fillRect(rx - o, ry - o, b.w / 2 + o, b.h + o * 2);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rx - o, ry - o, b.w + o * 2, b.h + o * 2, 6);
+  ctx.stroke();
+  const cx = rx + b.w / 2;
+  const cy = ry + b.h / 2;
+  const half = (along ? b.w : b.h) / 2 - 2;
+  ctx.fillStyle = '#d8d4c8';
+  if (along) ctx.fillRect(cx - half, cy - 2.5, half * 2, 5);
+  else ctx.fillRect(cx - 2.5, cy - half, 5, half * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  if (along) ctx.fillRect(cx - half, cy + 1.5, half * 2, 1);
+  else ctx.fillRect(cx + 1.5, cy - half, 1, half * 2);
+  ctx.fillStyle = '#e8e4d8';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    if (along) ctx.arc(cx + s * half, cy, 3.6, 0, 6.2832);
+    else ctx.arc(cx, cy + s * half, 3.6, 0, 6.2832);
+    ctx.fill();
+  }
 }

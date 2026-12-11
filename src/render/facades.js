@@ -136,6 +136,37 @@ function drawStone(g, cols, rows, variant) {
 }
 
 /**
+ * Hanok (한옥): intonaco chiaro fra pilastri di legno scuro, zoccolo di pietra e
+ * finestre di carta a graticcio. La riga 0 della texture è il piede del muro.
+ */
+function drawHanok(g, cols, rows, variant) {
+  const plinth = FTH * 0.14;
+  g.fillStyle = 'rgba(70,66,60,0.75)';
+  g.fillRect(0, 0, FTW, plinth);
+  g.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let x = (variant * 7) % 13; x < FTW; x += 13) g.fillRect(x, 1, 10, plinth - 3);
+  g.fillStyle = 'rgba(78,52,32,0.9)';
+  g.fillRect(0, FTH - FTH * 0.12, FTW, FTH * 0.07);
+  const bays = Math.max(2, cols + 1);
+  const bw = FTW / bays;
+  for (let i = 0; i < bays; i++) {
+    const x0 = i * bw;
+    g.fillStyle = 'rgba(78,52,32,0.92)';
+    g.fillRect(x0, plinth, Math.max(2, bw * 0.08), FTH - plinth - FTH * 0.05);
+    if ((i + variant) % 3 === 2) continue;
+    const wx = x0 + bw * 0.22;
+    const ww = bw * 0.6;
+    const wy = plinth + FTH * 0.16;
+    const wh = FTH * 0.42;
+    g.fillStyle = 'rgba(238,228,200,0.85)';
+    g.fillRect(wx, wy, ww, wh);
+    g.fillStyle = 'rgba(90,64,40,0.55)';
+    for (let k = 1; k < 4; k++) g.fillRect(wx + (ww * k) / 4, wy, 1, wh);
+    for (let k = 1; k < 4; k++) g.fillRect(wx, wy + (wh * k) / 4, ww, 1);
+  }
+}
+
+/**
  * Serra (비닐하우스): telo di plastica teso su centine. Non ha finestre né porte —
  * ed è proprio l'assenza di aperture a farla leggere come una serra e non come un
  * capannone basso.
@@ -258,6 +289,7 @@ export function facadeTexture(style, cols, rows, variant) {
     case 'panel': drawWindowGrid(g, cols, rows, variant, { mw: 0.72, mh: 0.42, band: true, skip: 4 }); break;
     case 'brick': drawBrick(g, cols, rows, variant); break;
     case 'stone': drawStone(g, cols, rows, variant); break;
+    case 'hanok': drawHanok(g, cols, rows, variant); break;
     case 'warehouse': drawWarehouse(g, cols, rows, variant); break;
     case 'greenhouse': drawGreenhouse(g, cols, rows, variant); break;
     case 'container': drawContainer(g, cols, rows, variant); break;
@@ -359,6 +391,7 @@ export function facadeLights(style, cols, rows, variant) {
     case 'panel': litWindows(make(), cols, rows, variant, { mw: 0.72, mh: 0.42, skip: 4, lit: 58 }); break;
     case 'brick': litWindows(make(), cols, rows, variant, { mw: 0.44, mh: 0.42, skip: 10, lit: 44 }); break;
     case 'stone': litWindows(make(), cols, rows, variant, { mw: 0.36, mh: 0.38, skip: 12, lit: 40 }); break;
+    case 'hanok': litWindows(make(), cols, rows, variant, { mw: 0.6, mh: 0.42, skip: 3, lit: 36 }); break;
     case 'warehouse': litWarehouse(make()); break;
     case 'greenhouse': litGreenhouse(make()); break;
     case 'tower': litTower(make()); break;

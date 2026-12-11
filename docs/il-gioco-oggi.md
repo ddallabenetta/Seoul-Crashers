@@ -70,6 +70,14 @@ mare o in volo. Ogni fermata ha una scala solida sul marciapiede e si attraversa
 tornelli e banchina a piedi; la tratta interurbana adesso è una comodità, non l'unica via.
 Traffico e pedoni restano streaming.
 
+**Fra le città c'è un paese** (§5.52): la campagna ha i suoi biomi — risaie e serre nel Honam, meleti
+attorno ad Andong, pinete e creste sui Taebaek, la piana di marea lungo la costa ovest, le terrazze di tè di
+Boseong — e dieci paesi: Wonju, Gangneung, Daejeon e Jeonju sono cittadine con negozi e incroci a semaforo,
+Pyeongchang, Icheon, Cheonan, Andong, Buan e Boseong villaggi di case basse con l'orto, alcuni di hanok.
+Li legano sedici provinciali curve, che escono da quattro vicoli ciechi di Seoul e si innestano sulla
+Gyeongbu in quattro punti (Cheonan, Icheon, Daejeon, Andong): si esce da Seoul per i campi e si rientra in
+autostrada più avanti, o si sale al passo di Daegwallyeong e si scende sul Mar dell'Est a Gangneung.
+
 **E la Corea ha dei fatti, non solo delle cose** (§5.26). All'aeroporto si decolla e si atterra,
 sul fiume c'è chi naviga, nei campi si lavora fino a sera e poi si rincasa, sui marciapiedi si
 formano capannelli in cui uno parla per volta — e ogni tanto qualcuno rapina una vetrina o porta
