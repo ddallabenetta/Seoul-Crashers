@@ -1,46 +1,46 @@
-// I personaggi dei pannelli, in pixel art.
+// The panels' characters, in pixel art.
 //
-// Decisione presa con l'utente: nei pannelli i soggetti devono **vedersi e essere
-// riconoscibili**, non essere sagome intercambiabili. Lo stile è quello del
-// riferimento del progetto (*GTA: Chinatown Wars*): pixel grossi, pochi colori,
-// nessuna interpolazione. Vale il vincolo di sempre — nessun asset, tutto generato
-// da codice — con la stessa cache offscreen di `sprites.js`.
+// Decision taken with the user: in the panels the subjects must **be visible and
+// recognisable**, not interchangeable silhouettes. The style is the project's
+// reference (*GTA: Chinatown Wars*): chunky pixels, few colours,
+// no interpolation. The usual constraint applies — no assets, everything generated
+// by code — with the same offscreen cache as `sprites.js`.
 //
-// **Dove sta l'identità: nella testa.** Ogni personaggio è una griglia di
-// caratteri 24×24 scritta a mano, che si legge nel sorgente come si legge uno
-// sprite. Non è pigrizia tipografica: una faccia si riconosce da tre pixel messi
-// bene — la stempiatura di Chun-sik, la visiera del tassista, la frangia del
-// commesso — e quei tre pixel vanno *visti* mentre li si scrive.
+// **Where identity lies: in the head.** Each character is a hand-written 24×24 grid of
+// characters, which reads in the source the way a sprite
+// reads. It isn't typographic laziness: a face is recognised from three well-placed
+// pixels — Chun-sik's receding hairline, the taxi driver's visor, the
+// clerk's fringe — and those three pixels must be *seen* while writing them.
 //
-// **Dove non sta: nel corpo.** Corpo, braccia, gambe e pose sono parametrici, un
-// rettangolo per pezzo, perché una posa in più deve costare quattro righe e non
-// una griglia nuova. La stessa testa vale in piedi, seduta e di spalle.
+// **Where it doesn't: in the body.** Body, arms, legs and poses are parametric, one
+// rectangle per piece, because an extra pose should cost four lines and not
+// a new grid. The same head works standing, sitting and from behind.
 //
-// **Le espressioni sono sovrapposte, non ribattute.** La griglia porta il volto a
-// riposo; occhi e bocca si riscrivono sopra, alle celle che il modello riserva
-// loro (`EYE_L`, `EYE_R`, `MOUTH`). Quattro stati bastano — fermo, parla, ride,
-// occhi bassi — e costano una manciata di rettangoli invece di quattro griglie
-// per personaggio.
+// **Expressions are overlaid, not redrawn.** The grid carries the face at
+// rest; eyes and mouth are rewritten on top, in the cells the model reserves
+// for them (`EYE_L`, `EYE_R`, `MOUTH`). Four states are enough — still, talking, laughing,
+// eyes down — and they cost a handful of rectangles instead of four grids
+// per character.
 //
-// Un pixel qui è **sempre** un quadrato di lato `scale`, con `scale` intero e le
-// coordinate arrotondate: mezzo pixel di scala e i quadrati escono di larghezza
-// diversa, che è il modo più veloce di far sembrare rotta la pixel art.
+// A pixel here is **always** a square of side `scale`, with `scale` an integer and the
+// coordinates rounded: half a pixel of scale and the squares come out with different
+// widths, which is the quickest way to make pixel art look broken.
 
-// --- il modello della testa ----------------------------------------------------
+// --- the head model -----------------------------------------------------------
 //
-// Tutte le griglie sono 24×24 e condividono lo stesso impianto, così le
-// espressioni sanno dove guardare senza che ogni personaggio dichiari le sue
-// coordinate:
+// All grids are 24×24 and share the same layout, so the
+// expressions know where to look without each character declaring its own
+// coordinates:
 //
-//   colonne 0-2 e 21-23  aria e contorno
-//   colonne 3-20         il volto (18 celle)
-//   righe   1-8          capelli / copricapo
-//   riga    11           sopracciglia
-//   riga    12           occhi          → EYE_L = 5-8, EYE_R = 15-18
-//   righe   14-15        naso
-//   riga    17           bocca          → MOUTH = 9-14
-//   righe   19-22        mascella
-//   riga    23           collo
+//   columns 0-2 and 21-23  air and outline
+//   columns 3-20           the face (18 cells)
+//   rows    1-8            hair / headwear
+//   row     11             eyebrows
+//   row     12             eyes           → EYE_L = 5-8, EYE_R = 15-18
+//   rows    14-15          nose
+//   row     17             mouth          → MOUTH = 9-14
+//   rows    19-22          jaw
+//   row     23             neck
 import { assetFor } from './assets.js';
 
 const EYE_L = { x: 5, w: 4 };
@@ -50,15 +50,15 @@ const EYE_ROW = 12;
 const MOUTH_ROW = 17;
 export const HEAD_UNITS = 24;
 
-// I caratteri, uguali per tutti:
-//   .  trasparente      #  inchiostro        h  capelli      H  capelli chiari
-//   s  pelle            S  pelle in luce     d  pelle in ombra
-//   w  bianco dell'occhio                    c  colore proprio (copricapo)
-//   C  colore in luce   a  accento (montatura, visiera, cicatrice)
+// The characters, the same for everyone:
+//   .  transparent      #  ink               h  hair         H  light hair
+//   s  skin             S  skin in light     d  skin in shadow
+//   w  white of the eye                      c  own colour (headwear)
+//   C  colour in light  a  accent (frames, visor, scar)
 const HEADS = {
-  // Seo Jae-min. Capelli corti e pieni, occhi stretti, mascella squadrata, bocca
-  // dritta: nei pannelli non sorride mai, ed è il modo in cui si riconosce da
-  // lontano prima ancora della faccia.
+  // Seo Jae-min. Short full hair, narrow eyes, square jaw, straight
+  // mouth: in the panels he never smiles, and that's how he's recognised from
+  // far away even before the face.
   jaemin: [
     '........................',
     '......############......',
@@ -86,9 +86,9 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Ahn Chun-sik. Sessantuno anni e li porta tutti: faccia larga, capelli grigi
-  // tirati indietro con le stempiature, sopracciglia spesse e alte, occhi ridotti
-  // a due fessure allegre, bocca aperta. È l'unico che ride, in tutta la scena.
+  // Ahn Chun-sik. Sixty-one and looks every year of it: broad face, grey hair
+  // swept back with receding temples, thick high eyebrows, eyes reduced
+  // to two cheerful slits, open mouth. He's the only one laughing, in the whole scene.
   chunsik: [
     '........................',
     '.......##########.......',
@@ -116,8 +116,8 @@ const HEADS = {
     '........#ssssss#........',
   ],
 
-  // Il tassista. Non ha un nome e non gli serve: ha un berretto con la visiera e
-  // gli occhiali, e sono le due cose che si vedono per prime in un pannello.
+  // The taxi driver. He has no name and doesn't need one: he has a peaked cap and
+  // glasses, and they're the two things seen first in a panel.
   tassista: [
     '........................',
     '.....##cccccccccc##.....',
@@ -145,9 +145,9 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Il commesso del 편의점. Diciannove anni: frangia lunga sugli occhi, faccia
-  // stretta, occhi grandi e bocca piccola. Deve leggersi «ragazzo» in mezzo a una
-  // scena piena di uomini di sessant'anni.
+  // The 편의점 clerk. Nineteen: long fringe over the eyes, narrow
+  // face, large eyes and small mouth. He must read as “a boy” in the middle of a
+  // scene full of sixty-year-old men.
   commesso: [
     '........................',
     '......############......',
@@ -175,13 +175,13 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Seo Dong-hyeok, il padre. Si vede una volta sola e da morto: è il ritratto
-  // sul tavolo del funerale, e va ricordato per tre atti.
+  // Seo Dong-hyeok, the father. He's seen only once, and dead: he's the portrait
+  // on the funeral table, and must be remembered for three acts.
   //
-  // LA CICATRICE STA A DESTRA DI CHI GUARDA (colonna 16, righe 13-16). Nella
-  // realtà ce l'ha sulla guancia destra, quindi in una foto dritta si vedrebbe a
-  // sinistra: **questa foto è specchiata**, ed è il primo indizio del gioco
-  // (torna in M4). Non è un errore di disegno e non va «corretta».
+  // THE SCAR IS ON THE VIEWER'S RIGHT (column 16, rows 13-16). In
+  // reality he has it on his right cheek, so in a straight photo it would appear on the
+  // left: **this photo is mirrored**, and it's the game's first clue
+  // (it comes back in M4). It isn't a drawing error and must not be “corrected”.
   donghyeok: [
     '........................',
     '......############......',
@@ -208,11 +208,11 @@ const HEADS = {
     '......############......',
     '.........#ssss#.........',
   ],
-  // Jo Ok-bun. Settantotto anni, permanente grigia stretta, testa piccola. Gli
-  // **occhi chiusi stanno nella griglia**, non nell'espressione: è cieca da nove
-  // anni, e in tutti i pannelli in cui compare non li apre. Chi la disegna in un
-  // pannello nuovo usi `fermo` o `parla` — `giu` le riscrive gli occhi con la
-  // pelle e le riapre la faccia.
+  // Jo Ok-bun. Seventy-eight, tight grey perm, small head. Her
+  // **closed eyes are in the grid**, not in the expression: she has been blind for nine
+  // years, and in every panel she appears in she doesn't open them. Whoever draws her in a
+  // new panel should use `fermo` or `parla` — `giu` rewrites her eyes with
+  // skin and opens her face again.
   jo: [
     '........................',
     '.....##############.....',
@@ -240,12 +240,12 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Yoon Ha-eun, ispettrice della omicidi di 종로. Quarantacinque anni, diciassette
-  // di servizio. **I capelli raccolti sono la sua faccia**: la crocchia esce dal
-  // profilo a destra, ed è l'unica sagoma del cast che sborda dalla testa — a
-  // questa scala si riconosce prima dei lineamenti, che è quello che serve a un
-  // personaggio che compare per due pannelli e torna cinque missioni dopo.
-  // Sopracciglia dritte e bocca dritta: guarda e basta, come nella scena.
+  // Yoon Ha-eun, homicide inspector from 종로. Forty-five, seventeen years
+  // of service. **Her tied-up hair is her face**: the bun sticks out of the
+  // profile on the right, and it's the only silhouette in the cast that juts out of the head — at
+  // this scale it's recognised before the features, which is what a character
+  // who appears for two panels and returns five missions later needs.
+  // Straight eyebrows and straight mouth: she just looks, as in the scene.
   haeun: [
     '........................',
     '.......##########.......',
@@ -273,10 +273,10 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Oh Se-jung, medico legale. Sessantadue anni, e di lui si vedono **i baffi
-  // grigi**: sono la sola cosa che lo separa da Chun-sik in un pannello di notte,
-  // e stanno su una riga che le espressioni non riscrivono (la 16, sopra la
-  // bocca). Stempiature alte e faccia lunga: uno che firma da trent'anni.
+  // Oh Se-jung, forensic pathologist. Sixty-two, and what you see of him is **the grey
+  // moustache**: it's the only thing that separates him from Chun-sik in a night panel,
+  // and it sits on a row the expressions don't rewrite (16, above the
+  // mouth). High receding temples and a long face: someone who has been signing for thirty years.
   sejung: [
     '........................',
     '.......##########.......',
@@ -304,10 +304,10 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Jeong Han-su, direttore del 병원. Gli **occhiali sono la sua faccia**: una
-  // montatura in tre righe, che a questa scala è l'unica cosa che si legge da
-  // lontano. Capelli grigi con le stempiature alte, bocca dritta: non commenta e
-  // non si commuove, ed è quello che deve dire prima di aprire bocca.
+  // Jeong Han-su, director of the 병원. **His glasses are his face**: a
+  // three-row frame, which at this scale is the only thing that reads from
+  // far away. Grey hair with high receding temples, straight mouth: he doesn't comment and
+  // isn't moved, and that's what he must say before opening his mouth.
   jeong: [
     '........................',
     '.......##########.......',
@@ -335,13 +335,13 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Pyo Man-deok, sessantasei anni, l'usura di Gangnam. **La testa pelata è la sua
-  // faccia**: una cupola di pelle con una frangia bianca ai lati e un pizzetto
-  // bianco sotto — nel cast è l'unico senza capelli sopra, e a questa scala si
-  // riconosce prima di vedergli gli occhi. Le sopracciglia bianche e folte stanno
-  // sulla riga 10 e le palpebre pesanti sulla 11: guarda a mezz'asta, come chi ha
-  // già contato quello che hai in tasca. Le rughe della fronte e le borse sotto gli
-  // occhi sono la sua età; il resto è fermo, perché lui si muove col ventaglio.
+  // Pyo Man-deok, sixty-six, Gangnam's loan shark. **His bald head is his
+  // face**: a dome of skin with a white fringe at the sides and a white goatee
+  // below — in the cast he's the only one with no hair on top, and at this scale he's
+  // recognised before you see his eyes. The thick white eyebrows sit
+  // on row 10 and the heavy eyelids on 11: he looks at half-mast, like someone who has
+  // already counted what's in your pocket. The forehead wrinkles and the bags under the
+  // eyes are his age; the rest is still, because he moves with his fan.
   pyo: [
     '........................',
     '.......##########.......',
@@ -369,12 +369,12 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Il bambino. Non ha un nome nel copione ed è lo stesso nella cucina di R2 e nella
-  // foto di Pyo: tre mesi, forse quattro. Quello che lo fa piccolo non è il corpo —
-  // che è lo stesso parametrico di tutti — ma la testa: tonda, con la fronte alta e
-  // il ciuffo di capelli neri **solo in cima**, gli occhi bassi e larghi, due
-  // guance rosa (`a`) e una bocca da quattro celle. Sta in una pagina di pannelli
-  // dove tutti gli altri hanno sessant'anni, quindi basta che sia rotondo.
+  // The baby. It has no name in the script and is the same in R2's kitchen and in
+  // Pyo's photo: three months old, maybe four. What makes it small isn't the body —
+  // which is the same parametric one as everyone's — but the head: round, with a high forehead and
+  // a tuft of black hair **only on top**, eyes low and wide, two
+  // pink cheeks (`a`) and a four-cell mouth. It's on a page of panels
+  // where everyone else is sixty, so it's enough for it to be round.
   bambino: [
     '........................',
     '........########........',
@@ -402,10 +402,10 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Ku Man-gi a trent'anni, nella foto che Pyo tiene dentro il ventaglio. Parente
-  // stretto di Jae-min, e va letto così: stessa mascella, ma **le basette e i baffi**
-  // — che Jae-min non ha — e la scriminatura da una parte. Non ha cicatrici: è la
-  // sola cosa che il narratore dice di lui, e il pannello deve lasciarla vedere.
+  // Ku Man-gi at thirty, in the photo Pyo keeps inside his fan. A close relative
+  // of Jae-min, and he must read as such: same jaw, but **the sideburns and the moustache**
+  // — which Jae-min doesn't have — and a side parting. He has no scars: it's the
+  // only thing the narrator says about him, and the panel must let it be seen.
   kumangi: [
     '........................',
     '......############......',
@@ -433,12 +433,12 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Seo Mi-rae, diciannove anni, il 피시방 di Hongdae. **I capelli lunghi sono la sua
-  // faccia**: la frangia dritta a tutta fronte e due ciocche lisce che scendono ai lati
-  // fino al mento, quindi il volto è più stretto di tutti gli altri del cast — a questa
-  // scala è la prima cosa che si legge. Il fermaglio (`a`, il ciano delle sue cuffie e dei
-  // suoi monitor) sta sulla ciocca di destra. Le cuffie al collo non sono nella griglia:
-  // le mette il pannello, perché stanno sul corpo.
+  // Seo Mi-rae, nineteen, Hongdae's 피시방. **Her long hair is her
+  // face**: the straight fringe across the whole forehead and two smooth locks falling at the sides
+  // down to the chin, so the face is narrower than anyone else's in the cast — at this
+  // scale it's the first thing that reads. The hair clip (`a`, the cyan of her headphones and her
+  // monitors) is on the right lock. The headphones round her neck aren't in the grid:
+  // the panel puts them on, because they sit on the body.
   mirae: [
     '........................',
     '......############......',
@@ -465,10 +465,10 @@ const HEADS = {
     '......############......',
     '.........#ssss#.........',
   ],
-  // Nam Ji-uk, il Serpente Nero di Busan. **Gli occhiali sottili e i capelli pettinati
-  // all'indietro** sono la sua faccia: è il solo del cast che sembra un professore, ed è
-  // la cosa che il copione vuole (cortese, colto, e ha fatto uccidere più gente di tutti).
-  // Il volto si stringe verso il mento. Il filo d'argento (`a`) è la montatura.
+  // Nam Ji-uk, Busan's Black Snake. **Thin glasses and hair combed
+  // back** are his face: he's the only one in the cast who looks like a professor, and that's
+  // what the script wants (courteous, cultured, and he's had more people killed than anyone).
+  // The face narrows towards the chin. The silver thread (`a`) is the frame.
   nam: [
     '........................',
     '......############......',
@@ -496,9 +496,9 @@ const HEADS = {
     '.........#ssss#.........',
   ],
 
-  // Ko Eun-bi, 철마파, quarantadue anni. **La bandana** (`c`, rosso ruggine) tirata sulla fronte
-  // e **la macchia d'olio** sulla guancia (`d`): è una che ha le mani nei motori da una vita, e
-  // lo dice prima ancora di parlare. Faccia aperta, sopracciglia dritte, nessuna ombra di sospetto.
+  // Ko Eun-bi, 철마파, forty-two. **The bandana** (`c`, rust red) pulled over the forehead
+  // and **the oil smudge** on the cheek (`d`): she's had her hands in engines all her life, and
+  // it says so before she even speaks. Open face, straight eyebrows, no shadow of suspicion.
   ko: [
     '........................',
     '......############......',
@@ -527,24 +527,24 @@ const HEADS = {
   ],
 };
 
-// --- le tinte ------------------------------------------------------------------
+// --- the tints -----------------------------------------------------------------
 //
-// `skin`/`hair` fanno la testa, `coat`/`shirt`/`accent`/`pants` fanno il corpo.
-// Sono separati apposta: Jae-min cambia giubbotto due volte nella scena e la
-// faccia resta quella.
+// `skin`/`hair` make the head, `coat`/`shirt`/`accent`/`pants` make the body.
+// They're kept separate on purpose: Jae-min changes jacket twice in the scene and the
+// face stays the same.
 const INK = '#0d0f15';
 const SKIN = { s: '#d3a37c', S: '#eec5a1', d: '#a4714b', w: '#eef2f8' };
-// Il contorno chiaro attorno alla sagoma, e **si disegna sempre**.
+// The light outline around the silhouette, and it **is always drawn**.
 //
-// Al primo provino metà cast era invisibile: capelli quasi neri e contorno di
-// inchiostro su un fondo notturno fanno un buco, non una figura — è la stessa
-// trappola che nei pannelli vettoriali costò mezza tavola (§4). Un rim freddo
-// funziona su tutti e due i lati: stacca dal nero di un vicolo e si legge lo
-// stesso come bordo sul grigio chiaro di una sala.
+// At the first test half the cast was invisible: almost-black hair and an ink
+// outline on a night background make a hole, not a figure — it's the same
+// trap that cost half a board in the vector panels (§4). A cold rim
+// works on both sides: it lifts off the black of an alley and still reads
+// as an edge on the light grey of a room.
 const RIM = '#4d5768';
 
-// I capelli non sono mai neri: nero su notte è un buco. Sono blu, bruni o grigi
-// scuri, con una lumeggiatura di due toni sopra — è quella che dà la forma.
+// Hair is never black: black on night is a hole. It's blue, brown or dark
+// grey, with a two-tone highlight on top — that's what gives the shape.
 export const CAST = {
   jaemin: {
     head: 'jaemin',
@@ -574,21 +574,21 @@ export const CAST = {
     head: 'donghyeok',
     hair: '#231e2b', hairHi: '#6f6b7a',
     coat: '#232833', coatHi: '#333a48', shirt: '#e4e9f1', pants: '#232833',
-    // La cicatrice. Chiara sulla pelle, o non è un indizio: è un neo.
+    // The scar. Light on the skin, or it isn't a clue: it's a mole.
     accent: '#f0d3bb', build: 11, name: 'Seo Dong-hyeok',
   },
   jo: {
     head: 'jo',
     hair: '#8e8b93', hairHi: '#c3c0c9',
     coat: '#3a3038', coatHi: '#4e4149', shirt: '#d6cfc0', pants: '#2b242b',
-    // L'ottone del banco dei pegni: è il colore della sua insegna e del suo mestiere.
+    // The pawnshop counter's brass: it's the colour of her sign and her trade.
     accent: '#c9a24a', build: 7, name: 'Jo Ok-bun',
   },
   haeun: {
     head: 'haeun',
     hair: '#2a2233', hairHi: '#4a3f57',
-    // Il completo. È l'unica del cast vestita da ufficio, e in un pannello di
-    // pioggia notturna la camicia chiara è quello che la stacca dal sedile.
+    // The suit. She's the only one in the cast dressed for the office, and in a panel of
+    // night rain the light shirt is what lifts her off the seat.
     coat: '#26303f', coatHi: '#37455a', shirt: '#e2e8f1', pants: '#1f2734',
     accent: '#5a86c9', build: 8, name: 'Yoon Ha-eun',
   },
@@ -601,8 +601,8 @@ export const CAST = {
   jeong: {
     head: 'jeong',
     hair: '#6a6270', hairHi: '#9c96a4',
-    // Il camice. È l'unico personaggio del cast vestito di chiaro, e in un pannello
-    // di corsia è quello che lo separa dal letto.
+    // The white coat. He's the only character in the cast dressed in light colours, and in a
+    // ward panel it's what separates him from the bed.
     coat: '#dbe1ea', coatHi: '#f1f4f9', shirt: '#93a8bd', pants: '#39424f',
     accent: '#5fe0a8', build: 9, name: 'Jeong Han-su',
   },
@@ -610,8 +610,8 @@ export const CAST = {
   pyo: {
     head: 'pyo',
     hair: '#aeabb8', hairHi: '#e4e2ea',
-    // Il gilet giallo del Bue Giallo: sul fondo scuro di una tenda è la sola
-    // macchia calda del pannello, ed è quello che deve fare.
+    // The Yellow Ox's yellow waistcoat: on the dark background of an awning it's the only
+    // warm patch in the panel, and that's its job.
     coat: '#b8942f', coatHi: '#d9b64a', shirt: '#efe9d8', pants: '#3a3a44',
     accent: '#7a5a14', build: 13, name: 'Pyo Man-deok',
   },
@@ -619,7 +619,7 @@ export const CAST = {
     head: 'bambino',
     hair: '#1f1a24', hairHi: '#3b3346',
     coat: '#e8d58a', coatHi: '#f5e6a6', shirt: '#fff4d8', pants: '#b9c4d6',
-    // Il rosa delle guance (`a` nella griglia), e della cintura della tutina.
+    // The pink of the cheeks (`a` in the grid), and of the romper's belt.
     accent: '#e79a9a', build: 4, name: 'Child',
   },
   kumangi: {
@@ -631,31 +631,31 @@ export const CAST = {
   mirae: {
     head: 'mirae',
     hair: '#1e1a2c', hairHi: '#4a4163',
-    // La felpa. Grigio-blu come i monitor spenti: sul fondo scuro di un 피시방 la distingue
-    // dal bomber nero di Jae-min, e il ciano dell'accento è quello delle cuffie.
+    // The sweatshirt. Blue-grey like switched-off monitors: on the dark background of a 피시방 it sets her apart
+    // from Jae-min's black bomber jacket, and the accent's cyan is the headphones'.
     coat: '#34465c', coatHi: '#4a6180', shirt: '#cfd8e4', pants: '#1f2430',
     accent: '#38d6ff', build: 7, name: 'Seo Mi-rae',
   },
-  // L'altro Jae-min (M8). Stessa testa, stessi capelli, **stesso bomber**: è il punto, e in
-  // un pannello si distingue da una cosa sola — la mano destra in tasca (`figure`, `pocket`).
-  // Non lo si vede mai in faccia: il copione lo tiene di spalle o a mezzo busto di nuca, e la
-  // sua faccia è quella del giocatore.
+  // The other Jae-min (M8). Same head, same hair, **same bomber jacket**: that's the point, and in
+  // a panel he's told apart by one thing only — the right hand in the pocket (`figure`, `pocket`).
+  // His face is never seen: the script keeps him from behind or half-length from the back of the head, and
+  // his face is the player's.
   dulchae: {
     head: 'jaemin',
     hair: '#241f2e', hairHi: '#453d55',
     coat: '#232a35', coatHi: '#333d4c', shirt: '#c9ced8', pants: '#1d212a',
     accent: '#c2384a', build: 10, name: 'Dulchae',
   },
-  // Nam Ji-uk (M10). Il completo chiaro di lino: a Busan, in un mercato del pesce, è l'unico
-  // abito che non sa di pesce, ed è il modo in cui il copione lo presenta («cortese, colto»).
+  // Nam Ji-uk (M10). The light linen suit: in Busan, in a fish market, it's the only
+  // outfit that doesn't smell of fish, and it's how the script introduces him (“courteous, cultured”).
   nam: {
     head: 'nam',
     hair: '#2c2b33', hairHi: '#5a5864',
     coat: '#8d98a3', coatHi: '#aab5bf', shirt: '#eef1f5', pants: '#6f7b87',
     accent: '#2a323f', build: 8, name: 'Nam Ji-uk',
   },
-  // Ko Eun-bi (M10). La tuta da officina, verde bottiglia e unta: **non ha una parte politica
-  // e non la veste**. Il rosso della bandana è il suo colore.
+  // Ko Eun-bi (M10). The workshop overalls, bottle green and greasy: **she takes no political side
+  // and doesn't wear one**. The bandana's red is her colour.
   ko: {
     head: 'ko',
     hair: '#2a2430', hairHi: '#4b4256',
@@ -668,11 +668,11 @@ export const CAST = {
 const CACHE = new Map();
 
 /**
- * Griglia → canvas 1:1, una volta sola. Poi si ingrandisce e basta.
+ * Grid → canvas 1:1, only once. Then it's simply enlarged.
  *
- * `rim` è un secondo canvas con la sagoma **dilatata di una cella**: si disegna
- * sotto la testa e le dà il contorno chiaro. Costa una volta per personaggio e
- * risolve il problema che al primo provino rendeva metà cast invisibile.
+ * `rim` is a second canvas with the silhouette **dilated by one cell**: it's drawn
+ * under the head and gives it the light outline. It costs once per character and
+ * solves the problem that made half the cast invisible at the first test.
  */
 function bake(id) {
   let s = CACHE.get(id);
@@ -717,15 +717,15 @@ function bake(id) {
 }
 
 /**
- * La scala in pixel-schermo di un pixel-sprite, **intera**: `units` celle devono
- * occupare `frac` dell'altezza del pannello. Con una scala frazionaria alcuni
- * quadrati escono larghi n e altri n+1, e l'occhio lo vede subito.
+ * The screen-pixel scale of a pixel sprite, **an integer**: `units` cells must
+ * take up `frac` of the panel's height. With a fractional scale some
+ * squares come out n wide and others n+1, and the eye sees it at once.
  */
 export function unitScale(P, frac, units) {
   return Math.max(1, Math.floor((P.h * frac) / units));
 }
 
-/** Un rettangolo in celle. Tutto quello che si disegna qui passa da qui. */
+/** A rectangle in cells. Everything drawn here goes through here. */
 function cell(P, ox, oy, k, x, y, w, h, color) {
   if (!color || w <= 0 || h <= 0) return;
   P.ctx.fillStyle = color;
@@ -733,13 +733,13 @@ function cell(P, ox, oy, k, x, y, w, h, color) {
 }
 
 /**
- * Una testa. `cx` è il centro, `topY` il bordo alto: il modello è alto
- * `HEAD_UNITS` celle, quindi chi impagina sa già dove finisce senza misurare.
+ * A head. `cx` is the centre, `topY` the top edge: the model is
+ * `HEAD_UNITS` cells tall, so whoever lays out the page already knows where it ends without measuring.
  *
- * `mood` è l'espressione, e sono quattro perché quattro bastano a tutta la
- * scena: `fermo` (com'è disegnata), `parla`, `ride`, `giu` (occhi bassi).
- * Si sovrascrivono le celle che il modello riserva a occhi e bocca — chi
- * ridisegna una griglia deve tenerle dove sono, o qui si scrive sulla guancia.
+ * `mood` is the expression, and there are four because four are enough for the whole
+ * scene: `fermo` (as drawn), `parla` (talking), `ride` (laughing), `giu` (eyes down).
+ * The cells the model reserves for eyes and mouth are overwritten — whoever
+ * redraws a grid must keep them where they are, or this writes on the cheek.
  */
 export function head(P, id, cx, topY, k, opts = {}) {
   const { mood = 'fermo', flip = false, dim = 0, rim = true } = opts;
@@ -755,7 +755,7 @@ export function head(P, id, cx, topY, k, opts = {}) {
   const ctx = P.ctx;
   const w = s.w * k;
   const ox = Math.round(cx - w / 2);
-  // Un cenno del capo si legge prima degli occhi, e costa una cella.
+  // A nod of the head reads before the eyes, and costs one cell.
   const oy = Math.round(topY) + (mood === 'giu' ? k : 0);
 
   const prev = ctx.imageSmoothingEnabled;
@@ -775,20 +775,20 @@ export function head(P, id, cx, topY, k, opts = {}) {
     for (const e of [EYE_L, EYE_R]) {
       put(e.x, EYE_ROW, e.w, 1, SKIN.s);
       if (kind === 'chiusi') {
-        // Una riga intera di inchiostro sotto le sopracciglia. È poco, ed è
-        // esattamente quello che legge come «occhi chiusi» a questa scala.
+        // A whole row of ink under the eyebrows. It's little, and it's
+        // exactly what reads as “eyes closed” at this scale.
         put(e.x, EYE_ROW, e.w, 1, INK);
       } else if (kind === 'stretti') {
-        // Sguardo basso: due fessure **corte**, al centro. Con la riga intera si
-        // confondeva con gli occhi chiusi di chi ride, che è l'opposto.
+        // Downcast gaze: two **short** slits, in the centre. With the whole row it got
+        // confused with the closed eyes of someone laughing, which is the opposite.
         put(e.x + 1, EYE_ROW, e.w - 2, 1, INK);
       }
     }
   };
   if (mood === 'ride') {
     eyes('chiusi');
-    // Bocca larga con gli **angoli in su**. Senza angoli è una smorfia, e con i
-    // denti bianchi è un ringhio: al primo provino erano tutti e due insieme.
+    // Wide mouth with the **corners up**. Without corners it's a grimace, and with
+    // white teeth it's a snarl: at the first test it was both at once.
     put(MOUTH.x, MOUTH_ROW, MOUTH.w, 1, INK);
     put(MOUTH.x - 1, MOUTH_ROW - 1, 1, 1, INK);
     put(MOUTH.x + MOUTH.w, MOUTH_ROW - 1, 1, 1, INK);
@@ -806,33 +806,33 @@ export function head(P, id, cx, topY, k, opts = {}) {
   return { x: ox, y: oy, w, h: s.h * k, k };
 }
 
-// --- il corpo ------------------------------------------------------------------
+// --- the body ------------------------------------------------------------------
 //
-// Sotto la riga 23 della testa, in celle dello stesso reticolo. Le pose cambiano
-// braccia e gambe e nient'altro: il busto è sempre lo stesso, ed è il motivo per
-// cui aggiungerne una costa quattro righe.
+// Below row 23 of the head, in cells of the same grid. Poses change
+// arms and legs and nothing else: the torso is always the same, and that's why
+// adding one costs four lines.
 //
-// Si raccolgono prima tutti i rettangoli e si disegnano dopo, in due passate:
-// **prima tutti allargati di una cella nel colore del rim, poi i pieni**. Un
-// contorno disegnato pezzo per pezzo comparirebbe anche *dentro* la figura, fra
-// un braccio e il busto.
-const NECK = HEAD_UNITS;         // dove comincia il corpo
-export const FIGURE_UNITS = 50;  // testa + corpo in piedi
+// All rectangles are collected first and drawn afterwards, in two passes:
+// **first all widened by one cell in the rim colour, then the solids**. An
+// outline drawn piece by piece would also appear *inside* the figure, between
+// an arm and the torso.
+const NECK = HEAD_UNITS;         // where the body starts
+export const FIGURE_UNITS = 50;  // head + standing body
 
 /**
- * Un personaggio intero. `groundY` è dove poggiano i piedi; `k` la scala di una
- * cella (`unitScale`). `crop` taglia il corpo a una certa cella, e serve ai mezzi
- * busti: un primo piano che finisce nel nulla è meglio di un primo piano con due
- * gambe schiacciate in fondo. `pocket` (-1 sinistra, +1 destra dello schermo) mette quella
- * mano in tasca: è la sola cosa che distingue Dulchae da Jae-min.
+ * A whole character. `groundY` is where the feet rest; `k` the scale of a
+ * cell (`unitScale`). `crop` cuts the body at a certain cell, and it's for half-
+ * length shots: a close-up that ends in nothing is better than a close-up with two
+ * squashed legs at the bottom. `pocket` (-1 screen left, +1 screen right) puts that
+ * hand in a pocket: it's the only thing that tells Dulchae from Jae-min.
  */
 export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
   const { mood = 'fermo', flip = false, coat = null, crop = FIGURE_UNITS, dim = 0, rim = true, pocket = 0 } = opts;
   const art = figureArt(id, pose, mood);
   if (art) {
-    // `crop` taglia la stessa *parte di corpo* dei pixel, non la stessa altezza: a pixel
-    // la testa è mezza figura (24 celle su 50), nel PNG un quinto. Un mezzo busto a
-    // 32 celle è testa e petto, e il PNG va ingrandito finché mostra testa e petto.
+    // `crop` cuts the same *part of the body* as the pixels, not the same height: in pixels
+    // the head is half the figure (24 cells out of 50), in the PNG a fifth. A half-length at
+    // 32 cells is head and chest, and the PNG must be enlarged until it shows head and chest.
     const seen = crop <= NECK ? ART_HEAD * crop / NECK
       : ART_HEAD + (1 - ART_HEAD) * Math.min(1, (crop - NECK) / (FIGURE_UNITS - NECK));
     const scale = ART_SCALE[id] || 1;
@@ -848,8 +848,8 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
     ctx.restore();
     return { x: Math.round(cx - fw / 2), y: top, k };
   }
-  // `accent` ridipinge la cravatta e la banda sulla schiena: per Dong-hyeok è il colore
-  // della cicatrice, e su un bomber diventa una striscia chiara di mezzo pannello.
+  // `accent` repaints the tie and the band on the back: for Dong-hyeok it's the colour
+  // of the scar, and on a bomber jacket it becomes a light stripe half a panel long.
   const spec = opts.accent ? { ...CAST[id], accent: opts.accent } : CAST[id];
   const topY = groundY - crop * k;
   const ox = Math.round(cx - (HEAD_UNITS * k) / 2);
@@ -860,34 +860,34 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
     rects.push([x, y, w, Math.min(h, crop - y), color]);
   };
 
-  const sw = Math.round(spec.build * 0.5) + 4;   // mezza spalla, in celle
-  const c = 12;                                  // la colonna centrale del modello
+  const sw = Math.round(spec.build * 0.5) + 4;   // half a shoulder, in cells
+  const c = 12;                                  // the model's central column
   const jacket = coat || spec.coat;
-  // La lumeggiatura non si può ereditare dal colore passato: quando un pannello
-  // rivestiva Jae-min di nero, braccia e busto diventavano la stessa tinta e la
-  // figura tornava una macchia.
+  // The highlight can't be inherited from the colour passed in: when a panel
+  // dressed Jae-min in black, arms and torso became the same tint and the
+  // figure went back to being a smudge.
   const jacketHi = coat ? shade(coat, 0.16) : spec.coatHi;
   const back = pose === 'back';
   const bend = pose === 'lean' ? 1 : 0;
 
-  // Spalle e busto. Nel `back` la giacca copre anche il collo: è la nuca.
+  // Shoulders and torso. In `back` the jacket also covers the neck: it's the nape.
   put(c - sw, NECK, sw * 2, 3, jacket);
   put(c - sw + 1, NECK + 3, (sw - 1) * 2, 13, jacket);
-  put(c - sw + 1, NECK + 3, 3, 13, jacketHi);        // la luce viene da sinistra
+  put(c - sw + 1, NECK + 3, 3, 13, jacketHi);        // the light comes from the left
   if (!back) {
     put(c - 3, NECK, 6, 2, spec.shirt);
     put(c - 1, NECK + 2, 2, 7, spec.accent);
   } else {
-    // La banda sulla schiena del bomber: è l'oggetto-tema del gioco, e di spalle
-    // è l'unica cosa che si vede.
+    // The band on the back of the bomber jacket: it's the game's theme object, and from behind
+    // it's the only thing you see.
     put(c - sw + 1, NECK + 7, (sw - 1) * 2, 3, spec.accent);
   }
 
   const arm = (side) => {
     const x = side < 0 ? c - sw - 1 : c + sw - 1;
     if (pose === 'hug') {
-      // Braccia aperte: salgono invece di scendere. È la posa di Chun-sik, e la
-      // riconosci da lontano anche quando la faccia non si vede.
+      // Open arms: they go up instead of down. It's Chun-sik's pose, and you
+      // recognise it from far away even when the face can't be seen.
       put(x, NECK + 2, 2, 4, jacketHi);
       put(x + side * 2, NECK - 1, 2, 5, jacketHi);
       put(x + side * 4, NECK - 4, 2, 5, jacketHi);
@@ -895,21 +895,21 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
       return;
     }
     if (pocket === side) {
-      // La mano in tasca (`dulchae`): il braccio si ferma al fianco e **la mano non c'è** —
-      // al suo posto la bocca scura della tasca. `pocket` è il lato dello schermo (+1 destra).
+      // The hand in the pocket (`dulchae`): the arm stops at the side and **the hand isn't there** —
+      // in its place the dark mouth of the pocket. `pocket` is the screen side (+1 right).
       put(x, NECK + 2, 2, 9, jacketHi);
       put(x - side, NECK + 10, 4, 3, '#12151c');
       return;
     }
     const len = pose === 'lean' ? 10 : 12;
     put(x, NECK + 2, 2, len, jacketHi);
-    put(x, NECK + 2 + len, 2, 2, SKIN.s);            // la mano
+    put(x, NECK + 2 + len, 2, 2, SKIN.s);            // the hand
   };
   arm(-1);
   arm(1);
 
   if (pose === 'seat' || pose === 'curb') {
-    // Seduto: la coscia va avanti e lo stinco scende. Due rettangoli, e si legge.
+    // Seated: the thigh goes forward and the shin goes down. Two rectangles, and it reads.
     put(c - 3, NECK + 16, 10, 4, spec.pants);
     put(c + 4, NECK + 20, 4, 5, spec.pants);
     put(c + 3, NECK + 25, 6, 2, INK);
@@ -924,19 +924,19 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
   if (rim) for (const [x, y, w, h] of rects) cell(P, ox, oy, k, x - 1, y - 1, w + 2, h + 2, RIM);
   for (const [x, y, w, h, color] of rects) cell(P, ox, oy, k, x, y, w, h, color);
 
-  // La testa per ultima: sta sopra il colletto, non sotto.
+  // The head last: it sits over the collar, not under it.
   if (back) {
-    // Di spalle non c'è faccia: la nuca è la sola sagoma dei capelli. Serve a
-    // Jae-min nel vicolo, ed è l'unico pannello in cui è giusto non vederlo —
-    // ma va **sagomata**, o è un rettangolo con un giubbotto sotto.
+    // From behind there's no face: the nape is the hair's only silhouette. It's for
+    // Jae-min in the alley, and it's the only panel in which it's right not to see him —
+    // but it must be **shaped**, or it's a rectangle with a jacket underneath.
     const nape = [
       [c - 6, 1, 12, 2, spec.hair],
       [c - 8, 3, 16, 2, spec.hair],
       [c - 9, 5, 18, 14, spec.hair],
       [c - 8, 19, 16, 2, spec.hair],
       [c - 6, 21, 12, 2, spec.hair],
-      [c - 7, 6, 5, 7, spec.hairHi],      // la luce da sinistra, come sul busto
-      [c - 3, 23, 6, 1, SKIN.d],          // il collo, sotto l'attaccatura
+      [c - 7, 6, 5, 7, spec.hairHi],      // the light from the left, as on the torso
+      [c - 3, 23, 6, 1, SKIN.d],          // the neck, below the hairline
     ];
     if (rim) for (const [x, y, w, h] of nape) cell(P, ox, oy, k, x - 1, y - 1, w + 2, h + 2, RIM);
     for (const [x, y, w, h, col] of nape) cell(P, ox, oy, k, x, y, w, h, col);
@@ -950,14 +950,14 @@ export function figure(P, id, cx, groundY, k, pose = 'stand', opts = {}) {
   return { x: ox, y: oy, k };
 }
 
-// --- i PNG del cast (rework grafico R2) ----------------------------------------
+// --- the cast PNGs (graphics rework R2) ----------------------------------------
 //
-// Un personaggio con il suo foglio PNG (`cast:<id>:<posa>` nel manifesto) si disegna
-// tutto da lì: niente testa a pixel su un corpo illustrato. Senza foglio, o con
-// `?procedurale`, resta la pixel art di sopra.
-const ART_HEAD = 0.2;   // dove finisce il mento nei PNG di cast-cut.py, in frazione dell'altezza
-// Il neonato a pixel ha il corpo di un adulto e la testa tonda; illustrato è un neonato vero,
-// e alla scala di un adulto seduto diventerebbe un gigante accanto al frigorifero.
+// A character with its PNG sheet (`cast:<id>:<pose>` in the manifest) is drawn
+// entirely from there: no pixel head on an illustrated body. Without a sheet, or with
+// `?procedurale`, the pixel art above remains.
+const ART_HEAD = 0.2;   // where the chin ends in cast-cut.py's PNGs, as a fraction of the height
+// The pixel baby has an adult's body and a round head; illustrated it's a real baby,
+// and at a seated adult's scale it would become a giant next to the fridge.
 const ART_SCALE = { bambino: 0.5 };
 
 function castArt(id, name) {
@@ -968,14 +968,14 @@ function figureArt(id, pose, mood) {
   if (!castArt(id, 'stand')) return null;
   const name = pose === 'curb' ? 'seat' : pose;
   if (name !== 'stand' && name !== 'walk') return castArt(id, name) || castArt(id, 'stand');
-  // Le facce in piedi sono figure intere a parte: una testa incollata su un corpo
-  // generato a parte non torna mai alla stessa scala.
+  // The standing faces are whole figures of their own: a head pasted onto a body
+  // generated separately never comes back at the same scale.
   return (mood !== 'fermo' && castArt(id, `stand-${mood}`)) || castArt(id, 'stand');
 }
 
 /**
- * Il contorno chiaro sottile è lo stesso `RIM` dei pixel, per la stessa ragione: un
- * bomber nero su un vicolo di notte sparisce. `dim` scurisce come il velo dei pixel.
+ * The thin light outline is the same `RIM` as the pixels, for the same reason: a
+ * black bomber jacket in an alley at night disappears. `dim` darkens like the pixels' veil.
  */
 function drawArt(P, img, x, y, w, h, { flip = false, dim = 0, rim = true } = {}) {
   const ctx = P.ctx;
@@ -993,7 +993,7 @@ function drawArt(P, img, x, y, w, h, { flip = false, dim = 0, rim = true } = {})
   ctx.restore();
 }
 
-// Il nome che le battute mettono in `who` → il personaggio del cast.
+// The name the lines put in `who` → the cast character.
 const WHO = {
   'Jae-min': 'jaemin', 'Chun-sik': 'chunsik', Uncle: 'chunsik', 'Uncle Chun-sik': 'chunsik',
   Jo: 'jo', Dulchae: 'dulchae', 'Mi-rae': 'mirae', Jeong: 'jeong', 'Ha-eun': 'haeun',
@@ -1001,8 +1001,8 @@ const WHO = {
 };
 
 /**
- * Il ritratto tondo di chi parla, per i riquadri delle chiamate. Falso se `who` non è
- * del cast (Kkachi, un numero sconosciuto): lì un volto inventato direbbe troppo.
+ * The round portrait of whoever is speaking, for the call boxes. False if `who` isn't
+ * in the cast (Kkachi, an unknown number): there an invented face would say too much.
  */
 export function portrait(ctx, who, cx, cy, r, mood = 'parla') {
   const id = WHO[who];
@@ -1027,7 +1027,7 @@ export function portrait(ctx, who, cx, cy, r, mood = 'parla') {
   return true;
 }
 
-/** `#rrggbb` schiarito di `amt`. Serve solo alle lumeggiature passate a mano. */
+/** `#rrggbb` lightened by `amt`. It's only for highlights passed by hand. */
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   const mix = (v) => Math.round(v + (255 - v) * amt);
@@ -1035,10 +1035,10 @@ function shade(hex, amt) {
 }
 
 /**
- * La folla. Non sono personaggi e non devono diventarlo: stessa griglia, stessi
- * pixel quadrati, ma niente faccia — solo sagome in due tinte. Servono a far
- * vedere che Jae-min è **l'unico fermo**, che è il modo in cui lo si riconosce in
- * un pannello prima ancora di guardarlo in faccia.
+ * The crowd. They aren't characters and mustn't become them: same grid, same
+ * square pixels, but no face — just silhouettes in two tints. They're for showing
+ * that Jae-min is **the only one standing still**, which is how he's recognised in
+ * a panel even before you look him in the face.
  */
 export function crowd(P, cx, groundY, k, n, opts = {}) {
   const { pose = 'stand', tint = '#252b38', spread = 15, seed = 1, crop = FIGURE_UNITS, rim = true } = opts;
@@ -1061,15 +1061,15 @@ function silhouette(P, cx, groundY, k, pose, tint, r, crop, rim) {
     rects.push([x, y, w, Math.min(h, crop - y)]);
   };
   if (pose === 'kneel') {
-    // In ginocchio si è **bassi**: la sagoma sta nell'ultimo terzo del riquadro,
-    // o resta sospesa sopra il pavimento come una cassa.
-    put(c - 5, 28, 10, 9);          // testa china
-    put(c - 7, 37, 14, 8);          // schiena
-    put(c - 9, 45, 18, 5);          // gambe piegate
+    // Kneeling you're **low**: the silhouette sits in the bottom third of the box,
+    // or it stays suspended above the floor like a crate.
+    put(c - 5, 28, 10, 9);          // bowed head
+    put(c - 7, 37, 14, 8);          // back
+    put(c - 9, 45, 18, 5);          // bent legs
   } else {
-    put(c - 5, 0, 10, 10);          // testa
-    put(c - 2, 10, 4, 3);           // collo
-    put(c - 8, 13, 16, 15);         // busto
+    put(c - 5, 0, 10, 10);          // head
+    put(c - 2, 10, 4, 3);           // neck
+    put(c - 8, 13, 16, 15);         // torso
     const spread = pose === 'walk' ? Math.round(1 + r * 2) : 0;
     put(c - 6 - spread, 28, 5, 22);
     put(c + 1 + spread, 28, 5, 22);
@@ -1079,9 +1079,9 @@ function silhouette(P, cx, groundY, k, pose, tint, r, crop, rim) {
 }
 
 /**
- * Il cane. Non esiste nel gioco e non esisterà: serve in due pannelli fermi
- * (l'1 lo fa solo abbaiare, il 27 lo mostra) e da nessun'altra parte. Anche lui
- * a pixel, o nel pannello 27 sarebbe l'unica cosa liscia della tavola.
+ * The dog. It doesn't exist in the game and never will: it's needed in two still panels
+ * (1 only has it barking, 27 shows it) and nowhere else. It's
+ * pixel art too, or in panel 27 it would be the only smooth thing on the board.
  */
 export function dog(P, cx, groundY, k, color = '#1b1f2b') {
   const ox = Math.round(cx - 9 * k);
