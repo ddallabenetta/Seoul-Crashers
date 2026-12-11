@@ -1,116 +1,117 @@
-# La storia di Seoul Crashers — indice
+# The story of Seoul Crashers — index
 
-> Questa cartella è **solo copione**. Non descrive codice, non decide strutture dati e non
-> anticipa l'impianto delle missioni: quello va concordato con l'utente prima di scriverlo
-> (§6, §7). Qui c'è cosa succede, a chi, dove e in che ordine.
+> This folder is **script only**. It doesn't describe code, it doesn't decide data structures and
+> it doesn't anticipate the missions' framework: that must be agreed with the user before writing
+> it (§6, §7). Here is what happens, to whom, where and in what order.
 
-**Titolo della campagna: 백호 없는 산 — «La montagna senza tigre».**
-Dal proverbio 호랑이 없는 산에 토끼가 왕 노릇 한다: *sul monte senza tigre, comanda il coniglio*.
+**Title of the campaign: 백호 없는 산 — “The mountain without a tiger”.**
+From the proverb 호랑이 없는 산에 토끼가 왕 노릇 한다: *on the mountain without a tiger, the rabbit is king*.
 
-| Se ti serve… | Apri |
+| If you need… | Open |
 | --- | --- |
-| il soggetto, i temi, l'architettura dei colpi di scena | [`00-soggetto.md`](00-soggetto.md) |
-| chi è chi, come parla, cosa nasconde | [`01-personaggi.md`](01-personaggi.md) |
-| **la cutscene iniziale**, pannello per pannello | [`02-cutscene-iniziale.md`](02-cutscene-iniziale.md) |
-| Atto I — missioni 1-4 (l'eredità) | [`03-atto-1.md`](03-atto-1.md) |
-| Atto II — missioni 5-8 (il nome) | [`04-atto-2.md`](04-atto-2.md) |
-| Atto III — missioni 9-12 (la riqualificazione) | [`05-atto-3.md`](05-atto-3.md) |
-| i finali, i titoli di coda, la scena dopo | [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md) |
-| le chiamate radio facoltative (il «codec» del gioco) | [`07-radio-kkachi.md`](07-radio-kkachi.md) |
-| **le decisioni d'impianto prese con l'utente** e le tappe di lavoro | [`08-domande-aperte.md`](08-domande-aperte.md) |
-| cosa si sente **a ogni morte**: il 병원 e il suo direttore | [`09-ospedale.md`](09-ospedale.md) |
-| **il calendario e i numeri** — da leggere prima di scrivere una data | [`10-continuita.md`](10-continuita.md) |
+| the premise, the themes, the architecture of the twists | [`00-soggetto.md`](00-soggetto.md) |
+| who's who, how they speak, what they hide | [`01-personaggi.md`](01-personaggi.md) |
+| **the opening cutscene**, panel by panel | [`02-cutscene-iniziale.md`](02-cutscene-iniziale.md) |
+| Act I — missions 1-4 (the inheritance) | [`03-atto-1.md`](03-atto-1.md) |
+| Act II — missions 5-8 (the name) | [`04-atto-2.md`](04-atto-2.md) |
+| Act III — missions 9-12 (the redevelopment) | [`05-atto-3.md`](05-atto-3.md) |
+| the endings, the end credits, the scene after | [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md) |
+| the optional radio calls (the game's “codec”) | [`07-radio-kkachi.md`](07-radio-kkachi.md) |
+| **the framework decisions made with the user** and the work stages | [`08-domande-aperte.md`](08-domande-aperte.md) |
+| what you hear **at every death**: the 병원 and its director | [`09-ospedale.md`](09-ospedale.md) |
+| **the calendar and the numbers** — read before writing a date | [`10-continuita.md`](10-continuita.md) |
 
 ---
 
-## Come è fatto un capitolo
+## How a chapter is built
 
-Ogni missione, nei tre documenti d'atto, ha sempre le stesse voci — così chi la implementerà
-sa cosa cercare senza rileggere tutto:
+Every mission, in the three act documents, always has the same headings — so whoever implements
+it knows what to look for without rereading everything:
 
-| Voce | Cosa contiene |
+| Heading | What it contains |
 | --- | --- |
-| **Dove / quando** | regione, distretto, ora del giorno, meteo richiesto |
-| **Innesco** | come il giocatore la trova |
-| **Apertura** | i pannelli della cutscene d'ingresso, con le battute |
-| **Svolgimento** | le fasi giocate, in ordine, con le condizioni |
-| **Fallimento** | cosa la interrompe e da dove riparte |
-| **Chiusura** | i pannelli d'uscita e il colpo di scena, se ce n'è uno |
-| **Poggia su** | i sistemi del gioco che la missione riusa **così come sono** |
-| **Chiederebbe** | quello che oggi non c'è (segnalato, non progettato) |
+| **Where / when** | region, district, time of day, required weather |
+| **Trigger** | how the player finds it |
+| **Opening** | the panels of the entry cutscene, with the lines |
+| **Playthrough** | the phases played, in order, with their conditions |
+| **Failure** | what interrupts it and where it restarts from |
+| **Close** | the exit panels and the twist, if there is one |
+| **Relies on** | the game systems the mission reuses **as they are** |
+| **Would need** | what isn't there today (flagged, not designed) |
 
-## Sei regole di scrittura, valide ovunque qui dentro
+## Six writing rules, valid everywhere in here
 
-Le prime tre dicono **cosa si può disegnare**, le altre tre **cosa si capisce**. Le seconde
-sono arrivate dopo, e sono arrivate a caro prezzo: la prima stesura della cutscene iniziale era
-scritta da chi la storia la sapeva già, e a schermo non era ellittica — era illeggibile
-(§5.28, [`../storico/17-pannelli-e-cutscene.md`](../storico/17-pannelli-e-cutscene.md)).
-Riscritta lì, la stessa griglia vale per tutto il copione, e le trovi applicate in ogni atto.
+The first three say **what can be drawn**, the other three **what gets understood**. The latter
+came later, and at a high price: the first draft of the opening cutscene was written by someone
+who already knew the story, and on screen it wasn't elliptical — it was unreadable (§5.28,
+[`../storico/17-pannelli-e-cutscene.md`](../storico/17-pannelli-e-cutscene.md)). Rewritten there,
+the same grid applies to the whole script, and you'll find it applied in every act.
 
-1. **Ogni pannello deve essere disegnabile da codice.** Sagome piatte, due o tre colori del
-   distretto, insegne in hangul, pioggia a righe. Niente inquadrature che richiedano un
-   disegnatore: se un pannello non si può descrivere come «silhouette + campiture + una
-   scritta», va riscritto. È lo stesso vincolo degli sprite (`CLAUDE.md`).
-2. **Italiano per le battute, hangul per insegne, targhe e toponimi.** I nomi coreani si
-   scrivono in latino con il trattino (Jae-min, Ha-eun) e in hangul quando sono un'insegna.
-3. **La storia non inventa una Seoul nuova.** Usa i sette distretti, le quattro bande, i
-   negozi, la metro, il porto, l'aeroporto, l'autostrada, Busan e Jeju che ci sono già. Dove
-   serve un luogo che non esiste, è segnalato sotto **Chiederebbe** e non dato per scontato.
-4. **Ogni fatto che serve a capire si dice una volta, in chiaro.** Chi è un personaggio quando
-   entra in scena, cos'è una banda quando compare, cosa vuol dire una parola coreana dentro una
-   battuta, cos'è il registro del quartiere. **Una volta**: il gioco non spiega mai due volte
-   ([`00-soggetto.md`](00-soggetto.md), §7), e quello che è stato detto in un pannello non si
-   ripete nel dialogo.
-5. **Il narratore traduce l'hangul che porta trama** — un manifesto, un documento, una parola
-   dentro una battuta — e non quello decorativo. Continua a dire solo cose **verificabili**:
-   ore, altezze, targhe, date, prezzi, quante righe ha un registro. Non entra mai nella testa
-   di nessuno. Le righe di Kkachi non portano un nome davanti ma la frequenza: `91.45:`.
-6. **Gli indizi si rendono visibili, mai spiegati.** Dove servirebbero occhi troppo buoni o una
-   memoria troppo lunga — il presente di Chun-sik, la mano in tasca, un nome inciso visto sei
-   ore fa — è una riga di *(nota)* a dire **dove guardare**, senza dire cosa significa. La
-   *(nota)* è il solo strumento per questo e non risolve mai niente: se una nota spiega un
-   indizio, l'indizio non c'è più.
+1. **Every panel must be drawable by code.** Flat silhouettes, two or three colours of the
+   district, signs in hangul, rain in lines. No framing that requires an illustrator: if a panel
+   can't be described as “silhouette + flat colours + one piece of text”, it must be rewritten.
+   It's the same constraint as the sprites (`CLAUDE.md`).
+2. **English for the lines, hangul for signs, number plates and place names.** Korean names are
+   written in Latin script with a hyphen (Jae-min, Ha-eun) and in hangul when they're a sign.
+3. **The story doesn't invent a new Seoul.** It uses the seven districts, the four gangs, the
+   shops, the metro, the port, the airport, the expressway, Busan and Jeju that are already
+   there. Where a place that doesn't exist is needed, it's flagged under **Would need** and not
+   taken for granted.
+4. **Every fact needed to understand is said once, plainly.** Who a character is when they enter
+   the scene, what a gang is when it appears, what a Korean word means inside a line, what the
+   neighbourhood's ledger is. **Once**: the game never explains twice
+   ([`00-soggetto.md`](00-soggetto.md), §7), and what has been said in a panel isn't repeated in
+   dialogue.
+5. **The narrator translates the hangul that carries the plot** — a poster, a document, a word
+   inside a line — and not the decorative kind. He still only says **verifiable** things: times,
+   heights, number plates, dates, prices, how many lines a ledger has. He never gets inside
+   anyone's head. Kkachi's lines don't carry a name in front but the frequency: `91.45:`.
+6. **Clues are made visible, never explained.** Where it would take eyes that are too good or a
+   memory that is too long — Chun-sik's present tense, the hand in the pocket, an engraved name
+   seen six hours earlier — a *(note)* line says **where to look**, without saying what it means.
+   The *(note)* is the only tool for this and never resolves anything: if a note explains a clue,
+   the clue is no longer there.
 
-## Le parole che il gioco traduce, e dove
+## The words the game translates, and where
 
-Regola 4 e regola 5 messe in pratica: ogni parola coreana che serve a capire una battuta viene
-spiegata **una volta sola**, nel punto in cui compare per la prima volta. Da lì in poi il
-copione la usa e basta. Chi aggiunge una scena controlla qui prima di glossare di nuovo.
+Rules 4 and 5 put into practice: every Korean word needed to understand a line is explained
+**only once**, at the point where it first appears. From there on the script simply uses it.
+Whoever adds a scene checks here before glossing again.
 
-| Parola | Cosa vuol dire | Dove viene detto |
+| Word | What it means | Where it's said |
 | --- | --- | --- |
-| `한성개발` | Hanseong Development, il nemico | cutscene, pannello 10 |
-| `철거예정` | demolizione prevista | cutscene, pannello 9 |
-| `감정 중` | perizia in corso — e la perizia è il primo passo della demolizione | M1, punto 4 e chiusura |
-| `편의점` | il minimarket | cutscene, pannello 21 |
-| `백호파` | la Tigre Bianca, la banda del padre | cutscene 17, ripetuto in M1 per chi salta |
-| `전당포` | il banco dei pegni | M2, pannello 1 |
-| «il registro» | chi deve cosa a chi: non un libro, degli scaffali e una memoria | M2, svolgimento 1 |
-| `당구장` · `술집` · `노래방` | sala biliardo · bar · sala per cantare | M1 pannello 3, M2 |
-| `황소파` · `철마파` · `흑사파` | Bue Giallo (usura) · Cavallo di Ferro (auto) · Serpente Nero (contrabbando) | M5 · M2 e M5 · M10 |
-| *hyung* | fratello maggiore | M5, uscita dal cortile |
-| `피시방` | la sala computer | M8, pannello 1 |
-| `둘째` | «il secondo» — come Hanseong chiama l'altro Jae-min | M8, pannello 7 |
-| `8층` | l'ottavo piano — è il biglietto che Ha-eun lascia sul parabrezza | M6, innesco (implementato: §5.40) |
-| `윤` | Yoon, la sigla di Ha-eun in fondo alla planimetria | M6, pannello 4 |
-| `요양` | casa di cura | M11, svolgimento 2 |
-| `서명 취득` | firma acquisita | M11, svolgimento 5 |
+| `한성개발` | Hanseong Development, the enemy | cutscene, panel 10 |
+| `철거예정` | scheduled for demolition | cutscene, panel 9 |
+| `감정 중` | appraisal in progress — and the appraisal is the first step of the demolition | M1, point 4 and close |
+| `편의점` | the convenience store | cutscene, panel 21 |
+| `백호파` | the White Tiger, the father's gang | cutscene 17, repeated in M1 for whoever skips |
+| `전당포` | the pawnshop | M2, panel 1 |
+| “the ledger” | who owes what to whom: not a book, some shelves and a memory | M2, playthrough 1 |
+| `당구장` · `술집` · `노래방` | billiard hall · bar · singing room | M1 panel 3, M2 |
+| `황소파` · `철마파` · `흑사파` | Yellow Ox (loan sharking) · Iron Horse (cars) · Black Snake (smuggling) | M5 · M2 and M5 · M10 |
+| *hyung* | older brother | M5, leaving the yard |
+| `피시방` | the PC room | M8, panel 1 |
+| `둘째` | “the second one” — what Hanseong calls the other Jae-min | M8, panel 7 |
+| `8층` | the eighth floor — it's the note Ha-eun leaves on the windscreen | M6, trigger (implemented: §5.40) |
+| `윤` | Yoon, Ha-eun's initial at the bottom of the site plan | M6, panel 4 |
+| `요양` | care home | M11, playthrough 2 |
+| `서명 취득` | signature obtained | M11, playthrough 5 |
 
-## La scala dei colpi di scena, in una riga ciascuno
+## The ladder of twists, one line each
 
-Per chi deve avere il quadro senza leggere tutto. **Contiene tutti gli spoiler.**
+For whoever needs the picture without reading everything. **Contains all the spoilers.**
 
-| # | Quando cade | Cosa il giocatore credeva | Cosa è vero |
+| # | When it lands | What the player believed | What is true |
 | --- | --- | --- | --- |
-| 1 | fine Atto I | il padre è stato ucciso dal consorzio | il padre ha organizzato la propria sparizione: nella bara c'è un altro |
-| 2 | metà Atto II | Jae-min è figlio di Seo Dong-hyeok | è figlio dell'uomo che Dong-hyeok ha ucciso nel 2013 |
-| 3 | fine Atto II | la polizia lo cerca per quello che ha fatto | lo cerca per quello che ha fatto **l'altro Jae-min** |
-| 4 | Atto III, M9 | lo zio ha venduto suo padre | lo ha venduto **perché suo padre glielo ha chiesto** |
-| 5 | Atto III, M11 | il padre è morto dodici anni fa, o nove giorni fa | è vivo a Jeju, e serve solo la sua firma: la mente non c'è più |
-| 6 | Atto III, M12 | i dodici anni in America erano protezione | erano l'alibi: serviva un nome pulito da sporcare al momento giusto |
-| 7 | dopo i titoli | la voce alla radio è un alleato | la voce è un archivio, e adesso qualcun altro ci sta parlando dentro |
+| 1 | end of Act I | the father was killed by the consortium | the father organised his own disappearance: someone else is in the coffin |
+| 2 | middle of Act II | Jae-min is Seo Dong-hyeok's son | he's the son of the man Dong-hyeok killed in 2013 |
+| 3 | end of Act II | the police are after him for what he did | they're after him for what **the other Jae-min** did |
+| 4 | Act III, M9 | the uncle sold his father | he sold him **because his father asked him to** |
+| 5 | Act III, M11 | the father died twelve years ago, or nine days ago | he's alive in Jeju, and only his signature is needed: the mind is gone |
+| 6 | Act III, M12 | the twelve years in America were protection | they were the alibi: a clean name was needed, to be dirtied at the right moment |
+| 7 | after the credits | the voice on the radio is an ally | the voice is an archive, and now someone else is talking inside it |
 
-E uno che non è un colpo di scena ma una **riscrittura all'indietro**: in M12 si scopre che le
-rianimazioni del giocatore sono fatturate a 한성개발 da dodici anni, e ogni singola morte fatta
-fino a quel momento cambia di segno. Il filo comincia al primo risveglio e sta in
+And one that isn't a twist but a **backwards rewrite**: in M12 it turns out that the player's
+resuscitations have been billed to 한성개발 for twelve years, and every single death up to that
+point changes sign. The thread begins at the first awakening and is in
 [`09-ospedale.md`](09-ospedale.md).
