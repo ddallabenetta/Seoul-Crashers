@@ -1,102 +1,105 @@
-# Le sedie arancioni, Chun-sik dopo M9, il conto su Dulchae
+# The orange chairs, Chun-sik after M9, the tally on Dulchae
 
-> §5.46 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione: [`docs/storia/05-atto-3.md`](../storia/05-atto-3.md) («Le sedie arancioni») e
-> [`07-radio-kkachi.md`](../storia/07-radio-kkachi.md). La tappa prima: [§5.43](32-atto-iii-m9-m10.md).
+> §5.46 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The script: [`docs/storia/05-atto-3.md`](../storia/05-atto-3.md) (“The orange chairs”) and
+> [`07-radio-kkachi.md`](../storia/07-radio-kkachi.md). The previous stage: [§5.43](32-atto-iii-m9-m10.md).
 
-### 5.46 — Tappa G1b: le cose facoltative dell'Atto III che non aspettano M11
+### 5.46 — Stage G1b: the optional things in Act III that don't wait for M11
 
-Questa tappa porta quattro cose che il copione dà per **facoltative e non segnalate**: l'incontro di Busan,
-la terza «visita che cambia», il conto delle occasioni su Dulchae e le chiamate 17 e 18. Nessuna ha un blip.
-È la prima tappa nata con la regola «una tappa, un ramo, una PR» (PR #31).
+This stage brings four things the script gives as **optional and unflagged**: the Busan encounter, the third
+“visit that changes”, the tally of the chances at Dulchae and calls 17 and 18. None has a blip. It's the
+first stage born under the rule “one stage, one branch, one PR” (PR #31).
 
-Le scelte che il copione non decide sono state **proposte all'utente prima del codice**, e sono quelle scritte
-qui sotto. Stanno anche in testa ai file.
+The choices the script doesn't make were **proposed to the user before the code**, and they're the ones
+written below. They're also at the top of the files.
 
 ---
 
-## 1. Le sedie arancioni (`story/terminale.js`)
+## 1. The orange chairs (`story/terminale.js`)
 
-- **La porta.** Il terminal di 부산항 è un landmark (`world/busan.js`) e i landmark non hanno vetrine.
-  La sala d'attesa è una **vetrina inventata** (`busan-attesa`), come la cella di M7 (§5.42). Sta sul lato
-  dell'edificio più vicino al nodo stradale di `findBusan('traghetti')` e mai in acqua. È un punto fisso
-  (`sala-porta`) **sempre aperto**: anche prima di M10, e allora la sala è vuota.
-- **Chi aspetta già.** Fra le **02:30 e le 04:10**, a M10 finita, Dulchae è seduto sulla fila di mezzo, al
-  secondo posto (`dulchae-terminale`, un attore d'interno definito *prima* di `shops.enter`). La sedia del
-  giocatore è al quinto, **tre posti più in là**. Chi entra prima delle 02:30 trova la sala vuota. Sedersi
-  (`sala-sedia`, `E`) fa girare l'orologio fino alle **03:31**, l'ora del narratore, e quando la tendina si
-  alza lui c'è. Chi arriva dopo le 03:31 si siede e basta.
-- **Quattro pannelli** (`sedie-1…4`), una volta sola (`missions.playOnce`, flag `sedie`). Poi lui si alza e
-  **cammina fino alla porta**, e lì sparisce: non esce in strada.
-- **Il gioco non fa niente per impedirlo.** Gli si può sparare seduto, prima di sedersi: allora la scena non
-  c'è più, perché la sedia esiste solo se lui è vivo. Oppure gli si spara mentre se ne va.
-- **«Fra M10 e M11».** La sedia c'è da M10 finita in poi. M11 (G2) dovrà aggiungere una condizione: chi si è
-  già imbarcato non lo trova più.
+- **The door.** The 부산항 terminal is a landmark (`world/busan.js`) and landmarks have no shop fronts. The
+  waiting room is an **invented shop front** (`busan-attesa`), like M7's cell (§5.42). It sits on the side
+  of the building nearest the road node of `findBusan('traghetti')` and never in the water. It's a fixed
+  point (`sala-porta`) **always open**: even before M10, and then the room is empty.
+- **Who is already waiting.** Between **02:30 and 04:10**, once M10 is done, Dulchae is sitting in the middle
+  row, in the second seat (`dulchae-terminale`, an interior actor defined *before* `shops.enter`). The
+  player's chair is the fifth, **three seats along**. Whoever comes in before 02:30 finds the room empty.
+  Sitting down (`sala-sedia`, `E`) runs the clock to **03:31**, the narrator's time, and when the curtain
+  rises he's there. Whoever arrives after 03:31 just sits down.
+- **Four panels** (`sedie-1…4`), once only (`missions.playOnce`, flag `sedie`). Then he gets up and **walks
+  to the door**, and there he disappears: he doesn't go out into the street.
+- **The game does nothing to prevent it.** You can shoot him while he's sitting, before sitting down
+  yourself: then the scene no longer exists, because the chair only exists if he's alive. Or you can shoot
+  him as he leaves.
+- **“Between M10 and M11”.** The chair is there from the end of M10 onwards. M11 (G2) will have to add a
+  condition: whoever has already boarded no longer finds him.
 
-Il meccanismo nuovo è uno solo: **un punto fisso può avere un `tick(dt, game)`** (`MissionSystem.update`).
-Chi se ne va dalla sala non appartiene a nessuna fase, e un punto fisso non aveva altro posto dove
-guardarlo camminare.
+There's only one new mechanism: **a fixed point can have a `tick(dt, game)`** (`MissionSystem.update`).
+Whoever leaves the room doesn't belong to any phase, and a fixed point had nowhere else to watch him walk.
 
-## 2. Il conto su Dulchae (`story/dulchae.js`)
+## 2. The tally on Dulchae (`story/dulchae.js`)
 
-Conta **solo la morte**: flag `dulchaeUcciso` e `dulchae@m8`, `dulchae@busan`, più avanti `dulchae@m12`,
-alzati da `pedKilled` su ogni attore che è lui (`dulchae`, `dulchae-cortile`, `dulchae-terminale`,
-`dulchae-assedio`). Le occasioni a cui si è stati presenti non si contano.
+**Only death counts**: flags `dulchaeUcciso` and `dulchae@m8`, `dulchae@busan`, later `dulchae@m12`, raised
+by `pedKilled` on every actor that is him (`dulchae`, `dulchae-cortile`, `dulchae-terminale`,
+`dulchae-assedio`). The chances you were present for aren't counted.
 
-Il conto **non sta negli attori**: ogni occasione ha il suo attore, e a scena finita viene tolto con
-`undefine`, che si porterebbe via anche la sua morte. I flag della storia stanno già nel salvataggio,
-quindi non serve nessuno scalino in `MIGRATIONS`.
+The tally **isn't kept in the actors**: each chance has its own actor, and once the scene is over it's
+removed with `undefine`, which would take its death away with it. The story flags are already in the save,
+so no step in `MIGRATIONS` is needed.
 
-**M8 diventa un'occasione vera.** Prima della tappa il cortile cieco era solo pannelli, e lui spariva appena
-finivano. Adesso, fino ai pannelli, ha `hp` 9999 come in strada; dopo (fase `fuori`) ha 30 `hp`, cammina
-fino all'unica porta e lì sparisce: è la tavola 9 del copione, «se ne va camminando». Se gli si spara e lo si
-manca, scappa (`flee`) e finisce in strada come ogni cliente spaventato. Una volta morto a M8, a Busan la
-sala resta vuota.
+**M8 becomes a real chance.** Before this stage the blind yard was only panels, and he vanished as soon as
+they ended. Now, until the panels, he has 9999 `hp` as on the street; afterwards (phase `fuori`) he has 30
+`hp`, walks to the only door and disappears there: it's plate 9 of the script, “he walks away”. If you shoot
+at him and miss, he runs off (`flee`) and ends up in the street like any frightened customer. Once he's dead
+in M8, the room in Busan stays empty.
 
-## 3. Chun-sik al 당구장 (`story/visite.js`)
+## 3. Chun-sik at the 당구장 (`story/visite.js`)
 
-È un punto `E` come Jo (`chunsik-visita`). **Prima di M9** ordina due 짜장면, «quello senza cipolla è di
-tuo padre. Lo prende sempre così». **Dopo** ne ordina uno, e dice una riga sola: «Tuo padre lo prendeva senza
-cipolla. Adesso lo posso dire.»
+It's an `E` point like Jo's (`chunsik-visita`). **Before M9** he orders two 짜장면: “The one without onion is
+your father's. He always has it like that.” **After** he orders one, and says a single line: “Your father
+used to have it without onion. I can say that now.”
 
-Dopo M9 resta a Busan, dove scende a 서면. Per questo **al suo sgabello non c'è** dall'inizio di M9 alla fine
-di M10: il tempo di un treno. L'attore `chunsik` adesso si rimette anche dopo un caricamento (`afterRestore`,
-`missionStart`, `missionDone`); prima di questa tappa esisteva solo nella sessione in cui si era fatta M1.
-`defineChunsik` e `poolSite` escono da `story/m1.js`.
+After M9 he stays in Busan, where he gets off at 서면. That's why **he isn't on his stool** from the start of
+M9 to the end of M10: the time it takes for a train. The `chunsik` actor is now also put back after a load
+(`afterRestore`, `missionStart`, `missionDone`); before this stage it only existed in the session in which
+M1 had been played. `defineChunsik` and `poolSite` move out of `story/m1.js`.
 
-## 4. Le chiamate 17 e 18 (`story/kkachi.js`)
+## 4. Calls 17 and 18 (`story/kkachi.js`)
 
-- **17 · `a3-gyeongbu`**: «Quattrocento chilometri e non cambia niente…». Il copione la copiava da Ko, M10,
-  ma Ko quella frase non la diceva: la regola 3 vuole che l'originale esista, e così **Ko adesso la dice**,
-  in M10, all'officina. La chiamata aspetta M10 e scatta sulla Gyeongbu fuori dalle città (`sullaGyeongbu`,
-  ±400 px dalla carreggiata). «Da solo» non è un controllo in più: con un passeggero a bordo 까치 tace già.
-- **18 · `a3-busan`**: la prima volta a Busan **in auto e da soli**, a M9 finita. Dentro M9 c'è Chun-sik
-  a bordo e la radio è muta; e «Diceva.» lo può dire solo chi ha sentito la confessione. Kkachi risponde
-  «Dice.»: si corregge al contrario.
+- **17 · `a3-gyeongbu`**: “Four hundred kilometres and nothing changes…”. The script copied it from Ko, M10,
+  but Ko didn't say that sentence: rule 3 requires the original to exist, and so **Ko now says it**, in M10,
+  at the workshop. The call waits for M10 and fires on the Gyeongbu outside the cities (`sullaGyeongbu`,
+  ±400 px from the carriageway). “Alone” isn't an extra check: with a passenger on board 까치 is already
+  silent.
+- **18 · `a3-busan`**: the first time in Busan **in a car and alone**, once M9 is done. During M9 Chun-sik is
+  on board and the radio is silent; and only someone who has heard the confession can say “Used to say.”
+  Kkachi answers “Says.”: it corrects itself the wrong way round.
 
-Le chiamate in tabella sono adesso **diciotto**.
+There are now **eighteen** calls in the table.
 
-## 5. Come si verifica
+## 5. How to check it
 
-- `atto-3.scene`, **in coda**: Chun-sik di nuovo al suo posto dopo M10 e la sua riga al passato; la porta
-  della sala, la sala vuota all'una, la sedia, le 03:31, i quattro pannelli, lui che se ne va e sparisce, il
-  flag. Poi da capo: alle tre lui c'è già, gli si spara con la pistola vera, il conto dice `busan` e
-  sopravvive a un giro di `snapshot`/`restore`. Fa due scatti in più (`g1b-1-sala`, `g1b-2-se-ne-va`).
-- `atto-2.scene`, in M8: intoccabile prima dei pannelli, poi cammina, e colpito conta `m8`. La voce
-  `m8DulchaeSeNeVa` ha cambiato significato: prima voleva dire «sparito», adesso vuol dire «cammina». Dopo lo
-  sparo la scena azzera il ricercato: con le stelle addosso i tornelli restano chiusi, e due voci della
-  chiamata 13, molto più giù, cadevano senza nessun difetto nel gioco.
-- Regressione, due probe per volta al massimo: `impianto-campagna`, `missioni-run`, `kkachi`, `cortili`,
-  `atto-1`, `atto-2`, `atto-3`, `arresto`, `guardie`, `walkers-census` (`dentroLamiera` 0) e `cutscene-run`
-  con `--menu` (19 su 19). Tutte passano.
-- `kkachi.scene`: la 17 non parte prima di M10, parte dopo; la 18 parte a Busan e si corregge al contrario.
-- `cutscene-sheet` e `cutscene-panel` accettano `terminale`. Le miniature hanno mostrato che in tre tavole
-  su quattro il riquadro delle battute copriva le figure e le mani: la composizione adesso sta nella metà
-  alta.
+- `atto-3.scene`, **at the end**: Chun-sik back in his place after M10 and his line in the past tense; the
+  room's door, the empty room at one o'clock, the chair, 03:31, the four panels, him leaving and
+  disappearing, the flag. Then from the top: at three he's already there, he's shot with the real pistol,
+  the tally says `busan` and it survives a round of `snapshot`/`restore`. It takes two extra screenshots
+  (`g1b-1-sala`, `g1b-2-se-ne-va`).
+- `atto-2.scene`, in M8: untouchable before the panels, then he walks, and when hit he counts as `m8`. The
+  entry `m8DulchaeSeNeVa` has changed meaning: before it meant “vanished”, now it means “walks”. After the
+  shot the scene resets the wanted level: with stars on you the ticket gates stay closed, and two entries of
+  call 13, much further down, failed without any defect in the game.
+- Regression, at most two probes at a time: `impianto-campagna`, `missioni-run`, `kkachi`, `cortili`,
+  `atto-1`, `atto-2`, `atto-3`, `arresto`, `guardie`, `walkers-census` (`dentroLamiera` 0) and `cutscene-run`
+  with `--menu` (19 out of 19). All pass.
+- `kkachi.scene`: 17 doesn't fire before M10, it fires after; 18 fires in Busan and corrects itself the wrong
+  way round.
+- `cutscene-sheet` and `cutscene-panel` accept `terminale`. The thumbnails showed that in three plates out of
+  four the dialogue box covered the figures and the hands: the composition now sits in the upper half.
 
-## 6. Cose da sapere
+## 6. Things to know
 
-- **Il viaggio vero da Seoul a Busan per la 17** non è provato: la scena teletrasporta sulla carreggiata.
-- **La sala non ha il sonoro**: niente `bed` sui quattro pannelli. Se un giorno ci sarà un ronzio del
-  distributore, è da misurare come in §5.37.
-- Il distributore della pianta (`vend`) è quello generico di tutti gli interni; nei pannelli è rosso.
+- **The real journey from Seoul to Busan for call 17** isn't tested: the scene teleports onto the
+  carriageway.
+- **The room has no sound**: no `bed` on the four panels. If one day there's a hum from the vending machine,
+  it should be measured as in §5.37.
+- The floor plan's vending machine (`vend`) is the generic one from all interiors; in the panels it's red.
