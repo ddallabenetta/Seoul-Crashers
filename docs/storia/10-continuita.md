@@ -1,121 +1,120 @@
-# Continuità — il calendario e i numeri della storia
+# Continuity — the story's calendar and numbers
 
-> Indice: [`README.md`](README.md). **Spoiler totali.**
+> Index: [`README.md`](README.md). **Full spoilers.**
 >
-> **Questo documento non è una fonte: è un indice.** Ogni fatto sta scritto in un posto solo,
-> e qui c'è dove. Serve a una cosa sola, e la fa bene: dire se un numero nuovo litiga con uno
-> vecchio **prima** che finisca in un pannello.
+> **This document isn't a source: it's an index.** Every fact is written in one place only, and
+> this page says where. It's for one thing only, and it does it well: telling whether a new number
+> clashes with an old one **before** it ends up in a panel.
 
-Il copione è pieno di numeri, ed è voluto — il narratore dice solo cose verificabili
-([`README.md`](README.md), regola 5), quindi ogni pannello ne lascia cadere uno. Il rovescio è
-che i numeri si contraddicono a distanza di sei file, e le contraddizioni **non si vedono
-leggendo**: si vedono solo mettendole in fila. Questa pagina è la fila.
+The script is full of numbers, on purpose — the narrator only says verifiable things
+([`README.md`](README.md), rule 5), so every panel drops one. The flip side is that numbers
+contradict each other six files apart, and the contradictions **can't be seen by reading**: they
+only show when lined up. This page is the line-up.
 
 ---
 
-## Il calendario
+## The calendar
 
-La storia dura **sei settimane**, dal 10 agosto al 21 settembre, e la scadenza non la decide
-la trama: la annuncia il manifesto del pannello 10 della cutscene iniziale, prima che il
-giocatore abbia il controllo. Tutto quello che succede dopo corre verso quella data.
+The story lasts **six weeks**, from 10 August to 21 September, and the deadline isn't decided by
+the plot: it's announced by the poster in panel 10 of the opening cutscene, before the player has
+control. Everything that happens afterwards runs towards that date.
 
-| Quando | Cosa | Dove sta |
+| When | What | Where it is |
 | --- | --- | --- |
-| 1992 | Il debito di Ku Man-gi si chiude con un bambino di pochi mesi | M6, pagina del libro |
-| ~1992 | Ku Man-gi muore. Jae-min ha due mesi | M5 (Pyo: «quasi prima») · `01-personaggi.md` |
-| dodici anni fa | Dong-hyeok sparisce, Chun-sik lo consegna, Jae-min parte per Los Angeles | M9 · cutscene, pannello 2 |
-| dodici anni fa | Comincia il calendario delle firme di Jeju (144 righe, una al mese) | M11 |
-| nove anni fa | 한성개발 compra i libri debitori dello 황소파 | M6, atto di cessione |
-| nove anni fa | Dong-hyeok manda a Nam Ji-uk la cassa con i nove oggetti | M10 |
-| quattordici anni fa | Dong-hyeok registra la cassetta `까치` | M11 |
-| 12 marzo | Un uomo entra in acqua al molo 7; il 14 ne esce. Nessuno lo cerca | M4, Kkachi |
-| 22 luglio | Crolla il muro al mercato: due operai morti. Dulchae ha firmato il verbale | M7, Byeon |
-| 8 agosto | **Ultima firma** acquisita a Jeju | M11, cartellina |
-| 9 agosto | Il bonifico mensile a Mi-rae **non arriva**, per la prima volta in diciannove anni | M8 · `01-personaggi.md` |
-| **martedì 10 agosto** | Muore «Seo Dong-hyeok» al molo 7. Lo stesso giorno Jae-min atterra a Gimpo alle 08:10, va alla camera ardente, e alle 02:50 sente Kkachi | tutta la cutscene iniziale |
-| 11 agosto, 08:24 | **M1.** Comincia la partita | M1 · §5.11 (ora d'avvio) |
-| 11-14 agosto | **Atto I** — M2, M3 (03:20), M4 (22:40), R1 | `03-atto-1.md` |
-| fine agosto | **Atto II** — M5, M6 (14:00), R2, M7 | `04-atto-2.md` |
-| **9 settembre** | **M8**: è il giorno in cui Dulchae ritira la busta a 명동, e lo fa il nove di ogni mese | M8, Mi-rae |
-| 10-19 settembre | **Atto III** — M9 (05:10), M10, il terminal (03:31), M11 (04:10) | `05-atto-3.md` |
-| **notte fra il 20 e il 21 settembre** | **M12.** Le gru arrivano all'alba | M12 |
-| 21 settembre | La data del manifesto | cutscene, pannello 10 |
+| 1992 | Ku Man-gi's debt is settled with a baby a few months old | M6, ledger page |
+| ~1992 | Ku Man-gi dies. Jae-min is two months old | M5 (Pyo: “almost before”) · `01-personaggi.md` |
+| twelve years ago | Dong-hyeok disappears, Chun-sik hands him over, Jae-min leaves for Los Angeles | M9 · cutscene, panel 2 |
+| twelve years ago | The Jeju calendar of signatures begins (144 lines, one a month) | M11 |
+| nine years ago | 한성개발 buys the 황소파's debt books | M6, deed of transfer |
+| nine years ago | Dong-hyeok sends Nam Ji-uk the crate with the nine objects | M10 |
+| fourteen years ago | Dong-hyeok records the `까치` cassette | M11 |
+| 12 March | A man goes into the water at pier 7; on the 14th he comes out. Nobody looks for him | M4, Kkachi |
+| 22 July | The wall at the market collapses: two workers dead. Dulchae signed the report | M7, Byeon |
+| 8 August | **Last signature** obtained in Jeju | M11, clipboard |
+| 9 August | The monthly transfer to Mi-rae **doesn't arrive**, for the first time in nineteen years | M8 · `01-personaggi.md` |
+| **Tuesday 10 August** | “Seo Dong-hyeok” dies at pier 7. The same day Jae-min lands at Gimpo at 08:10, goes to the funeral hall, and at 02:50 hears Kkachi | the whole opening cutscene |
+| 11 August, 08:24 | **M1.** The game begins | M1 · §5.11 (start time) |
+| 11–14 August | **Act I** — M2, M3 (03:20), M4 (22:40), R1 | `03-atto-1.md` |
+| late August | **Act II** — M5, M6 (14:00), R2, M7 | `04-atto-2.md` |
+| **9 September** | **M8**: it's the day Dulchae collects the envelope in 명동, and he does it on the ninth of every month | M8, Mi-rae |
+| 10–19 September | **Act III** — M9 (05:10), M10, the terminal (03:31), M11 (04:10) | `05-atto-3.md` |
+| **night between 20 and 21 September** | **M12.** The cranes arrive at dawn | M12 |
+| 21 September | The date on the poster | cutscene, panel 10 |
 
-**Due regole che tengono in piedi il calendario**, e vanno rispettate da chi aggiunge scene:
+**Two rules that hold the calendar together**, and must be respected by whoever adds scenes:
 
-1. **Le date si scrivono assolute, mai relative.** «Il ventidue luglio», non «il mese scorso»:
-   un riferimento relativo è vero quando lo scrivi e falso tre missioni dopo, e questo è
-   esattamente il modo in cui si erano rotti M7 e M8.
-2. **Le uniche relative ammesse sono quelle che nessuno può sbagliare**: «dodici anni fa» (è il
-   titolo della cutscene), «ieri sera», «tre giorni fa». Tutto il resto prende una data.
+1. **Dates are written as absolute, never relative.** “The twenty-second of July”, not “last
+   month”: a relative reference is true when you write it and false three missions later, and
+   that's exactly how M7 and M8 had broken.
+2. **The only relative references allowed are the ones nobody can get wrong**: “twelve years ago”
+   (it's the cutscene's title), “last night”, “three days ago”. Everything else gets a date.
 
 ---
 
-## I numeri che tornano
+## The numbers that recur
 
-Sono i numeri su cui poggia un colpo di scena. Cambiarne uno vuol dire cambiarlo in tutte le
-righe elencate, e in nessun'altra.
+These are the numbers a twist rests on. Changing one means changing it in all the lines listed,
+and in no other.
 
-| Numero | Cosa | Dove viene detto, in ordine |
+| Number | What | Where it's said, in order |
 | --- | --- | --- |
-| **171 cm** | il morto nella bara | cutscene 26 → M4 (Oh, e il referto cerchiato) |
-| **183 cm** | Seo Dong-hyeok | cutscene 26 → M4 (la patente) → chiamata radio 7, rovesciata |
-| **34 anni** | l'età di Jae-min | `01-personaggi.md` → M6 (accanto al libro del 1992) |
-| **12 anni** | l'assenza, il patto, l'affitto del quartiere, le firme | cutscene 2 e 4 → M3 → M6 → M9 → M11 → M12 |
-| **144** | le righe del calendario delle firme (12 × 12) | M11 |
-| **9 + 9** | gli oggetti del registro. I nove di Nam arrivano a M10 e danno l'indirizzo di Jeju; i nove di Jo restano sullo scaffale fino a M12, e solo lì diventano diciotto | M2 → M10 → M12 → finali |
-| **91.45** | la frequenza, e l'etichetta delle battute di Kkachi | cutscene 8, 25, 26 → ovunque |
-| **41 anni** | il banco di Jo Ok-bun; **9** gli anni di cecità | M2 → M12 → dopo i titoli |
-| **17 anni** | il servizio di Ha-eun; **17 faldoni** in aula | M3 → M6 → M12 → finale B |
-| **06:40** | l'ora della morte di Byeon, mezz'ora dopo l'uscita di Jae-min | M7 |
-| **[N] morti** | il conto dei risvegli: la battuta del direttore **e** le voci sulle fatture | `09-ospedale.md` → M12 → titoli di coda |
+| **171 cm** | the dead man in the coffin | cutscene 26 → M4 (Oh, and the circled report) |
+| **183 cm** | Seo Dong-hyeok | cutscene 26 → M4 (the driving licence) → radio call 7, reversed |
+| **34 years** | Jae-min's age | `01-personaggi.md` → M6 (next to the 1992 ledger) |
+| **12 years** | the absence, the pact, the neighbourhood's lease, the signatures | cutscene 2 and 4 → M3 → M6 → M9 → M11 → M12 |
+| **144** | the lines of the calendar of signatures (12 × 12) | M11 |
+| **9 + 9** | the objects of the ledger. Nam's nine arrive in M10 and give the Jeju address; Jo's nine stay on the shelf until M12, and only there do they become eighteen | M2 → M10 → M12 → endings |
+| **91.45** | the frequency, and the label of Kkachi's lines | cutscene 8, 25, 26 → everywhere |
+| **41 years** | Jo Ok-bun's counter; **9** the years of blindness | M2 → M12 → after the credits |
+| **17 years** | Ha-eun's service; **17 binders** in court | M3 → M6 → M12 → ending B |
+| **06:40** | the time of Byeon's death, half an hour after Jae-min leaves | M7 |
+| **[N] deaths** | the count of awakenings: the director's line **and** the entries on the invoices | `09-ospedale.md` → M12 → end credits |
 
-**Il numero delle morti è l'unico che il copione non può fissare**, perché lo scrive il
-giocatore: compare in tre posti e devono pescare tutti e tre dallo stesso contatore, o il colpo
-di scena di M12 si smonta da solo. Se vale zero, M12 cambia riga
-([`09-ospedale.md`](09-ospedale.md)).
+**The number of deaths is the only one the script can't fix**, because the player writes it: it
+appears in three places and all three must draw from the same counter, or the M12 twist falls
+apart by itself. If it's zero, M12 changes its line ([`09-ospedale.md`](09-ospedale.md)).
 
 ---
 
-## Chi sa cosa, e da quando
+## Who knows what, and since when
 
-La regola del copione è che nessuno mente al giocatore: tacciono. Questa tabella dice **cosa
-sta zitto chi**, perché una battuta scritta senza saperlo fa dire a un personaggio una cosa che
-non può sapere — ed è il secondo modo in cui si rompe una scena.
+The script's rule is that nobody lies to the player: they keep quiet. This table says **who keeps
+quiet about what**, because a line written without knowing it makes a character say something they
+can't know — and that's the second way a scene breaks.
 
-| Chi | Sa da sempre che… | Lo dice… |
+| Who | Has always known that… | Says it… |
 | --- | --- | --- |
-| **Chun-sik** | Dong-hyeok è vivo e lui lo ha consegnato su richiesta | M9. Prima lo tradisce solo il presente dei verbi |
-| **Jo Ok-bun** | 구만기 è il padre di Jae-min, e l'orologio era suo | mai, se non gliela si fa la domanda giusta (visita facoltativa dopo M6) |
-| **Pyo Man-deok** | Jae-min è figlio di Ku Man-gi | M5, per sbaglio, e si corregge |
-| **Ha-eun** | il giubbotto è stato visto addosso a un altro | M3, subito. Non sa che sono due persone fino a M8 |
-| **Ryu** | ci sono due Jae-min, ed è opera sua | M6 lo fa capire, M12 lo dice |
-| **Mi-rae** | è figlia di Dong-hyeok, e tiene in vita Kkachi | M8 la prima cosa, R3 la seconda |
-| **Dulchae** | tutto, compreso Jeju | non lo dice mai per intero: al terminal di Busan lo lascia capire con un orario e una giacca |
-| **Jeong Han-su** | chi paga le rianimazioni | mai prima di M12; dopo, subito e senza difendersi |
-| **Kkachi** | solo quello che è stato detto ad alta voce | sempre, ed è il limite che lo definisce |
-| **Jae-min** | niente | — |
+| **Chun-sik** | Dong-hyeok is alive and he handed him over on request | M9. Before that only his verb tenses give him away |
+| **Jo Ok-bun** | 구만기 is Jae-min's father, and the watch was his | never, unless you ask her the right question (optional visit after M6) |
+| **Pyo Man-deok** | Jae-min is Ku Man-gi's son | M5, by mistake, and he corrects himself |
+| **Ha-eun** | the jacket has been seen on someone else | M3, straight away. She doesn't know they're two people until M8 |
+| **Ryu** | there are two Jae-mins, and it's his doing | M6 hints at it, M12 says it |
+| **Mi-rae** | she's Dong-hyeok's daughter, and she keeps Kkachi alive | M8 the first, R3 the second |
+| **Dulchae** | everything, Jeju included | never says it in full: at the Busan terminal he lets it be understood with a timetable and a jacket |
+| **Jeong Han-su** | who pays for the resuscitations | never before M12; afterwards, straight away and without defending himself |
+| **Kkachi** | only what has been said out loud | always, and it's the limit that defines it |
+| **Jae-min** | nothing | — |
 
 ---
 
-## Le tre occasioni in cui si può uccidere Dulchae
+## The three chances to kill Dulchae
 
-Contano per il finale C ([`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md)) e sono
-volutamente diverse fra loro: una è una scelta, una è una tentazione, una è un incidente
-comodo. Nessuna delle tre è segnalata.
+They count for ending C ([`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md)) and are
+deliberately different from one another: one is a choice, one is a temptation, one is a convenient
+accident. None of the three is flagged.
 
-| Dove | Com'è messa | Cosa si perde uccidendolo |
+| Where | How it's set up | What killing him costs |
 | --- | --- | --- |
-| **M8**, il cortile cieco | lui ha già mostrato che non è armato | il resto del personaggio, e le altre due occasioni |
-| **Il terminal di Busan** (facoltativo) | sono soli, di notte, e non c'è nessuna conseguenza | la sola scena in cui Dulchae non è una minaccia |
-| **M12**, l'assedio | c'è la confusione, e le radio danno un nome solo | il pannello del giubbotto sulla transenna, e quindi il bomber addosso a qualcuno dopo i titoli |
+| **M8**, the blind yard | he has already shown he isn't armed | the rest of the character, and the other two chances |
+| **The Busan terminal** (optional) | they're alone, at night, and there's no consequence | the only scene in which Dulchae isn't a threat |
+| **M12**, the siege | there's confusion, and the radios give a single name | the panel of the jacket on the barrier, and so the bomber jacket worn by someone after the credits |
 
 ---
 
-## Poggia su / Chiederebbe
+## Relies on / Would need
 
-**Poggia su** — niente: è un documento di sola lettura per chi scrive.
+**Relies on** — nothing: it's a read-only document for whoever writes.
 
-**Chiederebbe** — che chi aggiunge una scena passi di qui **prima** di scrivere un numero, e
-aggiorni la riga se il numero è nuovo. È l'unica manutenzione che questo file chiede, e se
-nessuno la fa il file diventa peggio che inutile: diventa falso.
+**Would need** — whoever adds a scene to come through here **before** writing a number, and to
+update the row if the number is new. It's the only maintenance this file asks for, and if nobody
+does it the file becomes worse than useless: it becomes false.
