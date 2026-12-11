@@ -6,6 +6,7 @@ import { lanePoint, laneCount, laneOffset, canPass } from '../world/roadgraph.js
 import { DISTRICT_BY_ID } from '../world/districts.js';
 import { angleDiff, clamp, circleRectPush, dist, pointSegment } from '../core/math.js';
 import { createPed } from './pedestrians.js';
+import { sameLevel } from '../world/overpass.js';
 
 // Quante auto in circolazione attorno al giocatore. Sceso da 54 a 44 con la
 // revisione della guida (§5.10): con una distanza di sicurezza vera la domanda
@@ -647,7 +648,7 @@ export class TrafficSystem {
     const mySpeed = Math.max(0, v.speed);
     let gapAhead = Infinity, speedAhead = Infinity;
     for (const o of game.vehicleGrid.queryCircle(v.x, v.y, 300)) {
-      if (o === v || airborne(o)) continue;
+      if (o === v || airborne(o) || !sameLevel(v, o)) continue;
       const dx = o.x - v.x, dy = o.y - v.y;
       const lat = -dx * sin + dy * cos;
       if (Math.abs(lat - delta) > LANE.window) continue;
@@ -1106,7 +1107,7 @@ export class TrafficSystem {
     ai.leadSpeed = 0;
     ai.leadBroken = false;
     for (const o of ahead) {
-      if (o === v || airborne(o)) continue;
+      if (o === v || airborne(o) || !sameLevel(v, o)) continue;
       const ospec = VEHICLE_TYPES[o.kind];
       const dx = o.x - v.x;
       const dy = o.y - v.y;
@@ -1136,14 +1137,14 @@ export class TrafficSystem {
       ? game.pedGrid.queryCircle(v.x + cos * walkReach * 0.5, v.y + sin * walkReach * 0.5, walkReach * 0.5 + 30)
       : [];
     for (const w of walkers) {
-      if (w.dead) continue;
+      if (w.dead || !sameLevel(v, w)) continue;
       const dx = w.x - v.x;
       const dy = w.y - v.y;
       const forward = dx * cos + dy * sin - half;
       if (forward > -6 && forward < 20 + speed * 0.55 && Math.abs(-dx * sin + dy * cos) < 18) cap = 0;
     }
     const pl = game.player;
-    if (pl.onFoot) {
+    if (pl.onFoot && sameLevel(v, pl)) {
       const dx = pl.x - v.x;
       const dy = pl.y - v.y;
       const forward = dx * cos + dy * sin - half;
@@ -1183,7 +1184,7 @@ export class TrafficSystem {
       // Solo chi è *fermo* tappa l'uscita: una coda che striscia si sgombra da
       // sola prima che ci arriviamo. E solo chi è nella corsia d'uscita: senza il
       // filtro laterale contava anche il traffico fermo in senso opposto, a 38 px.
-      if (o === v || airborne(o) || Math.abs(o.speed) > 14) continue;
+      if (o === v || airborne(o) || !sameLevel(v, o) || Math.abs(o.speed) > 14) continue;
       const dx = o.x - endNode.x;
       const dy = o.y - endNode.y;
       const along = dx * fx + dy * fy;
@@ -1210,7 +1211,7 @@ export class TrafficSystem {
     const stubborn = (ai.jamCount || 0) >= 3;
     let penned = false;
     for (const o of game.vehicleGrid.queryCircle(v.x - cos * half, v.y - sin * half, spec.len + 24)) {
-      if (o === v || airborne(o)) continue;
+      if (o === v || airborne(o) || !sameLevel(v, o)) continue;
       const back = -((o.x - v.x) * cos + (o.y - v.y) * sin);
       const side = Math.abs(-(o.x - v.x) * sin + (o.y - v.y) * cos);
       if (back > 0 && back - (spec.len + VEHICLE_TYPES[o.kind].len) * 0.5 < 22 && side < 30) {

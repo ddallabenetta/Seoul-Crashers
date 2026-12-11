@@ -2,6 +2,7 @@
 import { circleRectPush, clamp, approachAngle, damp, dist } from '../core/math.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { vehicleDoorPoint, updateVehicle, collisionCircles, airborne } from './vehicle.js';
+import { updateLevel, levelPush, sameLevel, deckRise } from '../world/overpass.js';
 import { WEAPONS, WEAPON_ORDER, WEAPON_SLOTS, shoot, meleeSwing, assistAim } from './weapons.js';
 
 const WALK = 74;
@@ -239,7 +240,9 @@ export class Player {
     if (mv.len > 0.05 && game.city.elevationAt && !game.indoors) {
       const el = game.city.elevationAt;
       const p = 30;
-      const slope = (el(this.x + mv.x * p, this.y + mv.y * p) - el(this.x, this.y)) / p;
+      let rise = el(this.x + mv.x * p, this.y + mv.y * p) - el(this.x, this.y);
+      if (this.level === 1 && this.ov) rise += deckRise(this.ov, this.x, this.y, this.x + mv.x * p, this.y + mv.y * p);
+      const slope = rise / p;
       target *= clamp(1 - slope * 3.2, 0.62, 1.3);
     }
 
@@ -449,6 +452,8 @@ export class Player {
 
     this.x = v.x;
     this.y = v.y;
+    this.level = v.level || 0;
+    this.lz = v.lz || 0;
     this.angle = v.angle;
     this.vx = v.vx;
     this.vy = v.vy;
@@ -524,6 +529,24 @@ export class Player {
         this.vy -= push.ny * vn;
       }
     }
+    // Cavalcavia (§5.53): a piedi si sale dalla rampa come in macchina.
+    const ovs = !game.indoors && game.city.overpasses;
+    if (ovs && ovs.length) {
+      const ov = this.ov = updateLevel(ovs, this);
+      const push = ov && levelPush(ov, this.level, this.x, this.y, RADIUS);
+      if (push) {
+        this.x += push.nx * push.depth;
+        this.y += push.ny * push.depth;
+        const vn = this.vx * push.nx + this.vy * push.ny;
+        if (vn < 0) {
+          this.vx -= push.nx * vn;
+          this.vy -= push.ny * vn;
+        }
+      }
+    } else {
+      this.level = 0;
+      this.lz = 0;
+    }
     this.x = clamp(this.x, area.x0, area.x1);
     this.y = clamp(this.y, area.y0, area.y1);
   }
@@ -547,7 +570,7 @@ export class Player {
     for (const v of game.vehicleGrid.queryCircle(this.x, this.y, 150)) {
       // Un velivolo in volo passa sopra la testa: la griglia è piatta e non sa
       // niente di quota (§4).
-      if (v === this.vehicle || airborne(v)) continue;
+      if (v === this.vehicle || airborne(v) || !sameLevel(this, v)) continue;
       const spec = VEHICLE_TYPES[v.kind];
       const reach = spec.len * 0.5 + spec.wid * 0.46 + RADIUS;
       if ((v.x - this.x) ** 2 + (v.y - this.y) ** 2 > reach * reach) continue;
@@ -598,7 +621,7 @@ export class Player {
     let best = null;
     let bestD = ENTER_RANGE;
     for (const v of game.vehicles) {
-      if (v.dead || v.driver === 'player') continue;
+      if (v.dead || v.driver === 'player' || !sameLevel(this, v)) continue;
       // Un battello è lungo 154 px: dal molo il suo centro è più lontano del
       // raggio buono per una berlina, e senza questo non ci si sale mai.
       const spec = VEHICLE_TYPES[v.kind];
@@ -675,6 +698,9 @@ export class Player {
       this.y = door.y;
     }
 
+    // Si scende alla quota del mezzo: da un'auto sull'impalcato si resta sull'impalcato.
+    this.level = v.level || 0;
+    this.lz = v.lz || 0;
     this.vx = v.vx * 0.3;
     this.vy = v.vy * 0.3;
     v.driver = null;
@@ -717,6 +743,8 @@ export class Player {
   snapshot() {
     return {
       x: this.x, y: this.y, angle: this.angle,
+      // Sull'impalcato o sotto (§5.53): le coordinate da sole non lo dicono.
+      level: this.level || 0,
       hp: this.hp, money: this.money, outfit: this.outfit,
       weapon: this.weapon, owned: [...this.owned], ammo: { ...this.ammo },
     };
@@ -731,6 +759,8 @@ export class Player {
     this.x = d.x;
     this.y = d.y;
     this.angle = d.angle;
+    this.level = d.level || 0;
+    this.lz = 0;
     this.hp = d.hp;
     this.money = d.money;
     this.outfit = d.outfit;

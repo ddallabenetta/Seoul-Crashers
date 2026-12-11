@@ -302,6 +302,7 @@ export function apply(game, data) {
     const v = createVehicle(data.vehicle.kind, pl.x, pl.y, pl.angle, data.vehicle.colorIndex);
     v.hp = data.vehicle.hp;
     v.flatTires = data.vehicle.flatTires;
+    v.level = pl.level || 0;
     v.driver = 'player';
     v.awake = true;
     v.protect = true;

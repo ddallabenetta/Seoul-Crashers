@@ -176,6 +176,13 @@ a 19. `lanePoint` restituisce il punto di corsia dato `(edge, dir, lane, s)`. **
 di strade e veicoli è accoppiata**: se stringi le carreggiate o allarghi i mezzi, due auto che
 si incrociano cominciano a collidere e il traffico si blocca.
 
+**Il grafo è piatto, la quota la porta chi si muove** (§5.53). Un cavalcavia è due strade che si incrociano
+senza nodo comune; quello che il grafo non sa sta su ogni veicolo, pedone e sul giocatore: `level` (0 a terra,
+1 sulla strada di sopra) e `lz` (l'altezza adesso). Si sale solo dal piede della rampa (`overpass.updateLevel`).
+**Ogni nuovo controllo "due cose vicine si toccano"** — un urto, un'auto che frena per qualcuno, un pedone che
+scappa — **deve passare da `sameLevel`**, o un'auto sull'impalcato frena per quella che passa sotto. I colpi
+no, per scelta.
+
 **Rilievo.** `city.elevationAt(x, y)` è un campo di quota deterministico e senza allocazioni
 (0 sul Han, ~30 in città, ~120 sul Namsan). **Il terreno disegnato resta in pianta**: il
 dislivello si legge da tre cose messe insieme — l'ombreggiatura per pendenza nel tile,

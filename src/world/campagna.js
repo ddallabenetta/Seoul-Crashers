@@ -14,6 +14,7 @@
 import { Rng } from '../core/rng.js';
 import { buildNetwork, makeRoadHit, carveBlocks, sideProfile, roadRects, chaikin, resample, W_STREET, W_BLVD } from './netgen.js';
 import * as kit from './regionkit.js';
+import { findOverpasses } from './overpass.js';
 
 const sm = (t) => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); };
 
@@ -112,7 +113,7 @@ export const PAESI = [
   },
   {
     id: 'cheonan', name: 'Cheonan', hangul: '천안', kind: 'villaggio', x: 5950, y: 8150, w: 780, h: 600,
-    subtitle: 'L’ultimo paese prima del casello', porte: { n: W_STREET, s: W_STREET },
+    subtitle: 'L’ultimo paese prima del casello', porte: { n: W_STREET, s: W_STREET, w: W_STREET },
   },
   {
     id: 'daejeon', name: 'Daejeon', hangul: '대전', kind: 'cittadina', x: 7400, y: 10300, w: 1300, h: 1000,
@@ -120,7 +121,7 @@ export const PAESI = [
   },
   {
     id: 'jeonju', name: 'Jeonju', hangul: '전주', kind: 'cittadina', x: 4300, y: 11600, w: 1200, h: 1000,
-    subtitle: 'Il borgo dei hanok in mezzo alle risaie', porte: { e: W_STREET, w: W_STREET, s: W_STREET }, hanok: 0.4,
+    subtitle: 'Il borgo dei hanok in mezzo alle risaie', porte: { e: W_STREET, w: W_STREET, s: W_STREET, n: W_STREET }, hanok: 0.4,
   },
   {
     id: 'buan', name: 'Buan', hangul: '부안', kind: 'villaggio', x: 2550, y: 10500, w: 780, h: 640,
@@ -387,6 +388,8 @@ export const STRADE = [
   { id: 'seoul-cheonan', name: 'Vecchia statale 1', hangul: '옛 국도 1호선', from: { seoul: [5520, 6928] }, to: { paese: 'cheonan', lato: 'n' }, via: [[5650, 7500]] },
   { id: 'cheonan-gyeongbu', name: 'Raccordo di Cheonan', hangul: '천안 나들목', from: { paese: 'cheonan', lato: 's' }, to: { gyeongbu: [6000, 9200], verso: [0, -1] }, via: [] },
   { id: 'seoul-icheon', name: 'Statale 3', hangul: '국도 3호선', width: W_BLVD, from: { seoul: [6928, 4844] }, to: { paese: 'icheon', lato: 'w' }, via: [[7500, 5300], [7650, 6100]] },
+  // La Statale 1 vera, da Cheonan verso Jeonju: scavalca la Gyeongbu (§5.53).
+  { id: 'cheonan-jeonju', name: 'Statale 1', hangul: '국도 1호선', from: { paese: 'cheonan', lato: 'w' }, to: { paese: 'jeonju', lato: 'n' }, via: [[5050, 8550], [4990, 9150], [4850, 9800], [4500, 10400]] },
   { id: 'icheon-gyeongbu', name: 'Raccordo di Icheon', hangul: '이천 나들목', from: { paese: 'icheon', lato: 's' }, to: { gyeongbu: [8700, 9200], verso: [0, -1] }, via: [[8400, 7600], [8750, 8300]] },
 ];
 
@@ -496,6 +499,7 @@ export function addCampagna(korea, { geo, base, h }) {
   };
 
   const strade = [];
+  korea.overpasses ||= [];
   for (const r of STRADE) {
     const a = endpoint(r.from);
     const b = endpoint(r.to);
@@ -511,6 +515,7 @@ export function addCampagna(korea, { geo, base, h }) {
     ];
     const pts = resample(chaikin(ctrl, 5), 120);
     let prev = a.node;
+    const own = [];
     for (let i = 1; i < pts.length; i++) {
       let n;
       if (i === pts.length - 1) n = b.node;
@@ -524,6 +529,7 @@ export function addCampagna(korea, { geo, base, h }) {
       }
       const e = h.connect(korea.graph.edges, prev, n, Math.abs(n.x - prev.x) > Math.abs(n.y - prev.y) ? 'h' : 'v');
       if (e) { e.curve = true; e.arterial = arterial; e.width = width; e.campagna = r.id; }
+      own.push(e);
       prev = n;
     }
     const curve = {
@@ -532,11 +538,34 @@ export function addCampagna(korea, { geo, base, h }) {
     };
     korea.curves.push(curve);
     strade.push({ id: r.id, ok: true, len: Math.round(pts.length * 120), curve });
+    cavalcavia(korea, r, curve, own);
   }
 
   korea.paesi = paesi;
   korea.strade = strade;
   return { paesi, strade };
+}
+
+/**
+ * Dove una provinciale taglia la Gyeongbu non c'è un incrocio: c'è un cavalcavia
+ * (§5.53). Gli archi sotto la rampa sanno di essere "in quota" (`deck`), così il
+ * traffico che ci nasce sopra parte già sull'impalcato; la strada dipinta a terra
+ * salta il tratto, che disegna la scena.
+ */
+function cavalcavia(korea, r, curve, own) {
+  const ex = korea.curves.find((c) => c.expressway);
+  if (!ex) return;
+  for (const ov of findOverpasses(curve, ex, { id: `cavalcavia-${r.id}`, name: `Cavalcavia della ${r.name}` })) {
+    let s = 0;
+    for (let i = 0; i < curve.pts.length - 1; i++) {
+      const p = curve.pts[i], q = curve.pts[i + 1];
+      const l = Math.hypot(q.x - p.x, q.y - p.y);
+      if (own[i] && s + l > ov.s0 && s < ov.s1) own[i].deck = ov.id;
+      s += l;
+    }
+    (curve.gaps ||= []).push([ov.s0, ov.s1]);
+    korea.overpasses.push(ov);
+  }
 }
 
 /** Il paese che contiene un punto (o `null`), con un margine opzionale. */

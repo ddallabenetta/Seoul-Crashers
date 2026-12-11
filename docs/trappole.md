@@ -629,3 +629,13 @@ come script, e gli errori che esistono solo nei moduli passano: una `const` dich
 metodo dava `0` al controllo e una pagina ferma al caricamento (il probe va in timeout al boot, senza dire
 perché). L'hook `check-js.mjs` ora passa il file da stdin con `--input-type=module`; a mano,
 `node --check --input-type=module < file.js` (rework audio A3).
+
+**Una rampa al 14% è un muro per i mezzi lenti** (§5.53). `vehicle.MAX_SLOPE` tronca la pendenza a 0,14 e
+`SLOPE_G` 780 la rende 109 px/s² contro: più dell'accelerazione di un trattore (105). La prima versione del
+cavalcavia (smoothstep, rampe da 420) li lasciava fermi a metà salita con la coda dietro. Chi disegna una
+rampa o un passo guardi `accel` del mezzo più lento (`tractor`), non quella della berlina.
+
+**Un'entità sull'impalcato non va confrontata per `level` ma per `lz`** (§5.53). Al piede della rampa chi è
+già salito (`level` 1, `lz` 2) e chi lo segue ancora a terra devono urtarsi: filtrare per livello li faceva
+compenetrare. `sameLevel` confronta le quote.
+

@@ -1,0 +1,145 @@
+// **Il cavalcavia** (§5.53), giocato davvero: un'auto guidata sopra, due sotto nei due sensi, una di lato
+// contro la rampa, il giocatore a piedi sui parapetti e su per la rampa, poi un minuto di traffico vicino
+// all'incrocio. **Asserisce**: ogni voce `false` è un difetto.
+//
+//   node .claude/tools/probe.mjs --seconds 2 --quiet \
+//     --script .claude/tools/scenes/cavalcavia.scene \
+//     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
+//
+// `window.__OUT` ha anche i numeri (quote, danni, quante auto sopra e sotto). ~2 minuti.
+const { createVehicle } = await import('/src/entities/vehicle.js');
+const { locate, DECK_Z } = await import('/src/world/overpass.js');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const c = game.city, inp = game.input, pl = game.player;
+const OUT = window.__OUT = {};
+const ov = (c.overpasses || [])[0];
+OUT.ceUnCavalcavia = !!ov;
+if (!ov) return OUT;
+const up = c.strade.find((s) => s.id === 'cheonan-jeonju').curve.pts;
+const low = c.curves.find((k) => k.expressway).pts;
+const cum = (pts) => { const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)); return s; };
+const at = (pts, cu, s) => { let i = 1; while (i < pts.length - 1 && cu[i] < s) i++; const a = pts[i - 1], b = pts[i]; const t = Math.max(0, Math.min(1, (s - cu[i - 1]) / (cu[i] - cu[i - 1]))); return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
+const near = (pts, cu, x, y) => { let bs = 0, bd = Infinity; for (let s = 0; s < cu[cu.length - 1]; s += 10) { const p = at(pts, cu, s); const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; bs = s; } } return bs; };
+const keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+const release = () => keys.forEach((k) => inp._setKey(k, 'keyboard', false));
+const ptAtS = (s) => ov.pts.reduce((b, p) => (Math.abs(p.s - s) < Math.abs(b.s - s) ? p : b));
+const board = (v) => {
+  v.awake = true; game.vehicles.push(v); game.vehicleGrid.rebuild(game.vehicles);
+  if (!pl.onFoot) pl.exitVehicle(game, true);
+  pl.x = v.x; pl.y = v.y; pl.enterVehicle(v, game);
+};
+
+// Guida a vista lungo una spezzata, frenando per chi sta davanti alla stessa quota.
+async function drive(pts, s0, s1, lane) {
+  const cu = cum(pts);
+  const p = at(pts, cu, s0);
+  const v = createVehicle('sedan', p.x - Math.sin(p.ang) * lane, p.y + Math.cos(p.ang) * lane, p.ang, 1);
+  board(v);
+  const r = { maxLz: 0, hp0: v.hp, arrivata: false };
+  const t0 = performance.now();
+  while (performance.now() - t0 < 25000) {
+    const s = near(pts, cu, v.x, v.y);
+    if (s >= s1) { r.arrivata = true; break; }
+    const tg = at(pts, cu, s + 110);
+    const tx = tg.x - Math.sin(tg.ang) * lane, ty = tg.y + Math.cos(tg.ang) * lane;
+    let da = Math.atan2(ty - v.y, tx - v.x) - v.angle;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    const cs = Math.cos(v.angle), sn = Math.sin(v.angle);
+    const block = game.vehicles.some((o) => {
+      if (o === v || Math.abs((o.lz || 0) - (v.lz || 0)) > 16) return false;
+      const f = (o.x - v.x) * cs + (o.y - v.y) * sn;
+      return f > 0 && f < 120 && Math.abs(-(o.x - v.x) * sn + (o.y - v.y) * cs) < 26;
+    });
+    inp._setKey('KeyW', 'keyboard', !block && Math.abs(v.speed) < 230);
+    inp._setKey('KeyS', 'keyboard', block && v.speed > 20);
+    inp._setKey('KeyA', 'keyboard', da < -0.04);
+    inp._setKey('KeyD', 'keyboard', da > 0.04);
+    r.maxLz = Math.max(r.maxLz, v.lz || 0);
+    await wait(30);
+  }
+  release();
+  r.danno = Math.round(r.hp0 - v.hp);
+  r.lzFine = v.lz || 0;
+  return r;
+}
+
+const sopra = await drive(up, ov.s0 - 250, ov.s1 + 200, 19);
+OUT.sopra = sopra;
+OUT.sopraSaleInCima = sopra.maxLz > DECK_Z - 1 && sopra.arrivata && sopra.lzFine === 0;
+OUT.sopraSenzaUrti = sopra.danno === 0;
+const cl = cum(low);
+const mid = ptAtS(ov.sc);
+const sx = near(low, cl, mid.x, mid.y);
+const sotto = await drive(low, sx - 700, sx + 500, 54);
+const rev = low.slice().reverse();
+const sotto2 = await drive(rev, cl[cl.length - 1] - sx - 700, cl[cl.length - 1] - sx + 500, 18);
+OUT.sotto = [sotto, sotto2];
+OUT.sottoRestaATerra = sotto.maxLz === 0 && sotto2.maxLz === 0 && sotto.arrivata && sotto2.arrivata;
+OUT.sottoSenzaUrti = sotto.danno === 0 && sotto2.danno === 0;
+
+// Di lato contro la rampa: ci si ferma col muso sul terrapieno.
+const lato = [];
+for (const side of [1, -1]) {
+  const p = ptAtS(ov.s0 + 300);
+  const v = createVehicle('sedan', p.x + p.nx * (ov.hw + 90) * side, p.y + p.ny * (ov.hw + 90) * side, Math.atan2(-p.ny * side, -p.nx * side), 2);
+  board(v);
+  inp._setKey('KeyW', 'keyboard', true);
+  let minAd = 999;
+  for (let i = 0; i < 120; i++) { await wait(30); minAd = Math.min(minAd, Math.abs(locate(ov, v.x, v.y).d)); }
+  inp._setKey('KeyW', 'keyboard', false);
+  lato.push({ minAd: Math.round(minAd), level: v.level || 0 });
+}
+OUT.lato = lato;
+OUT.latoNonSiSale = lato.every((l) => l.level === 0 && l.minAd > ov.hw);
+
+// A piedi: in cima i parapetti tengono, dal piede si sale, sotto si resta sotto.
+if (!pl.onFoot) pl.exitVehicle(game, true);
+await wait(300);
+let piedi = 0;
+for (const key of ['KeyA', 'KeyD', 'KeyW', 'KeyS']) {
+  pl.x = mid.x; pl.y = mid.y; pl.level = 1; pl.lz = DECK_Z;
+  inp._setKey(key, 'keyboard', true);
+  for (let i = 0; i < 60; i++) { await wait(30); piedi = Math.max(piedi, Math.abs(locate(ov, pl.x, pl.y).d)); }
+  inp._setKey(key, 'keyboard', false);
+}
+OUT.parapettiAPiedi = piedi <= ov.hw && pl.level === 1;
+const foot = ptAtS(ov.s0 + 20);
+pl.x = foot.x; pl.y = foot.y; pl.level = 0; pl.lz = 0;
+for (let i = 0; i < 170; i++) {
+  const L = locate(ov, pl.x, pl.y);
+  const tg = ptAtS(Math.min(ov.sc, L.s + 60));
+  const dx = tg.x - pl.x, dy = tg.y - pl.y;
+  inp._setKey('KeyD', 'keyboard', dx > 8); inp._setKey('KeyA', 'keyboard', dx < -8);
+  inp._setKey('KeyS', 'keyboard', dy > 8); inp._setKey('KeyW', 'keyboard', dy < -8);
+  await wait(40);
+}
+release();
+OUT.salitaAPiedi = Math.round(pl.lz || 0);
+OUT.siSaleAPiedi = pl.level === 1 && pl.lz > DECK_Z * 0.6;
+pl.x = mid.x; pl.y = mid.y; pl.level = 0; pl.lz = 0;
+await wait(500);
+OUT.sottoAPiediResta = pl.level === 0;
+
+// Un minuto di traffico vicino all'incrocio.
+pl.x = mid.x + 330; pl.y = mid.y + 200;
+const visti = new Set(), su = new Set(), giu = new Set(), fermo = new Map();
+let livelloSbagliato = 0;
+const t0 = performance.now();
+while (performance.now() - t0 < 60000) {
+  await wait(250);
+  pl.x = mid.x + 330; pl.y = mid.y + 200; pl.vx = 0; pl.vy = 0; pl.hp = pl.maxHp;
+  for (const v of game.vehicles) {
+    if (!v.ai || v.dead || v.x < ov.x0 || v.x > ov.x1 || v.y < ov.y0 || v.y > ov.y1) continue;
+    visti.add(v);
+    const L = locate(ov, v.x, v.y);
+    if (v.level === 1) su.add(v);
+    else if (Math.abs(L.d) < ov.hw && L.h > 12) giu.add(v);
+    if (v.ai.edge && v.ai.edge.deck && Math.abs(L.d) < ov.hw && L.h > 12 && v.level !== 1) livelloSbagliato++;
+    fermo.set(v, Math.hypot(v.vx, v.vy) < 4 ? (fermo.get(v) || 0) + 0.25 : 0);
+  }
+}
+OUT.traffico = { visti: visti.size, sopra: su.size, sotto: giu.size, livelloSbagliato, fermiPiuDi8s: [...fermo.values()].filter((k) => k > 8).length };
+OUT.trafficoSopraESotto = su.size > 0 && giu.size > 0;
+OUT.trafficoAlLivelloGiusto = livelloSbagliato === 0;
+return OUT;

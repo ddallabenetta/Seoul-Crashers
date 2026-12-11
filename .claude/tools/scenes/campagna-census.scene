@@ -26,9 +26,11 @@ const X = (p, q, r, s) => {
   const u = ((r.x - p.x) * (q.y - p.y) - (r.y - p.y) * (q.x - p.x)) / d;
   return t > 0.01 && t < 0.99 && u > 0.01 && u < 0.99;
 };
+// Un incrocio senza nodo è ammesso solo sotto un cavalcavia (§5.53).
+const sottoCavalcavia = (p) => (city.overpasses || []).some((ov) => p.x > ov.x0 && p.x < ov.x1 && p.y > ov.y0 && p.y < ov.y1);
 const incroci = [];
 for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
-  if (segs[i].ci !== segs[j].ci && X(segs[i].a, segs[i].b, segs[j].a, segs[j].b)) incroci.push([Math.round(segs[i].a.x), Math.round(segs[i].a.y)]);
+  if (segs[i].ci !== segs[j].ci && X(segs[i].a, segs[i].b, segs[j].a, segs[j].b) && !sottoCavalcavia(segs[i].a)) incroci.push([Math.round(segs[i].a.x), Math.round(segs[i].a.y)]);
 }
 const fuoriPosto = [];
 city.curves.forEach((cv) => cv.pts.forEach((p, k) => {

@@ -74,9 +74,14 @@ Traffico e pedoni restano streaming.
 attorno ad Andong, pinete e creste sui Taebaek, la piana di marea lungo la costa ovest, le terrazze di tè di
 Boseong — e dieci paesi: Wonju, Gangneung, Daejeon e Jeonju sono cittadine con negozi e incroci a semaforo,
 Pyeongchang, Icheon, Cheonan, Andong, Buan e Boseong villaggi di case basse con l'orto, alcuni di hanok.
-Li legano sedici provinciali curve, che escono da quattro vicoli ciechi di Seoul e si innestano sulla
+Li legano diciassette provinciali curve, che escono da quattro vicoli ciechi di Seoul e si innestano sulla
 Gyeongbu in quattro punti (Cheonan, Icheon, Daejeon, Andong): si esce da Seoul per i campi e si rientra in
 autostrada più avanti, o si sale al passo di Daegwallyeong e si scende sul Mar dell'Est a Gangneung.
+
+**E una strada passa sopra l'altra** (§5.53). La Statale 1, da Cheonan a Jeonju, scavalca la Gyeongbu su un
+cavalcavia: si sale dalla rampa, sopra si corre fra i parapetti mentre sotto passano camion e corriere, e le
+auto dei due piani non si toccano. Di lato la rampa è un terrapieno, sotto il ponte ci sono le spalle; a piedi
+si sale come in macchina. Da sopra si può sparare a chi passa sotto.
 
 **E la Corea ha dei fatti, non solo delle cose** (§5.26). All'aeroporto si decolla e si atterra,
 sul fiume c'è chi naviga, nei campi si lavora fino a sera e poi si rincasa, sui marciapiedi si
