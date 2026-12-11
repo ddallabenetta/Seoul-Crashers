@@ -1,134 +1,121 @@
-# Fase 2 — combattimento, polizia, arsenale pesante
+# Phase 2 — combat, police, heavy arsenal
 
-> §5.4–5.7 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.4–5.7 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.4 Fase 2, tappa A — combattimento base
+### 5.4 Phase 2, stage A — basic combat
 
-Le quattro scelte di design sono state decise con l'utente prima di scrivere codice:
-combattimento prima del ricercato, **mira libera col mouse più magnetismo**, morte con
-**risveglio all'ospedale e perdita dell'arsenale**, **drive-by solo con le armi leggere**.
+The four design choices were decided with the user before writing code: combat before the wanted level, **free mouse
+aim plus aim assist**, death with **waking up in hospital and losing the arsenal**, **drive-bys only with light
+weapons**.
 
-- **Scalinate (계단)** (`citygen`, sezione "Scalinate"). Una scalinata non è geometria nuova:
-  è un **vicolo passante** (`yard.through`) la cui pendenza supera `STAIR_GRADE`, più un solido
-  `vehicleOnly` sopra. Sono candidati solo i vicoli `through` — quelli di cortile (`block.alleys`)
-  portano ai parcheggi, e murarli lascerebbe le auto in sosta senza uscita.
-  **Ne escono 8, e il tetto è 14**: tanti sono i vicoli passanti in tutta la città. Il collo di
-  bottiglia non è la pendenza, è il numero di varchi: per averne di più bisogna toccare
-  `fillUrbanBlock`, che consuma rng diverso e **ridisegna tutta la città**. Ne vale la pena solo
-  se si accetta di rifare la messa a punto del traffico.
-- **Armi** (`weapons.js`). Pugni e mazza (mischia a cono), pistola e SMG (raycast). La tabella
-  `WEAPONS` tiene danno, cadenza, dispersione, gittata e scorta massima. La mischia colpisce il
-  primo pedone nel cono, e se non c'è nessuno prende a mazzate la carrozzeria.
-- **Mira col mouse.** A piedi il personaggio **guarda sempre il cursore** e cammina di lato:
-  è metà del combattimento in una visuale dall'alto. Il mirino lo disegna l'HUD (`cursor: none`
-  sul canvas, il cursore di sistema torna solo nei menu).
-- **Drive-by.** Solo pistola e SMG, cadenza × 1.5 e dispersione × 2.4 che peggiora con la
-  velocità. Il proprio veicolo è escluso dal raycast (`ignoreVehicle`), altrimenti si spara sul
-  proprio cofano.
-- **Salute e morte.** 100 HP, vignettatura rossa sui colpi e pulsante sotto il 30 %, schermata
-  `사망` e dopo 2.8 s risveglio all'ospedale del distretto più vicino: HP pieni, **arsenale
-  perso** (restano i pugni). Un ospedale per distretto, sul marciapiede dell'isolato grande più
-  vicino al centro, con la croce dipinta a terra e il blip su minimappa e mappa.
-- **Pedoni che reagiscono.** Ogni sparo chiama `game.alarm`: chi è nel raggio scappa, e i
-  teppisti vicini al giocatore diventano `hostile`. Un ostile armato tiene la distanza di tiro
-  se ha la linea libera, altrimenti corre a chiuderla; uno disarmato carica e mena. Gli ostili
-  hanno un anello rosso sotto i piedi e un puntino sulla minimappa — nella folla un teppista in
-  nero è identico a un passante finché non spara.
-- **Tono crudo.** Schizzo di sangue nella direzione del colpo, pozza persistente, scia mentre
-  il ferito scappa, ragdoll che scivola e gira. L'esplosione di un veicolo fa danno in un
-  raggio di 100 px a pedoni e giocatore.
-- **Raccolte a terra** (`pickups.js`). 42 in tutta la città nei cortili e nei vicoli, più due
-  garantite davanti alla safehouse; ricompaiono dopo 55 s. Senza negozi (fase 3) sono l'unico
-  rifornimento, quindi non possono sparire per sempre.
+- **Stairways (계단)** (`citygen`, “Stairways” section). A stairway isn't new geometry: it's a **through alley**
+  (`yard.through`) whose gradient exceeds `STAIR_GRADE`, plus a `vehicleOnly` solid on top. Only `through` alleys are
+  candidates — courtyard alleys (`block.alleys`) lead to car parks, and walling them up would leave parked cars with
+  no way out. **8 come out, and the ceiling is 14**: that's how many through alleys there are in the whole city. The
+  bottleneck isn't the gradient, it's the number of gaps: to get more you have to touch `fillUrbanBlock`, which
+  consumes rng differently and **redraws the whole city**. It's only worth it if you accept redoing the traffic
+  tuning.
+- **Weapons** (`weapons.js`). Fists and bat (cone melee), pistol and SMG (raycast). The `WEAPONS` table holds damage,
+  fire rate, spread, range and maximum ammo. Melee hits the first pedestrian in the cone, and if there's nobody it
+  takes the bat to the bodywork.
+- **Mouse aim.** On foot the character **always faces the cursor** and strafes: it's half of combat in a top-down
+  view. The crosshair is drawn by the HUD (`cursor: none` on the canvas, the system cursor only comes back in menus).
+- **Drive-bys.** Only pistol and SMG, fire rate × 1.5 and spread × 2.4, worsening with speed. Your own vehicle is
+  excluded from the raycast (`ignoreVehicle`), otherwise you shoot your own bonnet.
+- **Health and death.** 100 HP, a red vignette on hits that pulses below 30%, a `사망` screen and after 2.8 s you wake
+  up at the nearest district's hospital: full HP, **arsenal lost** (fists remain). One hospital per district, on the
+  pavement of the large block nearest the centre, with a cross painted on the ground and a blip on the minimap and
+  map.
+- **Pedestrians who react.** Every shot calls `game.alarm`: whoever is within range runs, and thugs near the player
+  turn `hostile`. An armed hostile keeps firing distance if the line is clear, otherwise runs to close it; an unarmed
+  one charges and lays into you. Hostiles have a red ring under their feet and a dot on the minimap — in the crowd a
+  thug in black is identical to a passer-by until he shoots.
+- **Raw tone.** A spatter of blood in the direction of the hit, a persistent pool, a trail while the wounded person
+  runs, a ragdoll that slides and spins. A vehicle explosion does damage within 100 px to pedestrians and the player.
+- **Pickups on the ground** (`pickups.js`). 42 across the city in yards and alleys, plus two guaranteed in front of
+  the safehouse; they reappear after 55 s. Without shops (phase 3) they're the only supply, so they can't disappear
+  for good.
 
-### 5.5 Fase 2, tappa B — polizia e ricercato
+### 5.5 Phase 2, stage B — police and wanted level
 
-Le scelte di design che nel piano precedente erano "da concordare" sono state prese qui, e
-sono queste (se l'utente ne vuole altre, sono tutte in `wanted.js`, in cima):
+The design choices that were “to be agreed” in the previous plan were made here, and they're these (if the user wants
+others, they're all at the top of `wanted.js`):
 
-- **Cosa alza il livello.** Ogni reato pesa in punti: rissa 1.5 · sparo 3 (al massimo uno
-  ogni 0.55 s, altrimenti una raffica di SMG varrebbe cinque stelle in un secondo) · auto
-  rubata a un testimone 6, a una pattuglia 12 · agente ferito 12 · veicolo fatto saltare 18 ·
-  morto 24 · agente ammazzato 60. Soglie a 10/24/52/92/145. Tradotto: quattro colpi in strada
-  = una stella, un cadavere = due, un poliziotto steso = tre (quattro se avevi già scaldato).
-  Il furto d'auto è l'unico reato che **vuole un testimone**: rubare un'auto vuota in un
-  vicolo non lo denuncia nessuno.
-- **Come scende.** Solo non facendosi vedere: `COOL_TIME` va da 7 s (una stella) a 26 s
-  (cinque). Un'auto veloce non basta, serve rompere la linea di vista — vicoli, scalinate,
-  palazzi. La morte azzera tutto (svegliarsi in ospedale con quattro stelle addosso sarebbe
-  una condanna senza uscita); il pay-n-spray arriva in fase 3.
-- **Niente arresto.** Il "busted" raddoppierebbe i flussi di fine partita (celle, cauzione,
-  arsenale confiscato) per aggiungere poco a una tappa che è già lunga: la polizia spara e
-  basta, e la sconfitta resta una sola, l'ospedale. È il primo candidato se si vuole ampliare.
-- **Scala delle unità** (`police.TIERS`): 1 → tre agenti a piedi · 2 → due volanti, e
-  l'equipaggio scende quando sei a piedi · 3 → speronamenti e colpi dal finestrino · 4 →
-  posti di blocco e strisce chiodate · 5 → SWAT con SMG ed elicottero col riflettore.
-- **Chiodi.** `flatTires` toglie il 40 % di velocità massima, il 28 % di grip e fa tirare da
-  un lato (`flatPull`); i cerchioni fanno scintille (`main.emitSkids`). Non si riparano: si
-  cambia macchina.
-- **Elicottero.** Orbita largo sopra il giocatore, il riflettore lo insegue **più lento del
-  velivolo** — si può uscire dal cono, ed è quello che rende sensato scappare. Abbattibile
-  (260 HP): esplode, e ne arriva un altro dopo 40 s.
-- **Blip e stelle.** Stelle 수배 sotto il pannello vitale (l'ultima lampeggia mentre stai
-  seminando: è l'unico modo che ha il giocatore di sapere che nascondersi funziona), agenti in
-  blu su minimappa e anello blu a terra, blocchi e chiodi su minimappa e mappa piena.
+- **What raises the level.** Each crime weighs in points: brawl 1.5 · shot 3 (at most one every 0.55 s, otherwise an
+  SMG burst would be worth five stars in a second) · car stolen from a witness 6, from a patrol 12 · officer wounded
+  12 · vehicle blown up 18 · dead body 24 · officer killed 60. Thresholds at 10/24/52/92/145. In plain terms: four
+  shots in the street = one star, a body = two, an officer down = three (four if you'd already warmed things up).
+  Car theft is the only crime that **needs a witness**: nobody reports stealing an empty car in an alley.
+- **How it goes down.** Only by not being seen: `COOL_TIME` ranges from 7 s (one star) to 26 s (five). A fast car
+  isn't enough, you need to break line of sight — alleys, stairways, buildings. Death clears everything (waking up in
+  hospital with four stars on you would be a sentence with no way out); the pay-and-spray arrives in phase 3.
+- **No arrests.** Being “busted” would double the end-of-game flows (cells, bail, confiscated arsenal) to add little
+  to a stage that's already long: the police just shoot, and there's still only one way to lose, the hospital. It's
+  the first candidate if you want to expand.
+- **Unit ladder** (`police.TIERS`): 1 → three officers on foot · 2 → two squad cars, and the crew gets out when you're
+  on foot · 3 → ramming and shots from the window · 4 → roadblocks and spike strips · 5 → SWAT with SMGs and a
+  helicopter with a searchlight.
+- **Spikes.** `flatTires` takes off 40% of top speed and 28% of grip and makes the car pull to one side (`flatPull`);
+  the rims throw sparks (`main.emitSkids`). They can't be repaired: you change car.
+- **Helicopter.** It orbits wide above the player, the searchlight follows them **more slowly than the aircraft** —
+  you can get out of the cone, and that's what makes escaping make sense. It can be shot down (260 HP): it explodes,
+  and another arrives after 40 s.
+- **Blips and stars.** 수배 stars under the vitals panel (the last one flashes while you're shaking them off: it's the
+  player's only way of knowing that hiding is working), officers in blue on the minimap and a blue ring on the
+  ground, roadblocks and spikes on the minimap and full map.
 
-### 5.6 Il protagonista
+### 5.6 The protagonist
 
-Il vecchio sprite del giocatore era un pedone generico col flag `hero`: da sopra restava una
-calotta scura, indistinguibile da un teppista. Ora c'è `getHeroSprite(frame, pose)`, disegnato
-apposta e più grande di tutti gli altri (40×34 contro 34×30):
+The player's old sprite was a generic pedestrian with the `hero` flag: from above it was a dark skullcap,
+indistinguishable from a thug. Now there's `getHeroSprite(frame, pose)`, drawn specially and bigger than all the
+others (40×34 against 34×30):
 
-- **tronco trapezoidale** — spalle larghe davanti, vita stretta dietro: è la forma che dice
-  "persona, e guarda da quella parte" meglio di qualsiasi dettaglio;
-- **banda rossa lungo la spina dorsale**, che a colpo d'occhio è anche una freccia, con
-  l'artigliata bianca della tigre (백호, la gang del padre) sopra;
-- **testa piccola e spostata in avanti**, con fascia rossa in fronte, ciuffo decolorato,
-  rasatura ai lati e un filo di luce sul cranio (senza, la testa nera spariva dentro il
-  bomber nero);
-- **due pose**: con un'arma da fuoco le braccia si tendono verso il mirino (`pose: 'aim'`),
-  altrimenti oscillano. L'arma ora si disegna **sopra** la sagoma, non sotto.
-- **ritratto nell'HUD** (`getHeroPortrait`), che pulsa di rosso quando si incassa: è quello che
-  dà una faccia al personaggio, visto che a schermo è alto venti pixel.
+- **trapezoidal torso** — broad shoulders at the front, narrow waist at the back: it's the shape that says “a person,
+  facing that way” better than any detail;
+- **a red stripe along the spine**, which at a glance is also an arrow, with the tiger's white claw marks (백호, the
+  father's gang) on top;
+- **a small head pushed forward**, with a red headband, a bleached quiff, shaved sides and a sliver of light on the
+  skull (without it, the black head disappeared into the black bomber jacket);
+- **two poses**: with a firearm the arms stretch towards the crosshair (`pose: 'aim'`), otherwise they swing. The
+  weapon is now drawn **on top of** the silhouette, not underneath.
+- **a portrait in the HUD** (`getHeroPortrait`), which pulses red when you take a hit: it's what gives the character a
+  face, since on screen he's twenty pixels tall.
 
-Le divise hanno avuto lo stesso trattamento minimo ma indispensabile: berretto blu e bretelle
-catarifrangenti (`PED_KINDS.cop`), nero opaco e piastra antiproiettile per la SWAT.
+The uniforms got the same minimal but essential treatment: a blue cap and reflective braces (`PED_KINDS.cop`), matt
+black and a bulletproof plate for SWAT.
 
-### 5.7 Fase 2, tappa C — arsenale pesante ed esplosivi
+### 5.7 Phase 2, stage C — heavy arsenal and explosives
 
-Sette armi nuove più tre esplosivi, e i tre pezzi di sistema che li reggono (barra armi,
-proiettili veri, onda d'urto condivisa). Le scelte di design prese qui — se l'utente ne vuole
-altre, cambiare costa poco e i punti sono tutti indicati:
+Seven new weapons plus three explosives, and the three system pieces that support them (weapon bar, real projectiles,
+shared shock wave). The design choices made here — if the user wants others, changing them is cheap and every place
+is pointed out:
 
-- **Barra armi a sei file** invece di un tasto per arma (§3). L'alternativa scartata era una
-  ruota alla GTA V: costa un pannello modale e un input nuovo per risolvere un problema che
-  sei file risolvono con i tasti che già c'erano. Sta in `WEAPON_SLOTS`, si riordina in
-  trenta secondi.
-- **Il fucile di precisione trapassa due bersagli** e col tasto destro **allarga** il campo
-  (`scope: 2.3`) invece di stringerlo. Sparato all'anca la dispersione è ×9: senza quel
-  malus sarebbe una pistola che uccide in un colpo a 1900 px.
-- **La minigun costa mobilità e tempo**: `heavy: 0.56` (si cammina, non si corre) e
-  `spinUp: 0.8` s prima del primo colpo, con l'anello del mirino che si chiude a dirlo. È
-  l'unico modo di avere 600 colpi senza cancellare il gioco.
-- **La pompa** tira otto pallini con `knock: 210`: a due passi stende, a mezzo isolato
-  fa il solletico. `pellets` c'era già dalla tappa A e non è stato toccato.
-- **Le mine non sono un solido `vehicleOnly`** — il piano della tappa B lo ipotizzava, ma una
-  mina che *ferma* un'auto invece di saltare non è una mina. Sono un innesco di prossimità
-  (32 px per i veicoli, 18 per chi va a piedi) che **si arma solo quando chi l'ha posata si
-  allontana di 62 px**: piazzarne una ai propri piedi e morire non è una meccanica, è un
-  incidente. Dall'auto si sgancia dalla coda, che è metà del motivo per averla.
-- **La molotov non fa danno d'impatto**: lascia una pozza che brucia 9,5 s a 26 dps, fa
-  scappare i pedoni intorno, danneggia anche i veicoli fermi dentro e lascia una bruciatura
-  permanente sull'asfalto. La granata invece ha miccia 2,2 s, rimbalza e rotola.
-- **Esplosivi ammessi al drive-by** (molotov, granata, mina), fucile d'assalto, sniper e
-  minigun no (`driveby: false`): dal finestrino si tiene quello che si tiene con una mano.
-- **La SWAT è passata al fucile d'assalto.** Misurato: un giocatore fermo a cinque stelle
-  moriva in 10,3 s con la SMG, ora in 8,2 s. È l'escalation che tiene il passo dell'arsenale
-  nuovo; se sembra troppo, è una parola in `police.spawnCar`/`spawnFootCop`.
-- **Il mirino mostra il raggio dello scoppio** dove cadrà il lancio, e la barra armi dice
-  cosa hai e cosa ti manca. Senza questi due, undici armi diventano un menu da imparare a
-  memoria.
-- Le raccolte a terra ora coprono tutto l'arsenale (`pickups.TABLE`, sniper e minigun rari),
-  più una molotov garantita davanti alla safehouse per poter provare la tappa subito.
-- **Morte e mine**: `respawnPlayer` chiama `projectiles.clear()`. Senza, ci si sveglia in
-  ospedale con il quartiere minato e nessun modo di saperlo.
+- **A six-row weapon bar** instead of one key per weapon (§3). The discarded alternative was a GTA V-style wheel: it
+  costs a modal panel and a new input to solve a problem six rows solve with the keys that already existed. It's in
+  `WEAPON_SLOTS`, and can be reordered in thirty seconds.
+- **The sniper rifle goes through two targets** and with the right button it **widens** the field (`scope: 2.3`)
+  instead of narrowing it. Fired from the hip the spread is ×9: without that penalty it would be a pistol that kills
+  in one shot at 1,900 px.
+- **The minigun costs mobility and time**: `heavy: 0.56` (you walk, you don't run) and `spinUp: 0.8` s before the
+  first shot, with the crosshair ring closing to show it. It's the only way to have 600 rounds without wiping out the
+  game.
+- **The shotgun** fires eight pellets with `knock: 210`: at two paces it floors you, at half a block it tickles.
+  `pellets` had existed since stage A and wasn't touched.
+- **Mines aren't a `vehicleOnly` solid** — stage B's plan suggested it, but a mine that *stops* a car instead of
+  going off isn't a mine. They're a proximity trigger (32 px for vehicles, 18 for those on foot) that **only arms once
+  whoever laid it has moved 62 px away**: placing one at your feet and dying isn't a mechanic, it's an accident. From a
+  car they're dropped from the back, which is half the reason to have them.
+- **The molotov does no impact damage**: it leaves a pool that burns for 9.5 s at 26 dps, makes nearby pedestrians
+  run, also damages vehicles stopped inside it and leaves a permanent scorch mark on the tarmac. The grenade instead
+  has a 2.2 s fuse, bounces and rolls.
+- **Explosives allowed in drive-bys** (molotov, grenade, mine), assault rifle, sniper and minigun not (`driveby:
+  false`): from the window you hold what you can hold with one hand.
+- **SWAT moved to the assault rifle.** Measured: a player standing still at five stars died in 10.3 s with the SMG, now
+  in 8.2 s. It's the escalation that keeps pace with the new arsenal; if it seems too much, it's one word in
+  `police.spawnCar`/`spawnFootCop`.
+- **The crosshair shows the blast radius** where the throw will land, and the weapon bar says what you have and what
+  you're missing. Without those two, eleven weapons become a menu to learn by heart.
+- Pickups on the ground now cover the whole arsenal (`pickups.TABLE`, sniper and minigun rare), plus a molotov
+  guaranteed in front of the safehouse so the stage can be tried straight away.
+- **Death and mines**: `respawnPlayer` calls `projectiles.clear()`. Without it, you wake up in hospital with the
+  neighbourhood mined and no way of knowing.
