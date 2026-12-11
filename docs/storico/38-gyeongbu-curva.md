@@ -1,41 +1,43 @@
-# La Gyeongbu curva
+# The curving Gyeongbu
 
-> §5.49 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: [§5.25](14-mappa-unica-corea.md) (la mappa unica e l'autostrada a tre rettilinei) e [§5.48](37-rilievo.md).
+> §5.49 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: [§5.25](14-mappa-unica-corea.md) (the single map and the expressway in three straights) and [§5.48](37-rilievo.md).
 
-### 5.49 — Tappa 3 della mappa più varia: la prima strada curva
+### 5.49 — Stage 3 of the more varied map: the first curved road
 
-Fino a qui ogni strada del gioco era un asse (`vLines`/`hLines`), e la Gyeongbu era tre rettilinei a
-gomito. Ora è una spezzata morbida: esce da Seoul dritta verso sud, piega verso est con un curvone, fa
-tre anse larghe fra le risaie e scende su Busan con un secondo curvone.
+Until now every road in the game was an axis (`vLines`/`hLines`), and the Gyeongbu was three straights
+joined at right angles. Now it's a smooth polyline: it leaves Seoul heading straight south, turns east
+with a sweeping bend, makes three wide loops through the rice paddies and comes down into Busan with a
+second sweeping bend.
 
-- **Tracciato** (`korea.addExpressway`): un poligono di controllo a gomiti, smussato con Chaikin (5 passi)
-  e ricampionato in corde di `CURVE_STEP` (120 px). I gomiti diventano curvoni; i vertici intermedi,
-  alternati di ±1,6·`CURVE_WAVE`, le anse (ampiezza reale ±250 px). Nessun `rng`: Seoul non si muove.
-- **Grafo**: ogni corda è un arco con `curve: true`; i nodi intermedi sono `shape: true`, punti di
-  forma e non incroci (niente semaforo, `hWidth`/`vWidth` a 0). `edge.axis` resta, scelto dalla
-  direzione prevalente, per chi lo legge ancora.
-- **Traffico**: `turnOf` classifica la svolta **per angolo** (prodotto scalare > 0,7 è dritto), non
-  per asse; sulla maglia ortogonale il risultato è identico. Sui nodi `shape` la mezza larghezza
-  d'incrocio è zero e non si fa la logica d'incrocio (`boxBlocked`, prenotazione). I posti di blocco e
-  i chiodi della polizia saltano le corde (`e.curve`): vanno messi dove la strada è dritta.
-- **Disegno**: `korea.curves` è una lista di spezzate con larghezza; `ground.js` stende asfalto
-  (tratto spesso, giunti tondi, la stessa grana) e segnaletica (righe parallele, `offsetPts`), la
-  minimappa le traccia in `maptexture.js`.
-- **Ricerche**: `roadIndex` riceve ogni corda col suo riquadro più il segmento; `isOnRoad` risponde
-  sulla distanza dal segmento, `roadclearance` usa il riquadro (prudente).
-- **Chi cercava la Gyeongbu a quota fissa** ora chiede `expressway.yAt(x)`: M9 (nebbia, ripartenza,
-  convoglio, tagli di fase), Kkachi (`sullaGyeongbu`), le aree di servizio (sul tratto più piatto
-  vicino a 0,3 e 0,68) e le scene `atto-3` e `korea-census`.
+- **Route** (`korea.addExpressway`): a control polygon with elbows, smoothed with Chaikin (5 passes) and
+  resampled into chords of `CURVE_STEP` (120 px). The elbows become sweeping bends; the intermediate
+  vertices, alternated by ±1.6·`CURVE_WAVE`, become the loops (actual amplitude ±250 px). No `rng`: Seoul
+  doesn't move.
+- **Graph**: each chord is an edge with `curve: true`; the intermediate nodes are `shape: true`, shape
+  points rather than junctions (no traffic light, `hWidth`/`vWidth` at 0). `edge.axis` stays, chosen from
+  the prevailing direction, for whoever still reads it.
+- **Traffic**: `turnOf` classifies the turn **by angle** (a dot product > 0.7 is straight on), not by
+  axis; on the orthogonal grid the result is identical. On `shape` nodes the junction half-width is zero
+  and no junction logic runs (`boxBlocked`, reservation). Police roadblocks and spike strips skip the
+  chords (`e.curve`): they belong where the road is straight.
+- **Drawing**: `korea.curves` is a list of polylines with a width; `ground.js` lays tarmac (a thick
+  stroke, round joins, the same grain) and road markings (parallel lines, `offsetPts`), and the minimap
+  traces them in `maptexture.js`.
+- **Lookups**: `roadIndex` receives each chord with its bounding box plus the segment; `isOnRoad` answers
+  on the distance from the segment, `roadclearance` uses the box (conservative).
+- **Whoever looked for the Gyeongbu at a fixed y** now asks `expressway.yAt(x)`: M9 (fog, restart,
+  convoy, phase cuts), Kkachi (`sullaGyeongbu`), the service areas (on the flattest stretch near 0.3 and
+  0.68) and the `atto-3` and `korea-census` scenes.
 
-Misurato: 60 auto passate sulle corde in 60 s, nessuna fuori dall'asfalto, 3 campioni fermi su 909.
-`atto-3`, `kkachi`, `korea-census` (zero muri, zero strada in acqua), `regioni-census` e `itinerario`
-passano.
+Measured: 60 cars passed over the chords in 60 s, none off the tarmac, 3 stopped samples out of 909.
+`atto-3`, `kkachi`, `korea-census` (zero walls, zero road in the water), `regioni-census` and `itinerario`
+pass.
 
-**Lasciato fuori: il cavalcavia.** Un incrocio a livelli separati vuole due archi che si incrociano
-senza nodo, a quote diverse: il grafo non ha livelli, e collisioni, `senseAhead` e pedoni assumono
-che due cose nello stesso punto si tocchino. È un lavoro del motore, non della mappa; i ponti sul Han
-del §5.48 sono finora l'unico "sopra e sotto" del gioco.
+**Left out: the flyover.** A grade-separated junction needs two edges that cross without a node, at
+different heights: the graph has no levels, and collisions, `senseAhead` and pedestrians assume that two
+things at the same point touch. It's engine work, not map work; so far the bridges over the Han from
+§5.48 are the game's only “above and below”.
 
-Per fare un'altra strada curva: una spezzata in `korea.curves` (o `city.curves`) con `pts`, `width`,
-`arterial`, e una catena di archi `curve` con nodi `shape`, come in `addExpressway`.
+To make another curved road: a polyline in `korea.curves` (or `city.curves`) with `pts`, `width`,
+`arterial`, and a chain of `curve` edges with `shape` nodes, as in `addExpressway`.

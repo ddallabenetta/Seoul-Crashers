@@ -1,45 +1,46 @@
-# Incontri per strada
+# Street encounters
 
-> §5.51 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: [§5.50](39-temperamenti-e-bande.md). Gli eventi di `life.js` (rapine, guerre fra bande,
-> capannelli) sono del §5.29-§5.36.
+> §5.51 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: [§5.50](39-temperamenti-e-bande.md). The `life.js` events (robberies, gang wars, small crowds)
+> belong to §5.29–§5.36.
 
-### 5.51 — Poter fare qualcosa con la gente
+### 5.51 — Being able to do something with people
 
-Daniel: «mancano interazioni con gli NPC: eventi casuali, poterci interagire». I fatti di `life.js`
-c'erano già, ma il giocatore li poteva solo guardare o sparargli dentro. `entities/encounters.js`
-(`EncounterSystem`, `game.encounters`) aggiunge quello che si fa **di persona**, senza entità nuove:
-il passante è un pedone di `game.peds`, la battuta è la nuvoletta che `scene.drawBubble` disegnava già
-(`talkT`) più una riga nell'HUD, l'auto in panne è un'auto in sosta.
+Daniel: “there are no interactions with NPCs: random events, being able to interact with them”. The
+`life.js` events already existed, but the player could only watch them or shoot into them.
+`entities/encounters.js` (`EncounterSystem`, `game.encounters`) adds what you do **in person**, with no
+new entities: the passer-by is a pedestrian from `game.peds`, the line is the speech bubble that
+`scene.drawBubble` already drew (`talkT`) plus a line in the HUD, and the broken-down car is a parked car.
 
-**A piedi, accanto a un passante** (46 px):
-- **F — parla.** Si ferma, si gira, nuvoletta, una battuta del suo tipo (impiegato, studente, operaio,
-  turista, teppista), più quelle della notte e della pioggia. Se c'è un fatto di `life` entro 1400 px ne
-  parla e dice da che parte (`compass`). Alla quarta volta ha da fare. Un teppista su tre la prende male
-  e diventa ostile. Il turista chiede una foto e lascia ₩3.000. Con le stelle addosso la gente scappa.
-- **G — rapina**, solo con un'arma da fuoco in mano (`KeyG` aggiunto a `GAME_KEYS`; sul touch non c'è).
-  ₩2.000–60.000 secondo il tipo, la vittima scappa, **una stella** (`robHeat` 12). Un teppista, e un
-  operaio su tre, reagiscono invece di pagare. Uno stesso passante si rapina una volta.
+**On foot, next to a passer-by** (46 px):
+- **F — talk.** They stop, turn round, speech bubble, a line for their type (office worker, student,
+  labourer, tourist, thug), plus the night and rain ones. If there's a `life` event within 1,400 px they
+  talk about it and say which way it is (`compass`). The fourth time, they're busy. One thug in three takes
+  it badly and turns hostile. The tourist asks for a photo and leaves ₩3,000. With stars on you, people
+  run away.
+- **G — mug**, only with a firearm in hand (`KeyG` added to `GAME_KEYS`; it doesn't exist on touch).
+  ₩2,000–60,000 depending on the type, the victim runs off, **one star** (`robHeat` 12). A thug, and one
+  labourer in three, fight back instead of paying. The same passer-by can only be mugged once.
 
-**Due fatti** (uno alla volta, ogni 40–80 s, mai con le stelle o durante un pedinamento):
-- **Scippo** (소매치기): accanto a un passante **in vista** nasce uno scippatore che scappa; triangolo
-  rosso sulla testa (`p.encounter === 'thief'`). Raggiunto o colpito molla la borsa; **F** accanto alla
-  vittima la restituisce: ₩20.000. Se si allontana oltre 1500 px la fa franca.
-- **Auto in panne** (고장): cofano che fuma e guidatore accanto, in uno stallo libero, nel cortile di un
-  isolato-parcheggio (§5.47) o, se non ce ne sono, sulla corsia esterna di un'arteria con le **quattro
-  frecce** (`v.hazard`, disegnate in `scene.drawVehicle`). Chi arriva dietro la scansa anche se deve
-  svoltare (`ai.leadBroken` in `laneLogic`). **F** e 2,4 s restando vicino: ₩12.000, il guidatore sale e
-  l'auto torna traffico (`traffic.adopt`).
+**Two events** (one at a time, every 40–80 s, never with stars or during a tail):
+- **Bag snatching** (소매치기): next to a passer-by **in view** a snatcher spawns and runs off; a red
+  triangle over his head (`p.encounter === 'thief'`). Caught or hit, he drops the bag; **F** next to the
+  victim gives it back: ₩20,000. If he gets more than 1,500 px away he gets away with it.
+- **Broken-down car** (고장): a smoking bonnet and the driver beside it, in a free bay, in the yard of a
+  car-park block (§5.47) or, if there are none, in the outer lane of an arterial road with its **hazard
+  lights** on (`v.hazard`, drawn in `scene.drawVehicle`). Whoever comes up behind swerves round it even if
+  they need to turn (`ai.leadBroken` in `laneLogic`). **F** and 2.4 s staying close: ₩12,000, the driver
+  gets in and the car rejoins the traffic (`traffic.adopt`).
 
-Precedenze del tasto: i punti di missione e i cortili vincono (`game.encounters.update` gira dopo
-`turfs` e non offre niente se loro hanno un'azione), e `enterCooldown` evita il doppio uso.
+Key priority: mission points and yards win (`game.encounters.update` runs after `turfs` and offers nothing
+if they have an action), and `enterCooldown` prevents double use.
 
-Verifica: `.claude/tools/scenes/incontri.scene` (20 voci, tutte vere).
+Check: `.claude/tools/scenes/incontri.scene` (20 entries, all true).
 
-**Ritocchi scoperti nel giro finale delle scene** (dopo i ridisegni della mappa):
-- M8: dal §5.47 un isolato grande può avere la porta del 분식 su un cortile interno, o un'uscita della
-  metro piantata davanti; Dulchae ci correva contro e restava fermo. `findShop` accetta un requisito
-  `accept`, e M8 chiede `places.portaSulBordo` (porta sul bordo dell'isolato, marciapiede libero davanti).
-- I pedoni con una fila di punti (`goto`, M8) si scansano di lato quando sono incastrati, come `errand`,
-  e scelgono il lato libero: un muro è peggio della carreggiata, la carreggiata del marciapiede.
-- `atto-2.scene` sale fino al piano della torre (`torre.level`), che dopo il ridisegno è il secondo.
+**Touch-ups found in the final round of scenes** (after the map redesigns):
+- M8: since §5.47 a large block can have the 분식's door on an inner yard, or a metro exit planted in front
+  of it; Dulchae ran into it and got stuck. `findShop` accepts an `accept` requirement, and M8 asks for
+  `places.portaSulBordo` (door on the edge of the block, clear pavement in front).
+- Pedestrians following a row of points (`goto`, M8) step aside when stuck, like `errand`, and pick the
+  free side: a wall is worse than the carriageway, the carriageway worse than the pavement.
+- `atto-2.scene` climbs up to the tower floor (`torre.level`), which after the redesign is the second.
