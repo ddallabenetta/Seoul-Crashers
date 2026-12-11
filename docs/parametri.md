@@ -36,6 +36,7 @@
 | Impalcato dei ponti sul Han (§5.48) | `citygen.BRIDGE_DECK` / `BRIDGE_RAMP` / `BRIDGE_SIDE` | quota 30, rampa 300 px, scarpata 60 px |
 | Ombreggiatura del rilievo (§5.48) | `ground.RELIEF_SLOPE` / `RELIEF_GAIN` / `RELIEF_HEIGHT` | 0.042 · 58 · 18 |
 | Muro di contenimento (§5.48) | `ground.TERRACE_MIN` / `TERRACE_MAX_W` | dislivello 9 · spessore 6–12 px |
+| Gyeongbu curva: corda, anse, curvoni (§5.49) | `korea.CURVE_STEP` / `CURVE_WAVE` / `CURVE_TURN` | 120 px · 240 (×1,6 al controllo) · 1100 |
 | Ritaglio che diventa parco | `citygen.generateCity` | lato < 64 px (sopra: fila di negozi) |
 | Vicolo passante | `citygen.fillUrbanBlock` | isolati > 320 px, fessura 38–54 |
 | Quota: pianura / rilievi | `citygen.makeElevation` | 34 + rumore ±31 / Namsan +110, Bukhansan +150 |

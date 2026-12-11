@@ -44,13 +44,25 @@ export const YIELD = {
   nodeHold: 4,      // s oltre i quali si riparte comunque: la cortesia non deve incastrare un incrocio
 };
 
+const isTurn = (t) => t === 'destra' || t === 'sinistra';
+
+/** Mezza larghezza dell'incrocio in cui finisce `edge`; zero su un punto di forma. */
+function nodeHalfOf(node, edge) {
+  if (node.shape) return 0;
+  return (edge.axis === 'v' ? node.hWidth : node.vWidth) / 2;
+}
+
 /** Svolta di `choice` rispetto all'arco da cui si arriva: dritto, destra, sinistra, inversione. */
 export function turnOf(edge, dir, choice) {
   if (!choice) return 'dritto';
   const c = choice.edge;
-  if (c.axis === edge.axis) return choice.dir === dir ? 'dritto' : 'inversione';
   const fx = dir > 0 ? edge.dx : -edge.dx, fy = dir > 0 ? edge.dy : -edge.dy;
   const gx = choice.dir > 0 ? c.dx : -c.dx, gy = choice.dir > 0 ? c.dy : -c.dy;
+  // Per angolo e non per asse: sulle strade curve (§5.49) due corde di fila hanno
+  // assi diversi ma sono la stessa carreggiata.
+  const dot = fx * gx + fy * gy;
+  if (dot > 0.7) return 'dritto';
+  if (dot < -0.7) return 'inversione';
   // y verso il basso: il prodotto vettoriale positivo è una svolta a destra.
   return fx * gy - fy * gx > 0 ? 'destra' : 'sinistra';
 }
@@ -678,7 +690,7 @@ export class TrafficSystem {
 
     let edge = ai.edge;
     let endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-    let nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+    let nodeHalf = nodeHalfOf(endNode, edge);
 
     // Scelta anticipata del prossimo arco
     if (!ai.nextChoice && ai.s > edge.len - 150) {
@@ -709,7 +721,7 @@ export class TrafficSystem {
         projectS();
         edge = ai.edge;
         endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-        nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+        nodeHalf = nodeHalfOf(endNode, edge);
       }
     }
 
@@ -744,7 +756,7 @@ export class TrafficSystem {
       if (this.reacquireLane(v)) {
         edge = ai.edge;
         endNode = graph.nodeById(ai.dir > 0 ? edge.b : edge.a);
-        nodeHalf = (edge.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+        nodeHalf = nodeHalfOf(endNode, edge);
         wp = this.wayPoint(ai, look);
         heading = angleDiff(v.angle, Math.atan2(wp.y - v.y, wp.x - v.x));
       }
@@ -772,7 +784,7 @@ export class TrafficSystem {
 
     // Curva imminente: rallenta per davvero. A 90 px/s un'auto taglia l'angolo
     // e finisce sul marciapiede, dove resta piantata.
-    if (ai.nextChoice && ai.nextChoice.edge.axis !== edge.axis && ai.s > edge.len - 175) {
+    if (ai.nextChoice && ai.s > edge.len - 175 && isTurn(turnOf(edge, ai.dir, ai.nextChoice))) {
       target = Math.min(target, 64);
     }
     // Anche subito dopo la svolta la velocità va tenuta bassa finché non si è
@@ -813,7 +825,7 @@ export class TrafficSystem {
     // rosso — non ha ancora liberato la sua prenotazione.
     ai.forceT = Math.max(0, (ai.forceT || 0) - dt);
     let forcing = false;
-    if (!waitingAtLight && stopDist < 70 && stopDist >= 4) {
+    if (!waitingAtLight && !endNode.shape && stopDist < 70 && stopDist >= 4) {
       const boxFull = ai.forceT <= 0 && this.boxBlocked(v, spec, endNode, game);
       ai.boxT = boxFull ? (ai.boxT || 0) + dt : 0;
       // Cedere il passo a chi sta a sua volta cedendo il passo è un blocco che non
@@ -989,7 +1001,7 @@ export class TrafficSystem {
     const choice = ai.nextChoice || (ai.nextChoice = this.chooseNext(v, endNode, ai.edge, game));
     if (!choice) return false;
     const e = choice.edge;
-    const exitHalf = (e.axis === 'v' ? endNode.hWidth : endNode.vWidth) / 2;
+    const exitHalf = nodeHalfOf(endNode, e);
     const fx = choice.dir > 0 ? e.dx : -e.dx;
     const fy = choice.dir > 0 ? e.dy : -e.dy;
     // Lo spazio che serve per essere davvero *fuori* dall'incrocio: metà giunzione

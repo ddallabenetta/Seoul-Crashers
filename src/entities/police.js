@@ -1290,7 +1290,7 @@ export class PoliceSystem {
       const mx = (e.ax + e.bx) / 2;
       const my = (e.ay + e.by) / 2;
       if (dist(mx, my, pl.x, pl.y) < minGap) continue;
-      if (e.len < 180) continue;
+      if (e.len < 180 || e.curve) continue;
       const bridge = e.axis === 'v' && this.isBridge(e);
       const score = (bridge ? 1200 : 0) - dist(mx, my, ax, ay);
       if (score > bestScore) { bestScore = score; best = e; }

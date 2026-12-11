@@ -84,6 +84,9 @@ function sites(game) {
   return M9._sites;
 }
 
+/** La quota della Gyeongbu all'ascissa `x`: dal §5.49 la strada fa anse. */
+const gy = (s, x) => (s.ex.yAt ? s.ex.yAt(x) : s.ex.y);
+
 const ok = (s) => s.ex && s.A && s.B && s.ing && s.piaz;
 
 /** L'ora come la scrive un orologio: serve al narratore del pannello 4. */
@@ -147,7 +150,8 @@ function nebbia(game) {
   if (!s.ex) return;
   const pl = game.player;
   // Solo sull'autostrada: chi è ancora a Seoul, o in un'altra città, non è nella nebbia delle risaie.
-  const sulla = pl.y > s.ex.y - 900 && pl.y < s.ex.y + 700 && pl.x > s.ex.exit.x - 400;
+  const ey = gy(s, pl.x);
+  const sulla = pl.y > ey - 900 && pl.y < ey + 700 && pl.x > s.ex.exit.x - 400;
   if (!sulla || game.indoors) return;
   const a = s.A.x;
   const b = s.A.x + (s.B.x - s.A.x) * NEBBIA_FINE + (s.B.x - s.A.x) * 0.3;
@@ -175,7 +179,7 @@ function riparti(ctx, motivo) {
   const pl = game.player;
   const stop = st.check ? s.B : s.A;
   const x = stop.x - 330;
-  const y = s.ex.y + 38;
+  const y = gy(s, x) + 38;
   if (game.indoors && game.shops.active) game.shops.leave(game);
   for (const v of game.vehicles.slice()) {
     if (v.driver === 'player') continue;
@@ -200,7 +204,7 @@ function riparti(ctx, motivo) {
 /** Su quale area si riparte, secondo dove si è arrivati. */
 function aggiornaArea(ctx) {
   const s = sites(ctx.game);
-  if (!ctx.state.check && ctx.game.player.x > s.B.x && ctx.game.player.y < s.ex.y + 900) ctx.state.check = 1;
+  if (!ctx.state.check && ctx.game.player.x > s.B.x && ctx.game.player.y < gy(s, ctx.game.player.x) + 900) ctx.state.check = 1;
 }
 
 /**
@@ -270,7 +274,7 @@ function spawnConvoglio(game) {
   const tipi = ['van', 'van', 'van', 'suv'];
   tipi.forEach((kind, i) => {
     const x = pl.x + CONVOGLIO_DAVANTI + i * 150;
-    const v = game.traffic.spawnScripted(kind, x, s.ex.y + 38, game, {
+    const v = game.traffic.spawnScripted(kind, x, gy(s, x) + 38, game, {
       lightsOn: true, speed: CONVOGLIO_VEL, radius: 500, colorIndex: kind === 'suv' ? 1 : 9, dir: 1, lane: 0,
     });
     if (!v) return;
@@ -670,7 +674,7 @@ export const M9 = {
           st.radio = true;
           game.passenger.say([{ who: BOSS.who, ...RADIO }]);
         }
-        if (!game.indoors && game.player.x > CONVOGLIO_X && game.player.y < s.ex.y + 700) ctx.next();
+        if (!game.indoors && game.player.x > CONVOGLIO_X && game.player.y < gy(s, game.player.x) + 700) ctx.next();
       },
     },
 
@@ -699,9 +703,9 @@ export const M9 = {
         if (game.indoors) return;
         const pl = game.player;
         // Nessuno chiama il 112 per un convoglio privato.
-        if (game.wanted.level > 0 && pl.y < s.ex.y + 700) { game.wanted.heat = 0; game.wanted.level = 0; }
+        if (game.wanted.level > 0 && pl.y < gy(s, pl.x) + 700) { game.wanted.heat = 0; game.wanted.level = 0; }
         if (!st.convoglio) {
-          if (pl.x < CONVOGLIO_X || pl.y > s.ex.y + 300) return;
+          if (pl.x < CONVOGLIO_X || pl.y > gy(s, pl.x) + 300) return;
           st.convoglio = true;
           spawnConvoglio(game);
           return;

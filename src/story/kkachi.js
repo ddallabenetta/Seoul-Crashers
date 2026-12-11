@@ -391,7 +391,7 @@ function sullaGyeongbu(game) {
   const pl = game.player;
   const v = pl.vehicle;
   if (!ex || !v || pl.onFoot || airborne(v) || game.areaAt(pl.x, pl.y)) return false;
-  return Math.abs(pl.y - ex.y) < 400 && pl.x > ex.exit.x - 400;
+  return Math.abs(pl.y - (ex.yAt ? ex.yAt(pl.x) : ex.y)) < 400 && pl.x > ex.exit.x - 400;
 }
 
 // --- le righe di servizio ------------------------------------------------------------

@@ -60,6 +60,54 @@ function rgbOf(hex) {
   return v;
 }
 
+// --- strade curve (§5.49) ---------------------------------------------------------
+function curveBox(c) {
+  if (c.box) return c.box;
+  const pad = c.width / 2 + 4;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of c.pts) {
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+  }
+  return (c.box = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad });
+}
+
+function tracePts(g, pts) {
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+}
+
+/** La spezzata spostata di `off` px a destra del senso di percorrenza. */
+function offsetPts(pts, off) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const l = Math.hypot(dx, dy) || 1;
+    out.push({ x: pts[i].x - dy / l * off, y: pts[i].y + dx / l * off });
+  }
+  return out;
+}
+
+/** La spezzata senza i primi `from` e gli ultimi `to` px. */
+function trimPts(pts, from, to) {
+  const cut = (p, d) => {
+    const out = [];
+    let left = d;
+    for (let i = 0; i < p.length - 1; i++) {
+      const l = Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y);
+      if (out.length === 0 && left >= l) { left -= l; continue; }
+      if (out.length === 0) {
+        const t = left / l;
+        out.push({ x: p[i].x + (p[i + 1].x - p[i].x) * t, y: p[i].y + (p[i + 1].y - p[i].y) * t });
+      }
+      out.push(p[i + 1]);
+    }
+    return out.length > 1 ? out : p.slice();
+  };
+  return cut(cut(pts, from).reverse(), to).reverse();
+}
+
 export class GroundRenderer {
   constructor(city) {
     this.city = city;
@@ -476,6 +524,28 @@ export class GroundRenderer {
         if (b < ox || a > ox + TILE) continue;
         drawRoadRect(a, y, b - a, l.width);
       }
+    }
+
+    // Strade curve (§5.49): la stessa pittura, stesa lungo una spezzata.
+    for (const c of city.curves || []) {
+      const bb = curveBox(c);
+      if (bb.x0 > ox + TILE || bb.x1 < ox || bb.y0 > oy + TILE || bb.y1 < oy) continue;
+      g.save();
+      g.lineJoin = 'round';
+      g.lineWidth = c.width;
+      tracePts(g, c.pts);
+      g.strokeStyle = '#34373d';
+      g.stroke();
+      const tex = textureFor('asfalto');
+      if (tex) {
+        g.globalCompositeOperation = 'overlay';
+        g.strokeStyle = g.createPattern(tex, 'repeat');
+        g.stroke();
+      } else if (noise) {
+        g.strokeStyle = noise;
+        g.stroke();
+      }
+      g.restore();
     }
 
     // --- Accessi pedonali al lungofiume --------------------------------------
@@ -1335,6 +1405,32 @@ export class GroundRenderer {
         this.laneMarks(g, y, a, b, l, false);
       }
     }
+    for (const c of city.curves || []) this.curveMarks(g, view, c);
+  }
+
+  /** Segnaletica di una strada curva: le stesse righe di `laneMarks`, parallele alla spezzata. */
+  curveMarks(g, view, c) {
+    const bb = curveBox(c);
+    if (bb.x0 > view.x + view.w || bb.x1 < view.x || bb.y0 > view.y + view.h || bb.y1 < view.y) return;
+    if (!c.marked) c.marked = trimPts(c.pts, c.markFrom || 0, c.markTo || 0);
+    const hw = c.width / 2;
+    const seg = (offset, style, width, dashed) => {
+      g.strokeStyle = style;
+      g.lineWidth = width;
+      g.setLineDash(dashed ? [22, 18] : []);
+      tracePts(g, offsetPts(c.marked, offset));
+      g.stroke();
+    };
+    g.save();
+    g.lineJoin = 'round';
+    seg(-2.5, 'rgba(226,186,60,0.85)', 2, false);
+    seg(2.5, 'rgba(226,186,60,0.85)', 2, false);
+    seg(-36, 'rgba(240,242,246,0.6)', 1.8, true);
+    seg(36, 'rgba(240,242,246,0.6)', 1.8, true);
+    seg(-hw + 4, 'rgba(240,242,246,0.42)', 1.6, false);
+    seg(hw - 4, 'rgba(240,242,246,0.42)', 1.6, false);
+    g.setLineDash([]);
+    g.restore();
   }
 
   /** Segnaletica di un tratto: linea centrale gialla, corsie tratteggiate, bordi. */

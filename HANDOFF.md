@@ -41,6 +41,7 @@ delle occasioni su Dulchae, le chiamate 17 e 18. Prima, il rework della PR #30 (
 | toccare la corsia, il cambio corsia o il car-following del traffico | `docs/storico/23-sorpasso.md` (§5.34) |
 | toccare le **sirene sul traffico**, il clacson, come i pedoni attraversano o perché finiscono nelle lamiere | `docs/storico/25-la-strada-reagisce.md` (§5.36) |
 | toccare l'**arresto**: manette, agente che accompagna, volante che parte, `ESC` | `docs/storico/24-arresto-in-volante.md` (§5.35) |
+| **fare una strada curva** (spezzate, nodi di forma, traffico sulle corde) | `docs/storico/38-gyeongbu-curva.md` (§5.49) |
 | **cambiare la forma degli isolati di Seoul** (strisce lunghe, disassamenti, isolati a L con piazza, parcheggio o giardino) | `docs/storico/36-isolati-vari.md` (§5.47) |
 | **rifare la geografia** di Busan o Jeju, aggiungere un luogo nominato, una strada, un ponte | `docs/storico/30-busan-e-jeju.md` (§5.41) |
 | **arredare** un parco, un campo, un molo o un marciapiede; aggiungere insegne o un tipo di prop | `docs/storico/28-vita-negli-isolati.md` (§5.39) |
@@ -107,6 +108,7 @@ commenti resta valido: si risolve qui.
 | §5.46 Le sedie arancioni, Chun-sik dopo M9, il conto su Dulchae, le chiamate 17 e 18 | `docs/storico/35-sedie-arancioni.md` |
 | §5.47 Isolati vari: campate larghe, grana dei quartieri, disassamenti, isolati composti | `docs/storico/36-isolati-vari.md` |
 | §5.48 Il rilievo che si sente: ponti sul Han con le rampe, ombreggiatura, muri di contenimento, due colline | `docs/storico/37-rilievo.md` |
+| §5.49 La Gyeongbu curva: archi obliqui, nodi di forma, svolte per angolo | `docs/storico/38-gyeongbu-curva.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parametri | `docs/parametri.md` |
 | §9 Strumenti (`.claude/`) | `docs/strumenti.md` |

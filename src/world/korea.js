@@ -435,12 +435,58 @@ function borderNode(city, { minX, maxX, south, edgeY, water }) {
   return ranked[0] || null;
 }
 
+// Curvatura della Gyeongbu (§5.49). Il tracciato nasce da un poligono di controllo
+// smussato (Chaikin) e ricampionato in corde di CURVE_STEP px: ogni corda è un arco
+// del grafo, abbastanza corta da sembrare una curva e abbastanza lunga da non
+// moltiplicare i nodi. CURVE_WAVE è l'ampiezza delle anse sul rettilineo lungo:
+// sotto i 400 px perché M9 e Kkachi riconoscono la Gyeongbu da una fascia di quota.
+const CURVE_STEP = 120;
+const CURVE_WAVE = 240;
+const CURVE_TURN = 1100;   // raggio a spanne dei due curvoni d'uscita e d'entrata
+
+function chaikin(pts, iters) {
+  let p = pts;
+  for (let k = 0; k < iters; k++) {
+    const q = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, ay] = p[i], [bx, by] = p[i + 1];
+      q.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+      q.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    q.push(p[p.length - 1]);
+    p = q;
+  }
+  return p;
+}
+
+function resample(pts, step) {
+  const out = [pts[0]];
+  let carry = 0;
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+  const n = Math.max(1, Math.round(total / step));
+  const want = total / n;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    let t = want - carry;
+    while (t <= len && out.length < n) {
+      out.push([ax + (bx - ax) * t / len, ay + (by - ay) * t / len]);
+      t += want;
+    }
+    carry = len - (t - want);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
 /**
- * L'autostrada Gyeongbu (경부고속도로). È fatta di tre rettilinei ortogonali
- * perché tutta la geometria del gioco lo è: una diagonale non avrebbe né
- * carreggiata disegnata (`vLines`/`hLines` sono assi) né corsie. Non è una
- * scorciatoia fra due menu — è un arco del grafo come tutti gli altri, quindi ci
- * passano il traffico civile, le volanti e chiunque insegua qualcuno.
+ * L'autostrada Gyeongbu (경부고속도로). Fino al §5.49 era fatta di tre rettilinei
+ * ortogonali, perché tutta la geometria del gioco lo era; ora è la prima strada
+ * curva: una catena di archi obliqui, disegnata a parte (`korea.curves`) e
+ * guidata come ogni altro arco del grafo, quindi ci passano il traffico civile,
+ * le volanti e chiunque insegua qualcuno. I nodi intermedi sono `shape`: punti
+ * di forma, non incroci.
  */
 function addExpressway(korea, parts) {
   const seoul = parts[0];
@@ -454,50 +500,65 @@ function addExpressway(korea, parts) {
   });
   if (!exit || !entry) return null;
 
+  const Y = EXPRESSWAY_Y;
+  const x0 = exit.x, x1 = entry.x;
+  const sgn = x1 > x0 ? 1 : -1;
+  // Un poligono a gomiti: i due angoli diventano i curvoni, i vertici in mezzo le
+  // anse. Chaikin taglia un quarto di ogni lato, quindi il raggio dei curvoni lo
+  // decide la lunghezza dei lati che vi arrivano, e il primo e l'ultimo tratto
+  // restano dritti e verticali: il raccordo con la via della città.
+  const ctrl = [[x0, exit.y], [x0, Y]];
+  const xa = x0 + sgn * CURVE_TURN, xb = x1 - sgn * CURVE_TURN;
+  const bends = Math.max(1, Math.round(Math.abs(xb - xa) / 1900));
+  for (let i = 0; i <= bends; i++) {
+    ctrl.push([xa + (xb - xa) * i / bends, Y + (i % 2 ? -1 : 1) * CURVE_WAVE * (i === 0 || i === bends ? 0 : 1.6)]);
+  }
+  ctrl.push([x1, Y], [x1, entry.y]);
+  const pts = resample(chaikin(ctrl, 5), CURVE_STEP);
+
   const nodes = korea.graph.nodes;
   const edges = korea.graph.edges;
-  const bendA = makeNode(nodes.length, exit.x, EXPRESSWAY_Y);
-  nodes.push(bendA);
-  const bendB = makeNode(nodes.length, entry.x, EXPRESSWAY_Y);
-  nodes.push(bendB);
+  let prev = exit;
+  for (let i = 1; i < pts.length; i++) {
+    let n;
+    if (i === pts.length - 1) n = entry;
+    else {
+      n = makeNode(nodes.length, pts[i][0], pts[i][1]);
+      n.shape = true;
+      n.hWidth = 0;
+      n.vWidth = 0;
+      nodes.push(n);
+    }
+    const e = connect(edges, prev, n, Math.abs(n.x - prev.x) > Math.abs(n.y - prev.y) ? 'h' : 'v');
+    if (e) e.curve = true;
+    prev = n;
+  }
 
-  connect(edges, exit, bendA, 'v');
-  connect(edges, bendA, bendB, 'h');
-  connect(edges, bendB, entry, 'v');
-
-  // Ogni tratto **sborda di mezza carreggiata dentro l'altro**: senza, all'angolo
-  // resta un quadrante di terra grande quanto un quarto di incrocio, ed è la
-  // giunzione sfasata che si vede guidando. La larghezza la detta la città a cui
-  // il tratto si attacca, così non c'è nessuno scalino sul bordo.
-  const wExit = exit.vWidth || EXPRESSWAY_W;
-  const wEntry = entry.vWidth || EXPRESSWAY_W;
-  const half = EXPRESSWAY_W / 2;
-  const line = (c, width, from, to, markPad) => {
-    const a = Math.min(from, to);
-    const b = Math.max(from, to);
-    return {
-      c, width, arterial: true, keep: true, expressway: true,
-      segments: [[a, b]],
-      // La segnaletica si ferma prima dell'angolo, come in ogni altro incrocio.
-      marks: b - a > markPad * 2 ? [[a + markPad, b - markPad]] : [],
-      on: null,
-    };
+  // Segnaletica: dall'uscita di Seoul parte subito (lì non c'è un incrocio, la via
+  // diventa autostrada), all'entrata di Busan si ferma prima dell'incrocio.
+  const curve = {
+    pts: pts.map(([x, y]) => ({ x, y })),
+    width: EXPRESSWAY_W, arterial: true, expressway: true,
+    markFrom: 0, markTo: EXPRESSWAY_W / 2 + 8,
   };
-  const exitLine = line(exit.x, wExit, exit.y - wExit / 2, EXPRESSWAY_Y + half, half + 8);
-  // All'uscita di Seoul non c'è nessun incrocio: il nodo è solo il punto in cui la
-  // via diventa autostrada. Le strisce partono dove finiscono quelle della città
-  // (a metà larghezza dal nodo), senza il buco d'asfalto liscio che il padding
-  // da incrocio lasciava lì.
-  if (exitLine.marks.length) exitLine.marks[0][0] = exitLine.segments[0][0];
-  korea.vLines.push(exitLine);
-  korea.hLines.push(line(
-    EXPRESSWAY_Y, EXPRESSWAY_W,
-    Math.min(exit.x, entry.x) - wExit / 2, Math.max(exit.x, entry.x) + wEntry / 2,
-    Math.max(wExit, wEntry) / 2 + 8
-  ));
-  korea.vLines.push(line(entry.x, wEntry, EXPRESSWAY_Y - half, entry.y, half + 8));
+  korea.curves.push(curve);
 
-  return { exit, entry, bendA, bendB };
+  // La quota della Gyeongbu dove la x la incontra: il tracciato è monotono in x
+  // sul rettilineo lungo, ed è lì che la cercano M9, Kkachi e le aree di servizio.
+  const yAt = (x) => {
+    let best = Y, bd = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      if ((x - ax) * (x - bx) > 0) continue;
+      if (Math.abs(by - Y) > CURVE_WAVE * 1.5 && Math.abs(ay - Y) > CURVE_WAVE * 1.5) continue;
+      const t = bx === ax ? 0 : (x - ax) / (bx - ax);
+      const y = ay + (by - ay) * t;
+      if (Math.abs(y - Y) < bd) { bd = Math.abs(y - Y); best = y; }
+    }
+    return best;
+  };
+
+  return { exit, entry, bendA: { x: xa }, bendB: { x: xb }, yAt, curve };
 }
 
 /**
@@ -512,9 +573,19 @@ function addRestStops(korea, route, district) {
   const x0 = Math.min(route.bendA.x, route.bendB.x);
   const x1 = Math.max(route.bendA.x, route.bendB.x);
   for (const t of [0.3, 0.68]) {
-    const cx = x0 + (x1 - x0) * t;
     const side = t < 0.5 ? -1 : 1;
-    const y = EXPRESSWAY_Y + side * (EXPRESSWAY_W / 2 + 150);
+    // Sul tratto più piatto vicino a `t`: un piazzale dritto accanto a una curva
+    // lascerebbe un cuneo di terra o finirebbe sull'asfalto.
+    let cx = x0 + (x1 - x0) * t, flat = Infinity;
+    for (let k = -8; k <= 8; k++) {
+      const x = x0 + (x1 - x0) * (t + k * 0.01);
+      const ys = [-300, -150, 0, 150, 300].map((d) => route.yAt(x + d));
+      const spread = Math.max(...ys) - Math.min(...ys);
+      if (spread < flat) { flat = spread; cx = x; }
+    }
+    const ys = [-300, -150, 0, 150, 300].map((d) => route.yAt(cx + d));
+    const edgeY = side < 0 ? Math.min(...ys) : Math.max(...ys);
+    const y = edgeY + side * (EXPRESSWAY_W / 2 + 150);
     const block = {
       x: cx - 300, y: y - 110, w: 600, h: 220,
       type: 'urban', district: district.id, districtRef: district,
@@ -803,7 +874,7 @@ export function createKorea() {
     areas, areaAt,
     districts,
     districtById: {},
-    vLines: [], hLines: [],
+    vLines: [], hLines: [], curves: [],
     riverCell: -1, coastIdx: 0, doglegs: 0,
   };
   for (const d of districts) if (!korea.districtById[d.id]) korea.districtById[d.id] = d;
@@ -936,7 +1007,11 @@ export function createKorea() {
   korea.isOnRoad = (x, y) => {
     const hits = korea.roadIndex.queryRect(x - 1, y - 1, 2, 2);
     for (const r of hits) {
-      if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
+      if (!(x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h)) continue;
+      if (!r.seg) return true;
+      const s = r.seg, vx = s.bx - s.ax, vy = s.by - s.ay;
+      const t = clamp(((x - s.ax) * vx + (y - s.ay) * vy) / (vx * vx + vy * vy), 0, 1);
+      if ((x - s.ax - vx * t) ** 2 + (y - s.ay - vy * t) ** 2 < s.hw * s.hw) return true;
     }
     return false;
   };
@@ -945,7 +1020,7 @@ export function createKorea() {
   korea.graph = mergeGraphs(parts, KOREA.w, KOREA.h);
   const route = addExpressway(korea, parts);
   addRestStops(korea, route, country[0]);
-  korea.expressway = route ? { y: EXPRESSWAY_Y, exit: route.exit, entry: route.entry } : null;
+  korea.expressway = route ? { y: EXPRESSWAY_Y, yAt: route.yAt, exit: route.exit, entry: route.entry } : null;
   // Gli archi nuovi vanno indicizzati insieme agli altri.
   korea.graph = finishGraph(korea.graph.nodes, korea.graph.edges, KOREA.w, KOREA.h);
   // Dopo l'autostrada (il nodo d'uscita deve già avere il suo arco verso sud) e
@@ -961,6 +1036,19 @@ export function createKorea() {
   for (const l of korea.hLines) {
     for (const [a, b] of l.segments) {
       korea.roadIndex.insertRect({ x: a, y: l.c - l.width / 2, w: b - a, h: l.width });
+    }
+  }
+  // Le corde di una strada curva entrano col loro riquadro (per `roadclearance`
+  // basta, è prudente) e con il segmento, che `isOnRoad` usa per la risposta esatta.
+  for (const c of korea.curves) {
+    const hw = c.width / 2;
+    for (let i = 0; i < c.pts.length - 1; i++) {
+      const p = c.pts[i], q = c.pts[i + 1];
+      korea.roadIndex.insertRect({
+        x: Math.min(p.x, q.x) - hw, y: Math.min(p.y, q.y) - hw,
+        w: Math.abs(q.x - p.x) + hw * 2, h: Math.abs(q.y - p.y) + hw * 2,
+        seg: { ax: p.x, ay: p.y, bx: q.x, by: q.y, hw },
+      });
     }
   }
 
