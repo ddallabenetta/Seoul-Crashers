@@ -1,5 +1,5 @@
-// Terreno (asfalto, marciapiedi, segnaletica, fiume) pre-renderizzato in tile da 512px
-// e messo in cache LRU: la mappa è troppo grande per essere ridisegnata ogni frame.
+// Ground (asphalt, pavements, road markings, river) pre-rendered in 512px tiles
+// and kept in an LRU cache: the map is too big to be redrawn every frame.
 import { noiseCanvas } from './sprites.js';
 import { SUN } from './camera.js';
 import { DISTRICT_BY_ID, districtAtNorm } from '../world/districts.js';
@@ -9,32 +9,32 @@ import { splitAround } from '../world/overpass.js';
 
 export const TILE = 512;
 const MAX_TILES = 96;
-// Hillshade: griglia di campioni per tile (33 punti = un campione ogni 16 px) e
-// pendenza che satura l'ombreggiatura.
+// Hillshade: grid of samples per tile (33 points = one sample every 16 px) and
+// the slope at which the shading saturates.
 const RELIEF_N = 33;
 const RELIEF_SLOPE = 0.042;
-// §5.48: quanto pesa la pendenza nell'ombreggiatura, e quanto la quota assoluta
-// schiarisce le alture (e scurisce i fondovalle): è la «fascia di quota» che fa
-// leggere una collina anche dove il versante è dolce.
+// §5.48: how much the slope weighs in the shading, and how much absolute altitude
+// lightens the heights (and darkens the valley floors): it's the “altitude band” that makes
+// a hill read even where the slope is gentle.
 const RELIEF_GAIN = 58;
 const RELIEF_HEIGHT = 18;
-// Dislivello fra il centro di un isolato e la strada oltre il quale compare un muro
-// di contenimento (옹벽), e il suo spessore massimo.
+// Height difference between the centre of a block and the road beyond which a retaining
+// wall (옹벽) appears, and its maximum thickness.
 const TERRACE_MIN = 9;
 const TERRACE_MAX_W = 12;
-const SIDEWALK_PX = 20; // come `citygen.SIDEWALK`
-// Sfumatura del terreno dal bordo di una città alla campagna (px) e campioni per
-// tile del campo che la disegna (17 = uno ogni 32 px).
+const SIDEWALK_PX = 20; // like `citygen.SIDEWALK`
+// Ground fade from a city's edge to the countryside (px) and samples per
+// tile of the field that draws it (17 = one every 32 px).
 const GROUND_BLEND = 80;
-// Quanto lontano dal bordo di una città le macchie di campagna si diradano (px).
+// How far from a city's edge the countryside patches thin out (px).
 const COUNTRY_FADE = 360;
 const RELIEF_EDGE = 800;
 const RELIEF_EDGE_MIN = 0.1;
 const GROUND_N = 17;
 const GROUND_RIM = 260;
-// Dove comincia il degradé del mare occidentale (px, fuori dal bordo ovest).
+// Where the western sea's gradient starts (px, beyond the west edge).
 const SEA_X0 = -900;
-// Raccordo del Han con il mare oltre il bordo est di Seoul (px).
+// The Han's join with the sea beyond Seoul's east edge (px).
 const BLEND_FOCE = 260;
 
 function hash2(x, y) {
@@ -49,8 +49,8 @@ function clampWorld(value, max) {
 
 const ROAD_WORDS = ['버스', '천천히', '어린이보호'];
 
-// Colore esadecimale -> terzina, con cache: la tinta di fondo di un tile ne
-// chiede quattro, e i tile si rifanno a ogni invalidazione della cache.
+// Hex colour -> triplet, cached: a tile's background tint
+// asks for four, and tiles are redone on every cache invalidation.
 const RGB_CACHE = new Map();
 function rgbOf(hex) {
   let v = RGB_CACHE.get(hex);
@@ -61,7 +61,7 @@ function rgbOf(hex) {
   return v;
 }
 
-// --- strade curve (§5.49) ---------------------------------------------------------
+// --- curved roads (§5.49) ---------------------------------------------------------
 function curveBox(c) {
   if (c.box) return c.box;
   const pad = c.width / 2 + 4;
@@ -72,7 +72,7 @@ function curveBox(c) {
   return (c.box = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad });
 }
 
-/** I pezzi dipinti a terra: senza il tratto dei cavalcavia, che è un volume della scena (§5.53). */
+/** The pieces painted on the ground: without the overpass stretch, which is a scene volume (§5.53). */
 function curvePieces(c) {
   return c.pieces || (c.pieces = c.gaps ? splitAround(c.pts, c.gaps) : [c.pts]);
 }
@@ -83,7 +83,7 @@ function tracePts(g, pts) {
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
 }
 
-/** La spezzata spostata di `off` px a destra del senso di percorrenza. */
+/** The polyline shifted `off` px to the right of the direction of travel. */
 function offsetPts(pts, off) {
   const out = [];
   for (let i = 0; i < pts.length; i++) {
@@ -95,7 +95,7 @@ function offsetPts(pts, off) {
   return out;
 }
 
-/** La spezzata senza i primi `from` e gli ultimi `to` px. */
+/** The polyline without its first `from` and last `to` px. */
 function trimPts(pts, from, to) {
   const cut = (p, d) => {
     const out = [];
@@ -139,10 +139,10 @@ export class GroundRenderer {
     const key = `${tx},${ty}`;
     let t = this.tiles.get(key);
     if (t) return t;
-    // Oltre il limite del mondo si continua a disegnare (mare aperto o bosco scuro)
-    // fin dove arriva la vista: prima la mappa smetteva un tile dopo il bordo e
-    // la camera mostrava un rettangolo nero. Il tetto serve solo a non
-    // riempire la cache se qualcuno sposta la camera in capo al mondo.
+    // Beyond the world's limit drawing continues (open sea or dark woodland)
+    // as far as the view reaches: before, the map stopped one tile past the edge and
+    // the camera showed a black rectangle. The cap is only there so as not to
+    // fill the cache if someone moves the camera to the end of the world.
     const MARGINE = 8 * TILE;
     if (tx * TILE > this.city.w + MARGINE || ty * TILE > this.city.h + MARGINE) return null;
     if ((tx + 1) * TILE < -MARGINE || (ty + 1) * TILE < -MARGINE) return null;
@@ -157,10 +157,10 @@ export class GroundRenderer {
   }
 
   /**
-   * Butta i tile che toccano un rettangolo. Serve a chi cambia qualcosa di
-   * **dipinto per terra**: oggi il tag di un cortile che passa di mano (§5.31).
-   * Senza, il colore di prima resta finché la cache non gira da sola — cioè
-   * finché non si attraversa mezza città e i 96 tile non si esauriscono.
+   * Discards the tiles touching a rectangle. It's for whoever changes something
+   * **painted on the ground**: today a yard's tag when it changes hands (§5.31).
+   * Without it, the old colour stays until the cache turns over by itself — that is
+   * until you cross half the city and the 96 tiles run out.
    */
   invalidateRect(r) {
     const x0 = Math.floor(r.x / TILE);
@@ -183,20 +183,20 @@ export class GroundRenderer {
   }
 
   /**
-   * La tinta di fondo di un tile. Finché il mondo era una città sola bastava un
-   * riempimento piatto col colore del distretto centrale: due tile confinanti si
-   * distinguevano appena. Con la campagna attaccata al bordo di Seoul quel salto
-   * diventa una riga dritta lunga tutta la mappa, e si legge come un errore.
-   * I quattro angoli si campionano e si interpolano con un'immagine 2×2 tirata
-   * in scala: il filtro bilineare del canvas fa il degradé, e i tile vicini
-   * combaciano perché condividono gli stessi punti di campionamento.
+   * A tile's background tint. As long as the world was a single city a flat
+   * fill with the central district's colour was enough: two adjacent tiles could
+   * barely be told apart. With the countryside attached to Seoul's edge that jump
+   * becomes a straight line the length of the map, and it reads as a mistake.
+   * The four corners are sampled and interpolated with a 2×2 image stretched
+   * to scale: the canvas's bilinear filter does the gradient, and neighbouring tiles
+   * match because they share the same sampling points.
    */
   drawGroundBase(g, ox, oy, center) {
     const areas = this.city.areas || [];
     if (areas.length) {
-      // Un tile che esce da una città (o ne sta vicino) non si interpola su quattro
-      // angoli: il degradé dal fondo scuro di Gangnam o dei docks al verde della
-      // campagna era largo quanto il tile e si fermava su una riga dritta.
+      // A tile that goes out of a city (or is near one) isn't interpolated over four
+      // corners: the gradient from Gangnam's or the docks' dark ground to the countryside's
+      // green was as wide as the tile and stopped on a straight line.
       let dMin = Infinity;
       let dentro = false;
       for (const a of areas) {
@@ -207,8 +207,8 @@ export class GroundRenderer {
         dMin = Math.min(dMin, Math.hypot(dx, dy));
       }
       if (!dentro && dMin < GROUND_BLEND) { this.drawGroundField(g, ox, oy); return; }
-      // In aperta campagna la tinta è quella dei biomi (§5.52), campionata come
-      // il campo qui sotto: risaie, pinete e piane di marea sfumano l'una nell'altra.
+      // In open countryside the tint is the biomes' (§5.52), sampled like
+      // the field below: paddy fields, pine woods and tidal flats fade into one another.
       if (!dentro && this.city.groundAt) { this.drawBiomeField(g, ox, oy); return; }
     }
     const corners = [
@@ -243,11 +243,11 @@ export class GroundRenderer {
   }
 
   /**
-   * Il terreno attorno a una città come **campo continuo** della distanza dal suo
-   * bordo: il colore del distretto che confina sfuma nel verde della campagna su
-   * `GROUND_BLEND` pixel. I campioni stanno sui bordi del tile (si offsetta
-   * l'immagine di mezzo passo, come `drawRelief`), quindi due tile vicini
-   * combaciano e non resta nessuna banda verticale fra l'uno e l'altro.
+   * The ground around a city as a **continuous field** of the distance from its
+   * edge: the colour of the bordering district fades into the countryside's green over
+   * `GROUND_BLEND` pixels. The samples sit on the tile's edges (the image is offset by
+   * half a step, like `drawRelief`), so two neighbouring tiles
+   * match and no vertical band is left between one and the other.
    */
   drawGroundField(g, ox, oy) {
     const city = this.city;
@@ -265,20 +265,20 @@ export class GroundRenderer {
           const dx = Math.max(a.x0 - x, 0, x - a.x1);
           const dy = Math.max(a.y0 - y, 0, y - a.y1);
           const d = Math.hypot(dx, dy);
-          // Dentro il rettangolo la distanza è negativa: quanto manca al bordo.
+          // Inside the rectangle the distance is negative: how far to the edge.
           const sd = d > 0 ? d : -Math.min(x - a.x0, a.x1 - x, y - a.y0, a.y1 - y);
           if (sd < bd) { bd = sd; best = a; }
         }
-        // `areaAt` è aperto a destra: si legge il distretto sul punto *dentro* il
-        // rettangolo più vicino, o un campione sul bordo (x1) sarebbe già campagna
-        // e dipingerebbe una riga verde larga un passo.
+        // `areaAt` is open on the right: the district is read at the point *inside* the
+        // nearest rectangle, or a sample on the edge (x1) would already be countryside
+        // and would paint a green line one step wide.
         const cx = Math.min(Math.max(x, best.x0), best.x1 - 1);
         const cy = Math.min(Math.max(y, best.y0), best.y1 - 1);
         const edge = rgbOf(this.districtAt(cx, cy).ground);
         let fx = x;
         let fy = y;
         if (bd < 0) {
-          // Dentro: la campagna "di riferimento" è quella appena oltre il lato più vicino.
+          // Inside: the “reference” countryside is the one just beyond the nearest side.
           const m = Math.min(x - best.x0, best.x1 - x, y - best.y0, best.y1 - y);
           if (m === x - best.x0) fx = best.x0 - 30;
           else if (m === best.x1 - x) fx = best.x1 + 30;
@@ -286,9 +286,9 @@ export class GroundRenderer {
           else fy = best.y1 + 30;
         }
         const far = city.groundAt && !city.areaAt(fx, fy) ? city.groundAt(fx, fy) : rgbOf(this.districtAt(fx, fy).ground);
-        // La rampa comincia `GROUND_RIM` px *dentro* il bordo e arriva a prato pieno 70 px prima del confine, sotto la siepe, dove finiscono gli
-        // isolati e resta terra nuda: il fondo scuro di Gangnam non deve arrivare
-        // intatto fino al confine per poi sfumare in mezzo alla campagna.
+        // The ramp starts `GROUND_RIM` px *inside* the edge and reaches full grass 70 px before the border, under the hedge, where the
+        // blocks end and bare earth remains: Gangnam's dark ground mustn't reach
+        // the border intact and then fade in the middle of the countryside.
         const u = Math.min(1, Math.max(0, (bd + GROUND_RIM) / (GROUND_RIM - 130)));
         const t = u * u * (3 - 2 * u);
         const rgb = [edge[0] + (far[0] - edge[0]) * t, edge[1] + (far[1] - edge[1]) * t, edge[2] + (far[2] - edge[2]) * t];
@@ -310,7 +310,7 @@ export class GroundRenderer {
     g.restore();
   }
 
-  /** La tinta dei biomi su un tile di campagna, con lo stesso passo di `drawGroundField`. */
+  /** The biomes' tint on a countryside tile, with the same step as `drawGroundField`. */
   drawBiomeField(g, ox, oy) {
     const n = GROUND_N;
     const step = TILE / (n - 1);
@@ -337,11 +337,11 @@ export class GroundRenderer {
   }
 
   /**
-   * Boschi, macchie e appezzamenti fra una città e l'altra. La prova si fa
-   * **cella per cella**, non una volta per tile: decidere sul centro del tile
-   * faceva cominciare la campagna su una riga dritta lunga 512 px, e a quel
-   * punto il confine fra Seoul e i campi si leggeva come un errore di disegno.
-   * Vicino al bordo di una città la macchia si dirada invece di tagliarsi netta.
+   * Woods, scrub and plots between one city and the next. The test is done
+   * **cell by cell**, not once per tile: deciding on the tile's centre
+   * made the countryside start on a straight line 512 px long, and at that
+   * point the border between Seoul and the fields read as a drawing error.
+   * Near a city's edge the scrub thins out instead of being cut off sharply.
    */
   drawCountryside(g, ox, oy) {
     const city = this.city;
@@ -366,18 +366,18 @@ export class GroundRenderer {
         if (city.paesi && city.paesi.some((q) => cx > q.core.x0 && cx < q.core.x1 && cy > q.core.y0 && cy < q.core.y1)) continue;
         const near = edgeDistance(cx, cy);
         if (near < FADE && hash2(x + 7, y + 3) > near / FADE) continue;
-        // Il bioma si legge in un punto spostato a caso dentro la cella: i confini fra
-        // due biomi diventano frastagliati invece di seguire la griglia da 128.
+        // The biome is read at a point shifted at random within the cell: the borders between
+        // two biomes become ragged instead of following the 128 grid.
         const biome = city.biomeAt ? city.biomeAt(cx + (hash2(x + 21, y) - 0.5) * 200, cy + (hash2(x, y + 21) - 0.5) * 200) : null;
         if (biome && biome !== 'campi') { paintBiome(g, biome, x, y, cell, rv); continue; }
         if (rv >= 0.34 && rv < 0.5 && biome) { paintGreenhouses(g, x, y, cell, rv); continue; }
         if (rv < 0.34) {
-          // Appezzamento: il segno con cui la campagna coreana si riconosce
-          // dall'alto, anche senza una strada che ci porti.
+          // Plot: the mark by which the Korean countryside is recognised
+          // from above, even without a road leading to it.
           const w = cell * (0.5 + hash2(x, y + 1) * 0.42);
           const h = cell * (0.42 + hash2(x + 1, y) * 0.46);
-          // Posizione sfalsata dentro la cella: a passo fisso i campi disegnavano
-          // una scacchiera, che sul bordo nord del mondo si leggeva come un pattern.
+          // Staggered position within the cell: at a fixed step the fields drew
+          // a chequerboard, which on the world's north edge read as a pattern.
           const fx = x + 4 + hash2(x + 3, y + 11) * Math.max(0, cell - w - 8);
           const fy = y + 4 + hash2(x + 9, y + 5) * Math.max(0, cell - h - 8);
           g.fillStyle = rv < 0.16 ? 'rgba(58,79,44,0.55)' : 'rgba(74,78,40,0.45)';
@@ -414,18 +414,18 @@ export class GroundRenderer {
     g.save();
     g.translate(-ox, -oy);
 
-    // --- Base: terra del distretto -------------------------------------------
+    // --- Base: the district's ground ------------------------------------------
     const d = this.districtAt(ox + TILE / 2, oy + TILE / 2);
     this.drawGroundBase(g, ox, oy, d);
 
-    // --- Campagna: quello che c'è fra una città e l'altra ---------------------
-    // Fuori dai tre rettangoli non esistono isolati, quindi non c'è niente che
-    // disegni il terreno: resterebbe una tinta piatta da orizzonte a orizzonte.
-    // Boschi e appezzamenti sono dipinti qui, come le strisce pedonali — non
-    // fermano niente e non entrano nell'ordinamento radiale.
+    // --- Countryside: what lies between one city and the next ----------------
+    // Outside the three rectangles there are no blocks, so there's nothing that
+    // draws the ground: a flat tint would remain from horizon to horizon.
+    // Woods and plots are painted here, like the zebra crossings — they don't
+    // stop anything and don't enter the radial sort.
     if (city.areaAt) this.drawCountryside(g, ox, oy);
-    // Erba della campagna (rework R4): fuori dai rettangoli delle città, ritagliata
-    // sul loro bordo e non sul tile, o al confine resterebbe una cucitura dritta.
+    // Countryside grass (rework R4): outside the cities' rectangles, clipped
+    // to their edge and not to the tile, or a straight seam would remain at the border.
     if (textureFor('erba')) {
       const fuori = new Path2D();
       fuori.rect(ox, oy, TILE, TILE);
@@ -436,11 +436,11 @@ export class GroundRenderer {
       g.restore();
     }
 
-    // --- Acqua ----------------------------------------------------------------
-    // La maschera `isWater` è l'autorità su tutta l'acqua del mondo (Han, mare
-    // occidentale, baia di Busan, canale di Jeju). Il disegno editoriale del Han
-    // e della costa di Seoul resta, ma **sopra** e ritagliato sul suo rettangolo:
-    // fuori da lì quelle coordinate non vogliono dire più niente.
+    // --- Water ---------------------------------------------------------------
+    // The `isWater` mask is the authority over all the water in the world (Han, western
+    // sea, Busan bay, Jeju channel). The editorial drawing of the Han
+    // and of Seoul's coast remains, but **on top** and clipped to its rectangle:
+    // outside it those coordinates no longer mean anything.
     const seoulArea = city.seoulArea;
     const inSeoul = !!seoulArea && ox < seoulArea.x1 && ox + TILE > seoulArea.x0
       && oy < seoulArea.y1 && oy + TILE > seoulArea.y0;
@@ -461,7 +461,7 @@ export class GroundRenderer {
       g.fillStyle = grad;
       g.fillRect(ox, r.y0, TILE, r.y1 - r.y0);
       detail(g, 'acqua', ox, r.y0, TILE, r.y1 - r.y0, 0.7);
-      // Riflessi statici
+      // Static reflections
       for (let i = 0; i < 30; i++) {
         const yy = r.y0 + hash2(tx * 31 + i, ty * 17) * (r.y1 - r.y0);
         const xx = ox + hash2(i, tx * 7 + ty) * TILE;
@@ -469,17 +469,17 @@ export class GroundRenderer {
         g.fillStyle = `rgba(150,200,225,${0.03 + hash2(i, i) * 0.05})`;
         g.fillRect(xx, yy, w, 2);
       }
-      // Lungofiume: prato, pista ciclabile e banchina in cemento su entrambe le rive.
+      // Riverside: lawn, cycle path and concrete embankment on both banks.
       const bank = (yTop, flip) => {
         const dir = flip ? -1 : 1;
-        // Prato
+        // Lawn
         const gg = g.createLinearGradient(0, yTop, 0, yTop + dir * 62);
         gg.addColorStop(0, '#46583a');
         gg.addColorStop(1, '#36462e');
         g.fillStyle = gg;
         g.fillRect(ox, flip ? yTop : yTop - 62, TILE, 62);
         detail(g, 'erba', ox, flip ? yTop : yTop - 62, TILE, 62);
-        // Macchie d'erba
+        // Patches of grass
         for (let i = 0; i < 8; i++) {
           const rv = hash2(tx * 13 + i, (yTop | 0) + i * 7);
           g.fillStyle = `rgba(90,${120 + rv * 40 | 0},70,0.22)`;
@@ -487,7 +487,7 @@ export class GroundRenderer {
           g.ellipse(ox + rv * TILE, yTop - dir * (10 + rv * 44), 26 + rv * 40, 9 + rv * 12, 0, 0, 6.2832);
           g.fill();
         }
-        // Pista ciclabile
+        // Cycle path
         g.fillStyle = 'rgba(165,70,58,0.6)';
         g.fillRect(ox, yTop - dir * 40, TILE, 9);
         g.strokeStyle = 'rgba(240,240,235,0.25)';
@@ -498,12 +498,12 @@ export class GroundRenderer {
         g.lineTo(ox + TILE, yTop - dir * 35.5);
         g.stroke();
         g.setLineDash([]);
-        // Banchina
+        // Embankment
         g.fillStyle = '#4b5057';
         g.fillRect(ox, flip ? yTop : yTop - 18, TILE, 18);
         g.fillStyle = 'rgba(255,255,255,0.07)';
         g.fillRect(ox, flip ? yTop : yTop - 18, TILE, 2);
-        // Gradini verso l'acqua
+        // Steps down to the water
         g.fillStyle = 'rgba(0,0,0,0.18)';
         for (let x = ox; x < ox + TILE; x += 150) {
           g.fillRect(x + 20, flip ? yTop + 4 : yTop - 22, 60, 3);
@@ -511,8 +511,8 @@ export class GroundRenderer {
       };
       bank(r.y0, false);
       bank(r.y1, true);
-      // §5.48: l'impalcato sta sopra l'acqua. Ombra a valle del sole e testate dei piloni
-      // che sporgono dai lati: la carreggiata, dipinta dopo, copre il resto del pilone.
+      // §5.48: the deck sits above the water. Shadow downwind of the sun and pylon caps
+      // sticking out at the sides: the carriageway, painted afterwards, covers the rest of the pylon.
       for (const b of r.bridges) {
         const x0 = b.x - b.w / 2;
         if (x0 > ox + TILE + 60 || x0 + b.w < ox - 60) continue;
@@ -523,7 +523,7 @@ export class GroundRenderer {
         g.fillStyle = sg;
         g.fillRect(sx, r.y0, 46, r.y1 - r.y0);
         for (let y = r.y0 + 70; y < r.y1 - 50; y += 120) {
-          // pilone: la testata in cemento sporge dai due lati, l'ombra lo stacca dall'acqua
+          // pylon: the concrete cap sticks out on both sides, the shadow lifts it off the water
           g.fillStyle = 'rgba(0,4,8,0.5)';
           g.fillRect(x0 - 20, y + 6, b.w + 46, 16);
           g.fillStyle = '#8a9199';
@@ -534,11 +534,11 @@ export class GroundRenderer {
       }
     }
 
-    // --- Mare (서해), piana di marea e banchina --------------------------------
+    // --- Sea (서해), tidal flat and embankment ---------------------------------
     if (inSeoul && city.waterX > 0 && ox < city.quayX + TILE) this.drawSea(g, ox, oy);
     if (inSeoul) g.restore();
 
-    // --- Asfalto --------------------------------------------------------------
+    // --- Asphalt -------------------------------------------------------------
     const noise = g.createPattern(noiseCanvas(), 'repeat');
     const drawRoadRect = (x, y, w, h) => {
       g.fillStyle = '#34373d';
@@ -567,7 +567,7 @@ export class GroundRenderer {
       }
     }
 
-    // Strade curve (§5.49): la stessa pittura, stesa lungo una spezzata.
+    // Curved roads (§5.49): the same paint, laid along a polyline.
     for (const c of city.curves || []) {
       const bb = curveBox(c);
       if (bb.x0 > ox + TILE || bb.x1 < ox || bb.y0 > oy + TILE || bb.y1 < oy) continue;
@@ -592,22 +592,22 @@ export class GroundRenderer {
       g.restore();
     }
 
-    // --- Accessi pedonali al lungofiume --------------------------------------
-    // Le vie che finivano sull'argine senza ponte: non guidabili, quindi niente
-    // asfalto e niente strisce, ma una piazzetta lastricata che porta all'acqua.
+    // --- Pedestrian accesses to the riverside --------------------------------
+    // The streets that ended on the embankment without a bridge: not drivable, so no
+    // asphalt and no markings, but a small paved square leading to the water.
     for (const a of city.accessiFiume || []) this.drawAccessoFiume(g, view, a);
 
-    // --- Segnaletica tra incroci ---------------------------------------------
+    // --- Markings between junctions ------------------------------------------
     this.drawMarkings(g, view);
 
-    // --- Isolati: marciapiedi, cortili, parchi -------------------------------
+    // --- Blocks: pavements, courtyards, parks --------------------------------
     const blocks = city.blockGrid.queryRect(ox - 40, oy - 40, TILE + 80, TILE + 80);
     for (const b of blocks) {
       this.drawBlock(g, b, tx, ty);
-      if (b.decor) drawBlockDecor(g, b); // §5.39: pittura piatta di parchi, campi, moli
+      if (b.decor) drawBlockDecor(g, b); // §5.39: flat paint for parks, fields, piers
     }
 
-    // --- Strisce pedonali ----------------------------------------------------
+    // --- Zebra crossings ------------------------------------------------------
     for (const cw of city.crosswalks) {
       if (cw.x + cw.w / 2 < ox || cw.x - cw.w / 2 > ox + TILE) continue;
       if (cw.y + cw.h / 2 < oy || cw.y - cw.h / 2 > oy + TILE) continue;
@@ -625,43 +625,43 @@ export class GroundRenderer {
       }
     }
 
-    // --- Aeroporto e territori delle bande -----------------------------------
-    // Piste e piazzali stanno *sopra* l'isolato (che qui è solo il prato) e sotto
-    // tutto il resto: sono superfici dipinte, come le strisce pedonali.
+    // --- Airport and gang territories ----------------------------------------
+    // Runways and aprons sit *above* the block (which here is just lawn) and below
+    // everything else: they're painted surfaces, like zebra crossings.
     this.drawAirfield(g, view);
     for (const t of this.city.turfs || []) {
       if (t.x > ox + TILE || t.x + t.w < ox || t.y > oy + TILE || t.y + t.h < oy) continue;
       this.drawTurf(g, t);
     }
 
-    // Le teste dei vicoli ciechi stanno sopra gli isolati: quando la via muore in
-    // un parco o in un campo l'apron e la barriera devono vedersi lo stesso.
+    // The dead-end heads sit above the blocks: when the street dies in
+    // a park or a field the apron and the barrier must still be seen.
     for (const t of city.testate || []) this.drawTestata(g, view, t, drawRoadRect);
     this.drawSiepi(g, view);
 
-    // Il limite giocabile è una fascia leggibile (scogliera, bosco o barriera),
-    // non il punto in cui le tile semplicemente finiscono.
+    // The playable limit is a readable band (cliff, woodland or barrier),
+    // not the point where the tiles simply end.
     this.drawWorldBoundary(g, view);
 
-    // --- Rilievo: ombreggiatura in base alla pendenza ------------------------
+    // --- Relief: shading according to the slope ------------------------------
     g.restore();
     this.drawRelief(g, ox, oy);
     return c;
   }
 
   /**
-   * Siepe e filare d'alberi lungo il bordo di una città verso la campagna. Dove
-   * finiscono gli isolati restava un piazzale di terra nuda grigio scuro che si
-   * leggeva come asfalto: la siepe dice «qui finisce la città, di là c'è prato».
-   * Dipinta al suolo (non sono prop), saltando strade, isolati e acqua. Il giro è
-   * fisso sul bordo del rettangolo, quindi due tile vicini combaciano.
+   * Hedge and row of trees along a city's edge towards the countryside. Where
+   * the blocks ended there was a dark grey yard of bare earth that
+   * read as asphalt: the hedge says “the city ends here, there's grass beyond”.
+   * Painted on the ground (they aren't props), skipping roads, blocks and water. The loop is
+   * fixed on the rectangle's edge, so two neighbouring tiles match.
    */
   drawSiepi(g, view) {
     const city = this.city;
     const STEP = 34;
     const lati = [...(city.siepi || [])];
     for (const a of city.areas || []) {
-      // Busan e Jeju non hanno la siepe sul rettangolo ma sul confine reale (`korea.siepi`).
+      // Busan and Jeju don't have the hedge on the rectangle but on the real border (`korea.siepi`).
       if (a.id !== 'seoul') continue;
       if (a.x1 < city.w - 200) lati.push({ a, v: true, c: a.x1 - 22, from: a.y0, to: a.y1 });
       if (a.y1 < city.h - 200) lati.push({ a, v: false, c: a.y1 - 22, from: a.x0, to: a.x1 });
@@ -683,9 +683,9 @@ export class GroundRenderer {
         const x = l.v ? c : q;
         const y = l.v ? q : c;
         if (city.isWater(x, y) || city.isOnRoad(x, y)) continue;
-        // Una chioma di 20 px accanto a una provinciale che esce dalla città ci sporge sopra.
+        // A 20 px crown next to a provincial road leaving the city sticks out over it.
         if (city.isOnRoad(x + 22, y) || city.isOnRoad(x - 22, y) || city.isOnRoad(x, y + 22) || city.isOnRoad(x, y - 22)) continue;
-        // `queryRect` restituisce i candidati della cella, non solo chi si sovrappone.
+        // `queryRect` returns the cell's candidates, not only those that overlap.
         if (!l.borda && city.blockGrid.queryRect(x - 14, y - 14, 28, 28).some((b) =>
           x + 14 > b.x && x - 14 < b.x + b.w && y + 14 > b.y && y - 14 < b.y + b.h)) continue;
         if (h1 < 0.12) continue;
@@ -701,19 +701,19 @@ export class GroundRenderer {
   }
 
   /**
-   * Testa di un vicolo cieco: l'asfalto finisce contro una barriera new-jersey
-   * preceduta da una fascia a chevron giallo-neri, come una strada chiusa vera.
-   * `t.end` è dove l'asfalto smette; se il segmento non ci arriva (Busan e Jeju
-   * si fermavano sul nodo) si dipinge anche un tratto d'apron fino a lì.
-   * Per toglierla — una via prolungata in provinciale — basta toglierla da
-   * `city.testate` (`rimuoviTestata`) e invalidare i tile.
+   * Head of a dead end: the asphalt ends against a New Jersey barrier
+   * preceded by a band of yellow-black chevrons, like a real closed road.
+   * `t.end` is where the asphalt stops; if the segment doesn't reach it (Busan and Jeju
+   * stopped at the node) a stretch of apron is painted up to there too.
+   * To remove it — a street extended into a provincial road — just remove it from
+   * `city.testate` (`rimuoviTestata`) and invalidate the tiles.
    */
   drawTestata(g, view, t, paintRoad) {
     const vert = t.axis === 'v';
     const e = t.end;
     const sgn = t.sgn;
     const half = t.w / 2;
-    // Rettangolo in coordinate (lungo, attraverso) -> mondo.
+    // Rectangle in (along, across) coordinates -> world.
     const R = (u0, u1, c0, c1) => {
       const a = Math.min(u0, u1);
       const b = Math.max(u0, u1);
@@ -727,7 +727,7 @@ export class GroundRenderer {
 
     paintRoad(...R(p0, e, -half, half));
     g.save();
-    // Fascia a chevron: giallo e nero inclinati, ritagliati sul rettangolo.
+    // Chevron band: slanted yellow and black, clipped to the rectangle.
     const hz = R(e - sgn * 24, e - sgn * 13, -half + 3, half - 3);
     g.save();
     g.beginPath();
@@ -750,7 +750,7 @@ export class GroundRenderer {
       g.fill();
     }
     g.restore();
-    // Barriera di cemento.
+    // Concrete barrier.
     const bar = R(e - sgn * 13, e, -half + 1, half - 1);
     g.fillStyle = 'rgba(0,0,0,0.3)';
     g.fillRect(bar[0] + (vert ? 0 : sgn * 3), bar[1] + (vert ? sgn * 3 : 0), bar[2], bar[3]);
@@ -762,7 +762,7 @@ export class GroundRenderer {
     g.strokeStyle = 'rgba(30,32,36,0.55)';
     g.lineWidth = 1.5;
     g.strokeRect(bar[0] + 0.5, bar[1] + 0.5, bar[2] - 1, bar[3] - 1);
-    // Catarifrangenti rossi, uno ogni mezza barriera.
+    // Red reflectors, one every half barrier.
     g.fillStyle = '#d5473e';
     for (let c = -half + 14; c < half - 8; c += 36) {
       const r = R(e - sgn * 8, e - sgn * 5, c, c + 6);
@@ -771,7 +771,7 @@ export class GroundRenderer {
     g.restore();
   }
 
-  /** Piazzetta pedonale al posto di una via che moriva sull'argine del Han. */
+  /** Small pedestrian square in place of a street that died on the Han embankment. */
   drawAccessoFiume(g, view, a) {
     if (a.axis !== 'v') return;
     const y0 = Math.min(a.from, a.to);
@@ -781,7 +781,7 @@ export class GroundRenderer {
     g.save();
     g.fillStyle = '#4a4f56';
     g.fillRect(x0, y0, a.w, y1 - y0);
-    // Lastricato: giunti ogni 26 px, sfalsati a righe alterne.
+    // Paving: joints every 26 px, staggered on alternate rows.
     g.strokeStyle = 'rgba(0,0,0,0.13)';
     g.lineWidth = 1;
     let row = 0;
@@ -796,7 +796,7 @@ export class GroundRenderer {
     g.fillStyle = 'rgba(255,255,255,0.07)';
     g.fillRect(x0, y0, 3, y1 - y0);
     g.fillRect(x0 + a.w - 3, y0, 3, y1 - y0);
-    // Colonnine anti-auto dal lato della strada.
+    // Anti-car bollards on the road side.
     const by = a.sgn > 0 ? y0 + 8 : y1 - 8;
     for (let i = 1; i <= 4; i++) {
       const bx = x0 + (a.w * i) / 5;
@@ -814,15 +814,15 @@ export class GroundRenderer {
     const city = this.city;
     const depth = 64;
     const wetAt = (x, y) => typeof city.isWater === 'function' && city.isWater(x, y);
-    // Fuori dal limite l'acqua è già quella vera (`drawRegionalWater` campiona
-    // `isWater` anche lì): il mare continua fino al bordo dello schermo, senza il
-    // gradino di tinta che c'era sulla linea del mondo. Si scurisce solo la terra,
-    // a blocchi da 64 px decisi sul mare/terra di *quel* punto.
+    // Beyond the limit the water is already the real one (`drawRegionalWater` samples
+    // `isWater` there too): the sea continues to the screen's edge, without the
+    // tint step there used to be on the world's line. Only the land is darkened,
+    // in 64 px blocks decided by the sea/land at *that* point.
     const fillOutside = (x, y, w, h) => {
       if (w <= 0 || h <= 0) return;
       const C = 64;
-      // Un solo path riempito una volta: con rettangoli sovrapposti di 0,6 px e
-      // alpha dimezzata ogni giunto diventava una riga più scura (una griglia).
+      // A single path filled once: with rectangles overlapping by 0.6 px and
+      // halved alpha every joint became a darker line (a grid).
       const path = new Path2D();
       for (let cy = y; cy < y + h; cy += C) {
         for (let cx = x; cx < x + w; cx += C) {
@@ -854,8 +854,8 @@ export class GroundRenderer {
         const sx = vertical ? (inner < city.w / 2 ? depth / 2 : city.w - depth / 2) : mid;
         const sy = vertical ? mid : (inner < city.h / 2 ? depth / 2 : city.h - depth / 2);
         if (wetAt(sx, sy)) {
-          // Mare: nessuna fascia di bosco, ma il limite navigabile si deve leggere.
-          // Una boa ogni 56 px sulla linea dove c'è il muro fisico (`isBoundary`).
+          // Sea: no woodland band, but the navigable limit must read.
+          // A buoy every 56 px on the line where the physical wall is (`isBoundary`).
           const bx = vertical ? inner : mid;
           const by = vertical ? mid : inner;
           g.fillStyle = 'rgba(0,0,0,0.25)';
@@ -895,30 +895,30 @@ export class GroundRenderer {
   }
 
   /**
-   * Acqua per le geografie regionali. Campiona il campo autorevole `isWater`
-   * invece di imporre la costa occidentale e il Han di Seoul: così Busan mostra
-   * baia ed estuario e Jeju resta davvero un'isola anche nella scena giocata.
+   * Water for the regional geographies. It samples the authoritative `isWater` field
+   * instead of imposing the west coast and Seoul's Han: that way Busan shows
+   * bay and estuary and Jeju really stays an island in the played scene too.
    */
   drawRegionalWater(g, ox, oy) {
     const city = this.city;
     const step = 12;
     const xEnd = ox + TILE;
     const yEnd = oy + TILE;
-    // Dentro Seoul l'acqua ha un disegno suo (banchina, piana di marea,
-    // lungofiume) che passa subito dopo: qui va lasciata stare, o la schiuma
-    // generica correrebbe anche lungo gli argini del Han.
+    // Inside Seoul the water has a drawing of its own (embankment, tidal flat,
+    // riverside) that comes right after: here it must be left alone, or the generic
+    // foam would also run along the Han's embankments.
     const sa = city.seoulArea;
     const inSa = (x, y) => !!sa && x >= sa.x0 && x < sa.x1 && y >= sa.y0 && y < sa.y1;
-    // Il riempimento esclude Seoul (che dipinge il suo fiume); la **battigia** invece
-    // si decide sulla maschera intera e si salta solo *dentro* il rettangolo: se si
-    // escludeva Seoul anche dal confronto terra/acqua, il bordo del rettangolo
-    // diventava una riva finta, e alla foce del Han compariva una riga di schiuma
-    // verticale in mezzo all'acqua.
+    // The fill excludes Seoul (which paints its own river); the **shoreline**, on the other hand,
+    // is decided on the whole mask and skipped only *inside* the rectangle: if
+    // Seoul was also excluded from the land/water comparison, the rectangle's edge
+    // became a fake shore, and at the Han's mouth a vertical line of foam
+    // appeared in the middle of the water.
     const fillWet = sa ? (x, y) => !inSa(x, y) && city.isWater(x, y) : (x, y) => city.isWater(x, y);
     g.fillStyle = '#123447';
-    // A ovest della banchina di Seoul il mare ha il degradé del suo disegno
-    // (`drawSea`): lo stesso colore va usato oltre il bordo del mondo e a sud della
-    // città, o fra dentro e fuori resta un gradino di tinta (B01 dell'audit).
+    // West of Seoul's embankment the sea has its drawing's gradient
+    // (`drawSea`): the same colour must be used beyond the world's edge and south of the
+    // city, or a tint step remains between inside and outside (B01 of the audit).
     const quayX = sa ? sa.quayX : -Infinity;
     const seaStops = [[0, 15, 42, 58], [0.7, 21, 54, 72], [1, 29, 74, 92]];
     const seaAt = (x) => {
@@ -931,8 +931,8 @@ export class GroundRenderer {
       }
       return '#1d4a5c';
     };
-    // Le stesse celle bagnate, raccolte in un tracciato: la texture dell'acqua
-    // (rework R4) si stende solo lì sopra.
+    // The same wet cells, collected into a path: the water texture
+    // (rework R4) is laid only on top of it.
     const wetPath = textureFor('acqua') ? new Path2D() : null;
     for (let y = oy; y < yEnd; y += step) {
       let run = null;
@@ -962,9 +962,9 @@ export class GroundRenderer {
       g.restore();
     }
 
-    // Alla foce del Han l'acqua di Seoul (dipinta a gradiente verticale) e quella
-    // regionale (piatta) hanno tinte diverse: sul bordo del rettangolo si vedeva
-    // un taglio. Per `BLEND_FOCE` px il colore del fiume sfuma in quello del mare.
+    // At the Han's mouth Seoul's water (painted with a vertical gradient) and the
+    // regional water (flat) have different tints: on the rectangle's edge a cut
+    // could be seen. For `BLEND_FOCE` px the river's colour fades into the sea's.
     if (sa && ox < sa.x1 + BLEND_FOCE && ox + TILE > sa.x1) {
       const r = sa.river;
       const stops = [[0, 27, 58, 74], [0.35, 22, 48, 63], [0.7, 18, 43, 58], [1, 27, 58, 74]];
@@ -989,15 +989,15 @@ export class GroundRenderer {
       }
     }
 
-    // Ponti (§5.41): l'impalcato è terra per chi guida, ma sotto c'è mare. Niente battigia
-    // sui suoi bordi; il disegno (ombra sull'acqua, cordoli, piloni) sta in fondo.
+    // Bridges (§5.41): the deck is land for whoever drives, but there's sea underneath. No shoreline
+    // on its edges; the drawing (shadow on the water, kerbs, pylons) is at the end.
     const ponti = (city.bridges || []).filter((b) => b.x < xEnd + 40 && b.x + b.w > ox - 40 && b.y < yEnd + 40 && b.y + b.h > oy - 40);
     const suPonte = (x, y) => ponti.some((b) => x > b.x - 14 && x < b.x + b.w + 14 && y > b.y - 14 && y < b.y + b.h + 14);
 
-    // Spiaggia (§5.41): Busan e Jeju hanno una maschera con la distanza dalla riva
-    // (`shoreDist`). La terra entro `SHORE_R` px dall'acqua diventa sabbia o basalto
-    // (`shoreKind`, a macchie larghe): prima restava il fondo scuro del distretto,
-    // e fra l'ultimo isolato e il mare si leggeva come un piazzale d'asfalto.
+    // Beach (§5.41): Busan and Jeju have a mask with the distance from the shore
+    // (`shoreDist`). Land within `SHORE_R` px of the water becomes sand or basalt
+    // (`shoreKind`, in wide patches): before, the district's dark ground remained,
+    // and between the last block and the sea it read as an asphalt yard.
     if (city.shoreDist) {
       const SHORE_R = 120;
       for (let y = oy; y < yEnd; y += step) {
@@ -1014,9 +1014,9 @@ export class GroundRenderer {
       }
     }
 
-    // Battigia locale: la maschera geografica decide terra/acqua, questa fascia
-    // le dà spessore visivo con rocce, sabbia scura e schiuma. Senza, soprattutto
-    // sul lato est di Jeju, la costa sembrava il taglio verticale di una tile.
+    // Local shoreline: the geographic mask decides land/water, this band
+    // gives it visual thickness with rocks, dark sand and foam. Without it, especially
+    // on Jeju's east side, the coast looked like the vertical cut of a tile.
     for (let y = oy; y < yEnd; y += step) {
       let prevWet = city.isWater(ox - step / 2, y + step / 2);
       for (let x = ox; x <= xEnd; x += step) {
@@ -1045,8 +1045,8 @@ export class GroundRenderer {
         if (wet !== prevWet && !inSa(x + step / 2, y) && !suPonte(x + step / 2, y)) {
           const shoreY = y;
           const landSide = wet ? -1 : 1;
-          // Entro `BLEND_FOCE` dal bordo di Seoul la riva ricalca la banchina grigia
-          // del lungofiume e solo poi diventa sabbia: niente gradino sul rettangolo.
+          // Within `BLEND_FOCE` of Seoul's edge the shore traces the riverside's grey
+          // embankment and only then becomes sand: no step on the rectangle.
           const k = sa && x >= sa.x1 ? Math.min(1, (x - sa.x1) / BLEND_FOCE) : 1;
           g.fillStyle = k < 1
             ? `rgba(${(75 + (102 - 75) * k) | 0},${(80 + (91 - 80) * k) | 0},${(87 + (67 - 87) * k) | 0},${0.8 - 0.18 * k})`
@@ -1059,7 +1059,7 @@ export class GroundRenderer {
       }
     }
 
-    // Riflessi deterministicamente sparsi, solo dove il centro resta acqua.
+    // Reflections scattered deterministically, only where the centre stays water.
     for (let i = 0; i < 26; i++) {
       const x = ox + hash2(ox / TILE * 31 + i, oy / TILE * 17) * TILE;
       const y = oy + hash2(i * 13, ox + oy) * TILE;
@@ -1083,7 +1083,7 @@ export class GroundRenderer {
       g.fillStyle = '#b8bbbf'; g.fillRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8);
     }
 
-    // I moli sono superfici calpestabili e devono tornare sopra la maschera.
+    // Piers are walkable surfaces and must come back on top of the mask.
     for (const p of city.piers || []) {
       if (p.x > xEnd || p.x + p.w < ox || p.y > yEnd || p.y + p.h < oy) continue;
       g.fillStyle = '#4e535a';
@@ -1096,19 +1096,19 @@ export class GroundRenderer {
   }
 
   /**
-   * Hillshade del tile. Il terreno resta in pianta: il dislivello si legge da
-   * questa ombreggiatura (e da quanto si aprono i volumi). Il campionamento è a
-   * bassa risoluzione e viene ingrandito con interpolazione; l'offset di mezzo
-   * passo serve a far cadere i campioni esattamente sui bordi, così tile
-   * adiacenti combaciano invece di mostrare uno scalino.
+   * The tile's hillshade. The ground stays in plan: the height difference reads from
+   * this shading (and from how much the volumes open up). Sampling is at
+   * low resolution and enlarged with interpolation; the half-step offset
+   * makes the samples fall exactly on the edges, so adjacent tiles
+   * match instead of showing a step.
    */
   /**
-   * Il rilievo si smorza sul bordo di una città. Lì il suolo è terra nuda scura
-   * (nessun isolato lo copre) e la parete est di Seoul, che scende di cento
-   * pixel in trecento, saturava l'ombreggiatura in una fascia quasi nera larga
-   * mezza mappa. Intensità piena a `RELIEF_EDGE` px dal bordo, in qua si va
-   * verso `RELIEF_EDGE_MIN` sia fuori sia dentro: il terreno resta in salita, ma
-   * non si legge più come un buco.
+   * Relief is softened on a city's edge. There the ground is dark bare earth
+   * (no block covers it) and Seoul's east wall, which drops a hundred
+   * pixels in three hundred, saturated the shading into an almost black band half
+   * the map wide. Full intensity at `RELIEF_EDGE` px from the edge, closer in it goes
+   * towards `RELIEF_EDGE_MIN` both outside and inside: the ground still rises, but
+   * it no longer reads as a hole.
    */
   reliefAttenuation(x, y) {
     const areas = this.city.areas;
@@ -1126,10 +1126,10 @@ export class GroundRenderer {
   }
 
   /**
-   * Muri di contenimento (옹벽, §5.48). L'isolato è un ripiano: sta alla quota del suo
-   * centro, mentre la strada segue il terreno. Dove i due si staccano di più di
-   * `TERRACE_MIN`, fra marciapiede e lotto corre un muro di pietra, con l'ombra che
-   * cade dal lato basso. È solo pittura: chi cammina sul marciapiede non lo sente.
+   * Retaining walls (옹벽, §5.48). The block is a terrace: it sits at its
+   * centre's altitude, while the road follows the ground. Where the two part by more than
+   * `TERRACE_MIN`, a stone wall runs between pavement and plot, with the shadow
+   * falling on the low side. It's paint only: whoever walks on the pavement doesn't feel it.
    */
   drawTerraces(g, b) {
     const el = this.city.elevationAt;
@@ -1147,15 +1147,15 @@ export class GroundRenderer {
       if (Math.abs(diff) < TERRACE_MIN) continue;
       const t = Math.min(1, (Math.abs(diff) - TERRACE_MIN) / 30);
       const wall = 6 + t * (TERRACE_MAX_W - 6);
-      // L'ombra cade verso il basso: fuori se l'isolato sta sopra la strada, dentro se sotto.
+      // The shadow falls downward: outside if the block is above the road, inside if below.
       const out = diff > 0 ? 1 : -1;
       const sh = 6 + t * 12;
       const horiz = sd.h === 0;
       const len = horiz ? sd.w : sd.h;
-      // Il muro sta sul marciapiede, a ridosso del lotto: dentro il lotto lo coprirebbero i palazzi.
+      // The wall sits on the pavement, against the plot: inside the plot the buildings would cover it.
       const wx = horiz ? sd.x : sd.x - (sd.nx > 0 ? 0 : wall);
       const wy = horiz ? sd.y - (sd.ny > 0 ? 0 : wall) : sd.y;
-      // ombra
+      // shadow
       const gx0 = horiz ? 0 : (sd.nx * out > 0 ? wx + wall : wx);
       const gy0 = horiz ? (sd.ny * out > 0 ? wy + wall : wy) : 0;
       const dir = sd.nx * out + sd.ny * out;
@@ -1167,7 +1167,7 @@ export class GroundRenderer {
       g.fillStyle = grd;
       if (horiz) g.fillRect(wx, dir > 0 ? gy0 : gy0 - sh, len, sh);
       else g.fillRect(dir > 0 ? gx0 : gx0 - sh, wy, sh, len);
-      // muro: pietra con i corsi, e una lama di luce sulla testa
+      // wall: stone with courses, and a blade of light on the top
       g.fillStyle = '#9b968b';
       if (horiz) g.fillRect(wx, wy, len, wall); else g.fillRect(wx, wy, wall, len);
       g.fillStyle = 'rgba(40,36,30,0.45)';
@@ -1185,7 +1185,7 @@ export class GroundRenderer {
     if (!el) return;
     const n = RELIEF_N;
     const step = TILE / (n - 1);
-    // Un anello di campioni in più per calcolare le derivate ai bordi.
+    // An extra ring of samples to compute the derivatives at the edges.
     const h = new Float32Array((n + 2) * (n + 2));
     for (let j = -1; j <= n; j++) {
       for (let i = -1; i <= n; i++) {
@@ -1201,14 +1201,14 @@ export class GroundRenderer {
         const k = (j + 1) * (n + 2) + (i + 1);
         const dzdx = (h[k + 1] - h[k - 1]) / (2 * step);
         const dzdy = (h[k + n + 2] - h[k - n - 2]) / (2 * step);
-        // Un versante che sale verso il sole guarda la luce: si schiarisce.
+        // A slope rising towards the sun faces the light: it gets lighter.
         let lit = (dzdx * SUN.x + dzdy * SUN.y) / RELIEF_SLOPE;
         if (lit > 1) lit = 1; else if (lit < -1) lit = -1;
         const att = this.reliefAttenuation(ox + i * step, oy + j * step);
         lit *= att;
         let hi = (h[k] - 50) / 140;
         if (hi > 1) hi = 1; else if (hi < -1) hi = -1;
-        if (h[k] <= 0) hi = 0; // l'acqua ha la sua tinta: niente fascia di quota
+        if (h[k] <= 0) hi = 0; // water has its own tint: no altitude band
         if (lit > 0.02 || lit < -0.02 || hi * att > 0.08 || hi * att < -0.08) flat = false;
         const v = 128 + lit * RELIEF_GAIN + hi * att * RELIEF_HEIGHT;
         const o = (j * n + i) * 4;
@@ -1216,7 +1216,7 @@ export class GroundRenderer {
         px[o + 3] = 255;
       }
     }
-    if (flat) return; // pianura o fiume: niente da ombreggiare
+    if (flat) return; // plain or river: nothing to shade
 
     const src = document.createElement('canvas');
     src.width = n;
@@ -1224,11 +1224,11 @@ export class GroundRenderer {
     src.getContext('2d').putImageData(img, 0, 0);
 
     g.save();
-    // `overlay` e non `soft-light`: su asfalto e terra, che sono molto scuri,
-    // soft-light non si vedrebbe quasi.
+    // `overlay` and not `soft-light`: on asphalt and earth, which are very dark,
+    // soft-light would hardly show.
     g.globalCompositeOperation = 'overlay';
     if (g.globalCompositeOperation !== 'overlay') {
-      // Senza il blend giusto meglio non dipingere niente che spalmare un grigio.
+      // Without the right blend it's better to paint nothing than to smear grey.
       g.restore();
       return;
     }
@@ -1239,15 +1239,15 @@ export class GroundRenderer {
   }
 
   /**
-   * Il mare a ovest. Tre fasce: acqua aperta fino alla battigia (`coastAt`), la
-   * piana di marea (갯벌) che resta scoperta, e la banchina di cemento davanti al
-   * lungomare. I moli sono terra e vanno ridisegnati sopra l'acqua.
+   * The sea to the west. Three bands: open water up to the shoreline (`coastAt`), the
+   * tidal flat (갯벌) left uncovered, and the concrete embankment in front of the
+   * seafront. Piers are land and must be redrawn over the water.
    */
   drawSea(g, ox, oy) {
     const city = this.city;
     const left = ox - 40;
 
-    // Banchina: dal bordo strada verso l'acqua.
+    // Embankment: from the road edge towards the water.
     g.fillStyle = '#4b5057';
     g.fillRect(city.quayX - 74, oy, 74, TILE);
     g.fillStyle = 'rgba(255,255,255,0.06)';
@@ -1255,7 +1255,7 @@ export class GroundRenderer {
     g.fillStyle = 'rgba(0,0,0,0.2)';
     for (let y = oy - (oy % 150); y < oy + TILE; y += 150) g.fillRect(city.quayX - 68, y, 46, 4);
 
-    // Piana di marea: fango striato, il colore che dice "qui l'acqua se n'è andata".
+    // Tidal flat: streaked mud, the colour that says “the water has gone from here”.
     g.fillStyle = '#4a4636';
     g.fillRect(left, oy, city.quayX - 74 - left, TILE);
     for (let i = 0; i < 26; i++) {
@@ -1267,7 +1267,7 @@ export class GroundRenderer {
       g.fill();
     }
 
-    // Acqua aperta.
+    // Open water.
     const step = 12;
     g.beginPath();
     g.moveTo(left, oy - 2);
@@ -1275,15 +1275,15 @@ export class GroundRenderer {
     g.lineTo(city.coastAt(oy + TILE + 2), oy + TILE + 2);
     g.lineTo(left, oy + TILE + 2);
     g.closePath();
-    // Il degradé parte da un'ascissa fissa e non dal bordo del tile: con `left`
-    // ogni tile ricominciava dal colore del largo, e il mare si leggeva a scacchi.
+    // The gradient starts from a fixed abscissa and not from the tile's edge: with `left`
+    // every tile started again from the open sea's colour, and the sea read as a chequerboard.
     const wg = g.createLinearGradient(SEA_X0, 0, city.quayX, 0);
     wg.addColorStop(0, '#0f2a3a');
     wg.addColorStop(0.7, '#153648');
     wg.addColorStop(1, '#1d4a5c');
     g.fillStyle = wg;
     g.fill();
-    // Frangenti sulla battigia e riflessi al largo
+    // Breakers on the shoreline and reflections offshore
     g.save();
     g.clip();
     g.strokeStyle = 'rgba(190,220,235,0.22)';
@@ -1304,7 +1304,7 @@ export class GroundRenderer {
     }
     g.restore();
 
-    // Moli: cemento sopra l'acqua, con la fascia di bordo che li stacca dal fondo.
+    // Piers: concrete over the water, with the edge band lifting them off the background.
     for (const p of city.piers) {
       if (p.x > ox + TILE || p.x + p.w < ox || p.y > oy + TILE || p.y + p.h < oy) continue;
       g.fillStyle = '#4e535a';
@@ -1321,7 +1321,7 @@ export class GroundRenderer {
     }
   }
 
-  /** Piste, raccordi, piazzali ed eliporti: superfici dipinte, non volumi. */
+  /** Runways, taxiways, aprons and heliports: painted surfaces, not volumes. */
   drawAirfield(g, view) {
     const city = this.city;
     const hits = (r) => !(r.x > view.x + view.w || r.x + r.w < view.x || r.y > view.y + view.h || r.y + r.h < view.y);
@@ -1330,7 +1330,7 @@ export class GroundRenderer {
       if (!hits(a)) continue;
       g.fillStyle = '#3b4046';
       g.fillRect(a.x, a.y, a.w, a.h);
-      // Righe di sosta gialle: sono quelle che dicono dove va messo il velivolo.
+      // Yellow parking lines: they're what says where the aircraft goes.
       g.strokeStyle = 'rgba(226,186,60,0.6)';
       g.lineWidth = 2.5;
       const along = a.w >= a.h;
@@ -1363,7 +1363,7 @@ export class GroundRenderer {
       const put = (u, v, uw, vh) => (rw.horiz
         ? g.fillRect(rw.x + u, rw.y + v, uw, vh)
         : g.fillRect(rw.x + v, rw.y + u, vh, uw));
-      // Bordi, mezzeria tratteggiata e le due soglie a pettine.
+      // Edges, dashed centre line and the two piano-key thresholds.
       g.fillStyle = 'rgba(240,242,246,0.55)';
       put(0, 6, long, 3);
       put(0, cross - 9, long, 3);
@@ -1394,8 +1394,8 @@ export class GroundRenderer {
   }
 
   /**
-   * Territorio di una banda: il tag dipinto sull'asfalto e le macchie di chi ci
-   * lavora. È l'unico avviso che il giocatore riceve prima di entrarci.
+   * A gang's territory: the tag painted on the asphalt and the stains of whoever
+   * works there. It's the only warning the player gets before going in.
    */
   drawTurf(g, t) {
     g.save();
@@ -1404,7 +1404,7 @@ export class GroundRenderer {
     g.clip();
     g.fillStyle = 'rgba(12,12,14,0.22)';
     g.fillRect(t.x, t.y, t.w, t.h);
-    // Tag: hangul grande, ruotato, sbiadito come una bomboletta sull'asfalto.
+    // Tag: large hangul, rotated, faded like spray paint on asphalt.
     g.save();
     g.translate(t.cx, t.cy);
     g.rotate(((t.tag % 4) - 1.5) * 0.16);
@@ -1415,8 +1415,8 @@ export class GroundRenderer {
     g.textBaseline = 'middle';
     g.fillText(t.hangul, 0, 0);
     g.restore();
-    // Segno di confine sui quattro lati: una banda che non marca il territorio
-    // non si distingue da un cortile qualunque.
+    // Boundary marks on the four sides: a gang that doesn't mark its territory
+    // can't be told apart from any old yard.
     g.globalAlpha = 0.55;
     g.strokeStyle = t.color;
     g.lineWidth = 4;
@@ -1427,10 +1427,10 @@ export class GroundRenderer {
   }
 
   /**
-   * Segnaletica fra un incrocio e il successivo. I tratti arrivano già pronti in
-   * `l.marks` (vedi `korea.buildLaneMarks`): leggerli da `l.on[j]` significava
-   * indicizzare la perpendicolare, e con tre maglie nello stesso array quell'indice
-   * non individua più niente.
+   * Markings between one junction and the next. The strokes arrive ready-made in
+   * `l.marks` (see `korea.buildLaneMarks`): reading them from `l.on[j]` meant
+   * indexing the perpendicular, and with three grids in the same array that index
+   * no longer identifies anything.
    */
   drawMarkings(g, view) {
     const city = this.city;
@@ -1454,7 +1454,7 @@ export class GroundRenderer {
     for (const c of city.curves || []) this.curveMarks(g, view, c);
   }
 
-  /** Segnaletica di una strada curva: le stesse righe di `laneMarks`, parallele alla spezzata. */
+  /** Markings for a curved road: the same lines as `laneMarks`, parallel to the polyline. */
   curveMarks(g, view, c) {
     const bb = curveBox(c);
     if (bb.x0 > view.x + view.w || bb.x1 < view.x || bb.y0 > view.y + view.h || bb.y1 < view.y) return;
@@ -1475,7 +1475,7 @@ export class GroundRenderer {
     g.save();
     g.lineJoin = 'round';
     if (!c.arterial) {
-      // Provinciale (§5.52): una corsia per senso, mezzeria gialla e bordi.
+      // Provincial road (§5.52): one lane each way, yellow centre line and edges.
       seg(0, 'rgba(226,186,60,0.8)', 2, true);
       seg(-hw + 4, 'rgba(240,242,246,0.38)', 1.4, false);
       seg(hw - 4, 'rgba(240,242,246,0.38)', 1.4, false);
@@ -1493,7 +1493,7 @@ export class GroundRenderer {
     g.restore();
   }
 
-  /** Segnaletica di un tratto: linea centrale gialla, corsie tratteggiate, bordi. */
+  /** A stretch's markings: yellow centre line, dashed lanes, edges. */
   laneMarks(g, c, from, to, line, vertical) {
     const hw = line.width / 2;
     const dash = 22;
@@ -1514,7 +1514,7 @@ export class GroundRenderer {
       g.stroke();
     };
 
-    // Linea centrale
+    // Centre line
     if (line.arterial) {
       seg(-2.5, 'rgba(226,186,60,0.85)', 2, false);
       seg(2.5, 'rgba(226,186,60,0.85)', 2, false);
@@ -1523,12 +1523,12 @@ export class GroundRenderer {
     } else {
       seg(0, 'rgba(226,186,60,0.7)', 2, true);
     }
-    // Bordi corsia
+    // Lane edges
     seg(-hw + 4, 'rgba(240,242,246,0.42)', 1.6, false);
     seg(hw - 4, 'rgba(240,242,246,0.42)', 1.6, false);
     g.setLineDash([]);
 
-    // Scritta sull'asfalto, di rado
+    // Lettering on the asphalt, rarely
     const len = to - from;
     if (line.arterial && len > 200) {
       const rv = hash2(c | 0, from | 0);
@@ -1550,7 +1550,7 @@ export class GroundRenderer {
       }
     }
 
-    // Tombini e macchie
+    // Manholes and stains
     const marks = Math.floor(len / 90);
     for (let i = 0; i < marks; i++) {
       const t = (i + 0.5) / marks;
@@ -1578,13 +1578,13 @@ export class GroundRenderer {
   }
 
   drawBlock(g, b, tx, ty) {
-    // Gli id dei distretti sono gli stessi in tutte e tre le città: cercarli per
-    // chiave darebbe a un isolato di Haeundae i colori di Gangnam. Il riferimento
-    // diretto lo assegna `korea.js`, che sa in quale città sta l'isolato.
+    // District ids are the same in all three cities: looking them up by
+    // key would give a Haeundae block Gangnam's colours. The direct
+    // reference is assigned by `korea.js`, which knows which city the block is in.
     const d = b.districtRef || this.city.districtById?.[b.district] || DISTRICT_BY_ID[b.district];
 
-    // Campagna: terra e campi. Niente marciapiedi, niente cordoli — è quello che
-    // fa capire di essere usciti da Seoul molto prima del cartello del distretto.
+    // Countryside: earth and fields. No pavements, no kerbs — it's what
+    // makes you realise you've left Seoul long before the district sign.
     if (b.type === 'rural') {
       g.fillStyle = '#3a3b28';
       g.fillRect(b.x, b.y, b.w, b.h);
@@ -1600,7 +1600,7 @@ export class GroundRenderer {
       return;
     }
 
-    // Aeroporto: prato rasato. Piste e piazzali arrivano dopo, in `drawAirfield`.
+    // Airport: mown lawn. Runways and aprons come later, in `drawAirfield`.
     if (b.type === 'airport') {
       const gr = g.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
       gr.addColorStop(0, '#3b4a2e');
@@ -1611,7 +1611,7 @@ export class GroundRenderer {
       return;
     }
 
-    // Porto: piazzale di cemento con giunti e macchie di gasolio.
+    // Port: concrete yard with joints and diesel stains.
     if (b.type === 'port') {
       g.fillStyle = '#3a3e42';
       g.fillRect(b.x, b.y, b.w, b.h);
@@ -1640,7 +1640,7 @@ export class GroundRenderer {
       grad.addColorStop(1, '#263d25');
       g.fillStyle = grad;
       g.fillRect(b.x, b.y, b.w, b.h);
-      // Chiazze di erba e sentiero
+      // Patches of grass and a path
       for (let i = 0; i < 14; i++) {
         const rv = hash2(b.x + i * 7, b.y + i * 13);
         const rv2 = hash2(b.y + i * 3, b.x + i * 11);
@@ -1650,7 +1650,7 @@ export class GroundRenderer {
         g.fill();
       }
       detail(g, 'erba', b.x, b.y, b.w, b.h);
-      if (b.decor) return; // il sentiero lo disegna la tipologia scelta (blocklife)
+      if (b.decor) return; // the path is drawn by the chosen layout type (blocklife)
       g.strokeStyle = 'rgba(190,175,150,0.35)';
       g.lineWidth = 9;
       g.beginPath();
@@ -1660,10 +1660,10 @@ export class GroundRenderer {
       return;
     }
 
-    // Marciapiede perimetrale
+    // Perimeter pavement
     g.fillStyle = d ? d.sidewalk : '#4c4954';
     g.fillRect(b.x, b.y, b.w, b.h);
-    // Bordo e fughe delle piastrelle (le fughe le porta la texture, se c'è)
+    // Edge and tile joints (the joints come with the texture, if there is one)
     g.strokeStyle = 'rgba(255,255,255,0.075)';
     g.lineWidth = 2;
     g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
@@ -1677,7 +1677,7 @@ export class GroundRenderer {
         g.beginPath(); g.moveTo(b.x, y); g.lineTo(b.x + b.w, y); g.stroke();
       }
     }
-    // Fascia tattile gialla lungo il bordo strada
+    // Yellow tactile band along the road edge
     g.fillStyle = 'rgba(215,180,70,0.22)';
     g.fillRect(b.x + 4, b.y + 4, b.w - 8, 3);
     g.fillRect(b.x + 4, b.y + b.h - 7, b.w - 8, 3);
@@ -1688,7 +1688,7 @@ export class GroundRenderer {
     if (b.hospital) this.drawHospital(g, b);
     if (b.station) this.drawStation(g, b);
 
-    // Cortili interni: asfalto con stalli di parcheggio
+    // Inner courtyards: asphalt with parking bays
     for (const y of b.yards) {
       if (y.stairs) { this.drawStairs(g, y); continue; }
       if (y.garden) { drawGarden(g, y); continue; }
@@ -1707,7 +1707,7 @@ export class GroundRenderer {
           g.stroke();
         }
       }
-      // Macchie d'olio
+      // Oil stains
       const rv = hash2(y.x, y.y);
       if (rv > 0.55) {
         g.fillStyle = 'rgba(10,10,12,0.3)';
@@ -1719,22 +1719,22 @@ export class GroundRenderer {
   }
 
   /**
-   * Un appezzamento. Le risaie allagate riflettono il cielo e stanno più basse,
-   * i campi asciutti sono solcati: sono due texture diverse perché a scacchiera
-   * si legge la campagna, con una sola si legge un prato.
+   * A plot. Flooded paddy fields reflect the sky and sit lower,
+   * dry fields are furrowed: they're two different textures because in a chequerboard
+   * you read countryside, with a single one you read a lawn.
    */
   drawField(g, f) {
     const CROPS = ['#4f5c2c', '#5d6630', '#6b5f2c', '#42542e'];
     const base = f.wet ? '#33472f' : CROPS[f.crop % CROPS.length];
     g.fillStyle = base;
     g.fillRect(f.x, f.y, f.w, f.h);
-    // Argine chiaro attorno all'appezzamento (논둑).
+    // Light bank around the plot (논둑).
     g.strokeStyle = 'rgba(150,140,105,0.5)';
     g.lineWidth = 3;
     g.strokeRect(f.x + 1.5, f.y + 1.5, f.w - 3, f.h - 3);
 
     if (f.wet) {
-      // Acqua ferma: bande di riflesso, non solchi.
+      // Still water: bands of reflection, not furrows.
       g.fillStyle = 'rgba(150,190,205,0.13)';
       for (let y = f.y + 8; y < f.y + f.h - 4; y += 16) {
         g.fillRect(f.x + 5, y, f.w - 10, 4);
@@ -1760,9 +1760,9 @@ export class GroundRenderer {
   }
 
   /**
-   * Scalinata: cemento chiaro, un'alzata scura per gradino e i corrimano ai lati.
-   * L'ombra sotto ogni alzata è quello che la fa leggere come una salita invece
-   * che come una grata — il terreno qui resta in pianta come tutto il resto.
+   * Stairway: light concrete, a dark riser per step and handrails at the sides.
+   * The shadow under each riser is what makes it read as a climb instead
+   * of as a grating — the ground here stays in plan like everything else.
    */
   drawStairs(g, y) {
     g.fillStyle = '#6a6a70';
@@ -1796,7 +1796,7 @@ export class GroundRenderer {
     }
   }
 
-  /** Piazzola dell'ospedale: croce rossa dipinta sul marciapiede, si vede da lontano. */
+  /** Hospital bay: red cross painted on the pavement, visible from far away. */
   drawHospital(g, b) {
     const cx = b.x + b.w / 2;
     const cy = b.y + 16;
@@ -1807,8 +1807,8 @@ export class GroundRenderer {
     g.fillRect(cx - 14, cy - 4.5, 28, 9);
   }
 
-  // Il commissariato sta sul marciapiede a sud, l'ospedale su quello a nord: sullo
-  // stesso isolato restano due posti diversi anche a colpo d'occhio da lontano.
+  // The police station is on the south pavement, the hospital on the north one: on the
+  // same block they stay two different places even at a glance from far away.
   drawStation(g, b) {
     const cx = b.x + b.w / 2;
     const cy = b.y + b.h - 16;
@@ -1816,8 +1816,8 @@ export class GroundRenderer {
     g.fillRect(cx - 26, cy - 13, 52, 26);
     g.fillStyle = '#2f5fbf';
     g.fillRect(cx - 22, cy - 9, 44, 18);
-    // Un distintivo, non il taegeuk: dipinto largo quattordici pixel di mondo,
-    // qualunque dettaglio interno diventa una macchia. Anello più punto si legge.
+    // A badge, not the taegeuk: painted fourteen world pixels wide,
+    // any inner detail becomes a smudge. A ring plus a dot reads.
     g.strokeStyle = 'rgba(238,242,248,0.92)';
     g.lineWidth = 2;
     g.beginPath();
@@ -1835,10 +1835,10 @@ function noiseOk(y) {
 }
 
 // ---------------------------------------------------------------------------
-// BIOMI (§5.52): come si dipinge una cella di campagna da 128 px
+// BIOMES (§5.52): how a 128 px countryside cell is painted
 // ---------------------------------------------------------------------------
 
-/** Serre (비닐하우스): file di teli bianchi su centine, la firma dei campi coreani. */
+/** Greenhouses (비닐하우스): rows of white sheeting on hoops, the signature of Korean fields. */
 function paintGreenhouses(g, x, y, cell, rv) {
   const vert = hash2(x + 5, y + 9) < 0.5;
   const n = 3 + ((rv * 1000) | 0) % 3;
@@ -1871,8 +1871,8 @@ function paintGreenhouses(g, x, y, cell, rv) {
 
 function paintBiome(g, biome, x, y, cell, rv) {
   if (biome === 'risaie') {
-    // Risaie: vasche allagate di taglia diversa, divise da argini di terra sottili.
-    // Il taglio cambia di cella in cella, o la piana diventa una scacchiera.
+    // Paddy fields: flooded basins of different sizes, divided by thin earth banks.
+    // The cut changes from cell to cell, or the plain becomes a chequerboard.
     const vert = hash2(x + 11, y + 2) < 0.5;
     const cut = 0.3 + hash2(x + 4, y + 8) * 0.4;
     const cuts = hash2(x + 9, y + 13) < 0.45 ? [0, cut, 1] : [0, cut * 0.6, cut * 0.6 + (1 - cut * 0.6) * 0.5, 1];
@@ -1897,7 +1897,7 @@ function paintBiome(g, biome, x, y, cell, rv) {
     return;
   }
   if (biome === 'frutteti') {
-    // Frutteti: alberi in filari regolari, una macchia d'erba fra i filari.
+    // Orchards: trees in regular rows, a patch of grass between the rows.
     if (rv > 0.6) return;
     const sp = 17;
     const ph = hash2(x, y + 1) * sp;
@@ -1938,7 +1938,7 @@ function paintBiome(g, biome, x, y, cell, rv) {
         g.fill();
       }
     }
-    // Chiome di pini: dense nel bosco, rade sulle creste.
+    // Pine crowns: dense in the woods, sparse on the ridges.
     const n = rocky ? 5 : 15;
     for (let i = 0; i < n; i++) {
       const px = x + hash2(x + i * 13, y + i) * cell;
@@ -1960,7 +1960,7 @@ function paintBiome(g, biome, x, y, cell, rv) {
     return;
   }
   if (biome === 'gaetbeol') {
-    // Piana di marea (갯벌): fango lucido e canali che serpeggiano verso il mare.
+    // Tidal flat (갯벌): glossy mud and channels snaking towards the sea.
     g.fillStyle = 'rgba(96,88,72,0.45)';
     g.fillRect(x, y, cell, cell);
     g.strokeStyle = 'rgba(46,70,82,0.55)';
@@ -1979,7 +1979,7 @@ function paintBiome(g, biome, x, y, cell, rv) {
     return;
   }
   if (biome === 'te') {
-    // Terrazze di tè: file verde brillante che seguono la curva di livello.
+    // Tea terraces: bright green rows following the contour line.
     g.lineCap = 'round';
     for (let yy = y - 8; yy < y + cell + 8; yy += 11) {
       g.strokeStyle = 'rgba(84,58,36,0.32)';
@@ -1997,7 +1997,7 @@ function paintBiome(g, biome, x, y, cell, rv) {
   }
 }
 
-/** Orto di un isolato di villaggio (§5.52): terra, filari e un po' d'erba. */
+/** A village block's vegetable garden (§5.52): earth, rows and a bit of grass. */
 function drawGarden(g, y) {
   g.fillStyle = '#4a5233';
   g.fillRect(y.x, y.y, y.w, y.h);
