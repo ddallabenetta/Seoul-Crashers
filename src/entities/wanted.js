@@ -1,44 +1,44 @@
-// Sistema di ricercato a 5 livelli (Fase 2, tappa B).
+// Five-level wanted system (Phase 2, stage B).
 //
-// Due numeri, non uno. `heat` è il reato accumulato in punti, `level` è come lo
-// legge il giocatore (le stelle). Serve la coppia perché i reati piccoli devono
-// sommarsi — quattro colpi sparati in strada valgono una stella, un cadavere ne
-// vale due subito — e perché scendere di livello non deve azzerare tutto: si perde
-// una stella per volta, e sotto resta l'accumulo.
+// Two numbers, not one. `heat` is the accumulated crime in points, `level` is how the
+// player reads it (the stars). The pair is needed because small crimes must
+// add up — four shots fired in the street are worth one star, a corpse is worth
+// two straight away — and because dropping a level must not reset everything: you lose
+// one star at a time, and the accumulation remains underneath.
 //
-// Come si sale: ogni reato aggiunge heat e **riazzera il cronometro della fuga**.
-// Come si scende: bisogna non farsi vedere. Finché una pattuglia ti ha in linea di
-// vista (o il riflettore dell'elicottero ti tiene), `unseenT` resta a zero; appena
-// li semini comincia a correre, e dopo `COOL_TIME[level]` secondi cade una stella.
-// È il compromesso scelto con l'utente rispetto al "raggio in cui nessuno ti vede":
-// costa un raycast per pattuglia e non un giro su tutti i pedoni della città.
+// How it rises: every crime adds heat and **resets the escape timer**.
+// How it falls: you must stay out of sight. As long as a patrol has you in line of
+// sight (or the helicopter's searchlight holds you), `unseenT` stays at zero; as soon as
+// you shake them off it starts running, and after `COOL_TIME[level]` seconds a star drops.
+// It is the compromise chosen with the user instead of the “radius in which nobody sees you”:
+// it costs one raycast per patrol and not a loop over every pedestrian in the city.
 import { dist } from '../core/math.js';
 
 export const MAX_WANTED = 5;
 
-// Soglia di heat di ogni livello. Tarate sui pesi qui sotto: un morto = 2 stelle,
-// un poliziotto steso = 3, due poliziotti = 4.
+// Heat threshold for each level. Tuned to the weights below: one death = 2 stars,
+// one officer down = 3, two officers = 4.
 const LEVEL_HEAT = [0, 10, 24, 52, 92, 145];
 
-// Secondi di invisibilità per perdere una stella. Più si sale, più tempo serve.
+// Seconds unseen to lose a star. The higher you go, the longer it takes.
 const COOL_TIME = [0, 7, 11, 15, 20, 26];
 
-// Peso dei reati. `gunshot` è limitato in frequenza (vedi `shotCd`), altrimenti una
-// raffica di SMG varrebbe cinque stelle in un secondo.
+// Weight of crimes. `gunshot` is rate-limited (see `shotCd`), otherwise an
+// SMG burst would be worth five stars in one second.
 const CRIMES = {
-  brawl: 1.5,    // pugni e mazzate
-  gunshot: 3,    // sparare in strada
-  // Un esplosivo lanciato pesa il doppio di uno sparo: si sente in tutto l'isolato,
-  // e chi tira granate in strada non lo si scambia per una lite finita male. Resta
-  // sotto il furto d'auto perché il danno che fa lo paga già a parte (`wreck`, `kill`).
+  brawl: 1.5,    // punches and bat blows
+  gunshot: 3,    // shooting in the street
+  // A thrown explosive weighs twice as much as a shot: the whole block hears it,
+  // and someone throwing grenades in the street isn't mistaken for a fight gone wrong. It stays
+  // below car theft because the damage it does is already paid for separately (`wreck`, `kill`).
   blast: 6,
-  theft: 6,      // auto rubata sotto gli occhi di qualcuno
-  copTheft: 12,  // ... o sotto quelli di una pattuglia
-  copHit: 12,    // poliziotto ferito
-  rob: 22,       // cassa di un negozio svuotata
-  wreck: 18,     // veicolo fatto esplodere
-  kill: 24,      // cadavere
-  copKill: 60,   // poliziotto ammazzato
+  theft: 6,      // car stolen in front of someone
+  copTheft: 12,  // ... or in front of a patrol
+  copHit: 12,    // officer wounded
+  rob: 22,       // shop till emptied
+  wreck: 18,     // vehicle blown up
+  kill: 24,      // corpse
+  copKill: 60,   // officer killed
 };
 
 const STARS = ['', '★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -57,7 +57,7 @@ export class WantedSystem {
     this.unseenT = 0;
     this.shotCd = 0;
     this.t = 0;
-    // Ultima posizione nota: è lì che vanno le pattuglie quando ti perdono.
+    // Last known position: that's where the patrols go when they lose you.
     this.lastX = 0;
     this.lastY = 0;
   }
@@ -66,15 +66,15 @@ export class WantedSystem {
     return STARS[this.level];
   }
 
-  /** Frazione di raffreddamento in corso (0 = appena visto, 1 = stella persa). */
+  /** Fraction of cooldown in progress (0 = just seen, 1 = star lost). */
   get cooling() {
     if (this.level === 0) return 0;
     return Math.min(1, this.unseenT / COOL_TIME[this.level]);
   }
 
   /**
-   * Segnala un reato. `witness` serve solo ai reati silenziosi (il furto d'auto):
-   * uno sparo lo sente tutto l'isolato e qualcuno chiama il 112 comunque.
+   * Reports a crime. `witness` only matters for silent crimes (car theft):
+   * the whole block hears a gunshot and someone calls 112 anyway.
    */
   report(kind, game, opts = {}) {
     const weight = CRIMES[kind];
@@ -91,11 +91,11 @@ export class WantedSystem {
     this.heat = Math.min(LEVEL_HEAT[MAX_WANTED] + 90, this.heat + amount);
     this.level = levelFor(this.heat);
     this.unseenT = 0;
-    // Dentro un negozio le coordinate del giocatore sono quelle della pianta
-    // (200-470 px), che in città cadono nell'angolo nord-ovest della mappa:
-    // registrarle come "ultima posizione nota" manderebbe a Gimpo tutta la
-    // polizia. Una cassa svuotata al terzo piano la denunciano comunque, e
-    // l'indirizzo che danno è quello della vetrina.
+    // Inside a shop the player's coordinates are those of the floor plan
+    // (200-470 px), which in the city fall in the north-west corner of the map:
+    // recording them as the “last known position” would send the whole police force
+    // to Gimpo. A till emptied on the third floor gets reported anyway, and
+    // the address they give is the shopfront's.
     const door = game.indoors && game.shops.active ? game.shops.active.shop : null;
     const metroExit = game.metro?.inside ? game.metro.outside : null;
     this.lastX = door ? door.x : metroExit ? metroExit.x : game.player.x;
@@ -111,9 +111,9 @@ export class WantedSystem {
     this.t += dt;
     this.shotCd = Math.max(0, this.shotCd - dt);
     if (this.level === 0) {
-      // Sotto la prima stella l'accumulo si scarica piano: deve durare abbastanza
-      // da sommare quattro colpi sparati in una manciata di secondi, non tanto da
-      // farti arrivare la volante per una rissa di dieci minuti fa.
+      // Below the first star the accumulation drains slowly: it must last long enough
+      // to add up four shots fired within a handful of seconds, but not so long
+      // that a squad car turns up for a brawl from ten minutes ago.
       this.heat = Math.max(0, this.heat - dt * 0.6);
       this.seen = false;
       return;
@@ -131,7 +131,7 @@ export class WantedSystem {
     if (this.unseenT >= COOL_TIME[this.level]) this.drop(game);
   }
 
-  /** Una stella in meno. L'heat scende al minimo del livello raggiunto. */
+  /** One star less. Heat drops to the minimum of the level reached. */
   drop(game) {
     this.level = Math.max(0, this.level - 1);
     this.heat = LEVEL_HEAT[this.level];
@@ -152,9 +152,9 @@ export class WantedSystem {
   }
 
   /**
-   * `reset` prima di tutto: azzera anche `unseenT` e `seen`, che non si salvano ma
-   * appartengono alla partita di prima — ricaricare con l'avvistamento di venti
-   * minuti fa faceva cadere una stella nel frame dopo il caricamento.
+   * `reset` first of all: it also zeroes `unseenT` and `seen`, which aren't saved but
+   * belong to the previous game — reloading with a sighting from twenty
+   * minutes earlier made a star drop in the frame after loading.
    */
   restore(d) {
     this.reset();
@@ -164,7 +164,7 @@ export class WantedSystem {
     this.lastY = d.lastY;
   }
 
-  /** Distanza dall'ultima posizione nota: la usa la polizia per il rastrellamento. */
+  /** Distance from the last known position: the police use it for the sweep. */
   distFromLastKnown(x, y) {
     return dist(x, y, this.lastX, this.lastY);
   }

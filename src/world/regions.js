@@ -1,7 +1,7 @@
-// Registro del mondo giocabile. Dal §5.25 la regione non è più un mondo che si
-// esclude con gli altri: Seoul, Busan e Jeju stanno nella stessa mappa (vedi
-// `korea.js`) e qui resta la chiusura comune — validazione della carreggiata,
-// accessi metro solidi, indici spaziali, limiti del mondo.
+// Registry of the playable world. Since §5.25 a region is no longer a world that
+// excludes the others: Seoul, Busan and Jeju share the same map (see
+// `korea.js`) and what is left here is the common closing step — carriageway validation,
+// solid metro entrances, spatial indexes, world limits.
 import { SpatialGrid } from '../core/spatial.js';
 import { createKorea, AREAS } from './korea.js';
 import { vitaNegliIsolati } from './blocklife.js';
@@ -13,9 +13,9 @@ const ENTRANCE_H = 36;
 const BOUNDARY_DEPTH = 64;
 
 function reindex(city) {
-  // Le coordinate editoriali delle fermate indicano il quartiere; l'ingresso
-  // effettivo viene agganciato al nodo stradale più vicino, così l'arrivo non
-  // finisce mai dentro il volume del landmark che dà il nome alla stazione.
+  // The stops' editorial coordinates point to the neighbourhood; the actual
+  // entrance is snapped to the nearest road node, so arriving never
+  // ends up inside the volume of the landmark that gives the station its name.
   const nodes = city.graph?.usableNodes || [];
   for (const station of city.transitStations || []) {
     let best = null;
@@ -27,11 +27,11 @@ function reindex(city) {
     if (best) { station.x = best.x; station.y = best.y; }
   }
 
-  // Ultima rete di sicurezza editoriale: i generatori possono fondere celle o
-  // aggiungere arredo dopo aver costruito la maglia. Se un volume ordinario
-  // invade la carreggiata reale viene scartato prima degli indici; landmark e
-  // infrastrutture invece devono essere corretti alla fonte e fanno fallire il
-  // bootstrap, così non perdiamo silenziosamente un luogo importante.
+  // Last editorial safety net: the generators may merge cells or
+  // add street furniture after building the grid. If an ordinary volume
+  // intrudes on the real carriageway it is discarded before indexing; landmarks and
+  // infrastructure, on the other hand, must be fixed at the source and make the
+  // bootstrap fail, so we never silently lose an important place.
   const removedBuildings = new Set();
   for (const building of city.buildings || []) {
     if (building.solid === false || building.isBelt || building.isBank
@@ -48,10 +48,10 @@ function reindex(city) {
   city.props = (city.props || []).filter((p) => p.stationId || !p.solid
     || !rectIntersectsRoad(city, { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, 0));
 
-  // L'icona sulla mappa non basta: ogni fermata riceve un accesso fisico sul
-  // marciapiede, spostato dal centro dell'incrocio e lontano dai volumi solidi.
-  // Gli adattatori regionali possono proporre una posizione; qui viene validata
-  // con lo stesso criterio per tutte le città e resa nel formato comune.
+  // The icon on the map isn't enough: every stop gets a physical entrance on the
+  // pavement, moved away from the centre of the junction and from solid volumes.
+  // Regional adapters can propose a position; here it is validated
+  // with the same criterion for every city and turned into the common format.
   if (!Array.isArray(city.metroEntrances)) city.metroEntrances = [];
   if (!Array.isArray(city.props)) city.props = [];
   const entranceProps = new Set((city.props || []).filter((p) => p.stationId));
@@ -68,8 +68,8 @@ function reindex(city) {
     }
     if (rectIntersectsRoad(city, rect, 4)) return false;
     if ((city.stairs || []).some((s) => rectsOverlap(rect, s, 6))) return false;
-    // Due stazioni vicine non diventano una doppia scala indistinguibile: fra i
-    // vani resta una piccola piazza pedonale, non soltanto un pixel di aria.
+    // Two nearby stations don't become an indistinguishable double stairway: between the
+    // entrances there is a small pedestrian square, not just a pixel of air.
     return !usedEntranceRects.some((other) => rectsOverlap(rect, other, 48));
   };
   const dryRect = (x, y, w, h) => {
@@ -101,10 +101,10 @@ function reindex(city) {
     return true;
   };
   const entranceSpot = (station) => {
-    // Un accesso vero sta sul marciapiede, lungo la strada, col lato lungo parallelo al
-    // cordolo: prima agli angoli dell'incrocio della fermata, poi più in là lungo le
-    // stesse due strade. Mai di sbieco. Nel riferimento dello sprite la strada è in
-    // basso (+y) e la bocca della scala a sinistra (-x).
+    // A real entrance stands on the pavement, along the street, with its long side parallel to the
+    // kerb: first at the corners of the stop's junction, then further along the
+    // same two streets. Never at an angle. In the sprite's reference frame the street is at the
+    // bottom (+y) and the mouth of the stairs on the left (-x).
     const W = ENTRANCE_W, H = ENTRANCE_H;
     const v = nearestActiveLine(city, 'v', station.x, station.y);
     const h = nearestActiveLine(city, 'h', station.x, station.y);
@@ -126,21 +126,21 @@ function reindex(city) {
     if (v) for (const t of along(h)) for (const side of [-1, 1]) {
       tries.push({ x: v.c + side * (v.width / 2 + H / 2 + gap), y: station.y + t, w: H, h: W, t, ax: 0, ay: 1, rot: side > 0 ? Math.PI / 2 : -Math.PI / 2 });
     }
-    // Prima i posti più vicini alla fermata, a parità gli angoli dell'incrocio.
+    // The spots nearest the stop first; at a tie, the corners of the junction.
     tries.sort((a, b) => Math.abs(a.t) - Math.abs(b.t));
     const done = (p) => {
-      // La bocca della scala guarda verso l'incrocio: chi arriva dalle strisce ci entra dritto.
+      // The mouth of the stairs faces the junction: whoever comes from the zebra crossing walks straight in.
       const ox = Math.cos(p.rot), oy = Math.sin(p.rot);
       const flip = p.t !== 0 && Math.sign(p.t) * (p.ax * ox + p.ay * oy) < 0;
       return { x: p.x, y: p.y, w: p.w, h: p.h, rot: p.rot, flip };
     };
     for (const p of tries) if (dryRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)) return done(p);
-    // Nelle zone più fitte una vera uscita metro occupa il piano terra di un
-    // lotto d'angolo: si toglie al massimo un paio di volumi qualunque, mai
-    // landmark o infrastrutture.
+    // In the densest areas a real metro exit occupies the ground floor of a
+    // corner plot: at most a couple of ordinary volumes are removed, never
+    // landmarks or infrastructure.
     for (const p of tries) if (Math.abs(p.t) <= 200 && reserveRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)) return done(p);
-    // Una fermata in una geografia personalizzata può non avere un incrocio
-    // completo: si allarga la ricerca, sempre in asse e lontano dalla carreggiata.
+    // A stop in a custom geography may lack a complete junction:
+    // the search is widened, always aligned and away from the carriageway.
     for (let r = 96; r <= 1200; r += 24) {
       for (let i = 0; i < 24; i++) {
         const a = Math.PI * 2 * i / 24;
@@ -178,12 +178,12 @@ function reindex(city) {
       metroEntrance: true,
     });
   }
-  // Alias regionale storico: da qui in poi entrambi i nomi indicano gli stessi
-  // oggetti, così mappa e interazione non possono divergere.
+  // Historical regional alias: from here on both names point to the same
+  // objects, so the map and interaction cannot diverge.
   city.transitEntrances = city.metroEntrances;
 
-  // Gli adattatori regionali aggiungono volumi dopo `generateCity`. Un solo
-  // rebuild qui evita indici parziali e rende subito solidi tutti i landmark.
+  // Regional adapters add volumes after `generateCity`. A single
+  // rebuild here avoids partial indexes and makes every landmark solid at once.
   city.buildingGrid = new SpatialGrid(city.w, city.h, 300);
   city.solidGrid = new SpatialGrid(city.w, city.h, 260);
   for (const b of city.buildings) {
@@ -238,11 +238,11 @@ function reindex(city) {
     }
     return { x: station.x, y: station.y };
   };
-  // Si esce dalla bocca della scala, sul marciapiede davanti: se lì c'è posto.
+  // You come out of the mouth of the stairs, onto the pavement in front: if there is room there.
   const mouth = (e) => {
     if (!e || typeof e.angle !== 'number') return null;
     const c = Math.cos(e.angle), sn = Math.sin(e.angle), k = e.flip ? 1 : -1;
-    // Davanti alla bocca; se lì comincia la strada, accanto alla bocca verso i palazzi.
+    // In front of the mouth; if the street begins there, beside the mouth towards the buildings.
     for (const [lx, ly] of [[ENTRANCE_W / 2 + 14, 0], [ENTRANCE_W / 2 + 14, -10], [ENTRANCE_W / 2 - 12, -(ENTRANCE_H / 2 + 14)]]) {
       const x = e.x + (lx * k) * c - ly * sn, y = e.y + (lx * k) * sn + ly * c;
       if (city.isWater(x, y) || (typeof city.isOnRoad === 'function' && city.isOnRoad(x, y))) continue;
@@ -275,12 +275,12 @@ function reindex(city) {
 }
 
 /**
- * Il mondo, una volta sola. L'argomento resta per compatibilità con i richiami
- * storici: non esiste più una regione da scegliere, esiste dove si atterra.
+ * The world, once only. The argument stays for compatibility with the older
+ * calls: there is no longer a region to choose, there is where you land.
  */
 export function createRegion() {
-  // §5.39: la vita negli isolati gira per ultima, con rng suoi, sui dati già
-  // pronti (accessi metro e stalli compresi): non sposta niente di quello che c'era.
+  // §5.39: life in the blocks runs last, with its own rng, on data that is already
+  // in place (metro entrances and parking bays included): it moves nothing that was there.
   return vitaNegliIsolati(reindex(createKorea()));
 }
 
