@@ -1,332 +1,333 @@
-# Cutscene iniziale — «12년» (Dodici anni)
+# Opening cutscene — “12년” (Twelve years)
 
-> Indice: [`README.md`](README.md) · Personaggi: [`01-personaggi.md`](01-personaggi.md) ·
-> Prima missione giocata: [`03-atto-1.md`](03-atto-1.md) ·
-> Com'è fatta dentro: [`../storico/17-pannelli-e-cutscene.md`](../storico/17-pannelli-e-cutscene.md).
+> Index: [`README.md`](README.md) · Characters: [`01-personaggi.md`](01-personaggi.md) ·
+> First mission played: [`03-atto-1.md`](03-atto-1.md) ·
+> How it's built inside: [`../storico/17-pannelli-e-cutscene.md`](../storico/17-pannelli-e-cutscene.md).
 
-Quello che il giocatore vede dopo aver scelto **Nuova partita** dal menu (§5.18), prima di
-avere il controllo. Ventotto pannelli, tre stacchi neri, un titolo. **È implementata**
-(`src/story/intro.js`): questo documento e il codice si tengono allineati, e quando divergono
-comanda questo.
+What the player sees after choosing **New game** from the menu (§5.18), before getting control.
+Twenty-eight panels, three black cuts, a title. **It's implemented** (`src/story/intro.js`): this
+document and the code are kept aligned, and when they diverge this one rules.
 
-## Regole di questa scena
+## Rules for this scene
 
-- **Ogni pannello è una figura ferma**, disegnata con le primitive che il gioco ha già:
-  campiture piatte, due o tre colori del distretto, insegne in hangul, righe di pioggia.
-- **I personaggi sono pixel art e si vedono in faccia.** *Deciso con l'utente, e sostituisce
-  la regola precedente («le facce non hanno tratti, si leggono dalla posa»), che a schermo
-  produceva cinque sagome identiche.* Ogni personaggio ha una testa disegnata a mano — occhi,
-  sopracciglia, bocca, capelli — più un dettaglio che lo rende riconoscibile a colpo d'occhio:
-  la stempiatura grigia di Chun-sik, il berretto e gli occhiali del tassista, la frangia del
-  commesso, la cicatrice del ritratto. **La folla no**: resta sagoma, ed è quello che fa
-  leggere Jae-min come l'unico fermo.
-- **Due eccezioni al «si vede in faccia», e sono di trama:** il riflesso nell'oblò (pannello 3)
-  è mezzo spento apposta, e **Dulchae non si vede mai** (pannello 19) — di lui c'è una mano.
-- **Il narratore dice solo cose vere e verificabili** — ore, altezze, targhe, date, prezzi — e
-  non entra mai nella testa di Jae-min. **Traduce l'hangul che porta trama** (il manifesto
-  della demolizione, il minimarket, il nome sulla bara); quello decorativo no.
-- **Il gioco spiega una volta.** Chi è Jae-min, chi è il morto, cos'è 한성개발 e cosa c'è
-  scritto sul manifesto si dicono **in chiaro, una volta sola**, nel pannello in cui compaiono.
-  Non si ripetono nei dialoghi.
-- **Gli indizi si rendono visibili, mai spiegati.** La cicatrice specchiata, la mano in tasca,
-  il «di nuovo?» del commesso e il presente di Chun-sik si devono *notare* e non si devono
-  capire. Dove servivano occhi troppo buoni — la lancetta che scorre mezza tacca, lo spessore
-  di una busta — è il narratore a dire dove guardare, senza dire cosa significa.
-- **Si può saltare**, sempre, dal primo avvio, con `ESC`
-  ([`08-domande-aperte.md`](08-domande-aperte.md)). I pannelli 11, 19 e 26 sono i tre indizi
-  seminati qui, e **tornano tutti e tre più avanti** (11 in M4, 19 in M7 e M8, 26 in M4 e R4):
-  chi salta arriva agli stessi ribaltamenti da un'altra porta.
-- **Nessuno parla: si legge.** Se una battuta non ci sta in un pannello si taglia la battuta,
-  **non si rimpicciolisce il corpo**.
-- **Sotto la scena suona il tema dell'apertura** (§5.19). Basso, lento, senza batteria: sopra
-  c'è da leggere. Sale solo sull'ultima tavola, che è il titolo.
-- Il pannello 1 e l'ultimo pannello del gioco sono **la stessa immagine con un dettaglio
-  cambiato**. Vedi [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).
+- **Every panel is a still figure**, drawn with the primitives the game already has: flat colours,
+  two or three colours of the district, signs in hangul, lines of rain.
+- **The characters are pixel art and their faces can be seen.** *Decided with the user, and it
+  replaces the previous rule (“faces have no features, they're read from the pose”), which on
+  screen produced five identical silhouettes.* Every character has a hand-drawn head — eyes,
+  eyebrows, mouth, hair — plus a detail that makes them recognisable at a glance: Chun-sik's grey
+  receding hairline, the taxi driver's cap and glasses, the clerk's fringe, the portrait's scar.
+  **Not the crowd**: it stays a silhouette, and that's what makes Jae-min read as the only one
+  standing still.
+- **Two exceptions to “the face can be seen”, and they're plot points:** the reflection in the
+  window (panel 3) is half dark on purpose, and **Dulchae is never seen** (panel 19) — all there
+  is of him is a hand.
+- **The narrator only says true and verifiable things** — times, heights, number plates, dates,
+  prices — and never gets inside Jae-min's head. **He translates the hangul that carries the
+  plot** (the demolition poster, the convenience store, the name on the coffin); not the
+  decorative kind.
+- **The game explains once.** Who Jae-min is, who the dead man is, what 한성개발 is and what's
+  written on the poster are said **plainly, only once**, in the panel where they appear. They
+  aren't repeated in the dialogue.
+- **Clues are made visible, never explained.** The mirrored scar, the hand in the pocket, the
+  clerk's “again?” and Chun-sik's present tense must be *noticed* and must not be understood.
+  Where it would take eyes that are too good — the needle sliding half a mark, the thickness of
+  an envelope — it's the narrator who says where to look, without saying what it means.
+- **It can be skipped**, always, from the first launch, with `ESC`
+  ([`08-domande-aperte.md`](08-domande-aperte.md)). Panels 11, 19 and 26 are the three clues
+  planted here, and **all three come back later** (11 in M4, 19 in M7 and M8, 26 in M4 and R4):
+  whoever skips reaches the same reversals through another door.
+- **Nobody speaks: you read.** If a line doesn't fit in a panel you cut the line, **you don't
+  shrink the body text**.
+- **Under the scene plays the opening theme** (§5.19). Low, slow, without drums: there's reading
+  to do on top. It only swells on the last sheet, which is the title.
+- Panel 1 and the last panel of the game are **the same image with one detail changed**. See
+  [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).
 
 ---
 
-## Parte prima — la frequenza (pannelli 1-4)
+## Part one — the frequency (panels 1-4)
 
-**1 · Nero.** Nessuna immagine. Solo audio: fruscio di banda, e una voce di donna che conta in
-coreano, lenta, come una stazione di numeri. `공. 하나. 하나. 넷. 아홉.` La conta si ripete tre
-volte. Alla terza, sotto la voce, si sente per un istante **un cane che abbaia lontano** — lo
-stesso cane tornerà nel pannello 27.
+**1 · Black.** No picture. Audio only: band static, and a woman's voice counting in Korean,
+slowly, like a numbers station. `공. 하나. 하나. 넷. 아홉.` The count repeats three times. On the
+third, under the voice, **a dog barking in the distance** can be heard for an instant — the same
+dog will come back in panel 27.
 
-> Narratore: `Nessuna immagine. Una radio accesa, e una voce che conta in coreano:`
-> `zero, uno, uno, quattro, nove.`
+> Narrator: `No picture. A radio is on, and a voice is counting in Korean:`
+> `zero, one, one, four, nine.`
 >
-> Voce alla radio: «…quattro. Nove. Non toccare la manopola.»
+> Voice on the radio: “…four. Nine. Don't touch the dial.”
 
-*(La voce non ha ancora un nome e non deve averlo: ce l'avrà al pannello 26.)*
+*(The voice doesn't have a name yet and mustn't have one: it will get one in panel 26.)*
 
-**2 · Nero, testo bianco.** Tre righe, allineate a sinistra:
+**2 · Black, white text.** Three lines, left-aligned:
 
-> Dodici anni fa un uomo ha venduto un quartiere che non era suo.
-> Gli hanno dato dodici anni di tempo.
-> Martedì il tempo è finito.
+> Twelve years ago a man sold a neighbourhood that wasn't his.
+> They gave him twelve years.
+> On Tuesday his time ran out.
 
-**3 · L'oblò.** Interno d'aereo, notte, dal posto finestrino. Fuori: il **서해**, nero, e
-un'unica riga arancione all'orizzonte. Sul vetro, il riflesso della faccia di Jae-min: mezzo
-spento, gli occhi bassi. È la prima volta che si vede, ed è giusto che si veda così.
+**3 · The window.** Inside a plane, at night, from the window seat. Outside: the **서해**, black,
+and a single orange line on the horizon. On the glass, the reflection of Jae-min's face: half
+dark, eyes lowered. It's the first time he's seen, and it's right that he should be seen like this.
 
-> Narratore: `06:41 · 12.000 metri sopra il Mar Giallo.`
-> `Volo da Los Angeles. Atterra fra un'ora.`
+> Narrator: `06:41 · 12,000 metres above the Yellow Sea.`
+> `Flight from Los Angeles. Landing in an hour.`
 
-**4 · La stessa inquadratura, sotto.** L'ala, e sotto l'ala Seoul che comincia: la griglia
-delle luci, il taglio nero del **한강** in mezzo. Sul fiume, tre ponti accesi.
+**4 · The same shot, below.** The wing, and under the wing Seoul beginning: the grid of lights,
+the black cut of the **한강** in the middle. On the river, three lit bridges.
 
-> Narratore: `Seoul. Ventitré milioni di persone, tre ponti.`
-> `Seo Jae-min ci è nato. Manca da dodici anni.`
+> Narrator: `Seoul. Twenty-three million people, three bridges.`
+> `Seo Jae-min was born here. He has been gone for twelve years.`
 
-*(Qui il gioco dice per la prima volta **chi si sta guardando**. Il pannello 4 è anche la mappa
-del gioco vista da 12.000 metri: chi ci tornerà alla fine riconoscerà il taglio del fiume.)*
+*(Here the game says for the first time **who we're looking at**. Panel 4 is also the game's map
+seen from 12,000 metres: whoever comes back to it at the end will recognise the cut of the river.)*
 
 ---
 
-## Parte seconda — l'arrivo (pannelli 5-10)
+## Part two — the arrival (panels 5-10)
 
-**5 · 김포공항, arrivi.** Sagome in fila davanti a un nastro bagagli. Insegna: `김포국제공항`.
-Jae-min è davanti, grande, e **l'unico fermo** mentre tutti si muovono: da qui alla fine della
-scena è sempre l'unico fermo, ed è il modo in cui si riconosce.
+**5 · 김포공항, arrivals.** Silhouettes queuing in front of a baggage carousel. Sign:
+`김포국제공항`. Jae-min is in front, large, and **the only one standing still** while everyone
+moves: from here to the end of the scene he's always the only one standing still, and that's how
+you recognise him.
 
-> Narratore: `Aeroporto di Gimpo, 08:10. Nessuno è venuto a prenderlo.`
+> Narrator: `Gimpo Airport, 08:10. Nobody has come to pick him up.`
 
-**6 · Il telefono.** Primo piano di una mano e di uno schermo. Un solo messaggio, in coreano,
-di tre giorni prima: `삼촌 — 장례식장. 홍대. 오면 알아본다.`
+**6 · The phone.** Close-up of a hand and a screen. A single message, in Korean, from three days
+earlier: `삼촌 — 장례식장. 홍대. 오면 알아본다.`
 
-> Zio: «La camera ardente è a Hongdae. Se vieni, sanno chi sei.»
-> *(nota)* Tre giorni fa, e non c'è altro: niente sopra, niente sotto. In rubrica ha quattro nomi.
+> Uncle: “The wake is in Hongdae. If you come, they'll know who you are.”
+> *(note)* Three days ago, and nothing else: nothing before it, nothing after. He has four names in his contacts.
 
-**7 · Taxi, pioggia.** Il finestrino in alto, con fuori l'autostrada, i capannoni di 김포 e le
-risaie. Sotto, i due che parlano a mezzo busto: il tassista a sinistra, Jae-min a destra. Sul
-cruscotto, il quadrante della radio.
+**7 · Taxi, rain.** The window at the top, with the expressway outside, the warehouses of 김포 and
+the rice paddies. Below, the two of them talking, shown from the chest up: the taxi driver on the
+left, Jae-min on the right. On the dashboard, the radio dial.
 
-> Tassista: «Da quanto tempo è via?»
-> Jae-min: «Dodici anni.»
-> Tassista: «Allora non riconosce più niente.»
-> Jae-min: «Riconosco l'odore.»
+> Taxi driver: “How long have you been away?”
+> Jae-min: “Twelve years.”
+> Taxi driver: “Then you won't recognise a thing.”
+> Jae-min: “I recognise the smell.”
 
-**8 · Il quadrante.** Primo piano della radio del taxi. La lancetta scorre e si ferma **fra le
-due tacche**. Fruscio. Una sillaba, mangiata.
+**8 · The dial.** Close-up of the taxi's radio. The needle slides and stops **between the two
+marks**. Static. A syllable, swallowed.
 
-> Narratore: `La lancetta scorre e si ferma fra 91.4 e 91.5. Fra due tacche.`
+> Narrator: `The needle slides and stops between 91.4 and 91.5. Between two marks.`
 >
-> Tassista: «Fa così da anni. È rotta.»
-> *(nota)* Non si volta a guardare.
+> Taxi driver: “It's been doing that for years. It's broken.”
+> *(note)* He doesn't turn to look.
 
-*(Prima apparizione della frequenza. Nessuno la nomina — ma il narratore dice dove guardare,
-perché mezza tacca su un quadrante largo un terzo di pannello non la vede nessuno.)*
+*(First appearance of the frequency. Nobody names it — but the narrator says where to look,
+because nobody would see half a mark on a dial a third of a panel wide.)*
 
-**9 · L'ingresso di Hongdae.** Il taxi che si infila fra le insegne. Neon rosa, muri con i
-murales, cavi in cielo. Piove forte. Sul muro a destra, un manifesto grande, nuovo, incollato
-male.
+**9 · The entrance to Hongdae.** The taxi slipping between the signs. Pink neon, walls with
+murals, cables in the sky. It's raining hard. On the wall to the right, a large poster, new,
+badly stuck on.
 
-> Narratore: `홍대, Hongdae. Piove da tre giorni.`
-> `Sul muro un manifesto nuovo: 철거예정 — demolizione prevista.`
+> Narrator: `홍대, Hongdae. It has been raining for three days.`
+> `A new poster on the wall: 철거예정 — scheduled for demolition.`
 
-**10 · Il manifesto, più vicino.** Sotto le due parole, una data.
+**10 · The poster, closer.** Under the two words, a date.
 
-> Narratore: `한성개발 · Hanseong Development.`
-> `Demolizione prevista: 21 settembre. Fra sei settimane.`
+> Narrator: `한성개발 · Hanseong Development.`
+> `Demolition scheduled: 21 September. Six weeks from now.`
 
-*(È il nome del nemico, ed è l'unica volta in tutta l'apertura in cui viene scritto in latino.)*
+*(It's the enemy's name, and it's the only time in the whole opening it's written in Latin script.)*
 
 ---
 
-## Parte terza — il funerale (pannelli 11-19)
+## Part three — the funeral (panels 11-19)
 
-**11 · 장례식장.** Sala della camera ardente. Crisantemi bianchi in due file, il ritratto
-**grande** in mezzo con la fascia nera, buste bianche sul tavolino. Una decina di sagome
-inginocchiate davanti, in ombra.
+**11 · 장례식장.** The funeral hall. White chrysanthemums in two rows, the **large** portrait in
+the middle with the black ribbon, white envelopes on the side table. A dozen silhouettes kneeling
+in front, in shadow.
 
-**Il ritratto:** un uomo sui cinquanta, giacca scura, e **una cicatrice sulla guancia che chi
-guarda vede a destra**.
+**The portrait:** a man in his fifties, dark jacket, and **a scar on the cheek that the viewer sees
+on the right**.
 
-> Narratore: `서동혁 · Seo Dong-hyeok. 1968-2026.`
-> `Suo padre. Incidente sul lavoro, molo 7, porto di Incheon.`
+> Narrator: `서동혁 · Seo Dong-hyeok. 1968-2026.`
+> `His father. An accident at work, pier 7, Incheon port.`
 
-*(È il primo indizio del gioco, e il ritratto è largo un quarto di pannello apposta. Nella foto
-la cicatrice sta a destra di chi guarda: **la stampa è specchiata**. In tutti e sette i pannelli
-di ricordo, per tutti e tre gli atti, sta dall'altra parte. Nessun personaggio lo nota prima di
-M4. Che il morto sia **suo padre** si dice qui, in chiaro: nella prima stesura la parola non
-compariva in tutta la scena.)*
+*(It's the game's first clue, and the portrait is a quarter of a panel wide on purpose. In the
+photo the scar is on the viewer's right: **the print is mirrored**. In all seven memory panels,
+across all three acts, it's on the other side. No character notices before M4. That the dead man
+is **his father** is said here, plainly: in the first draft the word didn't appear anywhere in the
+scene.)*
 
-**12 · Le buste.** Primo piano del tavolino delle offerte. Tre buste. Su una c'è scritto
-`한성개발`. È **la più spessa**, e si vede dallo spessore del fianco.
+**12 · The envelopes.** Close-up of the offerings table. Three envelopes. One has `한성개발`
+written on it. It's **the thickest**, and you can tell from the thickness of its side.
 
-> Narratore: `Buste di condoglianze. Sono tre.`
-> `La più spessa è di 한성개발.`
+> Narrator: `Condolence envelopes. Three of them.`
+> `The thickest is from 한성개발.`
 
-**13 · Chun-sik.** Uno grosso in giacca nera che si alza da terra con fatica e apre le braccia,
-**ridendo**. È l'unica faccia che sorride in tutta la scena. Dietro di lui, sei uomini del
-백호파 che non si alzano.
+**13 · Chun-sik.** A big man in a black jacket getting up from the floor with effort and opening
+his arms, **laughing**. It's the only smiling face in the whole scene. Behind him, six men of the
+백호파 who don't get up.
 
-> Chun-sik, lo zio: «Ragazzo. Ragazzo. Guardati. Mangi?»
-> Jae-min: «Zio.»
-> Chun-sik: «Tuo padre dice sempre che in America si mangia male.»
-> *(nota)* Dice. Al presente. Nessuno lo corregge.
+> Chun-sik, the uncle: “Boy. Boy. Look at you. Are you eating?”
+> Jae-min: “Uncle.”
+> Chun-sik: “Your father always says the food in America is bad.”
+> *(note)* Says. Present tense. Nobody corrects him.
 
-*(La nota non spiega l'indizio: lo rende **notabile**. Senza, un verbo al presente in mezzo a
-una battuta si legge come un refuso, ed era esattamente quello che succedeva.)*
+*(The note doesn't explain the clue: it makes it **noticeable**. Without it, a present-tense verb
+in the middle of a line reads like a typo, and that's exactly what was happening.)*
 
-**14 · Il retro della sala.** I due in piedi ai lati di un carrello con il tè, uno di fronte
-all'altro. Le sagome degli altri restano di là. Qui la scena è a due colori soli.
+**14 · The back of the hall.** The two of them standing on either side of a tea trolley, facing
+each other. The others' silhouettes stay on the other side. Here the scene has only two colours.
 
-> Jae-min: «Com'è successo?»
-> Chun-sik: «Un container, al molo 7. Di notte lì non c'è nessuno.»
-> Jae-min: «E allora lui cosa ci faceva, al molo 7, di notte?»
-> *(nota)* Chun-sik non risponde. Versa il tè.
+> Jae-min: “How did it happen?”
+> Chun-sik: “A container, at pier 7. Nobody's there at night.”
+> Jae-min: “Then what was he doing at pier 7, at night?”
+> *(note)* Chun-sik doesn't answer. He pours the tea.
 
-*(È l'unico pannello in cui Chun-sik ha gli occhi bassi e la bocca chiusa. Quando smette di
-parlare vuol dire che sta per succedere qualcosa — [`01-personaggi.md`](01-personaggi.md).)*
+*(It's the only panel in which Chun-sik has his eyes lowered and his mouth closed. When he stops
+talking it means something is about to happen — [`01-personaggi.md`](01-personaggi.md).)*
 
-**15 · Il tè.** Primo piano: tre tazze, tutte piene.
+**15 · The tea.** Close-up: three cups, all full.
 
-> Narratore: `Tre tazze. Al tavolo sono in due.`
-> *(nota)* Chun-sik se ne accorge a metà. Non toglie la terza.
+> Narrator: `Three cups. There are two of them at the table.`
+> *(note)* Chun-sik notices halfway through. He doesn't take the third away.
 
-**16 · Il pacco.** Chun-sik porge un sacchetto di plastica del 편의점 con dentro qualcosa di
-scuro.
+**16 · The parcel.** Chun-sik holds out a 편의점 plastic bag with something dark inside.
 
-> Chun-sik: «Prendi. Era di tuo padre. A me non entra da vent'anni.»
+> Chun-sik: “Take it. It was your father's. It hasn't fit me for twenty years.”
 
-**17 · Il bomber.** Sul tavolo, aperto: nero, la banda rossa lungo la schiena, l'artigliata
-bianca della tigre. Il colletto è consumato in un punto solo, a destra.
+**17 · The bomber jacket.** On the table, opened out: black, the red stripe down the back, the
+white tiger's claw marks. The collar is worn in one spot only, on the right.
 
-> Narratore: `Sulla schiena, l'artigliata della tigre bianca:`
-> `il segno del 백호파, la banda di suo padre.`
+> Narrator: `On the back, the white tiger's claw marks:`
+> `the sign of the 백호파, his father's gang.`
 >
-> Chun-sik: «Non metterlo a Gangnam.»
-> Jae-min: «Perché?»
-> Chun-sik: «Perché a Gangnam sanno cos'è.»
+> Chun-sik: “Don't wear it in Gangnam.”
+> Jae-min: “Why?”
+> Chun-sik: “Because in Gangnam they know what it is.”
 
-*(Senza la riga del narratore lo scambio non ha senso: è un giubbotto qualunque, e non si
-capisce perché a Gangnam dovrebbero riconoscerlo.)*
+*(Without the narrator's line the exchange makes no sense: it's an ordinary jacket, and you can't
+see why they'd recognise it in Gangnam.)*
 
-**18 · Fuori, sotto la tettoia.** Pioggia fitta. Tre berline nere ferme in doppia fila,
-motore acceso, tergicristalli in funzione.
+**18 · Outside, under the canopy.** Heavy rain. Three black sedans double-parked, engines running,
+wipers going.
 
-> Narratore: `Fuori dalla camera ardente, in doppia fila.`
-> `Tre berline nere, motore acceso. Non scende nessuno.`
+> Narrator: `Outside the funeral hall, double-parked.`
+> `Three black sedans, engines running. Nobody gets out.`
 
-**19 · Il finestrino.** Uno dei vetri posteriori scende di dieci centimetri. Dentro, buio.
-Non si vede una faccia: si vede **una mano destra che resta in tasca** e una sinistra che
-regge una cartellina con l'intestazione `한성개발`.
+**19 · The window.** One of the rear windows rolls down ten centimetres. Inside, darkness. No face
+can be seen: what can be seen is **a right hand that stays in a pocket** and a left one holding a
+folder with the `한성개발` letterhead.
 
-> Narratore: `Un vetro scende di dieci centimetri. Dentro non si vede una faccia.`
-> *(nota)* Una mano regge la cartellina di 한성개발. L'altra resta in tasca. Il vetro risale, e le tre auto partono insieme.
+> Narrator: `A window rolls down ten centimetres. No face can be seen inside.`
+> *(note)* One hand holds a 한성개발 folder. The other stays in a pocket. The window goes back up, and the three cars pull away together.
 
-*(Secondo indizio. È Dulchae, ed è l'unico personaggio dell'apertura che **non** ha una faccia
-disegnata: il giocatore lo rivedrà, con la stessa mano in tasca, in M8.)*
+*(Second clue. It's Dulchae, and he's the only character in the opening who **doesn't** have a
+drawn face: the player will see him again, with the same hand in his pocket, in M8.)*
 
 ---
 
-## Parte quarta — la notte (pannelli 20-26)
+## Part four — the night (panels 20-26)
 
-**20 · Nero.** Un secondo pieno. Scorre da solo.
+**20 · Black.** One full second. It advances by itself.
 
-**21 · Il vicolo.** Jae-min con il bomber addosso, **di spalle**, in un vicolo di Hongdae. Le
-insegne si riflettono nell'acqua. In fondo al vicolo, l'unica insegna accesa.
+**21 · The alley.** Jae-min wearing the bomber jacket, **from behind**, in a Hongdae alley. The
+signs are reflected in the water. At the end of the alley, the only lit sign.
 
-> Narratore: `01:12. Un vicolo di Hongdae, con il bomber addosso.`
-> `L'unica insegna accesa è quella del 편의점, il minimarket.`
+> Narrator: `01:12. An alley in Hongdae, wearing the bomber jacket.`
+> `The only lit sign belongs to the 편의점, the convenience store.`
 
-*(Di spalle apposta: quello che si guarda è il giubbotto. 편의점 si traduce qui, una volta
-sola, e da qui in poi è una parola che il giocatore conosce.)*
+*(From behind on purpose: what you look at is the jacket. 편의점 is translated here, only once,
+and from here on it's a word the player knows.)*
 
-**22 · Il 편의점.** Interno, luce verde. Il commesso, uno studente, alza gli occhi dal
-telefono, guarda il bomber, e si irrigidisce **un attimo di troppo**. Jae-min di spalle in
-primo piano: la scena è la faccia del commesso.
+**22 · The 편의점.** Inside, green light. The clerk, a student, looks up from his phone, looks at
+the bomber jacket, and stiffens **a moment too long**. Jae-min from behind in the foreground: the
+scene is the clerk's face.
 
-> Commesso: «…di nuovo?»
-> Jae-min: «Come, scusi?»
-> Commesso: *(torna al telefono)* «Niente. Mi scusi. Milleottocento.»
-> *(nota)* Ha detto «di nuovo» a uno sceso da un aereo stamattina.
+> Clerk: “…again?”
+> Jae-min: “Sorry, what?”
+> Clerk: *(back to his phone)* “Nothing. Sorry. That's eighteen hundred.”
+> *(note)* He said “again” to a man who got off a plane this morning.
 
-*(Terzo indizio, e il più leggero: qualcuno lo ha già visto. Ieri.)*
+*(Third clue, and the lightest: someone has already seen him. Yesterday.)*
 
-**23 · Fuori dal 편의점.** Seduto sul cordolo sotto la tettoia, il sacchetto accanto, mangia.
-Sul muro dall'altra parte, un altro manifesto `철거예정`.
+**23 · Outside the 편의점.** Sitting on the kerb under the canopy, the bag beside him, he eats. On
+the wall opposite, another `철거예정` poster.
 
-> Narratore: `Mangia seduto sul cordolo. Passa una volante, rallenta, non si ferma.`
+> Narrator: `He eats sitting on the kerb. A squad car goes by, slows down, doesn't stop.`
 
-**24 · L'auto.** Una berlina vecchia parcheggiata storta, con la polvere. Targa:
-`서울 12 나 3104`.
+**24 · The car.** An old saloon parked crooked, covered in dust. Number plate: `서울 12 나 3104`.
 
-> Narratore: `L'auto di suo padre, ferma da mesi.`
-> `Le chiavi erano nel sacchetto. Il bollo è scaduto da undici.`
+> Narrator: `His father's car, parked for months.`
+> `The keys were in the bag. The road tax ran out eleven months ago.`
 
-**25 · Dentro l'auto.** Cruscotto. Chiave girata. Il quadro si accende, e con lui la radio.
+**25 · Inside the car.** Dashboard. Key turned. The instrument panel lights up, and the radio
+with it.
 
-> Narratore: `Chiave girata. Il quadro si accende, e con lui la radio: 91.3.`
-> `Poi la lancetta si sposta di mezza tacca. Nessuno la tocca.`
+> Narrator: `Key turned. The dashboard lights up, and the radio with it: 91.3.`
+> `Then the needle moves half a mark. Nobody touches it.`
 
-**26 · Il quadrante, tutto lo schermo.**
+**26 · The dial, full screen.**
 
 > `91.45`
 >
-> 91.45: «Seo Jae-min. Sei in Corea da diciotto ore e quaranta minuti.»
-> Jae-min: «Chi parla?»
-> 91.45: «Ho detto qualcosa di sbagliato? No. Allora non è quella la domanda.»
-> Jae-min: «…Chi parla.»
-> 91.45: «Uno che ha letto il referto.
-> Nella bara c'è un uomo di un metro e settantuno. Tuo padre era alto un metro e ottantatré.»
+> 91.45: “Seo Jae-min. You've been in Korea for eighteen hours and forty minutes.”
+> Jae-min: “Who is this?”
+> 91.45: “Did I say anything wrong? No. Then that's not the question.”
+> Jae-min: “…Who is this.”
+> 91.45: “Someone who read the autopsy report.
+> The man in the coffin is one metre seventy-one. Your father was one metre eighty-three.”
 
-*(La rivelazione va capita **qui**, non a M4: «il referto» dice da dove viene il numero, e i
-due numeri in fila dicono il resto senza spiegarlo. Le righe di Kkachi non portano un nome
-davanti ma **la frequenza**: è l'indizio principale del settimo colpo di scena, e senza voce
-doveva diventare un fatto tipografico.)*
+*(The revelation must be understood **here**, not in M4: “the autopsy report” says where the
+number comes from, and the two numbers side by side say the rest without explaining it. Kkachi's
+lines don't carry a name in front but **the frequency**: it's the main clue to the seventh twist,
+and without a voice it had to become a typographical fact.)*
 
 ---
 
-## Parte quinta — il titolo (pannelli 27-28)
+## Part five — the title (panels 27-28)
 
-**27 · Esterno, l'auto ferma nel vicolo, vista da lontano.** Piove ancora. I fari accesi. Non
-parte. In fondo al vicolo, un cane bagnato attraversa e sparisce — **lo stesso cane del
-pannello 1**.
+**27 · Outside, the car standing in the alley, seen from a distance.** It's still raining. The
+headlights are on. It doesn't move. At the end of the alley, a wet dog crosses and disappears —
+**the same dog as in panel 1**.
 
-> Narratore: `La frequenza cade. Sulla 91.3 torna una canzone del 1994.`
-> `I fari sono accesi. L'auto non parte.`
+> Narrator: `The frequency drops out. A song from 1994 comes back on 91.3.`
+> `The headlights are on. The car doesn't move.`
 
-**28 · Il titolo.** Sopra la sagoma di Seoul all'alba, con il Namsan a sinistra e le gru di
-Gangnam a destra. È l'unico pannello in cui la musica sale.
+**28 · The title.** Over the outline of Seoul at dawn, with Namsan on the left and Gangnam's
+cranes on the right. It's the only panel in which the music swells.
 
 > **SEOUL CRASHERS**
-> *백호 없는 산 — la montagna senza tigre*
+> *백호 없는 산 — the mountain without a tiger*
 
 ---
 
-## Il passaggio di consegne
+## The handover
 
-Stacco. Si apre sul gioco vero: **stessa auto, stesso vicolo di Hongdae, mattina dopo,
-`08:24`** — l'ora con cui la partita comincia già oggi. Jae-min ha dormito in macchina. La
-pioggia è finita, l'asfalto è ancora bagnato, e l'auto del padre è parcheggiata lì davanti.
+Cut. It opens on the real game: **same car, same Hongdae alley, the next morning, `08:24`** — the
+time the game already starts at today. Jae-min has slept in the car. The rain has stopped, the
+tarmac is still wet, and his father's car is parked right there in front.
 
-Il primo comando che il giocatore può dare è **accendere la radio**. Se lo fa entro il primo
-minuto, Kkachi dice una riga sola:
+The first command the player can give is **turning on the radio**. If they do it within the first
+minute, Kkachi says a single line:
 
-> 91.45: «Bene. Adesso mettiamo in ordine. Guida.»
+> 91.45: “Good. Now let's put things in order. Drive.”
 
-Se non lo fa, la stessa riga arriva quando sale in macchina la prima volta. Se il giocatore
-scende, cammina e non guida, **Kkachi non parla** — e questo è il modo in cui il gioco insegna,
-senza scriverlo da nessuna parte, che quella voce sta nel motore.
+If they don't, the same line comes the first time they get into the car. If the player gets out,
+walks and doesn't drive, **Kkachi doesn't speak** — and that's how the game teaches, without
+writing it anywhere, that that voice lives in the engine.
 
-Da qui parte **M1 · «Il cappotto di un altro»**.
+From here **M1 · “Someone else's coat”** begins.
 
 ---
 
-## Poggia su
+## Relies on
 
-Menu iniziale e «Nuova partita» (§5.18, §5.21) · orologio di gioco e ora d'avvio `08:24`
-(§5.11) · pioggia e asfalto bagnato (§5.11) · radio in auto con la manopola `R` (§5.14) ·
-tema musicale e stacchi (§5.19) · insegne e neon dei distretti (§5.8) · volanti e sirena
-(§5.5) · pannelli, pixel art e lettore (§5.28).
+Start menu and “New game” (§5.18, §5.21) · game clock and start time `08:24` (§5.11) · rain and
+wet tarmac (§5.11) · car radio with the `R` dial (§5.14) · music theme and stings (§5.19) · the
+districts' signs and neon (§5.8) · squad cars and sirens (§5.5) · panels, pixel art and player
+(§5.28).
 
-## Chiede ancora
+## Still needs
 
-- **Una stazione radio finta a `91.45`** che non stia nella lista delle stazioni vere e non
-  dipenda dalla rete. È la **tappa D**: finché non c'è, la riga di Kkachi del passaggio di
-  consegne è un `hud.toast`, ed è l'unico punto dell'apertura che quella tappa dovrà toccare.
-- **La regia sonora della scena** — il fruscio di banda, la voce che conta, il cane, la sirena
-  lontana. La musica c'è (§5.28); questi sono effetti, e conviene farli con la tappa D, dove
-  nasce il timbro del fruscio di Kkachi.
+- **A fake radio station at `91.45`** that isn't in the list of real stations and doesn't depend
+  on the network. It's **stage D**: until it exists, Kkachi's handover line is an `hud.toast`, and
+  it's the only point of the opening that stage will have to touch.
+- **The scene's sound direction** — the band static, the counting voice, the dog, the distant
+  siren. The music is there (§5.28); these are effects, and it's best to do them with stage D,
+  where the timbre of Kkachi's static is born.

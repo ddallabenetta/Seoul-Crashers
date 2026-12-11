@@ -320,8 +320,8 @@ export const INTRO = [
       speech(P, [
         { who: 'Taxi driver', text: '“How long have you been away?”' },
         { who: 'Jae-min', text: '“Twelve years.”' },
-        { who: 'Taxi driver', text: '“Then you won\'t recognize a thing.”' },
-        { who: 'Jae-min', text: '“I recognize the smell.”' },
+        { who: 'Taxi driver', text: '“Then you won\'t recognise a thing.”' },
+        { who: 'Jae-min', text: '“I recognise the smell.”' },
       ]);
     },
   },

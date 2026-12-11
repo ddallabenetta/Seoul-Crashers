@@ -1,229 +1,227 @@
-# Personaggi
+# Characters
 
-> Soggetto e temi: [`00-soggetto.md`](00-soggetto.md). **Contiene spoiler di tutti e tre gli atti.**
+> Premise and themes: [`00-soggetto.md`](00-soggetto.md). **Contains spoilers for all three acts.**
 
-Ogni scheda ha la stessa forma: chi è, **come parla** (serve più della biografia, perché in un
-gioco a pannelli il personaggio è la sua voce), cosa nasconde, e **il tic** — un dettaglio
-ripetibile che lo rende riconoscibile in un pannello disegnato da codice, dove le facce sono
-sagome e non ci si può appoggiare a un'espressione.
-
----
-
-## Seo Jae-min · 서재민 · 34 anni · **il giocatore**
-
-Torna da dodici anni a Los Angeles per il funerale del padre. Ha imparato il coreano da
-bambino e l'inglese da uomo, e si sente in tutte e due: parla un coreano preciso e vecchio,
-di quindici anni fa, e la gente se ne accorge («parli come mia madre»).
-
-**Come parla:** poco, e mai per primo. Le sue battute sono corte e quasi sempre **domande**.
-Nei pannelli il narratore non entra mai nella sua testa: quello che pensa si capisce da dove
-guarda. Ride solo due volte in tutto il gioco (M3 e M10), e la seconda fa male.
-
-**Cosa nasconde (a sé stesso):** non è tornato per il funerale. È tornato perché tre settimane
-prima ha ricevuto una telefonata in cui nessuno ha parlato, e ha riconosciuto il rumore di
-fondo — il cavalcavia di Hongdae — prima di riconoscere il silenzio.
-
-**Il tic:** si tocca il polso sinistro dove non ha più l'orologio. (Lo ha impegnato a
-diciannove anni. È l'oggetto di M2.)
-
-**Quello che è, e non sa:** figlio di **Ku Man-gi**, fondatore del 황소파, ucciso da Seo
-Dong-hyeok quando lui aveva due mesi. Cresciuto come un Seo. E **non è l'unico** a portare
-quel nome: sul registro di famiglia «서재민» risulta una volta sola, e i figli erano due.
+Every profile has the same shape: who they are, **how they speak** (it matters more than the
+biography, because in a panel game the character is their voice), what they hide, and **the
+tic** — a repeatable detail that makes them recognisable in a panel drawn by code, where faces
+are silhouettes and you can't lean on an expression.
 
 ---
 
-## Seo Dong-hyeok · 서동혁 · il padre · 백호파
+## Seo Jae-min · 서재민 · 34 · **the player**
 
-Boss caduto in disgrazia della Tigre Bianca. Nella versione ufficiale: incidente sul lavoro
-ai moli di 인천항. Nella versione della strada: venduto. Nella versione vera: se n'è andato
-lui, dodici anni fa, e quello che è morto la settimana scorsa è un uomo di cui nessuno sa il
-nome, pescato dall'acqua del molo 7.
+Comes back after twelve years in Los Angeles for his father's funeral. He learnt Korean as a
+child and English as a man, and both show: he speaks a precise, old Korean, from fifteen years
+ago, and people notice (“you talk like my mother”).
 
-**Come parla:** non parla mai al presente nel gioco. Compare in sette pannelli di ricordo e
-in una scena, l'ultima, in cui dice quattro frasi. Tre sono d'affari. La quarta no.
+**How he speaks:** little, and never first. His lines are short and almost always **questions**.
+In the panels the narrator never gets inside his head: what he thinks is understood from where
+he looks. He laughs only twice in the whole game (M3 and M10), and the second time it hurts.
 
-**Cosa ha fatto:** dodici anni fa Hanseong gli ha offerto il quartiere in cambio di due cose.
-La prima: sparire, perché un boss vivo è un ostacolo e un boss morto è una pratica chiusa. La
-seconda, quella che non ha mai raccontato a nessuno: **un erede**. Un nome pulito, cresciuto
-lontano, senza un solo ricordo del quartiere — da appendere alle demolizioni quando sarebbe
-arrivato il momento di dare la colpa a qualcuno. Ha dato via un figlio e ne ha spedito un
-altro in America. Ha creduto di comprare dodici anni. Li ha comprati davvero.
+**What he hides (from himself):** he didn't come back for the funeral. He came back because three
+weeks earlier he received a phone call in which nobody spoke, and he recognised the background
+noise — the Hongdae overpass — before he recognised the silence.
 
-**Il tic:** una cicatrice sulla guancia **destra**. Nel ritratto del funerale sta dall'altra
-parte: la fotografia è specchiata, ed è il primo indizio del gioco (pannello 11 della cutscene).
-A schermo la stampa del funerale la porta **a destra di chi guarda** (§5.28), e la foto vera di
-M4 a sinistra: quello che conta è che le due non coincidano.
+**The tic:** he touches his left wrist where he no longer has a watch. (He pawned it at nineteen.
+It's the object in M2.)
 
----
-
-## Ahn Chun-sik · 안춘식 · 61 anni · «삼촌», lo zio
-
-Secondo di Dong-hyeok, oggi capo di fatto del 백호파. Grosso, allegro, con l'abitudine di
-ordinare cibo per due anche quando è solo. È l'unico che abbraccia Jae-min.
-
-**Come parla:** troppo. Riempie i silenzi, racconta storie che finiscono a metà, dà del
-«ragazzo» a un uomo di trentaquattro anni. Quando smette di parlare vuol dire che sta per
-succedere qualcosa.
-
-**Cosa nasconde:** ha consegnato Dong-hyeok. Il gioco lo fa credere un tradimento per due
-atti; in M9, in autostrada, si scopre che gliel'aveva chiesto Dong-hyeok stesso, e che
-Chun-sik ha detto sì piangendo in un parcheggio di 김포. Da allora regge una banda che lo
-disprezza per una cosa che ha fatto per obbedienza — **e non si è mai difeso**, perché
-difendersi avrebbe voluto dire spiegare, e spiegare avrebbe rotto il patto.
-
-**Il tic:** parla del padre di Jae-min al presente. Sempre. Nessuno lo corregge.
+**What he is, and doesn't know:** the son of **Ku Man-gi**, founder of the 황소파, killed by Seo
+Dong-hyeok when he was two months old. Raised as a Seo. And **he isn't the only one** to carry that
+name: on the family register “서재민” appears only once, and there were two sons.
 
 ---
 
-## Jo Ok-bun · 조옥분 · 78 anni · «할머니» · 전당포 di Hongdae
+## Seo Dong-hyeok · 서동혁 · the father · 백호파
 
-Tiene il banco dei pegni da quarantun anni. Cieca da nove. Riconosce gli oggetti al tatto e
-le persone dal passo. Il registro del quartiere è **lei**: non ha carte, ha scaffali. Ogni
-pegno mai ritirato è un debito che qualcuno ha smesso di poter pagare, e lei sa di chi.
+The fallen boss of the White Tiger. Official version: an accident at work on the 인천항 docks.
+Street version: sold out. True version: he left, twelve years ago, and the man who died last week
+is someone nobody knows the name of, fished out of the water at pier 7.
 
-**Come parla:** in frasi brevissime, e con i verbi al fondo, come si parlava allora. Non
-saluta mai e non si congeda mai.
+**How he speaks:** he never speaks in the present in the game. He appears in seven memory panels
+and in one scene, the last, in which he says four sentences. Three are business. The fourth isn't.
 
-**Cosa nasconde:** ha in fondo allo scaffale nove oggetti che Dong-hyeok le ha lasciato in
-dodici visite. Non valgono niente. Messi in fila nell'ordine in cui li ha portati, sono
-l'indice del registro — e quell'ordine ce l'ha solo lei, in testa.
+**What he did:** twelve years ago Hanseong offered him the neighbourhood in exchange for two
+things. The first: to disappear, because a living boss is an obstacle and a dead boss is a closed
+file. The second, the one he never told anyone: **an heir**. A clean name, raised far away,
+without a single memory of the neighbourhood — to hang the demolitions on when the time came to
+blame someone. He gave away one son and shipped another to America. He thought he was buying
+twelve years. He really did buy them.
 
-**Il tic:** prima di parlare pesa l'oggetto in mano due volte.
-
----
-
-## Yoon Ha-eun · 윤하은 · 39 anni · ispettrice, 강력계 di 종로
-
-Diciassette anni di servizio, tre encomi, nessun avanzamento. Onesta al punto di essere
-scomoda, e per questo la lasciano lavorare da sola. Insegue Jae-min per tutto l'Atto II e gli
-passa informazioni per tutto l'Atto III, senza mai smettere di volerlo dentro.
-
-**Come parla:** procedurale. Dice i numeri degli articoli, le ore, le targhe. Quando si
-arrabbia parla **più piano**.
-
-**Cosa nasconde (a sé stessa):** ogni fascicolo che ha chiuso in diciassette anni è finito,
-per vie legali e regolari, dentro le perizie di Hanseong. Le sue indagini sono la mappa delle
-demolizioni. Ha censito il quartiere credendo di ripulirlo. **È la cartografa del nemico**, e
-lo scopre in M6 guardando una planimetria che riconosce riga per riga perché l'ha scritta lei.
-
-**Il tic:** fotografa tutto col telefono, anche le cose che ha già fotografato.
+**The tic:** a scar on his **right** cheek. In the funeral portrait it's on the other side: the
+photograph is mirrored, and it's the game's first clue (panel 11 of the cutscene). On screen the
+funeral print has it **on the viewer's right** (§5.28), and the real photo in M4 on the left: what
+matters is that the two don't match.
 
 ---
 
-## Seo Mi-rae · 서미래 · 19 anni · 피시방 di Hongdae, terzo piano
+## Ahn Chun-sik · 안춘식 · 61 · “삼촌”, the uncle
 
-Gestisce trenta postazioni e il turno di notte. Figlia di Dong-hyeok, riconosciuta da nessuno,
-mantenuta da un bonifico mensile che è arrivato puntuale per diciannove anni e si è fermato
-il mese scorso. Non ha mai chiesto di chi fosse.
+Dong-hyeok's second-in-command, today the de facto head of the 백호파. Big, cheerful, in the habit
+of ordering food for two even when he's alone. He's the only one who hugs Jae-min.
 
-**Come parla:** velocissima, con la sintassi di chi scrive più di quanto parla. È l'unico
-personaggio che dà del tu a Jae-min dalla prima riga.
+**How he speaks:** too much. He fills silences, tells stories that stop halfway, calls a
+thirty-four-year-old man “kid”. When he stops talking it means something is about to happen.
 
-**Cosa nasconde:** tiene in vita **Kkachi**. Non lo ha costruito lei — lo ha ereditato, come
-si eredita un gatto: era già in quella stanza quando ha preso il locale, e ci sono nove hard
-disk in un armadio che non deve mai spegnersi. Lo alimenta, lo ripara e, quando risponde male,
-gli riscrive le risposte. Nell'Atto III si scopre che negli ultimi due anni **lo ha imboccato
-lei**: metà di quello che Kkachi sa, glielo ha insegnato una ragazza di diciannove anni.
+**What he hides:** he handed Dong-hyeok over. The game makes you believe it's a betrayal for two
+acts; in M9, on the expressway, it turns out Dong-hyeok himself had asked him to, and that Chun-sik
+said yes crying in a car park in 김포. Since then he's held together a gang that despises him for
+something he did out of obedience — **and he has never defended himself**, because defending
+himself would have meant explaining, and explaining would have broken the pact.
 
-**Il tic:** parla dell'archivio come di una persona anziana («oggi non ha voglia»).
-
----
-
-## «둘째» Dulchae · l'altro Jae-min · ~30 anni
-
-Non ha un nome suo: sul registro di famiglia c'è una sola voce, «서재민», e per dodici anni
-l'ha usata lui. Ha firmato contratti, aperto conti, preso multe, incassato assegni e messo la
-faccia su nove telecamere. È il figlio biologico di Dong-hyeok, dato a Hanseong come si dà
-una cauzione.
-
-**Come parla:** con le parole di Jae-min. Ha studiato i nastri di famiglia per anni — le
-stesse registrazioni che stanno dentro Kkachi — e ne ha preso la cadenza. Sentirlo parlare è
-la cosa più inquietante del gioco, perché il giocatore riconosce il ritmo delle proprie
-battute.
-
-**Cosa vuole:** che qualcuno gli dica quale dei due è quello vero, e che la risposta sia lui.
-Non lo chiede mai in modo diretto. Nell'unico momento in cui potrebbe uccidere Jae-min, non
-lo fa, e la ragione è oscena nella sua semplicità: **se muore l'altro, resta solo un nome**.
-
-**Il tic:** indossa lo stesso bomber. Nei pannelli i due si distinguono da una cosa sola —
-Dulchae tiene la mano destra in tasca, sempre, anche quando corre.
+**The tic:** he talks about Jae-min's father in the present tense. Always. Nobody corrects him.
 
 ---
 
-## Ryu Gwang-ho · 류광호 · 58 anni · presidente di 한성개발
+## Jo Ok-bun · 조옥분 · 78 · “할머니” · the Hongdae 전당포
 
-Il cattivo. Non urla, non minaccia, non tocca una pistola prima dell'ultima scena. Ha comprato
-un quartiere per volta per vent'anni ed è convinto — davvero convinto — di fare un'opera di
-misericordia.
+She has run the pawnshop for forty-one years. Blind for nine. She recognises objects by touch and
+people by their step. The neighbourhood's ledger is **her**: she has no papers, she has shelves.
+Every pledge never redeemed is a debt someone stopped being able to pay, and she knows whose.
 
-**La sua tesi**, che va lasciata dire per intero e va lasciata suonare ragionevole:
+**How she speaks:** in very short sentences, with the verbs at the end, the way people spoke back
+then. She never says hello and never says goodbye.
 
-> «Lei crede che io demolisca delle case. Io demolisco dei **debiti**. Un quartiere vecchio
-> non è fatto di mattoni, è fatto di chi deve cosa a chi, di rancori con quarant'anni di
-> interessi, di gente che a sessant'anni paga ancora per una cosa vista a diciotto. Io arrivo
-> con una gru e li libero tutti insieme. Nessun perdono è mai stato così rapido.
-> Voi lo chiamate oblio perché siete affezionati alle vostre ferite.»
+**What she hides:** at the back of the shelf she has nine objects Dong-hyeok left her over twelve
+visits. They're worth nothing. Lined up in the order he brought them, they're the ledger's index —
+and only she has that order, in her head.
 
-**Cosa nasconde:** non è il padrone. Hanseong è un consorzio, e il consorzio ha bisogno di
-firme di persone fisiche. Ryu è il volto. Quelli sopra di lui non compaiono mai — e **questo
-è voluto**: il gioco non dà mai un ultimo cattivo, perché il tema è che non ce n'è uno.
-
-**Il tic:** si toglie gli occhiali per dire le cose vere e li rimette per dire le cose false.
-Il giocatore lo capisce da solo verso M6, e da lì in poi la sceneggiatura può usarlo in
-silenzio.
+**The tic:** before speaking she weighs the object in her hand twice.
 
 ---
 
-## Pyo Man-deok · 표만덕 · 66 anni · 황소파, usura, Gangnam
+## Yoon Ha-eun · 윤하은 · 39 · inspector, 강력계 of 종로
 
-Il vecchio strozzino. Un tempo secondo di **Ku Man-gi**, che comandava lo 황소파 fino a
-trentaquattro anni fa. Ha preso la banda dopo che Dong-hyeok gli ha ucciso il capo, e ne porta
-la colpa come si porta un cappotto pesante.
+Seventeen years of service, three commendations, no promotion. Honest to the point of being
+awkward, and for that reason they let her work alone. She chases Jae-min throughout Act II and
+passes him information throughout Act III, without ever stopping wanting him behind bars.
 
-**Come parla:** con proverbi, e li sbaglia apposta per vedere se l'altro se ne accorge.
+**How she speaks:** procedurally. She quotes article numbers, times, number plates. When she gets
+angry she speaks **more slowly**.
 
-**Cosa nasconde:** sa chi è Jae-min dal primo giorno. Lo ha protetto per trentaquattro anni
-non facendo niente, che è l'unico modo in cui si protegge davvero qualcuno in quel mestiere.
-In M5 lo chiama «figlio di Man-gi» e si corregge in mezzo secondo.
+**What she hides (from herself):** every case she has closed in seventeen years has ended up,
+through legal and regular channels, in Hanseong's appraisals. Her investigations are the map of the
+demolitions. She surveyed the neighbourhood believing she was cleaning it up. **She's the enemy's
+cartographer**, and she finds out in M6 looking at a site plan she recognises line by line because
+she wrote it.
 
----
-
-## Nam Ji-uk · 남지욱 · «뱀» · 흑사파, Busan · Ko Eun-bi · 고은비 · 철마파, Sasang
-
-I due capi del sud. **Nam** è cortese, colto, e ha fatto uccidere più gente di tutti gli altri
-messi insieme: il contrabbando è l'unica cosa che a Busan attraversa il mare in tutti e due i
-sensi, e la metà del registro che riguarda i soldi passa dalle sue casse di pesce.
-**Ko Eun-bi** ha quarantadue anni, un'officina che smonta un'auto in undici minuti, e nessuna
-opinione politica: vende a chiunque, e per questo sa tutto. È l'unica alleata affidabile del
-gioco, e l'unica che non tradisce nessuno, il che nell'Atto III diventa un problema.
+**The tic:** she photographs everything with her phone, even things she has already photographed.
 
 ---
 
-## Jeong Han-su · 정한수 · direttore del 병원 «성심»
+## Seo Mi-rae · 서미래 · 19 · Hongdae 피시방, third floor
 
-Il medico che il giocatore vede **ogni volta che muore**. Cortese, stanco, con una cartellina
-in mano. Ha una battuta diversa a ogni risveglio e alla decima smette di far finta:
+She manages thirty workstations and the night shift. Dong-hyeok's daughter, acknowledged by nobody,
+supported by a monthly bank transfer that arrived on time for nineteen years and stopped last month.
+She never asked who it was from.
 
-> «Signor Seo. Diciassette. Non lo dico per rimproverarla. Lo dico perché io le voglio bene
-> e qualcuno le vuole bene meno di me, e paga lo stesso.»
+**How she speaks:** very fast, with the syntax of someone who writes more than she talks. She's the
+only character who talks to Jae-min informally from the very first line.
 
-**Cosa nasconde:** le rianimazioni di Jae-min sono fatturate a Hanseong da dodici anni. Non
-perché sia un esperimento: perché **è un investimento**, e un investimento lo si tiene in
-vita. Si scopre in M12, e riscrive ogni singola morte del giocatore fino a quel momento.
+**What she hides:** she keeps **Kkachi** alive. She didn't build it — she inherited it, the way you
+inherit a cat: it was already in that room when she took over the place, and there are nine hard
+disks in a cupboard that must never be switched off. She powers it, repairs it and, when it answers
+badly, rewrites its answers. In Act III it turns out that over the last two years **she has been
+feeding it**: half of what Kkachi knows was taught to it by a nineteen-year-old girl.
+
+**The tic:** she talks about the archive as if it were an old person (“it's not in the mood today”).
 
 ---
 
-## 까치 · Kkachi · la voce fra 91.4 e 91.5
+## “둘째” Dulchae · the other Jae-min · ~30
 
-Non è un personaggio: è **il gioco che parla**. Trent'anni di intercettazioni, citofoni,
-telefonate al minimarket, nastri di famiglia e registrazioni di sorveglianza, rimontati fino a
-saper rispondere. La voce che il giocatore sente è quella di Dong-hyeok, perché di Dong-hyeok
-c'è più materiale che di chiunque altro: parlava sempre, e sapeva di essere ascoltato.
+He has no name of his own: on the family register there's only one entry, “서재민”, and for twelve
+years he has used it. He has signed contracts, opened accounts, got fines, cashed cheques and shown
+his face to nine cameras. He's Dong-hyeok's biological son, given to Hanseong the way you give a
+deposit.
 
-**Come parla:** perfetto, finché non gli si chiede qualcosa di nuovo. Allora ripete la
-domanda con una parola cambiata, oppure risponde con una frase che il giocatore ha già sentito
-altrove. **Non dice mai «non lo so».**
+**How he speaks:** with Jae-min's words. He has studied the family tapes for years — the same
+recordings that are inside Kkachi — and picked up their cadence. Hearing him speak is the most
+unsettling thing in the game, because the player recognises the rhythm of their own lines.
 
-**La regola dura di scrittura:** ogni battuta di Kkachi deve essere copiabile da qualcosa che
-qualcun altro ha già detto nel gioco. Nessuna eccezione. Chi rilegge il copione dall'inizio
-deve poter trovare l'originale di ogni frase.
+**What he wants:** for someone to tell him which of the two is the real one, and for the answer to
+be him. He never asks directly. At the one moment when he could kill Jae-min, he doesn't, and the
+reason is obscene in its simplicity: **if the other one dies, only a name is left**.
+
+**The tic:** he wears the same bomber jacket. In the panels the two can be told apart by one thing
+only — Dulchae keeps his right hand in his pocket, always, even when he runs.
+
+---
+
+## Ryu Gwang-ho · 류광호 · 58 · chairman of 한성개발
+
+The villain. He doesn't shout, he doesn't threaten, he doesn't touch a pistol before the last scene.
+He has bought one neighbourhood at a time for twenty years and is convinced — truly convinced — that
+he's doing a work of mercy.
+
+**His thesis**, which must be allowed to be said in full and allowed to sound reasonable:
+
+> “You think I demolish houses. I demolish **debts**. An old neighbourhood isn't made of bricks,
+> it's made of who owes what to whom, of grudges with forty years' interest, of people who at sixty
+> are still paying for something they saw at eighteen. I arrive with a crane and free them all at
+> once. No forgiveness has ever been so quick.
+> You call it oblivion because you're fond of your wounds.”
+
+**What he hides:** he isn't the master. Hanseong is a consortium, and the consortium needs the
+signatures of natural persons. Ryu is the face. Those above him never appear — and **that's
+deliberate**: the game never gives you a final villain, because the theme is that there isn't one.
+
+**The tic:** he takes his glasses off to say true things and puts them back on to say false ones.
+The player works it out alone around M6, and from then on the script can use it silently.
+
+---
+
+## Pyo Man-deok · 표만덕 · 66 · 황소파, loan sharking, Gangnam
+
+The old loan shark. Once the second-in-command of **Ku Man-gi**, who ran the 황소파 until
+thirty-four years ago. He took over the gang after Dong-hyeok killed his boss, and he carries the
+guilt the way you carry a heavy coat.
+
+**How he speaks:** in proverbs, and he gets them wrong on purpose to see whether the other person
+notices.
+
+**What he hides:** he has known who Jae-min is from the first day. He has protected him for
+thirty-four years by doing nothing, which is the only way you really protect someone in that trade.
+In M5 he calls him “Man-gi's son” and corrects himself within half a second.
+
+---
+
+## Nam Ji-uk · 남지욱 · “뱀” · 흑사파, Busan · Ko Eun-bi · 고은비 · 철마파, Sasang
+
+The two bosses of the south. **Nam** is courteous, cultured, and has had more people killed than
+all the others put together: smuggling is the only thing in Busan that crosses the sea in both
+directions, and the half of the ledger that concerns money goes through his fish crates.
+**Ko Eun-bi** is forty-two, has a body shop that strips a car in eleven minutes, and no political
+opinions: she sells to anyone, and that's why she knows everything. She's the game's only reliable
+ally, and the only one who betrays nobody, which in Act III becomes a problem.
+
+---
+
+## Jeong Han-su · 정한수 · director of the “성심” 병원
+
+The doctor the player sees **every time they die**. Courteous, tired, with a clipboard in his hand.
+He has a different line at every awakening and by the tenth he stops pretending:
+
+> “Mr Seo. Seventeen. I'm not saying it to scold you. I'm saying it because I care about you and
+> someone cares about you less than I do, and pays all the same.”
+
+**What he hides:** Jae-min's resuscitations have been billed to Hanseong for twelve years. Not
+because it's an experiment: because **it's an investment**, and you keep an investment alive. It
+comes out in M12, and it rewrites every single one of the player's deaths up to that point.
+
+---
+
+## 까치 · Kkachi · the voice between 91.4 and 91.5
+
+It isn't a character: it's **the game talking**. Thirty years of wiretaps, intercoms, calls to the
+convenience store, family tapes and surveillance recordings, edited together until it could answer.
+The voice the player hears is Dong-hyeok's, because there's more material of Dong-hyeok than of
+anyone else: he was always talking, and he knew he was being listened to.
+
+**How it speaks:** perfectly, until it's asked something new. Then it repeats the question with one
+word changed, or answers with a sentence the player has already heard elsewhere. **It never says
+“I don't know”.**
+
+**The hard writing rule:** every Kkachi line must be copyable from something someone else has
+already said in the game. No exceptions. Whoever rereads the script from the beginning must be able
+to find the original of every sentence.

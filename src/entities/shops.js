@@ -271,7 +271,7 @@ function outfitItem(m) {
       p.outfit = (p.outfit + 1) % HERO_OUTFITS.length;
       if (game.wanted.level > 0) {
         game.wanted.drop(game);
-        return `${HERO_OUTFITS[p.outfit].label} — nobody recognizes you now`;
+        return `${HERO_OUTFITS[p.outfit].label} — nobody recognises you now`;
       }
       return HERO_OUTFITS[p.outfit].label;
     },
