@@ -284,7 +284,7 @@ for (const n of [2, 3, 4, 10, 11]) {
 out.ospedale = dette;
 out.ospedaleTerzoEPannello = dette[1] === '3:pannello';
 out.ospedaleDecimoEPannello = dette[3] === '10:pannello';
-out.ospedaleDiceIlNumero = /Signor Seo\. 11\./.test(dette[4]);
+out.ospedaleDiceIlNumero = /Mr Seo\. 11\./.test(dette[4]);
 out.ospedaleNonSiRipete = new Set(dette).size === dette.length;
 
 out.unBlipSolo = maxBlip <= 1;

@@ -83,7 +83,7 @@ out.salito = sali();
 out.rigaDiServizioSalendo = await ascolta(6);
 const primaRiga = K.line?.text || '';
 out.rigaDiServizioEDiKkachi = !!K.line?.kkachi && !K.line?.who;
-out.oraDettaEQuellaVera = primaRiga.startsWith('Le sei e mezza.');
+out.oraDettaEQuellaVera = primaRiga.startsWith('Half past six.');
 out.fruscioSiSente = (game.audio.stats.letti?.fruscio ?? 0) > 0;
 out.riquadroAschermo = K.visible === true;
 // Non si ripete: la stessa battuta due volte di fila è quella che fa spegnere la radio.

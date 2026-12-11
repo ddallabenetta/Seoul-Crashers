@@ -444,7 +444,8 @@ export function drawControlsList(ctx, x, y, opts = {}) {
     const [key, desc] = controls[i];
     const col = Math.floor(i / perCol);
     const row = i % perCol;
-    const ox = x + col * colW;
+    // Senza maxW la colonna è larga Infinity, e 0 · Infinity fa NaN: niente testo.
+    const ox = x + (Number.isFinite(colW) ? col * colW : 0);
     const ly = y + row * lineHeight;
     ctx.fillStyle = 'rgba(56,214,255,0.92)';
     ctx.font = `${compact ? '600 10px' : '600 12px'} ui-monospace, monospace`;
