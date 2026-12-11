@@ -1,4 +1,4 @@
-// HUD: minimappa, tachimetro, salute e arma, cartello del distretto, suggerimenti.
+// HUD: minimap, speedometer, health and weapon, district sign, hints.
 import { KMH, PX_PER_M, clamp, dist } from '../core/math.js';
 import { drawWaypointPin } from './mapview.js';
 import { VEHICLE_TYPES, getHeroPortrait, getWeaponIcon } from '../render/sprites.js';
@@ -9,8 +9,8 @@ import { assetFor } from '../render/assets.js';
 import { wrapLines } from './text.js';
 
 const MINIMAP = 196;
-const MINIMAP_WORLD = 1000; // porzione di mondo inquadrata da fermi
-const MINIMAP_WORLD_FAST = 1700; // a tutta velocità: si vede prima l'incrocio dove svoltare
+const MINIMAP_WORLD = 1000; // portion of the world framed when standing still
+const MINIMAP_WORLD_FAST = 1700; // at full speed: you see the junction to turn at sooner
 const CLOCK_W = 224;
 // Day phases keep their Italian ids in `daycycle.js`: this only maps how they read.
 const PHASE_LABEL = { notte: 'Night', alba: 'Dawn', giorno: 'Broad daylight', tramonto: 'Sunset' };
@@ -35,7 +35,7 @@ export class Hud {
     this.districtToast = 4.2;
   }
 
-  /** Cartello di un locale: stesso ruolo di quello del distretto, un piano alla volta. */
+  /** A venue's sign: the same role as the district's, one floor at a time. */
   showVenue(floor) {
     this.venue = floor;
     this.venueT = 2.8;
@@ -61,11 +61,11 @@ export class Hud {
     const mini = L.compact
       ? Math.round(Math.max(96, Math.min(156, Math.min(w * (L.controls && L.portrait ? 0.30 : L.portrait ? 0.34 : 0.27), h * 0.28))))
       : MINIMAP;
-    // La mappa resta a sinistra: in landscape la griglia azioni vive a destra,
-    // mentre in portrait la misura più stretta la tiene fuori da entrambi gli stick.
-    // Stile R3b: niente pannelli pieni, testo con l'ombra direttamente sulla città.
-    // La vita sta in una riga sottile sotto la minimappa, arma, soldi e stelle in alto
-    // a destra, ora e missione in alto a sinistra.
+    // The map stays on the left: in landscape the action grid lives on the right,
+    // while in portrait the narrowest measurement keeps it clear of both sticks.
+    // R3b style: no solid panels, text with a shadow directly over the city.
+    // Health is a thin line under the minimap, weapon, money and stars at the top
+    // right, time and mission at the top left.
     const vitH = L.compact ? 24 : 30;
     const mapX = L.safeX;
     const mapY = h - L.safeBottom - mini - vitH;
@@ -80,8 +80,8 @@ export class Hud {
       this.drawSpeedo(ctx, game, w - (L.compact ? 104 : 132), L.compact ? h - L.safeBottom - 86 : h - 112, speedScale);
       this.drawRadio(ctx, game, w - L.safeX, L.compact ? h - L.safeBottom - 132 : h - 154, L);
     }
-    // La fila delle armi compare quando si cambia arma e poi si spegne: quella in mano
-    // sta sempre in alto a destra. Sui controlli touch la cambia l'icona dedicata.
+    // The weapon row appears when you change weapon and then goes off: the one in hand
+    // is always at the top right. On touch controls the dedicated icon changes it.
     if (!L.controls) this.drawWeaponBar(ctx, game, w, h, L, mapY);
     let ry = this.drawLoadout(ctx, game, w - L.safeX, L.safeTop, L);
     ry = this.drawMoney(ctx, game, w - L.safeX, ry, L);
@@ -105,7 +105,7 @@ export class Hud {
     ctx.restore();
   }
 
-  /** I soli avvisi, sopra la carta a tutto schermo (che copre il resto dell'HUD). */
+  /** The only notices, above the full-screen map (which covers the rest of the HUD). */
   drawToasts(ctx, game) {
     const w = game.camera.viewW;
     const h = game.camera.viewH;
@@ -114,15 +114,15 @@ export class Hud {
     ctx.restore();
   }
 
-  /** Ritratto e salute: una riga sottile sotto la minimappa, larga quanto lei. */
+  /** Portrait and health: a thin line under the minimap, as wide as it. */
   drawVitals(ctx, game, x, y, opts = {}) {
     const p = game.player;
     const w = opts.w || MINIMAP;
     const d = opts.h || 24;
     ctx.save();
-    // Ritratto rotondo di Jae-min: sotto tiro pulsa di rosso.
-    // La testa è quella dei pannelli (R2), la stessa faccia delle cutscene; il
-    // ritratto disegnato da codice resta il ripiego senza PNG.
+    // Jae-min's round portrait: under fire it pulses red.
+    // The head is the panels' one (R2), the same face as the cutscenes; the
+    // code-drawn portrait remains the fallback without the PNG.
     const head = assetFor('cast:jaemin:head-fermo');
     ctx.save();
     ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, 6.2832);
@@ -161,8 +161,8 @@ export class Hud {
   }
 
   /**
-   * Arma in mano, in alto a destra: l'icona a colori e i colpi, il nome sotto.
-   * Torna la y dove continua la colonna.
+   * Weapon in hand, at the top right: the colour icon and the rounds, the name below.
+   * Returns the y where the column continues.
    */
   drawLoadout(ctx, game, right, top, L) {
     const p = game.player;
@@ -187,7 +187,7 @@ export class Hud {
     return top + ih + (L.compact ? 14 : 18);
   }
 
-  /** Contanti, sotto l'arma. Torna la y dove continua la colonna. */
+  /** Cash, under the weapon. Returns the y where the column continues. */
   drawMoney(ctx, game, right, y, L) {
     const p = game.player;
     ctx.save();
@@ -200,7 +200,7 @@ export class Hud {
   }
 
   /**
-   * Orologio, fase e meteo, in alto a sinistra: senza pannello, come il resto.
+   * Clock, phase and weather, at the top left: no panel, like the rest.
    */
   drawClock(ctx, game, x, y, opts = {}) {
     const dc = game.dayCycle;
@@ -220,7 +220,7 @@ export class Hud {
     shadowText(ctx, dc.clock, tx, y + (small ? 18 : 21));
     ctx.font = `${small ? '600 9px' : '600 11px'} system-ui, sans-serif`;
     ctx.fillStyle = 'rgba(235,240,250,0.8)';
-    // 'giorno' da solo si confonde col contatore dei giorni, a due centimetri.
+    // 'day' on its own gets confused with the day counter, two centimetres away.
     const ph = dc.phase;
     const phase = PHASE_LABEL[ph] || ph;
     const day = dc.day > 1 ? `  ·  DAY ${dc.day}` : '';
@@ -230,8 +230,8 @@ export class Hud {
   }
 
   /**
-   * Pianta del piano al posto della minimappa. Dentro un edificio la mappa della
-   * città non dice niente, e senza un riferimento non si trova più la porta.
+   * The floor plan in place of the minimap. Inside a building the city map
+   * says nothing, and without a reference you can't find the door any more.
    */
   drawFloorPlan(ctx, game, x, y, size = MINIMAP) {
     const s = size / MINIMAP;
@@ -265,7 +265,7 @@ export class Hud {
     for (const w of f.walls) ctx.fillRect(ox + w.x * k, oy + w.y * k, w.w * k, w.h * k);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     for (const o of f.furni) if (o.solid) ctx.fillRect(ox + o.x * k, oy + o.y * k, o.w * k, o.h * k);
-    // Scale, porta e cassa: sono le tre cose che si cercano su una pianta.
+    // Stairs, door and till: they're the three things you look for on a floor plan.
     for (const [s, col] of [[f.stairUp, '#4ad98a'], [f.stairDown, '#e8c33a']]) {
       if (!s) continue;
       ctx.fillStyle = col;
@@ -296,9 +296,9 @@ export class Hud {
       ctx.arc(m.x, m.y, 2.4, 0, 6.2832);
       ctx.fill();
     }
-    // I punti della missione su questo piano. Dentro un edificio la pianta è
-    // l'unica mappa che c'è: il blip in strada resta fuori dalla porta, e senza
-    // questo il terzo pegno di una stanza di sei metri si cerca a tentoni.
+    // The mission points on this floor. Inside a building the floor plan is
+    // the only map there is: the street blip stays outside the door, and without
+    // this the third pledge in a six-metre room is searched for blindly.
     for (const pt of game.missions?.points || []) {
       if (!game.missions.pointHere(pt, game)) continue;
       const s = to(pt.x, pt.y);
@@ -337,7 +337,7 @@ export class Hud {
     ctx.fillText(`${f.biz.hangul}  ${suffix}`, x + 2, y - 12);
   }
 
-  /** Il nero fra una porta e l'altra: una scala senza stacco è un teletrasporto. */
+  /** The black between one door and the next: a stairway without a cut is a teleport. */
   drawFade(ctx, game, w, h) {
     const a = Math.max(game.shops?.fade || 0, game.metro?.fade || 0);
     if (a <= 0.01) return;
@@ -366,17 +366,17 @@ export class Hud {
   }
 
   /**
-   * La missione in corso. Sta sotto l'orologio e non in mezzo allo schermo perché
-   * è un promemoria, non un cartello: la decisione presa con l'utente è **un blip
-   * solo** e nessun elenco di commissioni, quindi qui c'è una riga di titolo e una
-   * di cosa si sta facendo — e sparisce del tutto quando non c'è niente in corso.
+   * The mission in progress. It's under the clock and not in the middle of the screen because
+   * it's a reminder, not a sign: the decision taken with the user is **a single
+   * blip** and no list of errands, so here there's a title line and one
+   * for what's being done — and it disappears completely when nothing is in progress.
    */
   drawMission(ctx, game, x, y, opts = {}) {
     const m = game.missions;
     const def = m?.def;
     if (!def) return;
-    // La cella di M7 non ha un riquadro: nessuna radio, nessuna musica, nessun HUD di
-    // missione (`quiet` sulla fase). È l'unico pezzo del gioco in cui non c'è niente da fare.
+    // M7's cell has no box: no radio, no music, no mission
+    // HUD (`quiet` on the phase). It's the only part of the game in which there's nothing to do.
     if (m.phaseDef?.quiet) return;
     const w = opts.w || CLOCK_W;
     const L = opts.L || uiLayout(game.camera.viewW, game.camera.viewH, game);
@@ -385,9 +385,9 @@ export class Hud {
     ctx.font = `${L.compact ? '600 10px' : '600 12px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
     const hintLines = hint ? wrapLines(ctx, hint, w - 22).slice(0, L.short ? 1 : 3) : [];
     const lineH = L.compact ? 13 : 15;
-    // Quello che si ha in mano (`core/carry.js`). Sta qui e non in un riquadro
-    // suo perché è **della missione**: fuori da una non se ne porta nessuno, e
-    // due riquadri per due righe sono un HUD che cresce a ogni tappa.
+    // What you hold in hand (`core/carry.js`). It's here and not in a box
+    // of its own because it **belongs to the mission**: outside one nobody carries anything, and
+    // two boxes for two lines are a HUD that grows at every stage.
     const held = game.carry?.item ? `◆ carrying: ${game.carry.item.label}` : null;
     const h = (L.short ? 22 : 26) + hintLines.length * lineH + (hintLines.length ? 6 : 0)
       + (held ? lineH + 4 : 0);
@@ -398,9 +398,9 @@ export class Hud {
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = '#ffd23f';
     ctx.fillRect(x, y, 3, h);
-    // Quanto manca alla meta, in cima al riquadro: è la stessa cifra che porta la
-    // punta sul bordo della minimappa, e da sola dice se conviene cercare un'auto.
-    // Dentro un edificio non si scrive: quelle coordinate non sono di questa mappa.
+    // How far to the destination, at the top of the box: it's the same figure carried by the
+    // arrow on the minimap's edge, and by itself it says whether it's worth finding a car.
+    // Inside a building it isn't written: those coordinates don't belong to this map.
     const tgt = game.route?.target;
     const away = tgt && !game.indoors
       ? fmtDistance(dist(game.player.x, game.player.y, tgt.x, tgt.y))
@@ -431,9 +431,9 @@ export class Hud {
   }
 
   /**
-   * Livello di ricercato. Le stelle piene sono quelle attive; l'ultima lampeggia
-   * mentre stai riuscendo a seminarli, ed è l'unico modo che ha il giocatore di
-   * sapere che nascondersi sta funzionando.
+   * Wanted level. The full stars are the active ones; the last one flashes
+   * while you're managing to shake them off, and it's the only way the player has
+   * of knowing that hiding is working.
    */
   drawWanted(ctx, game, right, y) {
     const wanted = game.wanted;
@@ -441,9 +441,9 @@ export class Hud {
     const cooling = wanted.cooling;
     ctx.save();
     for (let i = 0; i < 5; i++) {
-      // Le stelle si leggono da destra: la quinta è la più a destra.
+      // The stars are read from the right: the fifth is the rightmost.
       const active = i < wanted.level;
-      // La stella più alta sfarfalla quando il cronometro della fuga corre.
+      // The highest star flickers while the escape stopwatch is running.
       const fading = active && i === wanted.level - 1 && cooling > 0.05;
       const alpha = fading ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(game.time * 9)) * (1 - cooling) : 1;
       ctx.globalAlpha = active ? alpha : 0.3;
@@ -461,10 +461,10 @@ export class Hud {
   }
 
   /**
-   * Barra armi: una casella per fila (tasti 1-6) con l'arma scelta in quella fila.
-   * Sta sempre a schermo ma in sordina, e si accende per un paio di secondi quando
-   * si cambia arma — con undici armi il giocatore deve poter sapere cosa ha in mano
-   * e cosa gli manca senza aprire un menu.
+   * Weapon bar: one box per row (keys 1-6) with the weapon chosen in that row.
+   * It's always on screen but muted, and lights up for a couple of seconds when
+   * you change weapon — with eleven weapons the player must be able to know what they hold
+   * and what they're missing without opening a menu.
    */
   drawWeaponBar(ctx, game, w, h, L = uiLayout(w, h, game), mapY = h - 196 - 22) {
     const p = game.player;
@@ -473,8 +473,8 @@ export class Hud {
     const GAP = L.compact ? 4 : 6;
     const total = WEAPON_SLOTS.length * (CW + GAP) - GAP;
     const x0 = (w - total) / 2;
-    // Sopra la riga dei suggerimenti (`E — sali in…`), che sta a h-62: sotto ci
-    // finirebbe esattamente sopra.
+    // Above the hints line (`E — get in…`), which is at h-62: below, it would
+    // end up exactly on top of it.
     const y0 = L.compact
       ? Math.max(L.safeTop + 64, mapY - CH - 8)
       : h - CH - 76;
@@ -502,7 +502,7 @@ export class Hud {
         ctx.stroke();
       }
 
-      // Numero della fila e quante armi ci sono dentro (il puntino dice "ripremi").
+      // Row number and how many weapons are in it (the dot says “press again”).
       ctx.fillStyle = active ? 'rgba(255,214,80,0.95)' : 'rgba(230,235,245,0.4)';
       ctx.font = '700 9px ui-monospace, monospace';
       ctx.textAlign = 'left';
@@ -540,20 +540,20 @@ export class Hud {
     ctx.restore();
   }
 
-  /** Botte prese: vignettatura rossa. Diventa fissa quando la salute è agli sgoccioli. */
+  /** Hits taken: red vignette. It becomes fixed when health is almost gone. */
   /**
-   * Le manette che si stanno chiudendo. Un secondo e mezzo senza niente a schermo
-   * sarebbe un fermo che arriva dal nulla: qui si vede quanto manca, e quindi si
-   * capisce che scappare (o rimettere mano alla pistola) serve a qualcosa.
+   * The cuffs closing. A second and a half with nothing on screen
+   * would be an arrest coming out of nowhere: here you see how long is left, and so
+   * you understand that running away (or reaching for the gun again) does something.
    */
   drawArrest(ctx, game, w, h, L = uiLayout(w, h, game)) {
     const t = game.police ? game.police.bustProgress : 0;
     if (t <= 0) return;
     const bw = L.compact ? Math.min(250, w - L.safeX * 2) : 232;
     const x = (w - bw) / 2;
-    // Sotto il centro e sopra la barra armi: il terzo alto dello schermo è già
-    // occupato dal cartello del distretto e dai messaggi, e il fermo ci finiva
-    // sotto proprio nel momento in cui c'è più roba a schermo.
+    // Below the centre and above the weapon bar: the top third of the screen is already
+    // taken by the district sign and the messages, and the arrest ended up
+    // underneath right when there's the most stuff on screen.
     const y = Math.min(h * 0.6, h - L.safeBottom - (L.compact ? 90 : 60));
     ctx.save();
     ctx.textAlign = 'center';
@@ -573,10 +573,10 @@ export class Hud {
   }
 
   /**
-   * Il cortile che stai prendendo (§5.31). Stessa barra del fermo, e per la stessa
-   * ragione: sei secondi in cui non succede niente a schermo sarebbero sei secondi
-   * in cui il giocatore se ne va convinto che non ci sia niente da fare. Le due
-   * non si sovrappongono mai — con le manette addosso non si conquista niente.
+   * The yard you're taking (§5.31). Same bar as the arrest, and for the same
+   * reason: six seconds in which nothing happens on screen would be six seconds
+   * in which the player leaves convinced there's nothing to do. The two
+   * never overlap — with cuffs on you conquer nothing.
    */
   drawTurfTake(ctx, game, w, h, L = uiLayout(w, h, game)) {
     const t = game.turfs ? game.turfs.progress : 0;
@@ -603,14 +603,14 @@ export class Hud {
   }
 
   /**
-   * Il pedinamento (`core/tail.js`). **Non è una barra che si riempie**: è un
-   * cursore fra due bordi rossi, perché le due cose che il giocatore deve sapere
-   * sono da che parte sta sbagliando e quanto gli manca — e una barra sola dice
-   * solo la seconda.
+   * The tail (`core/tail.js`). **It isn't a bar that fills up**: it's a
+   * cursor between two red edges, because the two things the player needs to know
+   * are which way they're going wrong and how far they have to go — and a single bar says
+   * only the second.
    *
-   * La riga sotto nomina la ragione vera quando non è la distanza: i fari accesi
-   * e la lamiera toccata fanno fallire la scena senza che a schermo cambi niente,
-   * ed è il tipo di fallimento che sembra un bug.
+   * The line below names the real reason when it isn't the distance: headlights on
+   * and touched bodywork make the scene fail without anything changing on screen,
+   * and it's the kind of failure that looks like a bug.
    */
   drawTail(ctx, game, w, h, L = uiLayout(w, h, game)) {
     const tail = game.tail;
@@ -625,8 +625,8 @@ export class Hud {
     ctx.fillStyle = risk > 0.05 ? '#ff8a5c' : '#ffffff';
     ctx.font = `${L.compact ? '900 15px' : '900 19px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
     ctx.fillText('미행 · TAILING', w / 2, y - 12);
-    // La pista, con le due zone rosse ai capi. Larghe quanto il serbatoio che
-    // stanno riempiendo: quella che ti sta fregando cresce mentre ti frega.
+    // The track, with the two red zones at the ends. As wide as the tank
+    // they're filling: the one that's getting you grows while it gets you.
     ctx.fillStyle = 'rgba(10,12,15,0.72)';
     roundPath(ctx, x, y, bw, 9, 4);
     ctx.fill();
@@ -638,7 +638,7 @@ export class Hud {
     const rw = bw * (edge + tail.slip * 0.1);
     roundPath(ctx, x + bw - rw, y, rw, 9, 4);
     ctx.fill();
-    // Il cursore.
+    // The cursor.
     const cx = x + bw * Math.max(0.02, Math.min(0.98, tail.gauge));
     ctx.fillStyle = '#ffd23f';
     roundPath(ctx, cx - 3, y - 4, 6, 17, 3);
@@ -685,9 +685,9 @@ export class Hud {
   }
 
   /**
-   * Mirino. Il raggio segue la dispersione vera dell'arma — la pompa "si apre", il
-   * fucile di precisione si stringe solo col mirino — e per gli esplosivi mostra il
-   * raggio dello scoppio dove cadranno: senza, tirare una granata è tirare a caso.
+   * Reticle. The radius follows the weapon's real spread — the shotgun “opens”, the
+   * sniper rifle tightens only with the scope — and for explosives it shows the
+   * blast radius where they'll land: without it, throwing a grenade is throwing at random.
    */
   drawCrosshair(ctx, game) {
     const p = game.player;
@@ -711,8 +711,8 @@ export class Hud {
     const spreadMul = spec.scope && !p.scoping ? 9 : 1;
     const r = spec.melee ? 5 : clamp(6 + (spec.spread || 0) * spreadMul * 92, 6, 34);
 
-    // Fucile di precisione col mirino: croce lunga e cerchio sottile, si legge come
-    // un'ottica anche se la camera si è solo allargata.
+    // Sniper rifle with scope: long cross and thin circle, it reads as
+    // optics even though the camera has only widened.
     if (p.scoping) {
       const w = game.camera.viewW;
       const h = game.camera.viewH;
@@ -745,8 +745,8 @@ export class Hud {
       }
       ctx.stroke();
     }
-    // Minigun: l'anello si chiude mentre le canne prendono giro. Finché non è pieno
-    // non parte un colpo, e il giocatore deve poterlo vedere.
+    // Minigun: the ring closes while the barrels spin up. Until it's full
+    // no round goes, and the player must be able to see that.
     if (spec.spinUp && p.spin > 0.01) {
       ctx.strokeStyle = p.spin >= 1 ? 'rgba(255,90,60,0.95)' : 'rgba(255,214,80,0.7)';
       ctx.lineWidth = 2.6;
@@ -754,9 +754,9 @@ export class Hud {
       ctx.arc(0, 0, r + 12, -Math.PI / 2, -Math.PI / 2 + p.spin * 6.2832);
       ctx.stroke();
     }
-    // Calore delle canne, l'anello più esterno. Lampeggia da inceppato perché un
-    // rosso fisso qui si confonde con l'anello dello spin-up già pieno, che è a
-    // dodici pixel di distanza e vuol dire l'esatto contrario ("puoi sparare").
+    // Barrel heat, the outermost ring. It flashes when jammed because a
+    // steady red here gets confused with the already full spin-up ring, which is
+    // twelve pixels away and means exactly the opposite (“you can fire”).
     if (spec.spinUp && p.heat > 0.02) {
       const blink = p.overheated ? 0.55 + 0.45 * Math.sin(game.time * 14) : 0.8;
       ctx.strokeStyle = p.overheated
@@ -781,7 +781,7 @@ export class Hud {
 
   _drawMinimap(ctx, game, x, y) {
     const p = game.player;
-    // In auto la minimappa si allarga con la velocità, piano, per non far ballare la carta.
+    // In a car the minimap widens with speed, slowly, so as not to make the map jitter.
     const v = p.vehicle;
     const spec = v && !p.onFoot ? VEHICLE_TYPES[v.kind] : null;
     const fast = spec ? clamp(Math.abs(v.speed) / (spec.topSpeed * 0.8), 0, 1) : 0;
@@ -794,16 +794,16 @@ export class Hud {
     const k = MINIMAP / span;
 
     ctx.save();
-    // Cornice
+    // Frame
     ctx.fillStyle = 'rgba(10,12,15,0.82)';
     roundPath(ctx, x - 4, y - 4, MINIMAP + 8, MINIMAP + 8, 12);
     ctx.fill();
     roundPath(ctx, x, y, MINIMAP, MINIMAP, 9);
     ctx.clip();
     this.mapTiles.draw(ctx, p.x - span / 2, p.y - span / 2, k, x, y, MINIMAP, MINIMAP);
-    // Tinta della luce sopra il solo ritaglio della mappa: di notte la minimappa
-    // deve leggersi come notte, ma blip e cornice restano fuori dalla tinta o
-    // sparirebbero proprio quando servono.
+    // Light tint over the map cut-out only: at night the minimap
+    // must read as night, but blips and frame stay out of the tint or they
+    // would vanish exactly when they're needed.
     const L = game.dayCycle && game.dayCycle.light;
     if (L && L.k > 0.02) {
       ctx.save();
@@ -819,7 +819,7 @@ export class Hud {
       y: y + MINIMAP / 2 + (wy - p.y) * k,
     });
 
-    // Traffico
+    // Traffic
     ctx.fillStyle = 'rgba(200,205,215,0.55)';
     for (const v of game.vehicles) {
       if (v.driver === 'player') continue;
@@ -827,7 +827,7 @@ export class Hud {
       if (m.x < x || m.x > x + MINIMAP || m.y < y || m.y > y + MINIMAP) continue;
       ctx.fillRect(m.x - 1.2, m.y - 1.2, 2.4, 2.4);
     }
-    // Polizia
+    // Police
     for (const v of game.vehicles) {
       if (!v.siren) continue;
       const m = toMap(v.x, v.y);
@@ -837,10 +837,10 @@ export class Hud {
       ctx.arc(m.x, m.y, 3.2, 0, 6.2832);
       ctx.fill();
     }
-    // Territori delle bande: un rettangolo del loro colore. Chi ci passa dentro
-    // armato se ne accorge in fretta; la minimappa serve a passarci apposta.
-    // Quelli tuoi sono **pieni** invece che tratteggiati: a colpo d'occhio la
-    // carta dice dove si può entrare come a casa propria (§5.31).
+    // Gang territories: a rectangle in their colour. Whoever passes through
+    // armed notices quickly; the minimap is for passing through on purpose.
+    // Your own are **solid** instead of dashed: at a glance the
+    // map says where you can walk in as if at home (§5.31).
     for (const t of this.city.turfs || []) {
       const a = toMap(t.x, t.y);
       const b = toMap(t.x + t.w, t.y + t.h);
@@ -865,8 +865,8 @@ export class Hud {
       }
       ctx.restore();
     }
-    // Fermate metro e nodi interurbani: restano visibili anche senza aprire la
-    // mappa completa, perché è lì che il giocatore cambia quartiere o città.
+    // Metro stops and intercity nodes: they stay visible even without opening the
+    // full map, because that's where the player changes neighbourhood or city.
     for (const st of this.city.transitStations || []) {
       const at = st.entrance || st;
       const m = toMap(at.x, at.y);
@@ -880,7 +880,7 @@ export class Hud {
       ctx.textAlign = 'center';
       ctx.fillText('M', m.x, m.y + 2.1);
     }
-    // Eliporti: un velivolo si posa solo dove c'è la H dipinta.
+    // Heliports: an aircraft lands only where the H is painted.
     for (const pad of this.city.helipads || []) {
       const m = toMap(pad.x, pad.y);
       if (m.x < x || m.x > x + MINIMAP || m.y < y || m.y > y + MINIMAP) continue;
@@ -894,7 +894,7 @@ export class Hud {
       ctx.textAlign = 'center';
       ctx.fillText('H', m.x, m.y + 2.2);
     }
-    // Ospedali: sono i punti di risveglio, devono essere sempre localizzabili.
+    // Hospitals: they're the respawn points, they must always be findable.
     for (const hsp of this.city.hospitals || []) {
       const m = toMap(hsp.x, hsp.y);
       if (m.x < x || m.x > x + MINIMAP || m.y < y || m.y > y + MINIMAP) continue;
@@ -904,8 +904,8 @@ export class Hud {
       ctx.fillRect(m.x - 1, m.y - 3.2, 2, 6.4);
       ctx.fillRect(m.x - 3.2, m.y - 1, 6.4, 2);
     }
-    // Commissariati: da lì partono le volanti quando sei nei paraggi. Serve saperlo
-    // per la stessa ragione per cui serve sapere dov'è l'officina — per starne lontano.
+    // Police stations: squad cars set off from there when you're nearby. You need to know it
+    // for the same reason you need to know where the garage is — to stay away.
     for (const st of this.city.stations || []) {
       const m = toMap(st.x, st.y);
       if (m.x < x || m.x > x + MINIMAP || m.y < y || m.y > y + MINIMAP) continue;
@@ -917,8 +917,8 @@ export class Hud {
       ctx.fillStyle = 'rgba(226,234,248,0.95)';
       ctx.fillRect(m.x - 3, m.y - 1, 6, 2);
     }
-    // Negozi con un servizio dentro (armeria, pegni, minimarket, farmacia, vestiti):
-    // gli altri locali sono decine per isolato e riempirebbero la minimappa di puntini.
+    // Shops with a service inside (gun shop, pawnshop, minimarket, pharmacy, clothes):
+    // the other venues number dozens per block and would fill the minimap with dots.
     for (const sh of this.city.shops || []) {
       if (!sh.blip) continue;
       const m = toMap(sh.x, sh.y);
@@ -929,7 +929,7 @@ export class Hud {
       ctx.lineWidth = 1;
       ctx.strokeRect(m.x - 2.6, m.y - 2.6, 5.2, 5.2);
     }
-    // Officine: sono la sola via d'uscita rapida dal ricercato, si vedono sempre.
+    // Garages: they're the only quick way out of being wanted, they're always shown.
     for (const g of this.city.garages || []) {
       const m = toMap(g.cx, g.cy);
       if (m.x < x || m.x > x + MINIMAP || m.y < y || m.y > y + MINIMAP) continue;
@@ -942,7 +942,7 @@ export class Hud {
       ctx.closePath();
       ctx.fill();
     }
-    // Chi ti sta dando la caccia: teppisti in rosso, divise in blu.
+    // Whoever is hunting you: thugs in red, uniforms in blue.
     for (const p of game.peds) {
       if ((!p.hostile && !p.cop) || p.dead) continue;
       const m = toMap(p.x, p.y);
@@ -952,7 +952,7 @@ export class Hud {
       ctx.arc(m.x, m.y, 2.8, 0, 6.2832);
       ctx.fill();
     }
-    // Posti di blocco e chiodi: si devono vedere prima di prenderli in faccia.
+    // Roadblocks and spikes: they must be seen before you hit them head-on.
     if (game.police) {
       for (const b of game.police.blocks) {
         const m = toMap(b.x, b.y);
@@ -977,7 +977,7 @@ export class Hud {
       }
     }
 
-    // Mine e incendi: sono roba tua, ma sono roba che esplode. Vanno viste.
+    // Mines and fires: they're yours, but they're things that explode. They must be seen.
     if (game.projectiles) {
       for (const mine of game.projectiles.mines) {
         const mm = toMap(mine.x, mine.y);
@@ -995,13 +995,13 @@ export class Hud {
       }
     }
 
-    // La strada da fare, **sotto** i blip: la linea porta l'occhio, il rombo dice
-    // dove si ferma. Sopra, il tratteggio la coprirebbe.
+    // The route to take, **under** the blips: the line leads the eye, the diamond says
+    // where it stops. Above, the dashes would cover it.
     drawRoutePath(ctx, game.route, toMap, { width: 3, time: game.time, color: game.route?.target?.color });
 
-    // Gli altri punti della fase in corso, quelli che stanno in strada. Il caso
-    // normale è che coincidano col blip (si riscuote dove si entra): si disegnano
-    // solo quando sono davvero un secondo posto.
+    // The other points of the current phase, those in the street. The normal
+    // case is that they coincide with the blip (you collect where you enter): they're drawn
+    // only when they really are a second place.
     for (const pt of game.missions?.points || []) {
       if (pt.shop !== undefined) continue;
       if ((game.markers || []).some((mk) => dist(mk.x, mk.y, pt.x, pt.y) < 60)) continue;
@@ -1010,12 +1010,12 @@ export class Hud {
       drawMissionPin(ctx, m.x, m.y, { r: 4.4, time: game.time, color: 'rgba(255,210,63,0.8)' });
     }
 
-    // Il blip della missione: dentro il ritaglio è un rombo, fuori una punta sul
-    // bordo che guarda la meta con sotto quanto manca.
+    // The mission blip: inside the cut-out it's a diamond, outside an arrow on the
+    // edge pointing at the destination with the distance below.
     for (const mk of game.markers || []) {
       const m = toMap(mk.x, mk.y);
-      // La punta sta 16 px dentro il bordo: nell'angolo il ritaglio è arrotondato
-      // (raggio 9) e una punta appoggiata al vertice si taglia a metà.
+      // The arrow sits 16 px inside the edge: in the corner the cut-out is rounded
+      // (radius 9) and an arrow resting on the vertex gets cut in half.
       const pad = 16;
       const color = mk.color || '#ffd23f';
       if (m.x >= x + pad && m.x <= x + MINIMAP - pad && m.y >= y + pad && m.y <= y + MINIMAP - pad) {
@@ -1035,8 +1035,8 @@ export class Hud {
       );
     }
 
-    // I punti del giocatore: tutti dentro il ritaglio, quello attivo anche fuori,
-    // con la punta sul bordo come il blip di missione.
+    // The player's points: all inside the cut-out, the active one outside too,
+    // with the arrow on the edge like the mission blip.
     const wps = game.waypoints;
     for (const wp of wps?.list || []) {
       const m = toMap(wp.x, wp.y);
@@ -1060,7 +1060,7 @@ export class Hud {
       );
     }
 
-    // Giocatore
+    // Player
     const cx = x + MINIMAP / 2;
     const cy = y + MINIMAP / 2;
     ctx.save();
@@ -1080,13 +1080,13 @@ export class Hud {
     ctx.restore();
     ctx.restore();
 
-    // Bordo
+    // Edge
     ctx.strokeStyle = 'rgba(230,235,245,0.28)';
     ctx.lineWidth = 1.6;
     roundPath(ctx, x, y, MINIMAP, MINIMAP, 9);
     ctx.stroke();
 
-    // Etichetta distretto sotto la minimappa
+    // District label under the minimap
     const d = game.player.district;
     if (d) {
       ctx.font = '600 12px system-ui, sans-serif';
@@ -1125,7 +1125,7 @@ export class Hud {
     ctx.arc(cx, cy, r + 8, 0, 6.2832);
     ctx.fill();
 
-    // Arco di fondo
+    // Background arc
     const a0 = Math.PI * 0.78;
     const a1 = Math.PI * 2.22;
     ctx.strokeStyle = 'rgba(255,255,255,0.13)';
@@ -1134,7 +1134,7 @@ export class Hud {
     ctx.arc(cx, cy, r, a0, a1);
     ctx.stroke();
 
-    // Arco attivo
+    // Active arc
     const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
     grad.addColorStop(0, '#38d6ff');
     grad.addColorStop(0.6, '#ffd23f');
@@ -1145,7 +1145,7 @@ export class Hud {
     ctx.arc(cx, cy, r, a0, a0 + (a1 - a0) * t);
     ctx.stroke();
 
-    // Danno del veicolo
+    // Vehicle damage
     const hpT = clamp(v.hp / v.maxHp, 0, 1);
     ctx.strokeStyle = hpT > 0.5 ? 'rgba(90,220,140,0.8)' : hpT > 0.25 ? 'rgba(240,200,70,0.85)' : 'rgba(240,80,60,0.9)';
     ctx.lineWidth = 3;
@@ -1163,8 +1163,8 @@ export class Hud {
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(230,235,245,0.45)';
     ctx.fillText(spec.label.toUpperCase(), cx, cy + 40);
-    // In volo la velocità non basta: senza la quota non si sa se si sta salendo
-    // o se si sta per finire dentro una torre di Gangnam.
+    // In flight speed isn't enough: without the altitude you don't know whether you're climbing
+    // or about to end up inside a Gangnam tower.
     if (spec.air) {
       const alt = Math.round(v.z);
       ctx.font = '700 13px system-ui, sans-serif';
@@ -1177,7 +1177,7 @@ export class Hud {
     ctx.restore();
   }
 
-  /** Autoradio: sta sopra il tachimetro, allineata al suo bordo destro. */
+  /** Car radio: it sits above the speedometer, aligned with its right edge. */
   drawRadio(ctx, game, right, y, L = null) {
     const r = game.radio;
     if (!r) return;
@@ -1197,8 +1197,8 @@ export class Hud {
     ctx.lineWidth = 1;
     ctx.stroke();
     if (on) {
-      // Tre tacche di segnale invece di una scritta: dicono "sta agganciando"
-      // senza rubare spazio al nome della stazione.
+      // Three signal bars instead of a label: they say “tuning in”
+      // without stealing space from the station name.
       const lit = r.state === 'acceso' ? 3 : (Math.floor(game.time * 4) % 3) + 1;
       for (let i = 0; i < 3; i++) {
         ctx.fillStyle = i < lit ? '#38d6ff' : 'rgba(120,140,160,0.35)';
@@ -1207,8 +1207,8 @@ export class Hud {
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = on ? '#eef1f6' : 'rgba(235,240,250,0.6)';
-    // `maxWidth` invece di tagliare a mano: i nomi coreani sono corti in glifi e
-    // larghi in pixel, e una troncatura per caratteri sbaglia sempre.
+    // `maxWidth` instead of truncating by hand: Korean names are short in glyphs and
+    // wide in pixels, and truncating by characters is always wrong.
     ctx.fillText(text, x + pad, y + 17, tw);
     ctx.restore();
   }
@@ -1237,8 +1237,8 @@ export class Hud {
   }
 
   /**
-   * Suggerimenti contestuali, impilati verso l'alto. Le azioni dei negozi arrivano
-   * già pronte da `shops.actions`: l'HUD non decide cosa si può fare, lo mostra.
+   * Contextual hints, stacked upwards. The shops' actions arrive
+   * ready-made from `shops.actions`: the HUD doesn't decide what can be done, it shows it.
    */
   drawHints(ctx, game, w, h, L = uiLayout(w, h, game)) {
     const p = game.player;
@@ -1246,8 +1246,8 @@ export class Hud {
     const actionText = (a, fallback = 'E') => L.controls
       ? a.text
       : `${a.key || fallback}  —  ${a.text}`;
-    // Prima quelle della missione: quando un punto di missione e una porta stanno
-    // nello stesso metro quadro, quello che il giocatore è venuto a fare va in cima.
+    // Mission ones first: when a mission point and a door are
+    // in the same square metre, what the player came to do goes on top.
     for (const a of game.missions ? game.missions.actions : []) lines.push(actionText(a));
     for (const a of game.turfs ? game.turfs.actions : []) lines.push(actionText(a));
     for (const a of game.encounters ? game.encounters.actions : []) lines.push(actionText(a));
@@ -1256,7 +1256,7 @@ export class Hud {
     if (metroHint) lines.push(L.controls
       ? metroHint.replace(/^\s*E\s*[—-]\s*/i, '')
       : metroHint);
-    // Ammanettato non si sale in macchina da soli: l'invito sarebbe una presa in giro.
+    // When cuffed you don't get into a car by yourself: the invitation would be a mockery.
     if (!game.indoors && !game.arrest.active) {
       if (p.onFoot) {
         const v = p.findNearbyVehicle(game);
@@ -1264,8 +1264,8 @@ export class Hud {
           ? `get in the ${VEHICLE_TYPES[v.kind].label}`
           : `E  —  get in the ${VEHICLE_TYPES[v.kind].label}`);
       } else if (VEHICLE_TYPES[p.vehicle.kind].air) {
-        // Comandi di volo: sono l'unica cosa in tutto il gioco che non si indovina
-        // dai tasti di guida, quindi restano scritti finché si è a bordo.
+        // Flight controls: they're the only thing in the whole game that can't be guessed
+        // from the driving keys, so they stay written as long as you're on board.
         lines.push(L.controls ? 'altitude controls: climb · descend' : 'SPACE  —  climb   ·   SHIFT  —  descend');
         if (p.vehicle.z <= 6) lines.push(L.controls ? 'get out' : 'E  —  get out');
       } else if (Math.abs(p.vehicle.speed) < 40) {
@@ -1336,7 +1336,7 @@ export class Hud {
     ctx.font = '500 12px ui-monospace, monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    const top = 22 + CLOCK_H + 10; // sotto l'orologio, che sta nello stesso angolo
+    const top = 22 + CLOCK_H + 10; // below the clock, which is in the same corner
     ctx.fillRect(w - 296, top, 282, lines.length * 16 + 12);
     ctx.fillStyle = '#8ff0c0';
     lines.forEach((l, i) => ctx.fillText(l, w - 286, top + 18 + i * 16));
@@ -1345,10 +1345,10 @@ export class Hud {
 }
 
 /**
- * Icona del meteo disegnata a mano in un quadrato di 2r: `weather.icon` è un
- * emoji, e il rendering degli emoji cambia da macchina a macchina. La forma
- * viene dai valori continui (`rain`, `cloudiness`) e non dall'id, così l'icona
- * dice quello che sta davvero venendo giù anche a metà transizione.
+ * Weather icon drawn by hand in a 2r square: `weather.icon` is an
+ * emoji, and emoji rendering changes from machine to machine. The shape
+ * comes from the continuous values (`rain`, `cloudiness`) and not from the id, so the icon
+ * says what's really coming down even halfway through a transition.
  */
 function drawWeatherIcon(ctx, dc, cx, cy, r, time) {
   const rain = dc.rain;
@@ -1365,7 +1365,7 @@ function drawWeatherIcon(ctx, dc, cx, cy, r, time) {
   }
 
   const storm = rain > 0.7 && cloud > 0.7;
-  ctx.translate(0, rain > 0.05 ? -r * 0.22 : 0); // spazio sotto per le gocce
+  ctx.translate(0, rain > 0.05 ? -r * 0.22 : 0); // space below for the drops
   cloudGlyph(ctx, r, cloud > 0.55);
 
   if (rain > 0.05) {
@@ -1374,9 +1374,9 @@ function drawWeatherIcon(ctx, dc, cx, cy, r, time) {
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      // Fase per goccia, modulo 1: cadono davvero senza tenere stato.
+      // Phase per drop, modulo 1: they really fall without keeping state.
       const t = (time * (1.3 + rain) + i * 0.41) % 1;
-      // Col temporale le gocce stanno larghe, il centro serve al fulmine.
+      // In a thunderstorm the drops are spread out, the centre is for the lightning.
       const gx = storm ? (i === 0 ? -0.6 : 0.6) * r : -r * 0.5 + (i * r) / (n - 1);
       const gy = r * 0.5 + t * r * 0.55;
       ctx.moveTo(gx + r * 0.09, gy);
@@ -1419,8 +1419,8 @@ function sunGlyph(ctx, r, time) {
 }
 
 function moonGlyph(ctx, r) {
-  // Falce come differenza di due dischi tracciata in un path solo: con
-  // 'destination-out' si bucherebbe anche il pannello che sta sotto.
+  // Crescent as the difference of two discs traced in a single path: with
+  // 'destination-out' it would also punch through the panel beneath.
   ctx.fillStyle = '#e6ecfa';
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.78, 1.2, -1.2);
@@ -1440,8 +1440,8 @@ function cloudGlyph(ctx, r, dark) {
   ctx.fill();
 }
 
-/** Stella a cinque punte centrata in (cx,cy). */
-/** Testo con l'ombra morbida: senza pannello sotto deve leggersi su asfalto e neon. */
+/** Five-pointed star centred on (cx,cy). */
+/** Text with a soft shadow: with no panel underneath it must read over asphalt and neon. */
 function shadowText(ctx, text, x, y) {
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.85)';
@@ -1464,20 +1464,20 @@ function star(ctx, cx, cy, r) {
   ctx.closePath();
 }
 
-/** Una distanza in pixel di mondo, come la leggerebbe qualcuno che ci cammina. */
+/** A distance in world pixels, as someone walking it would read it. */
 export function fmtDistance(px) {
   const m = px / PX_PER_M;
   return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
 }
 
 /**
- * L'itinerario verso il blip, uguale sulla minimappa e sulla carta piena — è la
- * stessa polilinea, cambia solo la trasformazione e lo spessore.
+ * The route to the blip, the same on the minimap and the full map — it's the
+ * same polyline, only the transform and the thickness change.
  *
- * Tre passate sulla stessa traccia: il bordo scuro perché una linea gialla su
- * una strada gialla sparisce, il pieno smorzato che dice *dove* si passa, e
- * sopra il tratteggio che **scorre verso la meta**. Su una carta ferma quel
- * movimento è l'unica cosa che dice da che parte si va, e costa un numero.
+ * Three passes over the same track: the dark edge because a yellow line on
+ * a yellow road vanishes, the muted fill that says *where* you pass, and
+ * on top the dashes that **flow towards the destination**. On a still map that
+ * movement is the only thing that says which way to go, and it costs one number.
  */
 export function drawRoutePath(ctx, route, toScreen, opts = {}) {
   const pts = route?.points;
@@ -1501,8 +1501,8 @@ export function drawRoutePath(ctx, route, toScreen, opts = {}) {
   ctx.globalAlpha = 0.3;
   ctx.lineWidth = w;
   ctx.stroke();
-  // Quando le strade non ci arrivano (Jeju, o un blip in mezzo al mare) resta la
-  // retta: si tratteggia più corta, così non si legge come una strada.
+  // When the roads don't reach it (Jeju, or a blip in the middle of the sea) the straight
+  // line remains: it's dashed shorter, so it doesn't read as a road.
   ctx.globalAlpha = 0.95;
   ctx.setLineDash(route.direct ? [w * 1.6, w * 2.2] : [w * 3, w * 2.6]);
   ctx.lineDashOffset = -(opts.time || 0) * w * 9;
@@ -1511,10 +1511,10 @@ export function drawRoutePath(ctx, route, toScreen, opts = {}) {
 }
 
 /**
- * La meta: rombo pieno con l'alone che pulsa. Il rombo distingue il punto di una
- * missione da tutto il resto della carta — i quadrati sono negozi e commissariati,
- * i cerchi metro e volanti — e l'alone è quello che lo fa trovare in mezzo alle
- * insegne senza doverlo ingrandire.
+ * The destination: a solid diamond with a pulsing halo. The diamond distinguishes a
+ * mission point from everything else on the map — squares are shops and police stations,
+ * circles metro and squad cars — and the halo is what makes it findable among the
+ * signs without having to zoom in.
  */
 export function drawMissionPin(ctx, x, y, opts = {}) {
   const r = opts.r || 6;
@@ -1547,9 +1547,9 @@ export function drawMissionPin(ctx, x, y, opts = {}) {
 }
 
 /**
- * Il blip fuori dal ritaglio. Un cerchio schiacciato sul bordo dice che c'è
- * qualcosa ma non da che parte: qui la punta guarda la meta e sotto c'è quanto
- * manca, che è l'informazione per cui si guarda la minimappa mentre si guida.
+ * The blip outside the cut-out. A circle squashed onto the edge says there's
+ * something but not which way: here the arrow faces the destination and below is how far
+ * it is, which is the information you look at the minimap for while driving.
  */
 export function drawEdgeArrow(ctx, x, y, angle, opts = {}) {
   const color = opts.color || '#ffd23f';
@@ -1569,8 +1569,8 @@ export function drawEdgeArrow(ctx, x, y, angle, opts = {}) {
   ctx.stroke();
   ctx.restore();
   if (!opts.text) return;
-  // La distanza va **verso il centro** della carta, non sotto la punta: sul bordo
-  // basso "sotto" è fuori dal ritaglio, e in un angolo copre la punta stessa.
+  // The distance goes **towards the centre** of the map, not under the arrow: on the bottom
+  // edge “below” is outside the cut-out, and in a corner it covers the arrow itself.
   ctx.save();
   ctx.font = '700 9px system-ui, sans-serif';
   ctx.textAlign = 'center';
