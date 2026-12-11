@@ -1,204 +1,198 @@
-# L'Atto II, seconda metà: M7, M8, R3 e le chiamate che mancano
+# Act II, second half: M7, M8, R3 and the missing calls
 
-> §5.42 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione: [`docs/storia/04-atto-2.md`](../storia/04-atto-2.md). La prima metà: [§5.40](29-atto-ii-m5-m6-r2.md).
+> §5.42 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The script: [`docs/storia/04-atto-2.md`](../storia/04-atto-2.md). The first half: [§5.40](29-atto-ii-m5-m6-r2.md).
 
-### 5.42 — Tappa T8 del rework (seconda metà della F): la cella, la folla e i nove dischi
+### 5.42 — Stage T8 of the rework (second half of F): the cell, the crowd and the nine drives
 
-L'Atto II è chiuso. Questa tappa porta **M7** (farsi arrestare apposta), **M8** (un pedinamento a piedi
-nella folla, e il secondo ribaltamento), il raccordo **R3**, le **cinque chiamate di 까치** che mancavano
-(9, 10, 13, 15, 16) e la «visita che cambia» del **commesso** dopo M8. Come per la prima metà, quello che
-vale per più di una missione sta nel motore e quello che sa la trama sta sotto `src/story/`: **nessuno
-stato nuovo nel salvataggio** (formato `v6`, nessun scalino). Tutto quello che le tre missioni ricordano
-sta nel taccuino (`missions.state`), nei fatti (`flags`: `cella`, `dulchae`, `sorella`, `commesso`,
-`dischi`, `atto2`) e in `stats.metro`, che `stats` porta già intero.
+Act II is closed. This stage brings **M7** ('Six Hours': getting arrested on purpose), **M8** ('The Face in the Crowd':
+tailing on foot through the crowd, and the second twist), the link **R3** ('The Nine Drives'), the **five 까치 calls**
+that were missing (9, 10, 13, 15, 16) and the **clerk's** “visit that changes” after M8. As for the first half,
+whatever applies to more than one mission lives in the engine and whatever knows the plot lives under `src/story/`:
+**no new state in the save** (format `v6`, no migration step). Everything the three missions remember is in the
+notebook (`missions.state`), in the facts (`flags`: `cella`, `dulchae`, `sorella`, `commesso`, `dischi`, `atto2`) and
+in `stats.metro`, which `stats` already carries whole.
 
 ---
 
-## 1. M7: sei ore, e una cella in cui si cammina
+## 1. M7: six hours, and a cell you can walk around in
 
-M7 **non scrive niente di quello che fa un arresto**: la sequenza in volante (§5.35) è quella di sempre, e
-termina in `game.bustPlayer()` come sempre — cauzione, arsenale, sei ore, evento `busted`. Quello che il
-motore non sapeva fare era **dare l'evento a chi lo aspetta**: `MissionSystem.attach` rientrava sempre
-nella fase, e adesso `phase.busted(ctx)`, se la fase lo definisce, lo prende al posto del rientro. È
-l'unico aggancio che serviva, ed è generico (`busted(ctx) { ctx.next(); }`).
+M7 **writes nothing of what an arrest does**: the squad-car sequence (§5.35) is the usual one, and it ends in
+`game.bustPlayer()` as always — bail, arsenal, six hours, `busted` event. What the engine couldn't do was **hand the
+event to whoever is waiting for it**: `MissionSystem.attach` always re-entered the phase, and now `phase.busted(ctx)`,
+if the phase defines it, takes it instead of the re-entry. It's the only hook that was needed, and it's generic
+(`busted(ctx) { ctx.next(); }`).
 
-**La cella è una vetrina inventata.** I commissariati di Seoul sono un punto sul marciapiede, non un
-edificio, quindi la missione mette davanti a quel punto una vetrina che non è in `city.shops`
-(`id: 'm7-cella'`, `biz: ['jail']`) e ci entra con `shops.enter(shop, game, { silent: true })`. `jail` e
-`yard` sono due righe nuove di `BUSINESSES` (`where: 'story'`: nessuna riga di `DISTRICT_MIX` le pesca, la
-generazione non si sposta di un `rng`), con due `LAYOUTS` (`cells`, `yard`) e cinque mobili nuovi
-(`grate`, `cot`, `crate`, `drum`, `cam`). Due celle affiancate sopra, un corridoio sotto con la scrivania
-di chi sorveglia: **le sbarre sono solide**, quindi dentro la cella non si esce e non serve nessuna
-serratura nel motore. Quella a sinistra è la tua; **Byeon** (un attore d'interno, `kind: 'worker'`, col
-suo casco) sta in quella a destra.
+**The cell is an invented shop front.** Seoul's police stations are a point on the pavement, not a building, so the
+mission places in front of that point a shop front that isn't in `city.shops` (`id: 'm7-cella'`, `biz: ['jail']`) and
+enters it with `shops.enter(shop, game, { silent: true })`. `jail` and `yard` are two new rows of `BUSINESSES`
+(`where: 'story'`: no row of `DISTRICT_MIX` picks them, so generation doesn't shift by a single `rng` call), with two
+`LAYOUTS` (`cells`, `yard`) and five new pieces of furniture (`grate`, `cot`, `crate`, `drum`, `cam`). Two cells side
+by side at the top, a corridor below with the guard's desk: **the bars are solid**, so you can't get out of the cell
+and the engine needs no lock. The left one is yours; **Byeon** (an interior actor, `kind: 'worker'`, with his helmet)
+is in the right one.
 
-**Il silenzio** è quello che il copione chiede («nessuna radio, nessuna musica, nessun HUD di missione»):
-la pianta non ha `radio: true`, 까치 non parla dentro un edificio (regola 1), il campanello della porta è
-saltato (`opts.silent`), il riquadro della missione sparisce (`quiet: true` sulla fase, letto da
-`hud.drawMission`) e **l'orologio è fermo** (`dayCycle.paused`) per tutto il tempo. Le sei ore sono già
-passate nel `bustPlayer`; alla fine la missione porta l'orologio dritto alle **06:10** (`waitUntil`) e,
-dopo la chiusura, alle nove (il pannello 6 lo dice).
+**The silence** is what the script asks for (“no radio, no music, no mission HUD”): the floor plan has no
+`radio: true`, 까치 doesn't speak inside a building (rule 1), the door chime is skipped (`opts.silent`), the mission
+box disappears (`quiet: true` on the phase, read by `hud.drawMission`) and **the clock is stopped**
+(`dayCycle.paused`) the whole time. The six hours have already passed in `bustPlayer`; at the end the mission takes the
+clock straight to **06:10** (`waitUntil`) and, after the closing scene, to nine (panel 6 says so).
 
-### Cinque scelte che il copione non dice
+### Five choices the script doesn't make
 
-- **Il fermo si fa di sera, fra le 20:00 e la mezzanotte.** `10-continuita.md` fissa **06:10** (uscita) e
-  **06:40** (morte di Byeon): con le sei ore del `bustPlayer` questo vale solo se ci si fa prendere in
-  quella fascia. Prima, la fase aspetta la sera come M6 aspetta le 14:00 (`ctx.waitUntil`); dopo
-  mezzanotte «per stanotte il fermo è chiuso» e si riparte da domani sera (`ctx.goto('sera')`). Ha-eun manda
-  la sua riga sola — «Le mancano quattro ore» (o tre, o due: il numero è l'ora vera) — dopo 45 secondi da
-  liberi. **Fallimento** non esiste, come da copione: morire riprende la stessa fase.
-- **Il commissariato è il più vicino a dove ti prendono** (`bustPlayer`), e il blip va a quello di
-  Myeongdong, il più centrale: 종로 non è un distretto di Seoul. La cella è la stessa dovunque.
-- **«Qui si demolisce senza gru» è di Byeon, non di Ryu.** Il copione dà la chiamata 9 a Ryu in M6, ma Ryu in
-  M6 non la dice in nessuna riga; la regola 3 vuole che l'originale **esista**, e un capocantiere che si
-  rifiuta di parlare è il posto giusto. Il `// origine:` di `a2-campagna` lo dichiara.
-- **Kkachi non «sparisce» dopo M7.** Il copione lo fa dire («per l'ultima volta prima di sparire»), ma le
-  chiamate 13, 15 e 16 sono tutte dell'Atto II: «sparire» è qui *dove vive* (non dentro un edificio), non un
-  silenzio di tre missioni. Il pannello 2 è diviso in due tavole (la seconda con il fruscio appena più alto,
-  `bed 0,045`: la sillaba mangiata), perché cinque righe non stanno sotto una faccia.
-- **L'auto è dove ti hanno preso.** Il «ritorno a piedi verso l'auto, all'alba» è la camminata fuori dal
-  cancello (130 px), e la chiusura parte lì. Nessun blip sull'auto: non è compito di una missione sapere
-  dov'è.
+- **The arrest happens in the evening, between 20:00 and midnight.** `10-continuita.md` fixes **06:10** (release) and
+  **06:40** (Byeon's death): with `bustPlayer`'s six hours this only holds if you get caught in that window. Before
+  it, the phase waits for the evening as M6 waits for 14:00 (`ctx.waitUntil`); after midnight it's “No more arrests
+  tonight. Tomorrow evening.” and you start again from the next evening (`ctx.goto('sera')`). Ha-eun sends her only
+  line — “You have four hours left.” (or three, or two: the number is the real time) — after 45 seconds of being free.
+  **Failure** doesn't exist, as per the script: dying resumes the same phase.
+- **The police station is the one nearest to where you're caught** (`bustPlayer`), and the blip goes to the Myeongdong
+  one, the most central: 종로 isn't a Seoul district. The cell is the same wherever you are.
+- **“Here you demolish without a crane” is Byeon's, not Ryu's.** The script gives call 9 to Ryu in M6, but Ryu doesn't
+  say it in any line of M6; rule 3 requires the original to **exist**, and a site foreman who refuses to talk is the
+  right place for it. The `// origine:` of `a2-campagna` says so.
+- **Kkachi doesn't “disappear” after M7.** The script has him say it (“for the last time before disappearing”), but
+  calls 13, 15 and 16 all belong to Act II: “disappearing” here is about *where he lives* (not inside a building), not
+  three missions of silence. Panel 2 is split into two panels (the second with the hiss slightly higher, `bed 0.045`:
+  the swallowed syllable), because five lines don't fit under one face.
+- **The car is where they caught you.** The “walk back to the car, at dawn” is the walk out of the gate (130 px), and
+  the closing scene starts there. No blip on the car: it isn't a mission's job to know where it is.
 
-Sei pannelli (`m7-1…m7-6`): l'ingresso con le quattro volanti ferme, le due tavole di 까치, il cortile
-all'alba con la busta degli effetti (e dentro **l'orologio**), la berlina nera dal cancello con **la mano
-destra in tasca**, il telefono con la notizia e il narratore che fa i conti (06:10, 06:40).
+Six panels (`m7-1…m7-6`): the entrance with the four squad cars parked, 까치's two panels, the yard at dawn with the
+envelope of belongings (and inside it **the watch**), the black saloon from the gate with **its right hand in its
+pocket**, the phone with the news and the narrator doing the maths (06:10, 06:40).
 
-## 2. M8: nella folla, e poi in un cortile
+## 2. M8: into the crowd, and then into a yard
 
-**Un pedinamento a piedi.** `core/tail.js` non chiede più un veicolo: se il bersaglio non sta in
-`game.vehicles` è a piedi (`tail.foot`), si perde anche se muore o se lo streaming se lo porta via
-(`gone`), e le soglie le passa chi chiama — qui `spot: 62`, `lose: 360`. M3 e M6 non sono cambiate di una
-riga. **Un pedone che segue una fila di punti** (`state: 'goto'` in `entities/pedestrians.js`, con
-`p.goto = { path, i, loop, speed }`): non si spaventa, non risponde ai colpi, e arrivato in fondo si ferma
-lasciando `goto.arrived` per chi lo legge. **L'altro Jae-min** è un pedone con `look: 'hero'`: lo stesso
-sprite del giocatore (`getHeroSprite`) in una posa nuova, `pocket`, con la mano destra in tasca.
+**Tailing on foot.** `core/tail.js` no longer requires a vehicle: if the target isn't in `game.vehicles` it's on foot
+(`tail.foot`), it's also lost if it dies or if streaming takes it away (`gone`), and the thresholds are passed by the
+caller — here `spot: 62`, `lose: 360`. M3 and M6 haven't changed by a single line. **A pedestrian following a row of
+points** (`state: 'goto'` in `entities/pedestrians.js`, with `p.goto = { path, i, loop, speed }`): it doesn't get
+frightened, doesn't react to hits, and when it reaches the end it stops, leaving `goto.arrived` for whoever reads it.
+**The other Jae-min** is a pedestrian with `look: 'hero'`: the same sprite as the player (`getHeroSprite`) in a new
+pose, `pocket`, with his right hand in his pocket.
 
-**La folla l'ho messa io**: sedici passanti e **quattro teppisti in nero senza la banda**, attorno
-all'isolato (`createPed` con l'rng degli attori, che non sposta lo streaming). È quello che fa del
-riconoscerlo una scelta: «una giacca nera» non basta. **Nessun marcatore** da quando comincia la fase
-(`ctx.unmark()`); il blip porta all'isolato e basta.
+**I put the crowd there**: sixteen passers-by and **four thugs in black without the gang's band**, around the block
+(`createPed` with the actors' rng, which doesn't shift streaming). That's what makes recognising him a choice: “a black
+jacket” isn't enough. **No marker** from the moment the phase starts (`ctx.unmark()`); the blip leads to the block and
+no further.
 
-**Il giro e la corsa.** Lui cammina in senso orario sull'anello di marciapiede del suo isolato
-(`places.anelloMarciapiede`: i quattro angoli della fascia di `SIDEWALK * 0.78` e la porta proiettata sul
-suo lato). Dopo 36 secondi di pedinamento **e** quando la porta è a meno di 520 px, o appena ti vede
-(`tailSpotted`), si accorge: il pedinamento si spegne, lui corre (86 px/s, contro lo scatto di 126 di
-Jae-min) lungo la stessa fascia fino al portone, e il ricercato sale a due stelle. La radio della polizia
-dà **il suo nome: il tuo** — è il momento in cui la storia e il sistema di ricercato diventano la stessa
-cosa. Chi resta a più di 470 px per più di 6,5 secondi lo perde, e la fase riparte (`cerca`, con un altro
-Dulchae), come per M3 e M6.
+**The round and the run.** He walks clockwise around the ring of pavement of his block (`places.anelloMarciapiede`: the
+four corners of the `SIDEWALK * 0.78` band and the door projected onto its side). After 36 seconds of tailing **and**
+when the door is less than 520 px away, or as soon as he sees you (`tailSpotted`), he notices: the tail switches off,
+he runs (86 px/s, against Jae-min's sprint of 126) along the same band to the doorway, and the wanted level rises to
+two stars. The police radio gives **his name: yours** — it's the moment the story and the wanted system become the
+same thing. Whoever stays more than 470 px away for more than 6.5 seconds loses him, and the phase starts again
+(`cerca`, with another Dulchae), as in M3 and M6.
 
-**Il cortile cieco.** La città non ha vicoli in cui ci si perda a Myeongdong: le piante con un cortile
-raggiungibile sono dodici in tutta Seoul (`b.alleys`), e nessuna è lì. La porta di un **분식 di Myeongdong**
-dà sul cortile **per la durata della missione**: `shops.stageShop(id, alt)` dice che dietro *quella* porta
-c'è un'altra pianta (stessa insegna, stesso `id`, cache sotto una chiave sua), `unstage` ripristina quella
-vera. Il cortile ha quattro muri, casse e fusti, **una telecamera per angolo** (con il led che lampeggia) e
-nessuna uscita sul retro (`building: null`). Dulchae è un attore d'interno in fondo, rivolto alla porta;
-quando il giocatore entra comincia, dopo 1,3 s, la sequenza di otto pannelli, e a fine pannelli Dulchae se
-ne va (è `undefine`, e il piano lo perde). Si esce dalla stessa porta con le stelle ad aspettare fuori.
+**The dead-end yard.** The city has no alleys to get lost in at Myeongdong: floor plans with a reachable yard number
+twelve in the whole of Seoul (`b.alleys`), and none is there. The door of a **Myeongdong 분식** opens onto the yard
+**for the duration of the mission**: `shops.stageShop(id, alt)` says that behind *that* door there's another floor plan
+(same sign, same `id`, cache under a key of its own), `unstage` restores the real one. The yard has four walls, crates
+and drums, **a camera in each corner** (with a blinking LED) and no back exit (`building: null`). Dulchae is an
+interior actor at the far end, facing the door; when the player comes in, the eight-panel sequence starts after 1.3 s,
+and at the end of the panels Dulchae leaves (it's `undefine`, and the floor loses him). You leave by the same door with
+the stars waiting outside.
 
-### Scelte che il copione non dice
+### Choices the script doesn't make
 
-- **A piedi, e basta.** Il copione manda l'inseguimento sui tetti, poi in macchina, poi in metro («se il
-  giocatore è lento»). Qui si corre per le strade dell'isolato: i tetti non esistono, l'auto è un'altra
-  missione e con le stelle addosso i tornelli restano chiusi (`metro.enterStation`).
-- **Non c'è la scelta di sparare.** `10-continuita.md` conta il cortile cieco fra le tre occasioni di
-  uccidere Dulchae: qui è una sequenza di pannelli, e quella decisione resta ai finali (tappa H).
-- **Il 피시방 è aperto dalla storia** (`shops.hold`): alle undici del mattino non apre mai, e l'orario si
-  aspetta come in M6. Il copione dice **terzo piano**, e `findShop` ha adesso una preferenza di piano
-  (`level`); ma a Hongdae non ce n'è uno al terzo (quelli al terzo sono a Myeongdong e a Gangnam), e **vince
-  il quartiere sul piano**: sta al secondo, e il suggerimento di fase dice il piano vero.
-- **«Myeongdong» è quello che dice l'HUD.** Le etichette `shop.district` di generazione e `districtAt`
-  non coincidono sui bordi (la prima porta trovata stava, per l'HUD, a Hongdae): `findShop` ha un'opzione
-  nuova, `visible`, che chiede il distretto **come lo legge il giocatore**.
-- **Il messaggio** d'apertura è quello del copione — un numero non in rubrica, che sa cosa hai mangiato.
-- **Date assolute.** I nove fotogrammi vanno dal 9 ottobre 2014 al 22 luglio 2026, con il 14 settembre 2025
-  (la controfirma di M6) e il 9 maggio 2024 (Busan): i tre che Mi-rae nomina sono anche i tre timbri LAX del
-  pannello 3. Il numero di registro è velato (`920***-1******`), perché le carte vere lo sono.
+- **On foot, and that's all.** The script sends the chase across the rooftops, then into a car, then into the metro
+  (“if the player is slow”). Here you run through the streets of the block: rooftops don't exist, the car is another
+  mission and with stars on you the turnstiles stay shut (`metro.enterStation`).
+- **There's no choice to shoot.** `10-continuita.md` counts the dead-end yard among the three chances to kill Dulchae:
+  here it's a sequence of panels, and that decision is left to the endings (stage H).
+- **The 피시방 is opened by the story** (`shops.hold`): at eleven in the morning it never opens, and you wait for
+  opening time as in M6. The script says **third floor**, and `findShop` now has a floor preference (`level`); but in
+  Hongdae there isn't one on the third (those on the third are in Myeongdong and Gangnam), and **the neighbourhood
+  beats the floor**: it's on the second, and the phase hint gives the real floor.
+- **“Myeongdong” is what the HUD says.** Generation's `shop.district` labels and `districtAt` don't match at the edges
+  (the first door found was, for the HUD, in Hongdae): `findShop` has a new option, `visible`, which asks for the
+  district **as the player reads it**.
+- **The opening message** is the script's — an unknown number, which knows what you ate.
+- **Absolute dates.** The nine frames run from 9 October 2014 to 22 July 2026, including 14 September 2025 (M6's
+  countersignature) and 9 May 2024 (Busan): the three Mi-rae names are also the three LAX stamps in panel 3. The
+  registration number is masked (`920***-1******`), because real documents mask it.
 
-Quattordici pannelli (`m8-1…m8-14`; sei di apertura, otto di chiusura): la battuta di Mi-rae in
-tre tavole e quelle di Dulchae in tre, perché nessuna delle due sta sotto una faccia. Tre cose nuove nel
-cast a pixel (`pixelkit.CAST`): **Mi-rae** (capelli lunghi e frangia dritta, la testa più stretta del
-cast; il fermaglio e le cuffie ciano), **Dulchae** (stessa testa di Jae-min, stesso bomber, e un'opzione
-nuova di `figure`, `pocket`, che mette quella mano in tasca) e le **cuffie**, disegnate dal pannello perché
-stanno sul corpo.
+Fourteen panels (`m8-1…m8-14`; six opening, eight closing): Mi-rae's line over three panels and Dulchae's over three,
+because neither fits under one face. Three new things in the pixel cast (`pixelkit.CAST`): **Mi-rae** (long hair and
+a straight fringe, the narrowest head in the cast; the hair clip and cyan headphones), **Dulchae** (the same head as
+Jae-min, the same bomber jacket, and a new `figure` option, `pocket`, that puts that hand in the pocket) and the
+**headphones**, drawn by the panel because they sit on the body.
 
-## 3. R3: stanotte, dischi accesi
+## 3. R3: tonight, drives on
 
-Una fase di viaggio (il blip, e **si aspetta la notte** come in M6: le 23:00), l'ingresso al 피시방 e i
-pannelli. Il raccordo è di **cinque** tavole e non di tre: la risposta lunga di Mi-rae sulla natura di
-까치 si divide in due (il monitor con la forma d'onda è il soggetto, e il testo se lo mangiava), e le tre
-righe che «servono» — *di chi è la voce* — hanno la tavola loro. L'ultima è il quadrante `91.45`, fermo, per
-**cinque secondi** (`hold`), con il fruscio di sempre. **L'atto è finito**: R3 alza `dischi` e `atto2` e
-non lascia niente in corso.
+A travel phase (the blip, and **you wait for the night** as in M6: 23:00), entering the 피시방 and the panels. The link
+has **five** panels, not three: Mi-rae's long answer about the nature of 까치 is split in two (the monitor with the
+waveform is the subject, and the text was eating it), and the three lines that “matter” — *whose voice it is* — have a
+panel of their own. The last one is the `91.45` dial, still, for **five seconds** (`hold`), with the usual hiss. **The
+act is over**: R3 raises `dischi` and `atto2` and leaves nothing in progress.
 
-## 4. 까치: le otto dell'Atto II sono tutte
+## 4. 까치: Act II's eight are all here
 
-Come le altre, ognuna esce **solo a radio accesa**, e una chiamata interrotta è persa per sempre
-(`atto-2.scene` lo prova con la 16 in tutti e due i modi).
+Like the others, each one comes out **only with the radio on**, and an interrupted call is lost for good
+(`atto-2.scene` checks this with call 16 both ways).
 
-| Chiamata | Si innesca | Origine |
+| Call | Triggers | Origin |
 | --- | --- | --- |
-| `a2-campagna` (9) | in macchina nel distretto di 경기도 o fuori da ogni città, **M7 finita** | Byeon, M7 — **spostata** da Ryu (vedi sopra) |
-| `a2-volo` (10) | in volo (`airborne`), **R1 finita** | nessuna; **la risposta è vuota**, ed è la prima volta |
-| `a2-metro` (13) | avvicinandosi a una scala di Seoul in macchina, **mai scesi prima**, M7 finita | Kkachi, M7 |
-| `a2-mezzanotte` (15) | dieci minuti di gioco fra mezzanotte e le cinque, guidando e senza stelle | Jo, M2 (il silenzio come risposta) |
-| `a2-funerale` (16) | in macchina a meno di 260 px dalla sala dell'ospedale di Hongdae, R1 finita | il narratore, pannello 12 della cutscene — **spostata** da Chun-sik |
+| `a2-campagna` (9) | driving in the 경기도 district or outside any city, **M7 finished** | Byeon, M7 — **moved** from Ryu (see above) |
+| `a2-volo` (10) | in flight (`airborne`), **R1 finished** | none; **the answer is empty**, and it's the first time |
+| `a2-metro` (13) | approaching a Seoul metro staircase by car, **never been down before**, M7 finished | Kkachi, M7 |
+| `a2-mezzanotte` (15) | ten minutes of play between midnight and five, driving and with no stars | Jo, M2 (silence as an answer) |
+| `a2-funerale` (16) | driving less than 260 px from the hall of the Hongdae hospital, R1 finished | the narrator, panel 12 of the cutscene — **moved** from Chun-sik |
 
-- **La 13** si sente *prima* di scendere, perché a piedi 까치 non parla: scendere conta (`stats.metro`,
-  scritto da `metro.enterStation` e portato dal salvataggio) e dopo la prima volta non c'è più. **La
-  seconda metà** — sette secondi in banchina, nessuna risposta — non è una riga di radio ma un toast di
-  Jae-min (`Jae-min: «…Kkachi?» — nessuna risposta`) mandato dall'evento `metroDwell`, e si segna come
-  `a2-metro-vuoto` fra le chiamate andate (non conta per il finale: `heard` non cambia).
-- **La 15** è l'unico predicato con stato della tabella: `pickCall` valuta solo mentre si guida e senza
-  stelle, quindi «dieci minuti» è il tempo fra due valutazioni consecutive; un buco di oltre 20 secondi
-  azzera il conto. Sta in una chiusura di `story/kkachi.js`, non nel motore.
-- **La 16**: il gioco non ha un edificio che si chiami 장례식장, e i funerali coreani si tengono nelle sale
-  annesse agli ospedali — è quello del distretto. **Il copione dà l'origine a Chun-sik in R1, che quelle
-  buste non nomina mai**: l'originale vero è il pannello della camera ardente («Buste di condoglianze.
-  Sono tre. La più spessa è di 한성개발»), e il `// origine:` lo dice.
+- **Call 13** is heard *before* going down, because on foot 까치 doesn't speak: going down counts (`stats.metro`,
+  written by `metro.enterStation` and carried by the save) and after the first time it's gone. **The second half** —
+  seven seconds on the platform, no answer — isn't a radio line but a Jae-min toast
+  (`Jae-min: “…Kkachi?” — no answer`) sent by the `metroDwell` event, and it's recorded as `a2-metro-vuoto` among the
+  calls that have played (it doesn't count for the ending: `heard` doesn't change).
+- **Call 15** is the only predicate in the table with state: `pickCall` only evaluates while driving and with no
+  stars, so “ten minutes” is the time across consecutive evaluations; a gap of over 20 seconds resets the count. It
+  lives in a closure in `story/kkachi.js`, not in the engine.
+- **Call 16**: the game has no building called 장례식장, and Korean funerals are held in the halls attached to
+  hospitals — it's the district's one. **The script gives the origin to Chun-sik in R1, who never mentions those
+  envelopes**: the real original is the funeral-room panel (“Condolence envelopes. Three of them. The thickest is from
+  한성개발.”), and the `// origine:` says so.
 
-## 5. Il commesso, dopo M8
+## 5. The clerk, after M8
 
-«Ah, lei è l'altro» — e non aggiunge niente, mai. **Non è un punto da premere**: il 편의점 ha già il suo `E`
-(il listino), e una visita permanente sullo stesso bancone lo avrebbe tolto a chi ha fame. Parla da sé la
-prima volta che si entra nel 편의점 di Itaewon dopo M8, **una volta sola** (`flag commesso`). La riga di
-prima di M8, «…di nuovo?», è già nella cutscene e in M3: non si ripete. **Scelta nostra.** Chun-sik dopo M9
-viene con M9.
+“Oh, you're the other one.” — and he adds nothing, ever. **It isn't a point to press**: the 편의점 already has its own
+`E` (the price list), and a permanent visit on the same counter would have taken it away from whoever is hungry. He
+speaks by himself the first time you enter the Itaewon 편의점 after M8, **only once** (`flag commesso`). The line from
+before M8, “…again?”, is already in the cutscene and in M3: it isn't repeated. **Our choice.** Chun-sik after M9 comes
+with M9.
 
-## 6. Il motore
+## 6. The engine
 
-- `phase.busted(ctx)` e `phase.quiet` (`core/missions.js`, `ui/hud.js`); `ctx.goto(id)` / `MissionSystem.goto`
-  per saltare a una fase per id (M6 aveva un suo `torna`, che resta).
-- `tail.begin` accetta un pedone (`tail.foot`).
-- `state: 'goto'` e `p.look` (`pedestrians`, `scene.drawPed`, `actors`); `getHeroSprite(..., 'pocket')`.
-- `shops.stageShop` / `unstage`, `enter(shop, game, { silent })`, e le chiavi non numeriche della cache che
-  `snapshot` salta.
-- `jail` e `yard` in `world/interiors.js` e i cinque mobili in `render/interiorscene.js`.
-- `places.findShop` ha due opzioni (`level`, `visible`) e `places.anelloMarciapiede`.
-- `pixelkit.CAST` guadagna `mirae` e `dulchae`; `figure` l'opzione `pocket`.
-- Due eventi sul bus: `metroEnter` e `metroDwell`.
+- `phase.busted(ctx)` and `phase.quiet` (`core/missions.js`, `ui/hud.js`); `ctx.goto(id)` / `MissionSystem.goto` to
+  jump to a phase by id (M6 had its own `torna`, which stays).
+- `tail.begin` accepts a pedestrian (`tail.foot`).
+- `state: 'goto'` and `p.look` (`pedestrians`, `scene.drawPed`, `actors`); `getHeroSprite(..., 'pocket')`.
+- `shops.stageShop` / `unstage`, `enter(shop, game, { silent })`, and the non-numeric cache keys that `snapshot`
+  skips.
+- `jail` and `yard` in `world/interiors.js` and the five pieces of furniture in `render/interiorscene.js`.
+- `places.findShop` has two options (`level`, `visible`) and `places.anelloMarciapiede`.
+- `pixelkit.CAST` gains `mirae` and `dulchae`; `figure` gains the `pocket` option.
+- Two events on the bus: `metroEnter` and `metroDwell`.
 
-## 7. Quello che questa tappa ha trovato a schermo, e non nel sorgente
+## 7. What this stage found on screen, and not in the source
 
-- **`put()` scarta in silenzio quello che tocca un mobile già messo.** Il divisorio fra le due celle sparì: era
-  attaccato alla sbarra della fronte, e a schermo c'era una cella sola. Ora il divisorio si mette per primo e
-  si ferma due pixel sopra.
-- **`shop.district` non è il distretto che legge il giocatore.** La prima «porta di Myeongdong» stava in
-  Hongdae: l'etichetta di generazione e `districtAt` si separano sui bordi.
-- **Una finestrella nera sul fondo di un pannello è un pannello morto.** Il finestrino della berlina di M7
-  era la prima volta un rettangolo scuro con un blocco color pelle: il polso in tasca si legge solo se la
-  manica arriva dalla spalla, il vetro è chiaro e la tasca è una fessura.
-- **Un pannello con tre battute lunghe non ha una faccia.** Mi-rae e Dulchae finivano dietro il riquadro:
-  si dividono le tavole, e le figure si fanno più piccole e più alte (cima a 0,2).
-- **`actors.restore` azzera `d.ped` anche di chi è nato durante il caricamento.** Byeon, definito dalla
-  fase mentre `missions.restore` rientra, ha il pedone sul piano ma `actors.get('byeon')` dice `null`: il
-  punto di dialogo non ne dipende, ma una prova deve guardare `floor.people`.
-- **Ripresa durante la cella e dopo un arresto in M8.** Entrambe riprendono la stessa fase, e il
-  `stageShop` si rimette da sé (`shops.restore` svuota `stage`, la fase lo riapparecchia).
+- **`put()` silently discards whatever touches a piece of furniture already placed.** The partition between the two
+  cells vanished: it was touching the bars at the front, and on screen there was only one cell. Now the partition is
+  placed first and stops two pixels short.
+- **`shop.district` isn't the district the player reads.** The first “Myeongdong door” was in Hongdae: the generation
+  label and `districtAt` diverge at the edges.
+- **A small black window at the bottom of a panel is a dead panel.** The window of the M7 saloon was at first a dark
+  rectangle with a skin-coloured block: the wrist in the pocket only reads if the sleeve comes from the shoulder, the
+  glass is light and the pocket is a slit.
+- **A panel with three long lines has no face.** Mi-rae and Dulchae ended up behind the box: the panels are split, and
+  the figures are made smaller and higher (top at 0.2).
+- **`actors.restore` clears `d.ped` even for those born during the load.** Byeon, defined by the phase while
+  `missions.restore` re-enters, has his pedestrian on the floor but `actors.get('byeon')` says `null`: the dialogue
+  point doesn't depend on it, but a test has to look at `floor.people`.
+- **Resuming during the cell and after an arrest in M8.** Both resume the same phase, and `stageShop` sets itself back
+  up (`shops.restore` empties `stage`, the phase sets it again).
 
-## Come si prova
+## How to test it
 
 ```bash
 node .claude/tools/probe.mjs --seconds 1 --quiet \
@@ -206,32 +200,32 @@ node .claude/tools/probe.mjs --seconds 1 --quiet \
   --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 ```
 
-`[]` vuol dire tutto a posto. **287 voci**: oltre a quelle della prima metà, M7 intera (l'appuntamento della
-sera, l'arresto **vero** — manette, volante, `busted` —, la cella con Byeon, il salvataggio **dentro la
-cella**, l'alba, la chiusura alle nove), M8 intera (il pedinamento a piedi **perso, scoperto e riuscito**,
-la corsa, il cortile dietro la porta, la ripresa dopo una morte **e dopo un arresto**, il salvataggio fuori
-dalla porta, la porta che torna quella di prima), il commesso, R3, **nessuna missione appesa al passaggio
-all'Atto III** e le cinque chiamate a radio accesa e spenta. `window.__LOG` è la fila delle fasi. Con
-`--shot-dir` fotografa sedici momenti giocati (`m7-1-cella`, `m7-2-byeon`, `m7-3-alba`, `r3-0-notte`, `m8-0-pcbang`, `m8-1-pedina`,
-`m8-2-fuga`, `m8-3-cortile`, `m8-4-cortile-vuoto` e quelli della prima metà). I pannelli si guardano con
-`cutscene-sheet.scene` e `cutscene-panel.scene` (`window.__SCENA = 'm7' | 'm8' | 'r3'`), i due personaggi nuovi con
-`cast-sheet.scene` (`window.__CAST = ['mirae', 'dulchae']`) e il fruscio con `cutscene-audio.scene` (nuova
-sezione 4: M7-2 rms 0,0048, M7-3 0,0070, R3 da 0,0035 a 0,0063, contro 0,0023 del silenzio e picco massimo
-0,025). `kkachi.scene` conta sedici chiamate (otto + otto).
+`[]` means everything is fine. **287 entries**: besides those of the first half, the whole of M7 (the evening
+appointment, the **real** arrest — handcuffs, squad car, `busted` —, the cell with Byeon, the save **inside the cell**,
+dawn, the closing scene at nine), the whole of M8 (the tail on foot **lost, spotted and successful**, the run, the yard
+behind the door, resuming after a death **and after an arrest**, the save outside the door, the door going back to
+what it was), the clerk, R3, **no mission left hanging on the move to Act III** and the five calls with the radio on
+and off. `window.__LOG` is the sequence of phases. With `--shot-dir` it photographs sixteen played moments
+(`m7-1-cella`, `m7-2-byeon`, `m7-3-alba`, `r3-0-notte`, `m8-0-pcbang`, `m8-1-pedina`, `m8-2-fuga`, `m8-3-cortile`,
+`m8-4-cortile-vuoto` and those of the first half). The panels are viewed with `cutscene-sheet.scene` and
+`cutscene-panel.scene` (`window.__SCENA = 'm7' | 'm8' | 'r3'`), the two new characters with `cast-sheet.scene`
+(`window.__CAST = ['mirae', 'dulchae']`) and the hiss with `cutscene-audio.scene` (new section 4: M7-2 rms 0.0048, M7-3
+0.0070, R3 from 0.0035 to 0.0063, against 0.0023 for silence and a maximum peak of 0.025). `kkachi.scene` counts
+sixteen calls (eight + eight).
 
-## Quello che questa tappa lascia indietro
+## What this stage leaves behind
 
-- **L'Atto III**: M9 (Chun-sik ordina cibo per uno e parla al passato: la sua «visita che cambia» è lì), M10,
-  M11, M12, R4, le otto chiamate dell'Atto III e i finali. Il filo di Dulchae continua: le tre occasioni di
-  ucciderlo (`10-continuita.md`) sono ai finali, e il conto del cortile cieco non è tenuto da nessuna parte.
-- **Un allarme scriptato con le volanti fuori in M6** e **chi legge `proroga`** (M5): il copione dell'Atto II
-  non li chiede, e restano due righe di dialogo e un'ora di lavoro se serve.
-- **Una torre in cui si sale davvero** e **il tetto** come terza strada d'ingresso (§5.40): invariati.
-- **Dulchae di giorno nella folla dopo M8**: l'attore non esiste fuori dalla missione. Se l'Atto III vuole la
-  sua faccia in strada, `look: 'hero'` e `state: 'goto'` ci sono già.
+- **Act III**: M9 (Chun-sik orders food for one and speaks in the past tense: his “visit that changes” is there), M10,
+  M11, M12, R4, the eight Act III calls and the endings. Dulchae's thread continues: the three chances to kill him
+  (`10-continuita.md`) are in the endings, and the count for the dead-end yard isn't kept anywhere.
+- **A scripted alarm with squad cars outside in M6** and **something that reads `proroga`** (M5): Act II's script
+  doesn't ask for them, and they remain two lines of dialogue and an hour's work if needed.
+- **A tower you really go up** and **the roof** as a third way in (§5.40): unchanged.
+- **Dulchae by day in the crowd after M8**: the actor doesn't exist outside the mission. If Act III wants his face on
+  the street, `look: 'hero'` and `state: 'goto'` are already there.
 
-## Poggia su
+## Relies on
 
-Impianto delle missioni e fasi (§5.29) · cortili (§5.31) · 까치 (§5.32) · pedinamento (§5.33) · arresto in
-volante, che termina in `busted` (§5.35) · regia sonora dei pannelli (§5.37) · l'Atto II, prima metà (§5.40) ·
-negozi, piani e interni (§5.8) · orologio e meteo (§5.11).
+Missions and phases framework (§5.29) · yards (§5.31) · 까치 (§5.32) · tailing (§5.33) · squad-car arrest, which ends
+in `busted` (§5.35) · panel sound direction (§5.37) · Act II, first half (§5.40) · shops, floors and interiors (§5.8) ·
+clock and weather (§5.11).
