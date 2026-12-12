@@ -1,4 +1,4 @@
-// Utility matematiche condivise. Unità di mondo: pixel. 1 metro = PX_PER_M pixel.
+// Shared maths utilities. World unit: pixels. 1 metre = PX_PER_M pixels.
 export const TAU = Math.PI * 2;
 export const PX_PER_M = 12;
 // px/s -> km/h
@@ -10,14 +10,14 @@ export const invLerp = (a, b, v) => (b === a ? 0 : (v - a) / (b - a));
 export const smoothstep = (t) => t * t * (3 - 2 * t);
 export const sign = (v) => (v < 0 ? -1 : v > 0 ? 1 : 0);
 
-/** Normalizza un angolo in [-PI, PI]. */
+/** Normalises an angle to [-PI, PI]. */
 export function wrapAngle(a) {
   a = (a + Math.PI) % TAU;
   if (a < 0) a += TAU;
   return a - Math.PI;
 }
 
-/** Differenza angolare più breve da a verso b. */
+/** Shortest angular difference from a to b. */
 export function angleDiff(a, b) {
   return wrapAngle(b - a);
 }
@@ -26,14 +26,14 @@ export function angleLerp(a, b, t) {
   return a + angleDiff(a, b) * t;
 }
 
-/** Ruota a verso b di al massimo maxStep radianti. */
+/** Rotates a towards b by at most maxStep radians. */
 export function approachAngle(a, b, maxStep) {
   const d = angleDiff(a, b);
   if (Math.abs(d) <= maxStep) return b;
   return wrapAngle(a + sign(d) * maxStep);
 }
 
-/** Avvicina v a target di al massimo step. */
+/** Moves v towards target by at most step. */
 export function approach(v, target, step) {
   if (v < target) return Math.min(v + step, target);
   if (v > target) return Math.max(v - step, target);
@@ -59,8 +59,8 @@ export function pointInRect(px, py, r) {
 }
 
 /**
- * Collisione cerchio/rettangolo con vettore di uscita.
- * Restituisce {nx, ny, depth} dove (nx,ny) è la normale verso l'esterno, oppure null.
+ * Circle/rectangle collision with an exit vector.
+ * Returns {nx, ny, depth} where (nx,ny) is the outward normal, or null.
  */
 export function circleRectPush(cx, cy, r, rect) {
   const rx = rect.x, ry = rect.y, rw = rect.w, rh = rect.h;
@@ -77,7 +77,7 @@ export function circleRectPush(cx, cy, r, rect) {
     return { nx: dx / d, ny: dy / d, depth: r - d };
   }
 
-  // Centro dentro il rettangolo: esci dal lato più vicino.
+  // Centre inside the rectangle: exit from the nearest side.
   const left = cx - rx;
   const right = rx + rw - cx;
   const top = cy - ry;
@@ -89,7 +89,7 @@ export function circleRectPush(cx, cy, r, rect) {
   return { nx: 0, ny: 1, depth: bottom + r };
 }
 
-/** Distanza dal punto p al segmento ab, con parametro t di proiezione. */
+/** Distance from point p to segment ab, with projection parameter t. */
 export function pointSegment(px, py, ax, ay, bx, by) {
   const abx = bx - ax, aby = by - ay;
   const l2 = abx * abx + aby * aby;
@@ -99,13 +99,13 @@ export function pointSegment(px, py, ax, ay, bx, by) {
   return { t, x: qx, y: qy, dist: dist(px, py, qx, qy) };
 }
 
-/** Ruota un punto locale (lx,ly) di ang e lo trasla in (x,y). */
+/** Rotates a local point (lx,ly) by ang and translates it to (x,y). */
 export function rotatePoint(lx, ly, ang, x = 0, y = 0) {
   const c = Math.cos(ang), s = Math.sin(ang);
   return { x: x + lx * c - ly * s, y: y + lx * s + ly * c };
 }
 
-/** Interpolazione esponenziale indipendente dal framerate. */
+/** Framerate-independent exponential interpolation. */
 export function damp(current, target, halfLife, dt) {
   if (halfLife <= 0) return target;
   const k = Math.pow(0.5, dt / halfLife);

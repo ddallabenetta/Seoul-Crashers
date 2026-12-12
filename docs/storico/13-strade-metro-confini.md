@@ -1,38 +1,36 @@
-# Strade libere, metro viva e confini rifiniti
+# Clear roads, a living metro and refined borders
 
-> §5.24 del progetto. Rifinisce il §5.23; indice generale e mappa dei rimandi:
+> §5.24 of the project. Refines §5.23; general index and cross-reference map:
 > [HANDOFF.md](../../HANDOFF.md).
 
-### 5.24 — La geometria visibile diventa geometria di gioco
+### 5.24 — Visible geometry becomes gameplay geometry
 
-La prima metro fisica usava ingressi non solidi e li validava attorno al centro della strada:
-un totem poteva quindi coprire una corsia pur risultando lontano dall'asse. Anche alcuni
-volumi procedurali e arredi sconfinavano sull'asfalto. `roadclearance.js` introduce un unico
-test rettangolo-carreggiata basato su larghezza e segmenti attivi; i generatori lo usano alla
-fonte e `regions.reindex` resta la rete di sicurezza comune. Ogni uscita è ora un volume
-86×58 orientato sul fronte stradale, indicizzato in `solidGrid`, separato dalle altre uscite e
-accompagnato da un punto di arrivo asciutto, libero e fuori strada.
+The first physical metro used non-solid entrances and validated them around the centre of the road:
+a totem could therefore cover a lane while counting as far from the axis. Some procedural volumes and
+pieces of street furniture also spilled onto the tarmac. `roadclearance.js` introduces a single
+rectangle-versus-carriageway test based on width and active segments; the generators use it at the
+source and `regions.reindex` stays the common safety net. Every exit is now an 86×58 volume oriented to
+the street front, indexed in `solidGrid`, kept apart from the other exits and paired with an arrival
+point that is dry, clear and off the road.
 
-La stazione 1080×720 non è più vuota: dieci passeggeri seguono percorsi deterministici fra
-atrio, tornelli e banchina, mentre un negoziante resta al chiosco. Il chiosco è solido e vende
-김밥 e caffè per ₩2.500, ripristinando 22 HP e la stamina. Uscendo si torna al punto libero dal
-quale si era entrati, non al centro ormai solido della scala.
+The 1080×720 station is no longer empty: ten passengers follow deterministic paths between the
+concourse, the ticket gates and the platform, while a shopkeeper stays at the kiosk. The kiosk is solid
+and sells 김밥 and coffee for ₩2,500, restoring 22 HP and stamina. On the way out you return to the
+clear point you came in from, not to the centre of the staircase, which is now solid.
 
-Il bordo giocabile ha adesso una responsabilità condivisa. Quattro collider larghi 64 px
-impediscono a giocatore, pedoni e veicoli di abbandonare la mappa; il renderer continua fuori
-campo con mare o vegetazione, aggiunge una fascia verde e guardrail sui bordi terrestri e
-costruisce battigia, rocce e schiuma sulle coste regionali. La carta sostituisce il vecchio
-riquadro nero con una cornice geografica doppia e tacche di orientamento.
+The playable edge is now a shared responsibility. Four 64 px wide colliders stop the player,
+pedestrians and vehicles from leaving the map; the renderer carries on off-field with sea or vegetation,
+adds a green strip and guardrails on land edges, and builds a shoreline, rocks and foam on the regional
+coasts. The map replaces the old black frame with a double geographic border and orientation ticks.
 
-Con le seed correnti, dopo la validazione comune, Seoul conta 842 edifici, 1987 props, 234
-isolati, 240 negozi/658 attività e un grafo 306/479; Busan 741 edifici, 1456 props, 150 isolati,
-140 negozi/320 attività e 177/300; Jeju 377 edifici, 1376 props, 226 isolati, 129 negozi/230
-attività e 294/425. I volumi rimossi erano soltanto procedurali o arredo invadente: landmark,
-negozi e reti restano integri.
+With the current seeds, after the common validation, Seoul has 842 buildings, 1,987 props, 234 blocks,
+240 shops/658 businesses and a 306/479 graph; Busan 741 buildings, 1,456 props, 150 blocks, 140
+shops/320 businesses and 177/300; Jeju 377 buildings, 1,376 props, 226 blocks, 129 shops/230
+businesses and 294/425. The volumes removed were only procedural ones or intrusive furniture:
+landmarks, shops and networks remain intact.
 
-Verifica finale: sintassi e `git diff --check`; cinque seed ciascuna per i generatori autonomi;
-grafi connessi; generazione deterministica; zero edifici ordinari e zero props solidi sulla
-carreggiata; 30/30 ingressi solidi e fuori strada; 30/30 arrivi asciutti, liberi e fuori strada;
-quattro collider di bordo per regione. Nel browser sono stati provati ingressi a Seoul, Busan
-e Jeju, acquisto al chiosco, movimento dei passeggeri, bordo terrestre di Seoul, costa est di
-Jeju e nuova cornice della carta, senza errori console.
+Final check: syntax and `git diff --check`; five seeds each for the standalone generators; connected
+graphs; deterministic generation; zero ordinary buildings and zero solid props on the carriageway; 30/30
+solid entrances off the road; 30/30 arrivals dry, clear and off the road; four edge colliders per
+region. In the browser we tried entrances in Seoul, Busan and Jeju, buying at the kiosk, passenger
+movement, Seoul's land edge, Jeju's east coast and the new map border, with no console errors.

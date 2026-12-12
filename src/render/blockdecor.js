@@ -1,7 +1,7 @@
-// Pittura piatta degli isolati (§5.39): stagni, campi sportivi, piazzali, orti,
-// filari, recinti. Sono dati di `block.decor` (li scrive `world/blocklife.js`) e
-// finiscono **nel tile del terreno**, quindi costano una volta sola per tile e
-// zero per frame. Tutto è deterministico: il rumore viene da hash di coordinate.
+// Flat paint on the blocks (§5.39): ponds, sports pitches, forecourts, allotments,
+// tree rows, fences. They are `block.decor` data (written by `world/blocklife.js`) and
+// end up **in the terrain tile**, so they cost once per tile and
+// nothing per frame. Everything is deterministic: the noise comes from coordinate hashes.
 
 function h2(x, y) {
   let h = Math.imul(Math.round(x * 7) | 0, 374761393) ^ Math.imul(Math.round(y * 7) | 0, 668265263);
@@ -19,7 +19,7 @@ function rr(g, x, y, w, h, r) {
   g.closePath();
 }
 
-/** Contorno irregolare ma chiuso: stagni e sponde non sono ellissi perfette. */
+/** An irregular but closed outline: ponds and banks are not perfect ellipses. */
 function blob(g, cx, cy, rx, ry, seed, wob = 0.14) {
   const n = 18;
   g.beginPath();
@@ -36,7 +36,7 @@ function blob(g, cx, cy, rx, ry, seed, wob = 0.14) {
 const PAINT = {
   pond(g, d) {
     const cx = d.x + d.w / 2, cy = d.y + d.h / 2, rx = d.w / 2, ry = d.h / 2;
-    // Sponda: erba calpestata e una cornice di pietre chiare.
+    // Bank: trampled grass and a border of pale stones.
     blob(g, cx, cy, rx + 7, ry + 7, d.seed, 0.1);
     g.fillStyle = 'rgba(176,164,130,0.55)'; g.fill();
     blob(g, cx, cy, rx + 2, ry + 2, d.seed, 0.12);
@@ -53,7 +53,7 @@ const PAINT = {
       const y = d.y + d.h * (0.2 + i * 0.15);
       g.beginPath(); g.moveTo(d.x + d.w * 0.15, y); g.quadraticCurveTo(cx, y + 5, d.x + d.w * 0.85, y); g.stroke();
     }
-    // Ninfee: dischi verdi con un punto rosa, sempre dalla stessa parte.
+    // Water lilies: green discs with a pink dot, always on the same side.
     for (let i = 0; i < 7; i++) {
       const a = h2(d.seed, i + 40) * 6.28, r = 0.25 + h2(d.seed, i + 60) * 0.5;
       const lx = cx + Math.cos(a) * rx * r, ly = cy + Math.sin(a) * ry * r;
@@ -85,7 +85,7 @@ const PAINT = {
       g.strokeRect(x + 5, y + (h - bh) / 2, bw, bh);
       g.strokeRect(x + w - 5 - bw, y + (h - bh) / 2, bw, bh);
     } else {
-      // Aree dipinte sotto i canestri e arco da tre.
+      // Painted areas under the hoops and the three-point arc.
       const kh = h * 0.4, kw = Math.min(30, w * 0.2);
       g.fillStyle = 'rgba(255,255,255,0.12)';
       g.fillRect(x + 5, y + (h - kh) / 2, kw, kh); g.fillRect(x + w - 5 - kw, y + (h - kh) / 2, kw, kh);
@@ -93,7 +93,7 @@ const PAINT = {
       g.beginPath(); g.arc(x + 5, y + h / 2, h * 0.36, -1.2, 1.2); g.stroke();
       g.beginPath(); g.arc(x + w - 5, y + h / 2, h * 0.36, Math.PI - 1.2, Math.PI + 1.2); g.stroke();
     }
-    // Recinto di rete attorno al campo.
+    // Chain-link fence around the pitch.
     g.strokeStyle = 'rgba(30,36,40,0.7)'; g.lineWidth = 1.6; g.setLineDash([3, 3]);
     g.strokeRect(x - 2, y - 2, w + 4, h + 4); g.setLineDash([]);
   },
@@ -121,7 +121,7 @@ const PAINT = {
   },
 
   plots(g, d) {
-    // Orti urbani: aiuole rialzate in fila con un sentiero di terra battuta.
+    // Urban allotments: raised beds in rows with a packed-earth path.
     const { x, y, w, h } = d;
     g.fillStyle = '#7e6f4f'; g.fillRect(x, y, w, h);
     const cols = d.cols, rows = d.rows;
@@ -175,8 +175,8 @@ const PAINT = {
   },
 
   stonewall(g, d) {
-    // Muretto a secco di basalto (돌담): i campi di Jeju sono tutti chiusi da pietre
-    // nere ammassate, senza malta. Un ellisse scura ogni sette pixel lungo il bordo.
+    // Basalt dry-stone wall (돌담): Jeju's fields are all enclosed by black stones
+    // piled up without mortar. A dark ellipse every seven pixels along the edge.
     const { x, y, w, h, seed } = d;
     let i = 0;
     const stone = (px, py) => {
@@ -190,7 +190,7 @@ const PAINT = {
   },
 
   paddy(g, d) {
-    // Risaia con le piantine in file regolari sull'acqua bassa.
+    // Paddy field with the seedlings in regular rows on shallow water.
     const { x, y, w, h } = d;
     g.fillStyle = '#4c7a62'; g.fillRect(x, y, w, h);
     g.fillStyle = 'rgba(190,220,225,0.14)'; g.fillRect(x, y, w, h);
@@ -202,7 +202,7 @@ const PAINT = {
   },
 
   stripes(g, d) {
-    // Segnaletica di piazzale: fascia a righe gialle e nere, corsie di carico.
+    // Forecourt markings: a yellow-and-black striped band, loading lanes.
     const { x, y, w, h } = d;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     g.fillStyle = 'rgba(30,32,36,0.8)'; g.fillRect(x, y, w, h);
@@ -214,7 +214,7 @@ const PAINT = {
   },
 
   lane(g, d) {
-    // Corsia dipinta di giallo per i carrelli, con la freccia.
+    // A lane painted yellow for the trolleys, with its arrow.
     const { x, y, w, h } = d;
     g.strokeStyle = 'rgba(232,190,50,0.75)'; g.lineWidth = 2;
     g.setLineDash([10, 7]); g.strokeRect(x, y, w, h); g.setLineDash([]);

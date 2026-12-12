@@ -1,188 +1,164 @@
-# Il giro di arretrati
+# The backlog round
 
-> §5.12 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.12 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.12 Il giro di arretrati
+### 5.12 The backlog round
 
-Non una tappa nuova: **diciannove punti che il §6 si portava dietro da quattro fasi**, presi
-in blocco perché messi insieme cambiano il gioco più di una funzione nuova. Sono arrivati da
-tre lavorazioni parallele su file disgiunti più le cuciture fra l'una e l'altra; qui c'è il
-perché delle scelte, che è quello che serve per cambiarle.
+Not a new stage: **nineteen items that §6 had been carrying for four phases**, taken as a block because together they
+change the game more than a new feature would. They came from three parallel workstreams on separate files plus the
+seams between one and another; here is the reasoning behind the choices, which is what you need in order to change them.
 
-**La polizia ti aspetta fuori.** Era il primo punto della lista dei negozi, ed è la cosa che
-si sente di più. Entrare con quattro stelle e uscire dopo un minuto ridava la strada esattamente
-com'era. Adesso, mentre sei dentro, `police.siege` porta le unità **sulla porta** (§3): esci e
-trovi gli agenti a 70-250 px e le volanti in corsia davanti. Tre scelte reggono il pezzo: il
-ricercato resta **congelato** (la porta non diventa un nascondiglio); l'assedio muove le unità
-da sé senza far ripartire streaming, griglie e collisioni; i rinforzi arrivano più lenti che in
-strada (1,4 s contro 0,9), perché da dentro non si vede niente e riempire la strada mentre
-compri è una punizione per aver aperto un menu. **Misurato: `update` dentro un negozio resta
-0,2 ms mediani, identico a prima.** Il contrappeso è la porta sul retro, che è arrivata nello
-stesso giro (sotto): senza, l'assedio sarebbe una trappola invece che una scelta.
+**The police wait for you outside.** It was the first item on the shops list, and it's the one you feel the most.
+Going in with four stars and coming out a minute later gave you back the street exactly as it was. Now, while you're
+inside, `police.siege` brings the units **to the door** (§3): you come out and find officers at 70-250 px and squad
+cars in the lane in front. Three choices hold the piece up: the wanted level stays **frozen** (the door doesn't become a
+hiding place); the siege moves the units by itself without restarting streaming, grids and collisions; reinforcements
+arrive more slowly than on the street (1.4 s against 0.9), because from inside you can't see anything and filling the
+street while you shop is a punishment for opening a menu. **Measured: `update` inside a shop stays at a 0.2 ms median,
+the same as before.** The counterweight is the back door, which arrived in the same round (below): without it, the
+siege would be a trap rather than a choice.
 
-**Chi sbarca risale.** Dopo `deployCrew` la volante restava ferma per sempre. Ora, se ti
-allontani in auto oltre 750 px o se il contatto è perso da 5 s, gli agenti vivi **camminano**
-fino alla macchina e risalgono (misurato: 2,1 s dal richiamo alla ripartenza). Camminano e non
-spariscono sul posto perché quella è tutta la scena che si vede di questa meccanica. Se non
-risale nessuno la volante **non riparte**: una volante vuota che ti sperona è una trappola già
-pagata (§4).
+**Whoever gets out gets back in.** After `deployCrew` the squad car stayed put forever. Now, if you drive more than
+750 px away or contact has been lost for 5 s, the surviving officers **walk** back to the car and get in (measured:
+2.1 s from recall to moving off). They walk rather than vanish on the spot because that's the whole of this mechanic
+that you get to see. If nobody gets back in, the squad car **doesn't move off**: an empty squad car ramming you is a
+trap already paid for (§4).
 
-**Commissariati.** `city.stations`, quattro, calcolati come `city.hospitals` e senza consumare
-rng, sul marciapiede a **sud** mentre l'ospedale sta a nord (sullo stesso isolato restano due
-posti diversi, e due blip a due passi sulla minimappa sono un blip solo). Targa blu dipinta a
-terra, blip su minimappa e mappa piena, e le volanti nuove partono di lì quando il commissariato
-è entro 1600 px: è quello che rende credibile da dove arriva la polizia.
+**Police stations.** `city.stations`, four of them, computed like `city.hospitals` and without consuming rng, on the
+**south** pavement while the hospital is on the north (on the same block they stay two different places, and two
+blips a step apart on the minimap are one blip). A blue plate painted on the ground, a blip on the minimap and the
+full map, and new squad cars set off from there when the station is within 1,600 px: that's what makes it believable
+where the police come from.
 
-**In volo e in barca non si scappa più banalmente.** L'elicottero arriva **a tre stelle** invece
-che a cinque quando il giocatore guida un velivolo o una barca (con 6 s di memoria, o sparirebbe
-ogni volta che uno scafo tocca riva), e da tre stelle partono fino a **due motovedette** (경비정)
-dal molo più vicino. Non speronano: tengono 170-300 px e sparano, perché uno scafo che ti affonda
-in mezzo al Han è una morte senza appello e da una barca non si sbarca al largo.
+**Escaping by air or by boat is no longer trivial.** The helicopter arrives **at three stars** instead of five when the
+player is driving an aircraft or a boat (with 6 s of memory, or it would disappear every time a hull touched the
+shore), and from three stars up to **two patrol boats** (경비정) set off from the nearest pier. They don't ram: they keep
+170-300 px away and shoot, because a hull sinking you in the middle of the Han is a death with no appeal, and you can't
+get off a boat out on the water.
 
-**La SWAT tira le granate**, e le due misure che l'hanno tarata hanno cambiato il progetto due
-volte. «Una sola granata in volo» **non è** un tetto di cadenza: la miccia dura 2,2 s, e con sei
-uomini in strada diventa il periodo — ne partiva una ogni 2,5 s. E con la vecchia distanza di
-ingaggio (120-240 px) la SWAT era quasi sempre **troppo vicina** per lanciare, visto che il
-raggio dello scoppio è 155 px. Ora la SWAT tiene 190-320 px e la cadenza reale è 7,2-7,8 s.
-Effetto collaterale misurato: un giocatore **fermo allo scoperto** a cinque stelle muore in
-10-16 s invece di 8-15 (chi tiene più distanza sbaglia più colpi), mentre chi si è imboscato
-dietro un riparo adesso lo si stana. Era lo scopo.
+**SWAT throw grenades**, and the two measurements that tuned this changed the design twice. “Only one grenade in the
+air” **isn't** a rate cap: the fuse lasts 2.2 s, and with six men on the street that becomes the period — one went off
+every 2.5 s. And with the old engagement distance (120-240 px) SWAT were almost always **too close** to throw, given
+that the blast radius is 155 px. Now SWAT keep 190-320 px away and the real rate is 7.2-7.8 s. Measured side effect: a
+player **standing still in the open** at five stars dies in 10-16 s instead of 8-15 (whoever keeps more distance
+misses more shots), while whoever has holed up behind cover now gets flushed out. That was the point.
 
-**Il traffico civile buca sui chiodi.** Sei veicoli per frame a rotazione, solo entro 700 px dal
-giocatore, e testando **tre punti** lungo la carrozzeria invece del solo centro: a campionamento
-rotante una striscia larga 22 px la si attraversa in 0,09 s e il centro la salterebbe una volta
-su due. Misurato: 2 auto bucate in 40 s su 4 strisce. Occasionale, non continuo.
+**Civilian traffic gets punctured by stingers.** Six vehicles per frame in rotation, only within 700 px of the player,
+and testing **three points** along the bodywork instead of just the centre: with rotating sampling a 22 px strip is
+crossed in 0.09 s and the centre would skip it one time in two. Measured: 2 cars punctured in 40 s on 4 strips.
+Occasional, not continuous.
 
-**I pedoni si riparano dalla pioggia.** Sopra `rain 0.35`, chi **non ha l'ombrello** ed è `shy`
-(75%) si infila sotto il portone più vicino entro 340 px e ci resta al massimo 40 s; chi
-l'ombrello ce l'ha tira dritto, che è il motivo per cui se lo porta. Tutti affrettano il passo
-(×1,12: di più si legge come panico, non come pioggia). Il rientro ha una soglia **per pedone**
-più un ritardo casuale, per la stessa ragione degli ombrelli (§5.11): vederli ripartire tutti
-insieme tradirebbe l'effetto. Il tetto dei 40 s non è pigrizia — i fermi contano nel tetto dello
-streaming, e senza rotazione il marciapiede si svuota una volta sola e resta vuoto per tutto il
-temporale. Misurato: 20 al riparo su 90 pedoni sotto il temporale, 0 dopo 11 s di sereno.
+**Pedestrians shelter from the rain.** Above `rain 0.35`, whoever **has no umbrella** and is `shy` (75%) ducks under
+the nearest doorway within 340 px and stays there for 40 s at most; whoever has an umbrella carries straight on, which
+is why they carry it. Everyone quickens their pace (×1.12: any more reads as panic, not as rain). Coming back out has a
+threshold **per pedestrian** plus a random delay, for the same reason as the umbrellas (§5.11): seeing them all set off
+together would give the effect away. The 40 s cap isn't laziness — those standing still count towards the streaming
+cap, and without rotation the pavement empties once and stays empty for the whole storm. Measured: 20 sheltering out
+of 90 pedestrians in the storm, 0 after 11 s of clear sky.
 
-**La pioggia bagna anche quello che c'era già.** Spegne le pozze della molotov —
-`life × (1 + rain² × 3,6)`, al quadrato perché una pioggerella deve accorciare e un temporale
-spegnere: 9,7 s sereno · 4,6 s pioggia · **2,1 s temporale**, e la pozza fuma mentre muore.
-Lava il sangue (~14 s col temporale) ma **non le bruciature**: un cerchio di catrame bruciato
-non se ne va con l'acqua. E a piedi si slitta: spazio d'arresto da 3,8 a 6,2 px (+63%). Era
-stato provato a +89% e a schermo il passo laterale cominciava a pattinare — che è metà del
-combattimento a piedi in questa visuale. **Dentro un edificio `rain` vale 0**: il temporale di
-fuori non spegne una pozza in un 노래방.
+**The rain also soaks what was already there.** It puts out molotov puddles — `life × (1 + rain² × 3.6)`, squared
+because a drizzle should shorten them and a storm put them out: 9.7 s clear · 4.6 s rain · **2.1 s storm**, and the
+puddle smokes as it dies. It washes away blood (~14 s in a storm) but **not scorch marks**: a circle of burnt tar
+doesn't go away with water. And on foot you slip: stopping distance from 3.8 to 6.2 px (+63%). It had been tried at
++89% and on screen the sidestep started to skate — which is half of on-foot combat in this view. **Inside a building
+`rain` is 0**: the storm outside doesn't put out a puddle in a 노래방.
 
-**Il fuoco si propaga** (§3 per il meccanismo). Una molotov: picco 12-13 pozze, terza
-generazione, tutto spento da solo in 10,5 s. Quattro molotov insieme: tetto tenuto a 22, fps
-32-39, e `projectiles.count` torna a 0. **Un'auto sotto il 45% della lamiera accende l'asfalto
-sotto di sé**, ed è quello che fa attraversare al fuoco una fila di macchine in sosta invece di
-fermarsi al primo paraurti. Non attacca sull'acqua, dentro un solido né sotto `rain > 0.35`.
+**Fire spreads** (§3 for the mechanism). One molotov: a peak of 12-13 puddles, third generation, all out by itself in
+10.5 s. Four molotovs together: cap held at 22, fps 32-39, and `projectiles.count` goes back to 0. **A car below 45% of
+its bodywork sets the tarmac under it alight**, and that's what makes fire cross a row of parked cars instead of
+stopping at the first bumper. It doesn't catch on water, inside a solid or under `rain > 0.35`.
 
-**La minigun si surriscalda.** 5,8 s dal grilletto all'inceppamento (100 colpi sui 600), 4,4 s
-per ripartire: un nastro intero passa da 27 a ~53 s e vuole sei inceppamenti. Il calore sale
-**a colpi** e non a secondi di grilletto, così la taratura resta «la raffica utile» qualunque
-cadenza abbia un'arma futura, e finire le munizioni interrompe anche il surriscaldamento. Vale
-solo per le armi con `spinUp`: la SMG non si inceppa. Da inceppata le canne **rallentano**, e
-l'anello del calore nel mirino lampeggia — un rosso fisso lì si confonderebbe con l'anello dello
-spin-up pieno, che a dodici pixel di distanza vuol dire l'esatto contrario.
+**The minigun overheats.** 5.8 s from trigger to jam (100 rounds of the 600), 4.4 s to start again: a whole belt goes
+from 27 to ~53 s and takes six jams. Heat rises **per shot** and not per second of trigger, so the tuning stays “the
+useful burst” whatever rate of fire a future weapon has, and running out of ammo also cuts the overheating short. It
+only applies to weapons with `spinUp`: the SMG doesn't jam. When jammed the barrels **slow down**, and the heat ring on
+the crosshair flashes — a steady red there would be confused with the ring of a full spin-up, which twelve pixels away
+means the exact opposite.
 
-**Il mercato ha un prezzo per quartiere** (§3). La pompa costa 98.500 al porto e 188.500 a
-강남; le munizioni costano di più in campagna, dove non c'è concorrenza. Il listino lo dice
-(`시세 강남` accanto all'insegna e lo scostamento su ogni riga), perché un prezzo che cambia
-senza dirlo è un bug agli occhi di chi gioca. **Il giro compra-e-rivendi migliore rende ~700₩
-per la traversata di Seoul**, contro i 20-90k di una cassa: esiste sulla carta e non è una zecca.
+**The market has a price per neighbourhood** (§3). The pump-action costs 98,500 at the port and 188,500 in 강남; ammo
+costs more in the countryside, where there's no competition. The price list says so (`시세 강남` next to the sign and
+the difference on each row), because a price that changes without saying so is a bug in the eyes of whoever is
+playing. **The best buy-and-resell round trip earns ~₩700 for crossing Seoul**, against the 20-90k of a till: it
+exists on paper and it isn't a money printer.
 
-**Si rivendono i mezzi rubati.** `F` davanti a un 전당포 con un veicolo fermo entro 108 px —
-nove metri, cioè la carreggiata davanti alla vetrina, perché un'auto accostata ha il centro a
-mezza corsia dalla porta. Si vende **solo quello che hai guidato tu** (`v.hotwired`): senza, si
-rivenderebbe l'auto in sosta di uno sconosciuto senza toccarla. Prezzo per tipo × stato
-(`0,35 + 0,65 × hp/maxHp`: un rottame vale i pezzi) × gomme × mercato. Una volante viene
-rifiutata **con una risposta**, non col silenzio: è la prima cosa che prova chiunque.
+**Stolen vehicles can be resold.** `F` in front of a 전당포 with a vehicle stopped within 108 px — nine metres, i.e. the
+carriageway in front of the window, because a car pulled over has its centre half a lane from the door. You can sell
+**only what you've driven yourself** (`v.hotwired`): otherwise, you could resell a stranger's parked car without
+touching it. Price by type × condition (`0.35 + 0.65 × hp/maxHp`: a wreck is worth its parts) × tyres × market. A
+squad car is refused **with an answer**, not with silence: it's the first thing anyone tries.
 
-**Gli interni cambiano con l'ora.** Tre liste invece di una — `f.staff` (il ruolino,
-permanente), `f.crowd` (la folla di passaggio, rifatta a ogni arrivo su un piano), `f.kept` (i
-clienti morti, permanenti); `f.people` è la loro somma e resta quello che leggono `game.peds`,
-mischia, raggi e onde d'urto. Ricalcolare tutto rimetterebbe in piedi il commesso steso, non
-ricalcolare niente era il difetto. Un 술집 ha 5 persone alle 22 e 2 alle 3, un 사무실 è deserto
-alle 18:30, un 편의점 ha un cliente solo di notte. Il velo della luce dentro continua a non
-esserci (§3): quello che cambia è **la luce che entra dalla porta**, un fascio bianco a
-mezzogiorno e un fondo d'arancione da lampione di notte.
+**Interiors change with the hour.** Three lists instead of one — `f.staff` (the roster, permanent), `f.crowd` (the
+passing crowd, redone at every arrival on a floor), `f.kept` (dead customers, permanent); `f.people` is their sum and
+stays what `game.peds`, melee, rays and shock waves read. Recomputing everything would put the knocked-down clerk back
+on his feet, recomputing nothing was the flaw. A 술집 has 5 people at 22:00 and 2 at 03:00, a 사무실 is deserted at
+18:30, a 편의점 has a single customer at night. There's still no light veil inside (§3): what changes is **the light
+coming in through the door**, a white beam at noon and a wash of streetlamp orange at night.
 
-**Si dorme per far passare il tempo.** Su un futon di un 주택: «dormi fino alle 06:30 · 8h»,
-dissolvenza, orologio e giorno avanti, salute piena. `daycycle.advance` **fa girare** la catena
-di Markov a passi di 5 s (96 iterazioni per otto ore) invece di teletrasportare l'ora:
-svegliarsi con lo stesso temporale che c'era andando a letto vorrebbe dire che mentre dormivi
-il tempo non è passato. Due mete e non un menù di orari — all'alba o a stasera — perché la
-domanda di chi va a letto in un gioco è una sola. **Dormire non azzera il ricercato**, e sopra
-le tre stelle non si dorme affatto («con le sirene là fuori non chiudi occhio»): il letto non
-deve essere la risposta all'assedio.
+**You sleep to let time pass.** On the futon of a 주택: 'sleep until 06:30 · 8h', fade, clock and day forward, full
+health. `daycycle.advance` **runs** the Markov chain in 5 s steps (96 iterations for eight hours) instead of
+teleporting the hour: waking up to the same storm that was there when you went to bed would mean that time hadn't
+passed while you slept. Two targets and not a menu of times — dawn or this evening — because the question of whoever
+goes to bed in a game is only one. **Sleeping doesn't clear the wanted level**, and above three stars you can't sleep
+at all (“With sirens out there you can't sleep a wink”): the bed mustn't be the answer to the siege.
 
-**L'allarme silenzioso.** Una rapina con testimoni vivi fa partire un timer di 17 s; alla
-scadenza la centrale sa, e l'heat sale ancora fino alla seconda stella. Il chiamante ha un
-anello rosso che si svuota e una cornetta sopra la testa. **Un commesso già steso non chiama
-nessuno**, e chi è armato e ti sta sparando nemmeno: rapinare un 총포상 costa un conflitto a
-fuoco, rapinare un 편의점 una denuncia. Rapinare senza testimoni resta possibile ed è l'unico
-modo di farla franca.
+**The silent alarm.** A robbery with living witnesses starts a 17 s timer; when it runs out headquarters knows, and the
+heat rises further, up to the second star. The caller has a red ring that empties and a phone handset above their head.
+**A clerk already knocked down calls nobody**, and neither does someone armed who is shooting at you: robbing a 총포상
+costs a firefight, robbing a 편의점 a report. Robbing without witnesses stays possible and it's the only way to get away
+with it.
 
-**La porta sul retro.** Al piano terra, un varco di 44 px nel muro di fondo che esce dietro
-l'edificio. Sta **all'estremo** del muro e non in mezzo, perché quello è il muro dell'arredo e
-un varco al centro lo spezzerebbe in due tronconi corti (§4, la trappola dei vani scala). Il
-punto d'uscita si decide una volta sola e dev'essere libero, non in acqua, non sul bordo mappa:
-**se non c'è posto il varco non viene proprio aperto**, perché un buco nel muro che non porta da
-nessuna parte è peggio di un muro. **42 negozi su 113 (37%) ce l'hanno**; gli altri 71 hanno un
-palazzo attaccato dietro — misurato, è sempre quello il motivo, mai l'acqua o il bordo.
+**The back door.** On the ground floor, a 44 px gap in the back wall that comes out behind the building. It sits **at
+the end** of the wall and not in the middle, because that's the furniture wall and a gap in the centre would split it
+into two short stubs (§4, the stairwell trap). The exit point is decided once and must be free, not in water, not on
+the edge of the map: **if there's no room the gap isn't opened at all**, because a hole in the wall that leads nowhere
+is worse than a wall. **42 shops out of 113 (37%) have one**; the other 71 have a building attached behind — measured,
+that's always the reason, never water or the edge.
 
-**Le bande commerciano** (§3 per `canDeal`). Un 거래책 per territorio, riconoscibile a vista da
-un anello nel colore della banda e da un rombo sospeso; si tratta **solo a mani vuote e senza
-stelle**, che è la stessa soglia con cui `watchTurfs` decide se prendersela con te. Da qui in
-poi quella regola non è più solo un modo di farsi sparare: è l'unica porta d'ingresso a un
-mercato che i negozi non hanno. Quattro mestieri, quattro cose diverse — 백호파 vende armi
-sotto mercato (e anche sniper e minigun, che in vetrina non ci sono), 흑사파 esplosivi e cure,
-철마파 **compra** i mezzi pagando più del 전당포, 황소파 ricompra le armi al 56%. Le armi
-comprate da una banda finiscono **in borsa, non in mano**: senza quella riga, comprare una
-pistola dai 백호파 vorrebbe dire farsi sparare dai 백호파 mezzo secondo dopo averli pagati.
-Il contatto non è invulnerabile: stenderlo costa 18 s prima che un altro prenda il suo posto.
+**The gangs trade** (§3 for `canDeal`). One 거래책 per turf, recognisable on sight by a ring in the gang's colour and a
+floating diamond; you deal **only empty-handed and with no stars**, which is the same threshold `watchTurfs` uses to
+decide whether to go after you. From here on that rule isn't just a way to get shot: it's the only way into a market
+the shops don't have. Four trades, four different things — 백호파 sells weapons below market (including the sniper and
+minigun, which aren't in any shop window), 흑사파 explosives and healing, 철마파 **buys** vehicles paying more than the
+전당포, 황소파 buys weapons back at 56%. Weapons bought from a gang go **into the bag, not into your hand**: without
+that line, buying a pistol from the 백호파 would mean getting shot by the 백호파 half a second after paying them. The
+contact isn't invulnerable: knocking him down costs 18 s before someone else takes his place.
 
-**In campagna c'è qualcosa da raccogliere.** Le capezzagne dei campi e le teste dei moli, con
-tabelle diverse da quelle urbane (una pompa da caccia in un fienile si spiega, una minigun no)
-e una densità **un ordine di grandezza più bassa**: la campagna è vuota per progetto e deve
-restare un posto in cui si va apposta. Le raccolte passano da 36 a **43**, e adesso si controlla
-che il punto non sia murato — così si è scoperto che **la molotov garantita davanti alla
-safehouse era dentro un solido da tre fasi di sviluppo**, e non l'aveva mai raccolta nessuno.
+**There's something to pick up in the countryside.** The headlands of the fields and the ends of the piers, with
+tables different from the urban ones (a hunting pump-action in a barn makes sense, a minigun doesn't) and a density
+**an order of magnitude lower**: the countryside is empty by design and must stay a place you go to on purpose.
+Pickups go from 36 to **43**, and now the spot is checked not to be walled in — which is how it was discovered that
+**the guaranteed molotov in front of the safehouse had been inside a solid for three development phases**, and nobody
+had ever picked it up.
 
-**Il ciclo del semaforo, finalmente misurato — e lasciato dov'era.** `SIGNAL_CYCLE` valeva
-15,5 s «dai tempi in cui nessuno si fermava» (§6, vecchia edizione), e non era mai stato
-provato con le code vere che il §5.10 ha introdotto. C'era anche un difetto silenzioso: le
-fasi erano tre numeri scritti a mano che con `SIGNAL_CYCLE` non c'entravano niente, quindi
-cambiarlo **non cambiava il verde**. Adesso è una manopola sola — il giallo è un intervallo di
-sicurezza e resta fisso a 1 s, il verde si prende quello che avanza — e si può misurare per
-davvero con `traffic-census.scene` (170 s su cinque zone, un albero per configurazione, in fila):
+**The traffic light cycle, finally measured — and left where it was.** `SIGNAL_CYCLE` was 15.5 s “from the days when
+nobody stopped” (§6, old edition), and had never been tested with the real queues that §5.10 introduced. There was
+also a silent flaw: the phases were three hand-written numbers that had nothing to do with `SIGNAL_CYCLE`, so changing
+it **didn't change the green**. Now it's a single knob — amber is a safety interval and stays fixed at 1 s, green takes
+whatever is left — and it can really be measured with `traffic-census.scene` (170 s over five areas, one tree per
+configuration, in a row):
 
-| ciclo | urti al minuto | flusso mediano (px/min) | veicoli praticamente fermi |
+| cycle | bumps per minute | median flow (px/min) | vehicles practically stationary |
 | --- | --- | --- | --- |
-| 12 s | 36,0 | 4323 | 4 su 172 |
-| 12 s, **seconda esecuzione** | 33,5 | 4035 | 8 su 184 |
-| 15,5 s (quello di prima) | 38,5 | 3926 | 8 su 183 |
-| 19 s | 34,2 | 3084 (**−21%**) | 23 su 179 |
+| 12 s | 36.0 | 4,323 | 4 of 172 |
+| 12 s, **second run** | 33.5 | 4,035 | 8 of 184 |
+| 15.5 s (the previous one) | 38.5 | 3,926 | 8 of 183 |
+| 19 s | 34.2 | 3,084 (**−21%**) | 23 of 179 |
 
-**Il ciclo lungo è fuori discussione**: un quinto del flusso in meno e tre volte i fermi, perché
-con 8,5 s di verde per asse la coda formata sul rosso non si smaltisce in un ciclo solo. Ma
-**fra 12 e 15,5 non c'è differenza**, e la riga che lo dimostra è la seconda: due esecuzioni
-della *stessa* configurazione si scostano del 7% sul flusso e del doppio sui fermi, cioè più
-di quanto separi 12 da 15,5. La prima misura da sola (+10% e metà dei fermi) sembrava un
-risultato; è rumore, ed è esattamente il caso contro cui §5.10 mette in guardia — «una
-differenza del 10% non significa niente». **Il valore resta 15,5.** Quello che si porta a casa
-è che adesso la manopola funziona, che il verso lungo è già stato provato e non conviene, e che
-**il rumore di questa scena a configurazione ferma vale ~7%**: chi misura la prossima modifica
-alla guida sa sotto quale soglia non deve credersi.
+**The long cycle is out of the question**: a fifth less flow and three times as many stationary, because with 8.5 s of
+green per axis the queue formed on red doesn't clear in a single cycle. But **between 12 and 15.5 there's no
+difference**, and the row that proves it is the second: two runs of the *same* configuration differ by 7% on flow and
+by double on stationary vehicles, i.e. more than what separates 12 from 15.5. The first measurement alone (+10% and
+half the stationary vehicles) looked like a result; it's noise, and it's exactly the case §5.10 warns against — “a 10%
+difference means nothing”. **The value stays 15.5.** What you take home is that the knob now works, that the long
+direction has already been tried and isn't worth it, and that **the noise of this scene with a fixed configuration is
+~7%**: whoever measures the next change to driving knows below which threshold not to believe themselves.
 
-**Cuciture.** Cinque pezzi stavano a cavallo di file diversi e sono stati collegati a parte:
-l'anello del calore nel mirino; il peso proprio di un esplosivo nel ricercato (`blast` 6, cioè
-il doppio di uno sparo — due granate in strada fanno una stella); `fx.update(dt, game)`, che
-riporta la sbiadita del sangue dentro `Fx` invece di farla chiamare a `projectiles` solo per
-via della firma; lo stallo di sosta liberato quando un'auto affonda; la targa a terra del
-commissariato.
+**Seams.** Five pieces straddled different files and were wired up separately: the heat ring on the crosshair; an
+explosive's own weight in the wanted level (`blast` 6, i.e. twice a shot — two grenades on the street make a star);
+`fx.update(dt, game)`, which brings blood fading back inside `Fx` instead of having `projectiles` call it only because
+of the signature; the parking bay freed when a car sinks; the police station's ground plate.
 
-**Costo, misurato.** fps nella solita banda del container (43-58 a riposo, 32-39 con un incendio
-da 22 pozze), `update` in strada da 1,0 a 0,9-1,0 ms mediani, `update` dentro un negozio
-invariato a 0,2 ms. `city.stats` **identico** (`buildings 418, props 1299, blocks 122, nodes 196,
-edges 279, doglegs 4, stairs 3`): niente di tutto questo ha spostato una `rng` in generazione.
+**Cost, measured.** fps in the container's usual band (43-58 at rest, 32-39 with a 22-puddle fire), `update` on the
+street from 1.0 to 0.9-1.0 ms median, `update` inside a shop unchanged at 0.2 ms. `city.stats` **identical**
+(`buildings 418, props 1299, blocks 122, nodes 196, edges 279, doglegs 4, stairs 3`): none of this moved an `rng` call
+in generation.

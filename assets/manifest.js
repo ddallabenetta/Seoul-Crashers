@@ -1,9 +1,9 @@
-// Asset disegnati fuori dal gioco (rework grafico). `key` è il prefisso della chiave
-// di cache dello sprite che sostituiscono (vedi src/render/assets.js); `src` è
-// relativo a questa cartella; `paint` è la vernice in grigio che il gioco tinge con
-// il colore della carrozzeria. Una voce tolta di qui fa tornare il procedurale.
+// Assets drawn outside the game (graphics rework). `key` is the prefix of the cache
+// key of the sprite they replace (see src/render/assets.js); `src` is
+// relative to this folder; `paint` is the grey paint the game tints with
+// the body colour. An entry removed from here brings the procedural version back.
 export const ASSETS = [
-  // R1 — veicoli (Flux 3.1, carrozzeria generata verde lime e separata da asset-cut.py --paint)
+  // R1 — vehicles (Flux 3.1, body generated lime green and separated by asset-cut.py --paint)
   { key: 'veh:hatch:', src: 'veicoli/hatch.png', paint: 'veicoli/hatch.paint.png' },
   { key: 'veh:sedan:', src: 'veicoli/sedan.png', paint: 'veicoli/sedan.paint.png' },
   { key: 'veh:taxi:', src: 'veicoli/taxi.png', paint: 'veicoli/taxi.paint.png' },
@@ -21,8 +21,8 @@ export const ASSETS = [
   { key: 'veh:boat:', src: 'veicoli/boat.png', paint: 'veicoli/boat.paint.png' },
   { key: 'veh:ferry:', src: 'veicoli/ferry.png', paint: 'veicoli/ferry.paint.png' },
   { key: 'veh:patrol:', src: 'veicoli/patrol.png', paint: 'veicoli/patrol.paint.png' },
-  // R3 — arredo (Flux 3.1). Le varianti di tinta che cambiano forma (alberi, cespugli,
-  // frutteti, balle) hanno un PNG ciascuna; bancarella e ombrellone usano la vernice.
+  // R3 — street furniture (Flux 3.1). Tint variants that change shape (trees, bushes,
+  // orchards, bales) have a PNG each; the market stall and the parasol use the paint.
   { key: 'prop:tree:0:', src: 'arredo/tree0.png', shadow: true },
   { key: 'prop:tree:1:', src: 'arredo/tree1.png', shadow: true },
   { key: 'prop:tree:2:', src: 'arredo/tree2.png', shadow: true },
@@ -67,21 +67,21 @@ export const ASSETS = [
   { key: 'prop:slide:', src: 'arredo/slide.png', shadow: true },
   { key: 'prop:seesaw:', src: 'arredo/seesaw.png', shadow: true },
   { key: 'prop:hoop:', src: 'arredo/hoop.png', shadow: true },
-  // R4 — terreno: mappe di dettaglio grigie, fuse in overlay da ground.js (`detail`)
+  // R4 — terrain: grey detail maps, blended as an overlay by ground.js (`detail`)
   { key: 'tex:asfalto', src: 'terreno/asfalto.png' },
   { key: 'tex:marciapiede', src: 'terreno/marciapiede.png' },
   { key: 'tex:erba', src: 'terreno/erba.png' },
   { key: 'tex:terra', src: 'terreno/terra.png' },
   { key: 'tex:cemento', src: 'terreno/cemento.png' },
   { key: 'tex:acqua', src: 'terreno/acqua.png' },
-  // R4b: tetti e facciate, pavimenti degli interni, massicciata della metro.
+  // R4b: roofs and facades, interior floors, metro track ballast.
   { key: 'tex:tetto', src: 'edifici/tetto.png' },
   { key: 'tex:sporco', src: 'edifici/sporco.png' },
   { key: 'tex:parquet', src: 'interni/parquet.png' },
   { key: 'tex:terrazzo', src: 'interni/terrazzo.png' },
   { key: 'tex:moquette', src: 'interni/moquette.png' },
   { key: 'tex:ghiaia', src: 'interni/ghiaia.png' },
-  // R4c: piani dei mobili di interni e metro, visti dall'alto. I fianchi li estrude il codice.
+  // R4c: tops of interior and metro furniture, seen from above. The code extrudes the sides.
   { key: 'furni:shelf', src: 'interni/mobili/shelf.png' },
   { key: 'furni:rail', src: 'interni/mobili/rail.png' },
   { key: 'furni:kitchen', src: 'interni/mobili/kitchen.png' },
@@ -103,8 +103,8 @@ export const ASSETS = [
   { key: 'furni:chair', src: 'interni/mobili/chair.png' },
   { key: 'furni:stool', src: 'interni/mobili/stool.png' },
   { key: 'furni:tv', src: 'interni/mobili/tv.png' },
-  // R5 — pedoni (Flux 3.1, gambe ridisegnate con Nano Banana 3): due pose del passo per tipo, giacca verde lime tinta col
-  // colore del cappotto. Vedi WALK_CYCLE in sprites.js.
+  // R5 — pedestrians (Flux 3.1, legs redrawn with Nano Banana 3): two walking poses per type, lime-green jacket tinted with the
+  // coat colour. See WALK_CYCLE in sprites.js.
   { key: 'pedframe:civil:0', src: 'pedoni/civil0.png', paint: 'pedoni/civil0.paint.png' },
   { key: 'pedframe:civil:1', src: 'pedoni/civil1.png', paint: 'pedoni/civil1.paint.png' },
   { key: 'pedframe:office:0', src: 'pedoni/office0.png', paint: 'pedoni/office0.paint.png' },
@@ -121,7 +121,7 @@ export const ASSETS = [
   { key: 'pedframe:cop:1', src: 'pedoni/cop1.png', paint: 'pedoni/cop1.paint.png' },
   { key: 'pedframe:swat:0', src: 'pedoni/swat0.png', paint: 'pedoni/swat0.paint.png' },
   { key: 'pedframe:swat:1', src: 'pedoni/swat1.png', paint: 'pedoni/swat1.paint.png' },
-  // Protagonista: il bomber verde è la vernice, tinta col colore di HERO_OUTFITS.
+  // Protagonist: the green bomber jacket is the paint, tinted with the HERO_OUTFITS colour.
   { key: 'pedframe:hero-walk:0', src: 'pedoni/hero-walk0.png', paint: 'pedoni/hero-walk0.paint.png' },
   { key: 'pedframe:hero-walk:1', src: 'pedoni/hero-walk1.png', paint: 'pedoni/hero-walk1.paint.png' },
   { key: 'pedframe:hero-aim:0', src: 'pedoni/hero-aim0.png', paint: 'pedoni/hero-aim0.paint.png' },
@@ -130,8 +130,8 @@ export const ASSETS = [
   { key: 'pedframe:hero-cuffed:1', src: 'pedoni/hero-cuffed1.png', paint: 'pedoni/hero-cuffed1.paint.png' },
   { key: 'pedframe:hero-pocket:0', src: 'pedoni/hero-pocket0.png', paint: 'pedoni/hero-pocket0.paint.png' },
   { key: 'pedframe:hero-pocket:1', src: 'pedoni/hero-pocket1.png', paint: 'pedoni/hero-pocket1.paint.png' },
-  // R3b — armi e raccoglibili (Flux 3.1), di profilo come stanno appoggiate a terra.
-  // Lo stesso PNG fa il raccoglibile, l'icona della barra armi, l'arma in mano e quella in volo.
+  // R3b — weapons and pickups (Flux 3.1), in profile as they lie on the ground.
+  // The same PNG serves as the pickup, the weapon bar icon, the weapon in hand and the one in flight.
   { key: 'item:fists', src: 'oggetti/fists.png' },
   { key: 'item:pistol', src: 'oggetti/pistol.png' },
   { key: 'item:smg', src: 'oggetti/smg.png' },
@@ -146,9 +146,9 @@ export const ASSETS = [
   { key: 'item:mine', src: 'oggetti/mine.png' },
   { key: 'item:ammo', src: 'oggetti/ammo.png' },
   { key: 'item:health', src: 'oggetti/health.png' },
-  // R3b: il logo del menu iniziale.
+  // R3b: the start menu logo.
   { key: 'ui:logo', src: 'ui/logo.png' },
-  // R2: il cast dei pannelli, una figura per posa e una testa per umore (cast-cut.py).
+  // R2: the panel cast, one figure per pose and one head per mood (cast-cut.py).
   { key: 'cast:bambino:head-fermo', src: 'cast/bambino.head-fermo.png' },
   { key: 'cast:bambino:seat', src: 'cast/bambino.seat.png' },
   { key: 'cast:bambino:stand', src: 'cast/bambino.stand.png' },

@@ -1,6 +1,6 @@
-// Metropolitana fisica: in strada si entra da una scala riconoscibile, dentro si
-// cammina davvero fra atrio, tornelli e banchina. Il pannello delle destinazioni
-// compare soltanto davanti alle porte del treno, non al bordo del marciapiede.
+// Physical metro: from the street you enter by a recognisable stairway, and inside you
+// actually walk through concourse, ticket gates and platform. The destination panel
+// only appears in front of the train doors, not at the platform edge.
 import { dist, clamp, damp, approachAngle, circleRectPush } from '../core/math.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { Rng } from '../core/rng.js';
@@ -13,10 +13,10 @@ const ACTION_REACH = 48;
 const WALL = 18;
 const KIOSK_PRICE = 2500;
 
-// Il servizio che collega due aree. Da quando la mappa è unica il treno non è
-// più l'unico modo di arrivarci — si può guidare fino a Busan e volare o
-// navigare fino a Jeju — ma resta il più rapido, e va detto quale mezzo è.
-const AREA_SERVICE = { seoul: 'KTX', busan: 'KTX', jeju: 'Volo · traghetto' };
+// The service linking two areas. Since the map became a single one the train is no
+// longer the only way to get there — you can drive to Busan and fly or
+// sail to Jeju — but it is still the fastest, and it must say which kind of transport it is.
+const AREA_SERVICE = { seoul: 'KTX', busan: 'KTX', jeju: 'Flight · ferry' };
 
 function solid(x, y, w, h, type, extra = {}) {
   return { x, y, w, h, type, solid: true, z: extra.z ?? 28, ...extra };
@@ -60,7 +60,7 @@ function buildPeople(station) {
   return people;
 }
 
-/** Una stazione completa e giocabile, abbastanza larga da avere atrio e banchina. */
+/** A complete, playable station, wide enough to have a concourse and a platform. */
 function buildStationFloor(station) {
   const w = 1080;
   const h = 720;
@@ -69,10 +69,10 @@ function buildStationFloor(station) {
     solid(0, h - WALL, w, WALL, 'wall', { z: 58 }),
     solid(0, 0, WALL, h, 'wall', { z: 58 }),
     solid(w - WALL, 0, WALL, h, 'wall', { z: 58 }),
-    // Locali tecnici: spezzano l'atrio e rendono la pianta una stazione, non un hangar.
+    // Plant rooms: they break up the concourse and make the plan a station, not a hangar.
     solid(24, 244, 190, 122, 'service', { z: 42 }),
     solid(866, 244, 190, 122, 'service', { z: 42 }),
-    // Il parapetto separa la banchina dai binari. Le porte del treno si usano dal lato sicuro.
+    // The railing separates the platform from the tracks. The train doors are used from the safe side.
     solid(18, 544, 1044, 14, 'platformEdge', { z: 16 }),
   ];
   const kioskFixture = solid(52, 76, 164, 106, 'shopKiosk', { z: 46 });
@@ -85,9 +85,9 @@ function buildStationFloor(station) {
     solid(782, 96, 48, 72, 'ticketMachine', { z: 48 }),
     solid(250, 414, 126, 24, 'bench', { z: 20 }),
     solid(704, 414, 126, 24, 'bench', { z: 20 }),
-    // Il pilastro dell'atrio resta fuori dall'asse scala-banchina: il punto di
-    // ingresso deve essere libero già al primo frame, non corretto a spinta dal
-    // risolutore delle collisioni.
+    // The concourse pillar stays off the stairway-platform axis: the entry
+    // point must be clear from the first frame, not pushed into place by the
+    // collision solver.
     solid(400, 112, 34, 34, 'pillar', { z: 62 }),
     solid(523, 386, 34, 34, 'pillar', { z: 62 }),
     kioskFixture,
@@ -104,7 +104,7 @@ function buildStationFloor(station) {
     platform: { x: 540, y: 486 },
     trainDoor: { x: 540, y: 506 },
     kiosk: { x: 242, y: 132, price: KIOSK_PRICE, fixture: kioskFixture },
-    biz: { id: 'metro', hangul: '지하철', label: 'metropolitana', pal },
+    biz: { id: 'metro', hangul: '지하철', label: 'subway', pal },
     label: `${station.hangul} ${station.name}`,
     station,
   };
@@ -149,24 +149,24 @@ export class MetroSystem {
     if (this.open) return null;
     if (!this.inside) {
       const s = this.nearestEntrance(game);
-      return s ? `E  —  scendi in metro · ${s.hangul} ${s.name}` : null;
+      return s ? `E  —  take the subway · ${s.hangul} ${s.name}` : null;
     }
     if (dist(game.player.x, game.player.y, this.floor.exit.x, this.floor.exit.y) < ACTION_REACH) {
-      return 'E  —  risali in strada';
+      return 'E  —  back up to the street';
     }
     if (dist(game.player.x, game.player.y, this.floor.trainDoor.x, this.floor.trainDoor.y) < ACTION_REACH + 14) {
-      return 'E  —  consulta le destinazioni e sali sul treno';
+      return 'E  —  check destinations and board the train';
     }
     if (dist(game.player.x, game.player.y, this.floor.kiosk.x, this.floor.kiosk.y) < ACTION_REACH + 10) {
-      return 'E  —  compra 김밥 e caffè · ₩2.500';
+      return 'E  —  buy 김밥 and coffee · ₩2,500';
     }
-    return 'Attraversa i tornelli e raggiungi la banchina';
+    return 'Go through the turnstiles to the platform';
   }
 
   buildOptions(game) {
-    // Una rete sola, ordinata per area: prima le fermate della città in cui si
-    // è, poi quelle delle altre due. Il servizio interurbano non cambia mondo —
-    // cambia soltanto capolinea — ma resta la via rapida fra le tre città.
+    // A single network, sorted by area: first the stops of the city you are
+    // in, then those of the other two. The intercity service doesn't change world —
+    // it only changes terminus — but it remains the quick route between the three cities.
     const hereId = this.station?.region
       || game.areaAt?.(game.player.x, game.player.y)?.id
       || 'seoul';
@@ -179,14 +179,14 @@ export class MetroSystem {
         station: s.id,
         title: `${s.hangul}  ${s.name}`,
         detail: s.region === hereId
-          ? `Metro ${(s.lines || []).join(' · ')}`
+          ? `Subway ${(s.lines || []).join(' · ')}`
           : `${s.regionHangul || ''} ${s.regionName || ''} · ${AREA_SERVICE[s.region] || 'KTX'}`.trim(),
       }));
   }
 
   enterStation(game, station) {
     if (game.wanted?.level > 0) {
-      game.hud.toast('Con la polizia addosso i tornelli restano chiusi', 2.2);
+      game.hud.toast('With the police on you, the turnstiles stay shut', 2.2);
       game.audio?.ui('deny');
       return false;
     }
@@ -195,8 +195,8 @@ export class MetroSystem {
     this.station = station;
     this.insideT = 0;
     this.dwelled = false;
-    // Con l'accesso solido il centro della scala non è più un punto valido in
-    // cui riapparire: conserviamo il punto reale dal quale il giocatore entra.
+    // With a solid entrance the centre of the stairway is no longer a valid point
+    // to reappear at: we keep the actual point the player entered from.
     this.outside = { x: pl.x, y: pl.y, angle: pl.angle };
     this.floor = buildStationFloor(station);
     this.inside = true;
@@ -217,9 +217,9 @@ export class MetroSystem {
     game.audio?.ui('open');
     game.hud.showVenue(this.floor);
     game.stats.visits = (game.stats.visits || 0) + 1;
-    // Per 까치: «prima volta che si prende la metro» (chiamata 13).
-    // Quante volte si è scesi: «prima volta che si prende la metro» è una cosa che il salvataggio
-    // sa (`stats` ci passa intero), e 까치 lo legge prima di scendere (chiamata 13).
+    // For 까치: “first time taking the metro” (call 13).
+    // How many times you have got off: “first time taking the metro” is something the save
+    // knows (`stats` passes through it whole), and 까치 reads it before you get off (call 13).
     game.stats.metro = (game.stats.metro || 0) + 1;
     game.emit('metroEnter', station);
     return true;
@@ -241,18 +241,18 @@ export class MetroSystem {
   buyAtKiosk(game) {
     const pl = game.player;
     if (pl.money < KIOSK_PRICE) {
-      game.hud.toast('편의점 — ti mancano i won per 김밥 e caffè', 2.2);
+      game.hud.toast('편의점 — not enough won for 김밥 and coffee', 2.2);
       game.audio?.ui('deny');
       return;
     }
     pl.money -= KIOSK_PRICE;
     pl.heal(22);
     pl.stamina = 1;
-    game.hud.toast('편의점 — 김밥 e caffè · ₩2.500', 2.2);
+    game.hud.toast('편의점 — 김밥 and coffee · ₩2,500', 2.2);
     game.audio?.ui('ok');
   }
 
-  /** Folla leggera da interno: segue percorsi fra atrio, tornelli e banchina. */
+  /** Light indoor crowd: follows routes between concourse, ticket gates and platform. */
   updatePeople(dt, game) {
     const people = this.floor?.people || [];
     const grid = this.floor?.grid;
@@ -343,7 +343,7 @@ export class MetroSystem {
 
     if (!this.open) {
       this.updatePeople(dt, game);
-      // Sette secondi in stazione: lo dice a chi ascolta (`metroDwell`), una volta per discesa.
+      // Seven seconds in the station: it tells listeners (`metroDwell`), once per alighting.
       this.insideT += dt;
       if (!this.dwelled && this.insideT >= 7) {
         this.dwelled = true;
@@ -417,10 +417,10 @@ export class MetroSystem {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#eef5ff';
     ctx.font = `${L.compact ? '800 18px' : '800 27px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
-    ctx.fillText(ellipsisText(ctx, '승강장 · PROSSIMO TRENO', pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 30 : 42), pw - 54);
+    ctx.fillText(ellipsisText(ctx, '승강장 · NEXT TRAIN', pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 30 : 42), pw - 54);
     ctx.fillStyle = '#64c7ff';
     ctx.font = `${L.compact ? '600 10px' : '600 13px'} system-ui, sans-serif`;
-    ctx.fillText(ellipsisText(ctx, `Banchina: ${this.station?.hangul || ''} ${this.station?.name || ''}`, pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 52 : 66), pw - 54);
+    ctx.fillText(ellipsisText(ctx, `Platform: ${this.station?.hangul || ''} ${this.station?.name || ''}`, pw - 54), x + (L.compact ? 18 : 30), y + (L.compact ? 52 : 66), pw - 54);
 
     const columns = L.compact ? (this.options.length > 4 ? 2 : 1) : (this.options.length > 9 ? 2 : 1);
     const allRows = Math.ceil(this.options.length / columns);
@@ -465,8 +465,8 @@ export class MetroSystem {
     ctx.fillStyle = 'rgba(235,241,250,0.48)';
     ctx.font = `${L.compact ? '500 10px' : '500 12px'} system-ui, sans-serif`;
     const footer = L.controls
-      ? 'su/giù · conferma per salire · indietro resta in banchina'
-      : 'W/S o frecce: scegli · E/Invio: sali · ESC: resta in banchina';
+      ? 'up/down · confirm to board · back to stay on the platform'
+      : 'W/S or arrows: choose · E/Enter: board · ESC: stay on the platform';
     ctx.fillText(ellipsisText(ctx, footer, pw - 54), x + (L.compact ? 18 : 30), y + ph - (L.compact ? 12 : 24), pw - 54);
     ctx.restore();
   }

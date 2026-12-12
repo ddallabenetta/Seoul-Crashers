@@ -1,27 +1,27 @@
-// Censimento dell'audio delle armi (rework audio A3): ogni colpo suonato da solo e
-// misurato sul master, **picco e rms sui primi 300 ms**. Il picco da solo inganna:
-// un colpo registrato ha molta più massa sotto il picco di uno schiocco a rumore,
-// e a parità di picco si sente più forte.
+// Census of weapon audio (audio rework A3): each shot played on its own and
+// measured on the master, **peak and rms over the first 300 ms**. Peak alone is misleading:
+// a recorded shot has much more mass under its peak than a noise crack,
+// and at equal peak it sounds louder.
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/armi-census.scene
 //
-// Con --procedurale misura il ripiego: le due corse si leggono affiancate.
-// `lontano` è lo stesso colpo sparato da un PNG a 700 px: deve calare e incupirsi,
-// non sparire. `raffica` è un secondo di fuoco continuo (SMG, fucile, minigun).
+// With --procedurale it measures the fallback: the two runs are read side by side.
+// `lontano` is the same shot fired by an NPC at 700 px: it must drop and darken,
+// not disappear. `raffica` is a second of continuous fire (SMG, rifle, minigun).
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
 await A.samples.loading;
-if (!A.ready) return { errore: 'contesto audio non partito' };
+if (!A.ready) return { errore: 'audio context not started' };
 const ctx = A.ctx;
 const an = ctx.createAnalyser();
 an.fftSize = 2048;
 A.master.connect(an);
 const buf = new Float32Array(2048);
-// Il fondo della città sporca le misure dei colpi piccoli: si spegne. La minigun
-// coi campioni è un letto, e resta.
+// The city's background muddies the measurements of small shots: it's switched off. The minigun
+// with samples is a bed, and stays.
 for (const b of A._bedList) if (b !== A.beds.mini) b.node.disconnect();
 await wait(0.5);
 
@@ -53,7 +53,7 @@ for (const id of ['pistol', 'shotgun', 'smg', 'rifle', 'sniper']) {
   out.lontano[id] = await meas(() => A.shot(W[id], cx + 700, cy, false), 1.2, 0.8);
   await wait(0.4);
 }
-// Raffiche: un colpo ogni `rate`, per un secondo, come fa il grilletto tenuto.
+// Bursts: one shot every `rate`, for a second, as a held trigger does.
 const burst = (id) => () => {
   const spec = W[id];
   let k = 0;
@@ -78,8 +78,8 @@ out.altro.lancio = await meas(() => A.throwItem(cx, cy), 0.6);
 out.altro.a_vuoto = await meas(() => A.dryFire(cx, cy), 0.4, 0.2);
 out.altro.cambio_arma = await meas(() => A.weaponSwitch(), 0.4, 0.2);
 
-// Letti: il fuoco di una pozza a 60 px e le canne della minigun a mezzo giro e a
-// giro pieno, misurati sul nodo del letto (scollegato dal master, sopra).
+// Beds: the fire of a puddle at 60 px and the minigun barrels at half and
+// full spin, measured on the bed's node (disconnected from the master, above).
 const bedRms = async (bed, secs = 1) => {
   const a = ctx.createAnalyser();
   a.fftSize = 2048;

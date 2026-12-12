@@ -1,120 +1,109 @@
-# Fase 3 — il tempo passa: ciclo giorno-notte e meteo
+# Phase 3 — time passes: day-night cycle and weather
 
-> §5.11 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.11 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.11 Fase 3, terza tappa — il tempo passa
+### 5.11 Phase 3, third stage — time passes
 
-Seoul ha un orologio, quattro condizioni di tempo e dei negozi che chiudono. Tutto nasce da un
-modulo solo, `world/daycycle.js`, che è l'unica fonte di verità su che ora è e che tempo fa:
-scena, HUD, negozi, polizia e traffico leggono di lì e non tengono stato proprio.
+Seoul has a clock, four weather conditions and shops that close. It all comes from a single module,
+`world/daycycle.js`, which is the single source of truth on what time it is and what the weather is: scene, HUD,
+shops, police and traffic read from there and keep no state of their own.
 
-Le scelte di design prese qui — cambiare costa poco, i punti sono tutti indicati:
+The design choices made here — changing them is cheap, and every place is pointed out:
 
-- **Un giro dura 24 minuti reali**, cioè un minuto di orologio al secondo (`DAY_SECONDS`). È la
-  scala di GTA III, ed è il compromesso che regge: più lento e in una partita non si vede mai
-  la notte, più veloce e il cielo lampeggia. Si comincia alle 8:24 del mattino.
-- **L'orologio è l'unico sistema che gira anche dentro un negozio.** Tutto il resto è fermo per
-  progetto (§5.8), ma un orologio che si ferma è un orologio a cui il giocatore smette di
-  credere, e restare al riparo aspettando che faccia giorno deve poter funzionare.
-- **La luce è un velo a schermo intero, non un motore** (§3). L'alternativa — illuminare i tile
-  del terreno — vorrebbe dire buttare la cache a ogni minuto di orologio: la si è scartata
-  prima di provarla, e non è una perdita, perché la parallasse di questo gioco non ha normali
-  su cui far cadere una luce vera.
-- **Il colore del cielo è una tabella, non una formula** (`KEYS`). Il blu della notte fonda, il
-  viola dell'alba e l'arancio del tramonto sono scelte: in tabella si cambiano guardando il
-  gioco, in una sinusoide si cambiano rifacendo i conti. Un giro completo si legge con
-  `daylight-sweep.scene` (§9).
-- **Le ombre girano col sole, il rilievo no** (§3). Ombre lunghe e radenti all'alba e al
-  tramonto, corte a mezzogiorno, quasi nulle di notte; l'hillshade del terreno resta fermo
-  perché è lettura del rilievo e non ora del giorno. È la stessa scelta consapevole del
-  «terreno disegnato in pianta».
-- **Le finestre si accendono.** Ogni facciata ha un secondo strato di texture
-  (`facades.facadeLights`) disegnato in `lighter` con l'intensità della sera: giallo caldo per
-  le case, bianco freddo per gli uffici, piani interi per i grattacieli di vetro, la corona
-  della N Seoul Tower, e le serre della campagna che di notte diventano lanterne. Senza, un
-  palazzo di notte è una sagoma nera.
-- **Quattro condizioni di tempo, legate in catena** (§3): sereno · nuvoloso · pioggia ·
-  temporale. Durano da 2 a 22 ore di gioco, la transizione è di 25 s.
-- **La pioggia si sente al volante.** Grip laterale −17% e frenata −14% sul bagnato, e
-  l'asfalto **si asciuga piano** dopo che ha smesso (i riflessi e la scarsa aderenza restano un
-  po'). I numeri sono volutamente modesti: il traffico civile frena a distanze tarate a secco
-  (§5.10) e non sa che piove — raddoppiare lo spazio di frenata rimetterebbe in strada i
-  tamponamenti che sono costati una sessione intera. Misurato, sotto: non li rimette.
-- **Di notte e sotto l'acqua la polizia vede meno lontano** (`police.visionScale`, fino a
-  −26% al buio e −20% sotto il temporale, cumulativi). È quello che dà un senso di *gioco* al
-  ciclo: seminare una caccia di notte con la pioggia è davvero più facile. Il riflettore
-  dell'elicottero resta assoluto — è fatto apposta per vedere di notte.
-- **La città si popola per fascia oraria.** `dayCycle.trafficScale`/`pedScale` scrivono in
-  `game.trafficScale`/`pedScale`, che traffico e pedoni già leggevano: ora di punta la sera
-  (×1.15), notte fonda deserta (×0.34 il traffico, ×0.2 i pedoni), e sotto l'acqua i
-  marciapiedi si svuotano molto più delle strade (−55% contro −18%).
-- **Gli ombrelli.** In una visuale dall'alto un passante sotto l'acqua *è* un ombrello: 62% dei
-  pedoni ne ha uno, deciso alla nascita e non quando comincia a piovere (vederli comparire
-  tutti insieme tradirebbe che sono un effetto). Poliziotti, ostili, guardie di un territorio e
-  chi è in panico non ce l'hanno aperto.
-- **I locali hanno un orario.** 편의점 e 병원 ventiquattr'ore (il secondo è anche il punto di
-  risveglio dopo la morte: chiuderlo chiuderebbe la partita), negozi di giorno, 술집 · 노래방 ·
-  피시방 · 당구장 di sera e notte. Fuori orario la porta non si apre e il cartello dice a che
-  ora riapre. **La porta segue il palazzo, non il negozio**: la scala è in comune, quindi se il
-  piano terra è chiuso ma sopra c'è un 당구장 aperto si entra lo stesso, e il piano chiuso si
-  attraversa al buio e vuoto — una porta che non si apre senza nemmeno una serratura da
-  guardare è una parete invisibile, una sala buia si spiega da sola.
-- **Un locale chiuso non ha cassa e non ha listino.** Senza, un 총포상 alle tre di notte
-  sarebbe contante gratis senza nessuno a difenderlo.
-- **La soglia luminosa ha tre stati**, non due: aperto · chiuso ma con qualcosa di aperto sopra
-  (metà intensità) · tutto chiuso (spenta). La saracinesca abbassata si deve vedere da lontano
-  quanto l'insegna accesa, o di notte si attraversa mezza Seoul per niente.
-- **La minimappa si tinge, la mappa piena si tinge a metà.** Una mappa aperta va letta, e lì
-  non c'è la scena attorno a dare il contesto dell'ora.
+- **A full day lasts 24 real minutes**, that is one clock minute per second (`DAY_SECONDS`). It's GTA III's scale,
+  and it's the compromise that holds: any slower and you never see night in a session, any faster and the sky
+  flickers. You start at 8:24 in the morning.
+- **The clock is the only system that runs inside a shop too.** Everything else is stopped by design (§5.8), but a
+  clock that stops is a clock the player stops believing in, and staying under cover waiting for daylight has to be
+  able to work.
+- **Light is a full-screen veil, not an engine** (§3). The alternative — lighting the ground tiles — would mean
+  throwing away the cache every clock minute: it was discarded before trying it, and that's no loss, because this
+  game's parallax has no normals for real light to fall on.
+- **The sky colour is a table, not a formula** (`KEYS`). The deep blue of night, the violet of dawn and the orange
+  of sunset are choices: in a table you change them by looking at the game, in a sine wave you change them by
+  redoing the maths. A full cycle can be read with `daylight-sweep.scene` (§9).
+- **Shadows turn with the sun, the relief doesn't** (§3). Long, grazing shadows at dawn and sunset, short at noon,
+  almost none at night; the ground's hillshade stays still because it's a reading of the relief and not the time of
+  day. It's the same deliberate choice as the “ground drawn in plan”.
+- **Windows light up.** Every façade has a second texture layer (`facades.facadeLights`) drawn in `lighter` with the
+  evening's intensity: warm yellow for houses, cold white for offices, entire floors for the glass skyscrapers, the
+  crown of N Seoul Tower, and the countryside greenhouses that become lanterns at night. Without it, a building at
+  night is a black silhouette.
+- **Four weather conditions, chained together** (§3): clear · cloudy · rain · thunderstorm. They last from 2 to 22
+  game hours, and the transition takes 25 s.
+- **You feel the rain at the wheel.** Lateral grip −17% and braking −14% on the wet, and the tarmac **dries slowly**
+  after it has stopped (the reflections and reduced grip linger for a while). The numbers are deliberately modest:
+  civilian traffic brakes at distances tuned for the dry (§5.10) and doesn't know it's raining — doubling the
+  braking distance would put back on the street the rear-end collisions that cost a whole session. Measured, below:
+  it doesn't put them back.
+- **At night and in the rain the police see less far** (`police.visionScale`, up to −26% in the dark and −20% in a
+  thunderstorm, cumulative). It's what gives the cycle a *gameplay* meaning: shaking off a chase at night in the
+  rain really is easier. The helicopter's searchlight stays absolute — it's made precisely for seeing at night.
+- **The city fills up by time of day.** `dayCycle.trafficScale`/`pedScale` write into
+  `game.trafficScale`/`pedScale`, which traffic and pedestrians already read: rush hour in the evening (×1.15), the
+  dead of night deserted (×0.34 traffic, ×0.2 pedestrians), and in the rain pavements empty much more than the
+  roads (−55% against −18%).
+- **Umbrellas.** In a top-down view a passer-by in the rain *is* an umbrella: 62% of pedestrians have one, decided
+  at spawn and not when it starts raining (seeing them all appear at once would give away that they're an effect).
+  Police officers, hostiles, the guards of a territory and anyone panicking don't have theirs open.
+- **Premises have opening hours.** 편의점 and 병원 twenty-four hours (the latter is also the wake-up point after
+  death: closing it would close the game), shops by day, 술집 · 노래방 · 피시방 · 당구장 in the evening and at night.
+  Outside opening hours the door doesn't open and the sign says when it reopens. **The door follows the building,
+  not the shop**: the staircase is shared, so if the ground floor is closed but there's an open 당구장 upstairs you
+  can still go in, and the closed floor is crossed dark and empty — a door that won't open without even a lock to
+  look at is an invisible wall, a dark room explains itself.
+- **A closed shop has no till and no price list.** Without that, a 총포상 at three in the morning would be free cash
+  with nobody to defend it.
+- **The lit threshold has three states**, not two: open · closed but with something open upstairs (half intensity)
+  · all closed (off). A lowered shutter must be visible from as far away as a lit sign, or at night you cross half
+  of Seoul for nothing.
+- **The minimap is tinted, the full map half tinted.** An open map has to be read, and there's no scene around it
+  to give the context of the time.
 
-**Quanto costa, misurato.** Strumentando il loop, per frame:
+**What it costs, measured.** Instrumenting the loop, per frame:
 
-| | mezzogiorno sereno | notte + temporale |
+| | clear noon | night + thunderstorm |
 | --- | --- | --- |
-| `scene.render` | 2,25 ms | 2,99 ms |
-| `hud.draw` | 0,40 ms | 0,45 ms |
-| `update` | 1,61 ms | 2,29 ms |
-| **JS per frame** | **4,3 ms** | **5,8 ms** |
+| `scene.render` | 2.25 ms | 2.99 ms |
+| `hud.draw` | 0.40 ms | 0.45 ms |
+| `update` | 1.61 ms | 2.29 ms |
+| **JS per frame** | **4.3 ms** | **5.8 ms** |
 
-Cioè il caso peggiore costa **1,5 ms di JS in più**, e `scene.render` resta sotto quello che
-misura `main` sullo stesso albero (3,0 ms). ⚠️ **Il tempo di parete però, in container, passa
-da 23 a 32 ms per frame**, e quegli ~8 ms non sono nostri: sono il rasterizzatore software di
-Chromium headless che paga i riempimenti a schermo intero in `multiply`/`lighter`/`overlay` e
-tutto il blending `lighter` di fari, aloni e finestre. **Su una GPU vera quei passaggi sono
-sostanzialmente gratis, ma in questo ambiente non è verificabile**: se qualcuno ha uno schermo,
-la prima cosa da controllare è `F3` di notte sotto il temporale. Se davvero costasse, la leva è
-una sola — accorpare i veli, oggi sono fino a tre `fillRect` a tutto schermo in `drawLight`.
+That is, the worst case costs **1.5 ms more JS**, and `scene.render` stays below what `main` measures on the same
+tree (3.0 ms). ⚠️ **Wall-clock time, however, in a container, goes from 23 to 32 ms per frame**, and those ~8 ms
+aren't ours: they're headless Chromium's software rasteriser paying for the full-screen fills in
+`multiply`/`lighter`/`overlay` and all the `lighter` blending of headlights, halos and windows. **On a real GPU those
+passes are essentially free, but in this environment it can't be checked**: if someone has a screen, the first
+thing to check is `F3` at night in a thunderstorm. If it really did cost, there's only one lever — merging the
+veils, today there are up to three full-screen `fillRect`s in `drawLight`.
 
-**Il conto della pioggia sul traffico, misurato.** Con `traffic-census.scene` (§9), 170 s su
-cinque zone, orologio fermo alle 8:24. Attenzione a leggere la colonna giusta: **il temporale
-toglie da solo il 18% dei veicoli** (`trafficScale`), quindi il confronto onesto è la terza
-colonna, dove il numero di auto è stato riportato a mano a quello del sereno.
+**The rain's toll on traffic, measured.** With `traffic-census.scene` (§9), 170 s over five areas, clock stopped at
+8:24. Be careful to read the right column: **the thunderstorm alone removes 18% of vehicles** (`trafficScale`), so
+the honest comparison is the third column, where the number of cars was brought back by hand to the clear-weather
+figure.
 
-| | sereno | temporale | temporale, **stesso traffico** |
+| | clear | thunderstorm | thunderstorm, **same traffic** |
 | --- | --- | --- | --- |
-| veicoli seguiti | 188 | 149 | 172 |
-| urti al minuto | 32,1 | 31,9 | **41,6** |
-| di cui tamponamenti | 4 | 4 | 5 |
-| di cui laterali all'incrocio | 39 | 37 | 51 |
-| flusso mediano (px/min) | 3818 | 4402 | 4390 |
+| vehicles tracked | 188 | 149 | 172 |
+| collisions per minute | 32.1 | 31.9 | **41.6** |
+| of which rear-end | 4 | 4 | 5 |
+| of which side-on at junctions | 39 | 37 | 51 |
+| median flow (px/min) | 3,818 | 4,402 | 4,390 |
 
-Tradotto: **sul bagnato il traffico si tocca il 30% in più, ma non si tampona.** Gli urti in
-più sono laterali e frontali, cioè auto che scodano in curva — che è esattamente quello che
-deve fare un'auto con meno aderenza. Il difetto chiuso in §5.10 (la distanza di sicurezza) non
-si riapre, perché la frenata è quasi intatta (−14%) e la legge di inseguimento non è stata
-toccata.
+In plain terms: **on the wet, traffic touches 30% more, but doesn't rear-end.** The extra collisions are side-on and
+head-on, i.e. cars sliding on bends — which is exactly what a car with less grip should do. The defect closed in
+§5.10 (the safety distance) doesn't reopen, because braking is almost intact (−14%) and the car-following law wasn't
+touched.
 
-**Provate e scartate, due.** *(1)* **Far rallentare l'AI in curva quando piove**
-(`driveAI`, target di svolta × 0,78): −12% di urti, ma **−22% di flusso mediano** e *più*
-tamponamenti, perché una fila che rallenta in curva se la trova addosso chi sta dietro. Per i
-criteri del §5.10 — il flusso conta più del conteggio degli urti, e i tamponamenti sono il
-difetto vero — è un cattivo affare. *(2)* **Abbassare il grip bagnato** da 0,17 a 0,11:
-misurato 44,1 urti/min, cioè *peggio* del valore più alto. Non è un paradosso, è il rumore di
-questa scena: qualunque modifica alla guida sposta le traiettorie e cambia lo scenario, e
-l'HANDOFF lo dice da §5.10 — «una differenza del 10% non significa niente». Fra due valori
-indistinguibili alla misura si tiene quello che si sente meglio col volante in mano, ed è 0,17.
+**Tried and discarded, two.** *(1)* **Making the AI slow down on bends when it rains** (`driveAI`, turning target ×
+0.78): −12% collisions, but **−22% median flow** and *more* rear-end collisions, because a line slowing down on a
+bend gets hit by whoever is behind. By §5.10's criteria — flow counts more than the collision count, and rear-end
+collisions are the real defect — it's a bad deal. *(2)* **Lowering wet grip** from 0.17 to 0.11: measured 44.1
+collisions/min, i.e. *worse* than the highest value. It isn't a paradox, it's this scene's noise: any change to
+driving shifts the trajectories and changes the scenario, and HANDOFF has said so since §5.10 — “a 10% difference
+means nothing”. Between two values indistinguishable by measurement you keep the one that feels better at the wheel,
+and that's 0.17.
 
-**Quello che non è stato fatto, e perché.** Niente neve né nebbia: la prima vorrebbe un
-accumulo a terra (cioè toccare i tile, cioè la cache), la seconda in una visuale dall'alto
-toglie solo informazione. Niente stagioni. Gli orari non cambiano il *contenuto* di un locale:
-un 술집 alle nove di sera ha la stessa gente di uno alle due di notte.
+**What wasn't done, and why.** No snow or fog: the first would need accumulation on the ground (i.e. touching the
+tiles, i.e. the cache), the second in a top-down view only removes information. No seasons. Opening hours don't
+change a venue's *content*: a 술집 at nine in the evening has the same people as one at two in the morning.

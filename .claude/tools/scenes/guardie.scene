@@ -1,18 +1,18 @@
-// Le guardie del cortile tuo (§5.44), sul gioco vero. Non misura: **asserisce**. Ogni voce
-// `false` è un difetto.
+// The guards of your own yard (§5.44), on the real game. It doesn't measure: it **asserts**. Every
+// `false` entry is a defect.
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --script .claude/tools/scenes/guardie.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `[]` vuol dire tutto a posto; con `--eval "window.__OUT"` si vedono anche i numeri. Con
-// `--shot-dir` fa due scatti (la scorta in formazione, l'ingaggio). Il percorso è quello di una
-// partita: cortile preso, ci si cammina dentro, uno sparo ostile, la polizia che entra, si esce.
+// `[]` means everything is fine; with `--eval "window.__OUT"` you also see the numbers. With
+// `--shot-dir` it takes two shots (the escort in formation, the engagement). The path is that of a
+// game: yard taken, you walk around in it, a hostile shot, the police coming in, you leave.
 //
-//   · `nonTiBloccano` e `nonHostili` sono invarianti: una scorta che ti impedisce di passare, o
-//     che dopo il tuo sparo diventa ostile, è peggio di nessuna scorta
-//   · `poliziaNonPerPrime` — con zero stelle un agente nel cortile non viene toccato
-//   · `stelleInvariate` — le guardie che stendono un agente non fanno salire il ricercato
+//   · `nonTiBloccano` and `nonHostili` are invariants: an escort that stops you getting past, or
+//     that turns hostile after your shot, is worse than no escort
+//   · `poliziaNonPerPrime` — with zero stars an officer in the yard isn't touched
+//   · `stelleInvariate` — guards who drop an officer don't raise the wanted level
 const { PLAYER_GANG } = await import('/src/entities/turfs.js');
 const { GUARD_TUNE } = await import('/src/entities/pedestrians.js');
 const { createPed } = await import('/src/entities/pedestrians.js');
@@ -23,9 +23,9 @@ const pl = game.player;
 const T = game.turfs;
 const shot = async (n) => { if (window.__shot) await window.__shot(n); };
 
-pl.damage = () => {};          // la scena prova le guardie, non la mira degli agenti
-// Niente cronaca nera di `life.js` durante la prova: una guerra che cade per caso su questo cortile
-// manda le guardie in `errand`, ed è una meccanica legittima ma non è quella che si prova qui.
+pl.damage = () => {};          // the scene tests the guards, not the officers' aim
+// No `life.js` crime news during the test: a war that happens to fall on this yard
+// sends the guards into `errand`, and that's a legitimate mechanic but not the one tested here.
 if (game.life) game.life.eventT = 1e9;
 pl.setWeapon('pistol');
 pl.onFoot = true;
@@ -37,11 +37,11 @@ const inside = (p, pad = 0) => p.x > yard.x - pad && p.x < yard.x + yard.w + pad
 const guards = () => game.peds.filter((p) => p.turf === yard && !p.dead && !p.gone);
 const crew = () => guards().filter((p) => !p.dealer);
 
-// ---- 1. Un cortile tuo, con le sue guardie ----------------------------------
+// ---- 1. A yard of yours, with its guards ------------------------------------
 T.claim(yard, PLAYER_GANG, game, 'force');
 out.cortileTuo = T.mine(yard);
-// I successori arrivano dallo streaming quando ci si avvicina da fuori (§4: sette secondi).
-// Da fuori, ma all'asciutto: sopra un cortile dei moli a 520 px c'è il Han, e a piedi si annega.
+// Successors arrive from streaming when you approach from outside (§4: seven seconds).
+// From outside, but on dry land: 520 px above a pier yard is the Han, and on foot you drown.
 const fuori = [[yard.cx, yard.y - 520], [yard.cx, yard.y + yard.h + 520], [yard.x - 520, yard.cy], [yard.x + yard.w + 520, yard.cy]]
   .find(([x, y]) => !game.city.isWater(x, y)) || [yard.cx, yard.y - 520];
 tp(fuori[0], fuori[1]);
@@ -51,9 +51,9 @@ out.guardieAlMassimoQuattro = guardie_max();
 function guardie_max() { return guards().length <= 4; }
 await wait(1);
 
-// ---- 2. Entri: ti seguono, a distanza ---------------------------------------
-// Il punto libero più vicino al centro: sul piazzale dei moli il centro può essere un
-// container, e la collisione ti spingerebbe fuori dal cortile.
+// ---- 2. You enter: they follow you, at a distance ---------------------------
+// The free point nearest the centre: on the piers' apron the centre can be a
+// container, and collision would push you out of the yard.
 const libero = (x, y, r = 50) => !game.city.buildingGrid.queryRect(x - r, y - r, r * 2, r * 2)
   .some((q) => q.solid !== false && x + r > q.x && x - r < q.x + q.w && y + r > q.y && y - r < q.y + q.h);
 let centro = { x: yard.cx, y: yard.cy };
@@ -69,15 +69,15 @@ await wait(0.2);
 const dists = [];
 const sample = () => crew().map((p) => Math.hypot(p.x - pl.x, p.y - pl.y));
 let minD = Infinity;
-// Cammini per il cortile a ~110 px/s: da un lato all'altro e ritorno.
+// You walk around the yard at ~110 px/s: from one side to the other and back.
 const t0 = game.time;
 let dir = 1;
 while (game.time - t0 < 9) {
   await frame();
   const dt = 1 / 60;
   const nx = pl.x + dir * 110 * dt;
-  // Al massimo 220 px dal centro: un piazzale dei moli è largo più di mille, e attraversarlo
-  // tutto misurerebbe il passo delle guardie, non se ti seguono.
+  // At most 220 px from the centre: a pier apron is more than a thousand wide, and crossing
+  // all of it would measure the guards' pace, not whether they follow you.
   if (nx > Math.min(yard.x + yard.w - 30, centro.x + 220) || !libero(nx + 20, pl.y, 20)) dir = -1;
   else if (nx < Math.max(yard.x + 30, centro.x - 220) || !libero(nx - 20, pl.y, 20)) dir = 1;
   pl.x += dir * 110 * dt; pl.vx = dir * 110; pl.vy = 0;
@@ -98,14 +98,14 @@ pl.vx = 0;
 await wait(2);
 await shot('scorta');
 
-// ---- 3. Spari tu: la scorta non si spaventa e non ti si rivolta -------------
+// ---- 3. You shoot: the escort isn't frightened and doesn't turn on you ------
 game.alarm(pl.x, pl.y, 420, pl);
 await wait(0.5);
 out.sparoNonLaSpaventa = crew().every((p) => p.state === 'guard' && p.panic <= 0);
 out.sparoNonLaRivolta = guardsOk();
 function guardsOk() { return guards().every((p) => !p.hostile); }
 
-// ---- 4. Uno ti spara: ingaggiano --------------------------------------------
+// ---- 4. Someone shoots at you: they engage ----------------------------------
 const rngLike = { range: (a, b) => (a + b) / 2, chance: () => true, int: (a) => a, pick: (a) => a[0], next: () => 0.5 };
 function spawnFoe(x, y, o = {}) {
   const p = createPed(o.kind || 'gangster', x, y, game.pedSystem.rng || rngLike);
@@ -126,14 +126,14 @@ out.nonHostiliDopoIngaggio = guardsOk();
 if (!foe.dead) { foe.dead = true; foe.hp = 0; }
 await shot('ingaggio');
 
-// ---- 5. La polizia: mai per prime, sì se ti ha a tiro -----------------------
+// ---- 5. The police: never first, yes if they have you in range ---------------
 const lvl0 = game.wanted.level;
 const cop0 = spawnFoe(yard.x + 60, yard.y + 60, { kind: 'cop', cop: true });
 cop0.hp = cop0.maxHp = 200;
 await wait(5);
 out.poliziaNonPerPrime = lvl0 === 0 && cop0.hp === 200 && !cop0.dead;
 cop0.dead = true;
-game.wanted.add(100, game);   // sopra le tre stelle nessuno ammanetta: l'agente spara
+game.wanted.add(100, game);   // above three stars nobody handcuffs: the officer shoots
 const lvl = game.wanted.level;
 const cop1 = spawnFoe(pl.x + 150, pl.y + 20, { kind: 'cop', cop: true });
 cop1.hp = cop1.maxHp = 60;
@@ -145,19 +145,19 @@ out.stelleInvariate = game.wanted.level === lvl;
 game.police.standDown(game, true);
 game.wanted.reset();
 
-// ---- 6. Esci: tornano alla ronda --------------------------------------------
+// ---- 6. You leave: they go back to their round -------------------------------
 const ids = crew().map((p) => p.id);
-tp(yard.cx, yard.y - 115);   // fuori dall'isteresi (70 px) ma vicino: più lontano lo streaming le porta via
+tp(yard.cx, yard.y - 115);   // outside the hysteresis (70 px) but near: any further and streaming takes them away
 await wait(7);
 const rest = crew().filter((p) => ids.includes(p.id));
-// Una guardia sul bordo del cortile schiva un'auto che le punta addosso (2,4 s di `flee`, come ogni
-// passante): «tornano» vuol dire entro qualche secondo, non in questo fotogramma.
+// A guard on the edge of the yard dodges a car heading at them (2.4 s of `flee`, like any
+// passer-by): “they go back” means within a few seconds, not in this frame.
 for (let i = 0; i < 25 && !rest.every((p) => p.state === 'guard' && inside(p, 10)); i++) await wait(0.2);
 out.escono = rest.length > 0;
 out.nonTiSeguonoFuori = rest.every((p) => inside(p, 10));
 out.tornanoAllaRonda = rest.every((p) => p.state === 'guard');
 
-// ---- 7. Spenta la costante, tutto com'era ------------------------------------
+// ---- 7. Constant switched off, everything as it was --------------------------
 GUARD_TUNE.escort = false;
 tp(yard.cx, yard.cy);
 await wait(6);
@@ -166,7 +166,7 @@ out.costanteSpentaNonSegue = crew().every((p) => p.state === 'guard') && crew().
 out.costanteSpentaDistanze = off.map(Math.round);
 GUARD_TUNE.escort = true;
 
-// ---- 8. Un cortile non tuo: guardie di sempre, nessuna scorta -----------------
+// ---- 8. A yard that isn't yours: the usual guards, no escort ------------------
 const other = game.city.turfs.find((t) => t !== yard && game.city.areaAt?.(t.cx, t.cy)?.id === 'seoul');
 tp(other.cx, other.y - 520);
 for (let i = 0; i < 20 && !game.peds.some((p) => p.turf === other); i++) await wait(1);

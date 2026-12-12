@@ -1,112 +1,102 @@
-# Salvataggio, arresto e lamiera solida
+# Saving, arrest and solid bodywork
 
-> §5.15–5.17 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.15–5.17 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.15 Il salvataggio: tre slot, 0,7 kB
+### 5.15 Saving: three slots, 0.7 kB
 
-Era la prima voce del §6: con del denaro in tasca, un arsenale comprato, un orologio che
-avanza e degli interni che si ricordano, chiudere la pagina buttava via tutto.
+It was the first item in §6: with money in your pocket, a purchased arsenal, a clock that moves forward and
+interiors that remember, closing the page threw everything away.
 
-**Il salvataggio è piccolo perché la città è deterministica.** Strade, edifici, vetrine,
-officine e territori nascono da `new Rng(20260730)` e sono identici a ogni avvio: non hanno
-bisogno di stare in un file. Traffico e pedoni sono streaming puro attorno al giocatore, e si
-rifanno da soli. Resta **solo quello che il giocatore ha cambiato** — sé stesso, il mezzo che
-stava guidando, l'orologio col suo meteo, il ricercato, le statistiche e le poche cose che gli
-interni ricordano. Misurato: **0,7 kB per slot**, e il conto non cresce con la mappa.
+**The save is small because the city is deterministic.** Roads, buildings, shop fronts, garages and territories are
+born from `new Rng(20260730)` and are identical at every launch: they don't need to be in a file. Traffic and
+pedestrians are pure streaming around the player, and rebuild themselves. What remains is **only what the player
+has changed** — themselves, the vehicle they were driving, the clock with its weather, the wanted level, the
+statistics and the few things interiors remember. Measured: **0.7 kB per slot**, and the figure doesn't grow with
+the map.
 
-Le scelte, tutte in `src/core/save.js`:
+The choices, all in `src/core/save.js`:
 
-- **Tre slot manuali dal menu di pausa, nessun autosave.** Salvare in tre punti a scelta è una
-  decisione del giocatore; un autosave che scatta da solo mentre hai quattro stelle addosso è
-  una trappola. Sovrascrivere e cancellare vogliono **due Invio**.
-- **Salvando dentro un negozio si registra la vetrina, non la pianta.** Le coordinate di un
-  interno sono numeri da 200-470 px che in città cadono tutti nell'angolo nord-ovest della
-  mappa: è la stessa trappola di `wanted.add` (§4). Si ricarica in strada, davanti alla porta.
-- **Il mezzo si salva come descrizione** (tipo, colore, HP, gomme) e alla ricarica ne nasce uno
-  nuovo sotto il giocatore, con `protect` scritto a mano perché non ci passa `onEnterVehicle`.
-  Salvare la lista dei veicoli vorrebbe dire salvare mezza città per riavere l'auto in cui eri
-  seduto.
-- **Il ricercato si conserva.** Chi salva in mezzo a un inseguimento lo ritrova: è coerente con
-  una porta che non è mai stata un nascondiglio (§5.8).
-- **Gli interni restano pigri.** Il salvataggio ricorda per ogni indirizzo la cassa svuotata e
-  il personale steso; `shops.interiorOf` applica il ricordo **alla prima visita dopo il
-  caricamento** (`shops.pending`), invece di ricostruire 369 piante che nessuno guarderà. I
-  clienti ammazzati restano fuori: la folla di passaggio nasce dall'ora che è, quindi un indice
-  su quella lista non vorrebbe dire niente al caricamento.
-- **Uno slot con una seed diversa viene rifiutato.** Una modifica alla generazione sposta tutto
-  quello che c'è a valle, e il giocatore rinascerebbe dentro un muro. **Se tocchi `citygen`,
-  i salvataggi vecchi devono smettere di caricarsi** — è quello che fa il controllo su `SEED`.
-- **Il caricamento svuota il mondo prima di spostare il giocatore e lo ripopola dopo.** Al
-  contrario ci si porterebbe dietro il traffico del punto di partenza. Costa **2,7 ms** e non
-  lascia strascichi: 36 fps prima, 37 sei secondi dopo.
+- **Three manual slots from the pause menu, no autosave.** Saving in three places of your choosing is the player's
+  decision; an autosave that fires by itself while you have four stars on you is a trap. Overwriting and deleting
+  need **two presses of Enter**.
+- **Saving inside a shop records the shop front, not the floor plan.** An interior's coordinates are numbers of
+  200–470 px that in the city all fall in the north-west corner of the map: it's the same trap as `wanted.add`
+  (§4). You reload on the street, in front of the door.
+- **The vehicle is saved as a description** (type, colour, HP, tyres) and on reload a new one spawns under the
+  player, with `protect` written by hand because `onEnterVehicle` isn't called. Saving the list of vehicles would
+  mean saving half the city to get back the car you were sitting in.
+- **The wanted level is kept.** Whoever saves in the middle of a chase finds it again: it's consistent with a door
+  that has never been a hiding place (§5.8).
+- **Interiors stay lazy.** The save remembers for each address the emptied till and the staff knocked down;
+  `shops.interiorOf` applies the memory **on the first visit after loading** (`shops.pending`), instead of
+  rebuilding 369 floor plans nobody will look at. Customers killed are left out: the passing crowd is born from
+  the time of day, so an index into that list would mean nothing on loading.
+- **A slot with a different seed is refused.** A change to generation shifts everything downstream, and the player
+  would respawn inside a wall. **If you touch `citygen`, old saves must stop loading** — that's what the check on
+  `SEED` does.
+- **Loading empties the world before moving the player and repopulates it afterwards.** The other way round you'd
+  carry the starting point's traffic along. It costs **2.7 ms** and leaves no aftermath: 36 fps before, 37 six
+  seconds after.
 
-Quello che *non* è nel file, e va bene così: raccolte a terra (ricompaiono da sole, e
-`pickups.reset()` le rimette tutte in campo al caricamento), stato del traffico, posizione dei
-pedoni, mix audio e stazione radio (che hanno già una chiave `localStorage` loro).
+What *isn't* in the file, and that's fine: pickups on the ground (they reappear by themselves, and `pickups.reset()`
+puts them all back in play on loading), traffic state, pedestrian positions, audio mix and radio station (which
+already have their own `localStorage` key).
 
-### 5.16 Arresto: la divisa ammanetta invece di sparare
+### 5.16 Arrest: the uniform cuffs instead of shooting
 
-Seconda voce del §6, rimandata dalla tappa B con una ragione scritta in §5.5 — il busted
-raddoppia i flussi di fine partita. Qui il flusso in più è **uno solo**, e riusa quello che
-c'era già: `player.revive` confisca l'arsenale come in corsia, `daycycle.advance` fa passare le
-ore come il letto della safehouse, i commissariati esistono dal §5.12.
+The second item in §6, postponed from stage B with a reason written in §5.5 — being busted doubles the end-of-game
+flows. Here the extra flow is **just one**, and it reuses what was already there: `player.revive` confiscates the
+arsenal as in hospital, `daycycle.advance` makes the hours pass like the safehouse bed, and police stations have
+existed since §5.12.
 
-**Quando si viene ammanettati.** La divisa smette di sparare e chiude la distanza in due
-situazioni sole: hai in pugno **i pugni o una mazza** — sparare a chi non ha una bocca da fuoco
-non è quello che fa una pattuglia — oppure sei **quasi a terra** (HP ≤ 25), e allora il fermo è
-la strada corta. Sopra le **tre stelle** non arresta più nessuno, e la SWAT non arresta mai: a
-quel punto in strada ci sono speronamenti, chiodi ed elicottero, e fermarsi ad ammanettare
-sarebbe un passo indietro nell'escalation. È anche quello che rende il fermo **una scelta del
-giocatore** invece di un incidente: mettere via la pistola con una stella è una resa, con
-cinque non serve a niente.
+**When you get handcuffed.** The uniform stops shooting and closes the distance in only two situations: you have
+**your fists or a bat** in hand — shooting someone without a firearm isn't what a patrol does — or you're **nearly
+down** (HP ≤ 25), and then the arrest is the short way. Above **three stars** nobody arrests any more, and SWAT never
+arrests: at that point on the street there's ramming, spike strips and the helicopter, and stopping to cuff would
+be a step back in the escalation. It's also what makes the arrest **the player's choice** rather than an accident:
+putting the pistol away with one star is surrendering, with five it's no use.
 
-**Il cronometro sta sul sistema, non sull'agente** (`police.bustT`): la condizione è del
-giocatore, e che si arrenda o no non dipende da quale pattuglia gli è addosso. 1,4 s con un
-agente entro 46 px, e si spezza in quattro modi che sono tutti azioni — allontanarsi, salire in
-macchina, tirare fuori una bocca da fuoco, stendere l'agente. Il contatto si perde al doppio
-della velocità con cui si guadagna: due passi indietro devono bastare.
+**The timer lives on the system, not on the officer** (`police.bustT`): the condition belongs to the player, and
+whether they surrender doesn't depend on which patrol is on them. 1.4 s with an officer within 46 px, and it's broken
+in four ways that are all actions — moving away, getting into a car, drawing a firearm, knocking the officer down.
+Contact is lost twice as fast as it's gained: two steps back must be enough.
 
-**Cosa costa, e perché non è la morte.** Deve costare in modo *diverso*, o tanto varrebbe
-morire: l'ospedale si prende un quarto dei contanti e ti rimette in piedi subito, la cella si
-prende **un quinto** (la cauzione) ma **sei ore**. Perdere una notte di Seoul è un prezzo che il
-gioco sa già far sentire — cambia la luce, cambia il tempo, chiudono i locali — e non ne
-serviva uno nuovo. L'orologio va **fatto girare** con `advance`, non spostato, o il meteo
-all'uscita sarebbe quello di quando sei entrato (§4). Ci si sveglia davanti al commissariato più
-vicino, che è finalmente qualcosa che i commissariati *fanno*; dove non ce ne sono (campagna,
-aeroporto) ti portano all'ospedale del distretto.
+**What it costs, and why it isn't death.** It has to cost *differently*, or you might as well die: the hospital takes
+a quarter of your cash and puts you back on your feet straight away, the cell takes **a fifth** (the bail) but **six
+hours**. Losing a night of Seoul is a price the game already knows how to make felt — the light changes, the weather
+changes, places close — and a new one wasn't needed. The clock must be **run forward** with `advance`, not moved, or
+the weather on the way out would be the one from when you went in (§4). You wake up in front of the nearest police
+station, which is finally something police stations *do*; where there are none (countryside, airport) they take you
+to the district hospital.
 
-L'HUD mostra la barra che si riempie e cosa fare per spezzarla: un secondo e mezzo senza niente
-a schermo sarebbe un fermo che arriva dal nulla. Sta **sotto il centro** e non nel terzo alto,
-che è già occupato da cartello del distretto e messaggi.
+The HUD shows the bar filling up and what to do to break it: a second and a half with nothing on screen would be an
+arrest out of nowhere. It sits **below the centre** and not in the top third, which is already taken by the district
+sign and messages.
 
-### 5.17 La lamiera è solida anche a piedi
+### 5.17 Bodywork is solid on foot too
 
-**Segnalazione dell'utente:** *«il giocatore si compenetra con le auto e può camminarci
-sopra»*. `player.resolveCollisions` interrogava solo `area.grid` — edifici, props solidi e
-limiti: i veicoli non ci sono mai stati, in nessuna fase. In una visuale dall'alto, dove il
-tetto di un'auto è disegnato più in alto del marciapiede, il risultato non era «lo attraverso»
-ma «ci cammino sopra», che è peggio.
+**User report:** *“the player clips into cars and can walk on top of them”*. `player.resolveCollisions` only queried
+`area.grid` — buildings, solid props and limits: vehicles had never been in it, in any phase. In a top-down view, where
+a car's roof is drawn higher than the pavement, the result wasn't “I walk through it” but “I walk on top of it”, which
+is worse.
 
-- **La sagoma sono i tre cerchi di `collisionCircles`** (ora esportata da `vehicle.js`), gli
-  stessi con cui i veicoli si urtano fra loro. L'ingombro rettangolare no: di quello, una
-  berlina in diagonale sporgerebbe con gli angoli.
-- **Si risolve solo il cerchio più compenetrato.** Sommare i tre spara via il giocatore, ed è
-  la stessa ragione per cui lo fa la fisica dei veicoli (§4).
-- **Le lamiere prima dei muri.** Nell'ordine inverso, un'auto che ti stringe contro una vetrina
-  ti spingerebbe *dentro* la vetrina, che è l'unico dei due modi di restare incastrato che si
-  vede a schermo.
-- **Da fermo spinge, in corsa investe**: la stessa collisione letta due volte. Il danno guarda
-  **solo quanto la lamiera avanza verso di te**, non la velocità relativa — altrimenti
-  sprintare addosso a un'auto in sosta farebbe male, e in una città di macchine parcheggiate ci
-  si sbatte di continuo. Sotto i 70 px/s (21 km/h) spinge e basta; sopra fa `(v − 70) × 0.3` di
-  danno, al massimo uno ogni mezzo secondo perché un'auto che ti trascina contro un muro non
-  applichi il danno sessanta volte al secondo.
+- **The outline is the three circles of `collisionCircles`** (now exported from `vehicle.js`), the same ones vehicles
+  use to collide with each other. Not the rectangular footprint: with that, a saloon at an angle would stick out at
+  the corners.
+- **Only the most deeply overlapping circle is resolved.** Adding up all three shoots the player away, and it's the
+  same reason vehicle physics does it (§4).
+- **Bodywork before walls.** In the reverse order, a car pinning you against a shop window would push you *into* the
+  window, which of the two ways of getting stuck is the one that shows on screen.
+- **Standing still it pushes, moving it runs you over**: the same collision read twice. Damage looks **only at how
+  much the bodywork advances towards you**, not at the relative speed — otherwise sprinting into a parked car would
+  hurt, and in a city of parked cars you bump into them all the time. Below 70 px/s (21 km/h) it just pushes; above,
+  it does `(v − 70) × 0.3` damage, at most once every half second so that a car dragging you against a wall doesn't
+  apply the damage sixty times a second.
 
-Misurato headless: dal centro di una berlina si viene espulsi a 24 px (il minimo geometrico),
-un furgone a 90 km/h toglie 58 HP, sprintare contro una lamiera ferma ne toglie 0 e ci si ferma
-a 52 px dal centro. Fermi su un marciapiede per 45 s in mezzo al traffico: **nessun danno
-spurio**.
+Measured headless: from the centre of a saloon you're expelled at 24 px (the geometric minimum), a van at 90 km/h
+takes off 58 HP, sprinting into stationary bodywork takes off 0 and you stop 52 px from the centre. Standing on a
+pavement for 45 s in the middle of traffic: **no spurious damage**.
 
-> I **pedoni** invece attraversano ancora le auto in sosta, ed è voluto per adesso: un pedone
-> che si incastra contro una macchina parcheggiata mentre attraversa resterebbe lì per sempre,
-> e il rimedio (aggirare l'ostacolo) è lavoro di steering, non di collisione. Sta nel §6.
+> **Pedestrians**, on the other hand, still walk through parked cars, and that's intended for now: a pedestrian
+> getting stuck against a parked car while crossing would stay there forever, and the remedy (going round the
+> obstacle) is steering work, not collision work. It's in §6.

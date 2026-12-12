@@ -1,6 +1,6 @@
-// Interno dedicato della metropolitana. Non è uno sfondo dietro a un menu: usa
-// la stessa camera, le stesse collisioni e lo stesso personaggio degli altri
-// interni, ma mette in scena atrio, tornelli, banchina, binari e convoglio.
+// Dedicated metro interior. It is not a backdrop behind a menu: it uses
+// the same camera, the same collisions and the same character as the other
+// interiors, but stages a concourse, ticket gates, platform, tracks and train.
 import { PROJ, SUN } from './camera.js';
 import { shade } from './sprites.js';
 import { detail, textureFor, topFor, drawTop } from './assets.js';
@@ -39,8 +39,8 @@ function drawBox(ctx, o, cam, body, top) {
   return { x: o.x + ox, y: o.y + oy };
 }
 
-// I due locali di servizio sono lo stesso disegno: quello di destra si specchia,
-// o l'atrio sembrerebbe un timbro.
+// The two service rooms are the same drawing: the right-hand one is mirrored,
+// or the concourse would look stamped.
 function mirrored(o, game) {
   return o.type === 'service' && o.x + o.w / 2 > game.metro.floor.w / 2;
 }
@@ -75,7 +75,7 @@ export class MetroScene {
         shadow(ctx, o.x + o.w / 2, o.y + o.h / 2, Math.max(5, o.w / 2), Math.max(4, o.h / 2), o.z || 24);
         continue;
       }
-      // Senza fianchi l'ombra è la sagoma del disegno, non un'ellisse.
+      // Without sides the shadow is the drawing's silhouette, not an ellipse.
       const z = o.z || 24;
       ctx.save();
       ctx.globalAlpha = 0.32;
@@ -117,7 +117,7 @@ export class MetroScene {
   drawFloor(ctx, f, pal, game) {
     ctx.drawImage(this.baseLayer(f, pal), 0, 0, f.w, f.h);
 
-    // Frecce di percorso: ingresso -> tornelli -> banchina.
+    // Route arrows: entrance -> ticket gates -> platform.
     const pulse = 0.48 + 0.24 * Math.sin(game.time * 3);
     ctx.fillStyle = `rgba(72,200,255,${pulse})`;
     for (const y of [150, 196, 342, 388]) {
@@ -131,9 +131,9 @@ export class MetroScene {
   }
 
   /**
-   * Pavimento, fasce e binari non si muovono: si disegnano una volta in un canvas
-   * (al doppio, perché la camera può ingrandire) e a ogni frame se ne fa una copia.
-   * Le texture in `overlay` sull'intera stazione costavano oltre 4 ms a frame.
+   * Floor, bands and tracks don't move: they are drawn once into a canvas
+   * (at double size, because the camera can zoom in) and copied every frame.
+   * `overlay` textures over the whole station cost over 4 ms per frame.
    */
   baseLayer(f, pal) {
     if (this.baseFor === f && this.base) return this.base;
@@ -145,7 +145,7 @@ export class MetroScene {
     g.fillStyle = pal.floor;
     g.fillRect(0, 0, f.w, f.h);
     detail(g, 'terrazzo', 0, 0, f.w, 544, 0.5);
-    // Piastrelle dell'atrio.
+    // Concourse tiles.
     g.strokeStyle = 'rgba(220,235,245,0.075)';
     g.lineWidth = 1;
     g.beginPath();
@@ -153,7 +153,7 @@ export class MetroScene {
     for (let y = 18; y < 544; y += 36) { g.moveTo(18, y); g.lineTo(f.w - 18, y); }
     g.stroke();
 
-    // Fasce che leggono subito come atrio, varchi e banchina.
+    // Bands that read at once as concourse, gates and platform.
     g.fillStyle = 'rgba(65,190,242,0.10)';
     g.fillRect(216, 216, 648, 112);
     g.fillStyle = 'rgba(235,196,54,0.24)';
@@ -163,8 +163,8 @@ export class MetroScene {
 
     g.fillStyle = '#15191e';
     g.fillRect(18, 558, f.w - 36, f.h - 576);
-    // La massicciata va schiarita prima dell'overlay: su un fondo quasi nero
-    // l'overlay non ha niente da modulare e la ghiaia sparirebbe.
+    // The ballast must be lightened before the overlay: on an almost black base
+    // the overlay has nothing to modulate and the gravel would vanish.
     if (textureFor('ghiaia')) {
       g.fillStyle = '#3a3d40';
       g.fillRect(18, 558, f.w - 36, f.h - 576);
@@ -205,7 +205,7 @@ export class MetroScene {
       ctx.fillRect(wx + 3, y + 15, 48, 9);
       ctx.fillStyle = '#18242d';
     }
-    // Porte allineate al punto d'imbarco.
+    // Doors lined up with the boarding point.
     for (const dx of [-210, 0, 210]) {
       const px = f.trainDoor.x + dx - 34;
       ctx.fillStyle = '#b9c4cc';
@@ -226,7 +226,7 @@ export class MetroScene {
   }
 
   drawEntrance(ctx, f, game) {
-    // Scala mobile che risale in strada: non è solo un punto luminoso sul pavimento.
+    // An escalator back up to the street: not just a bright dot on the floor.
     ctx.fillStyle = '#242b31';
     ctx.fillRect(440, 26, 200, 130);
     const grad = ctx.createLinearGradient(0, 34, 0, 146);
@@ -255,13 +255,13 @@ export class MetroScene {
     ctx.fillText(`${f.station.hangul}  ${f.station.name}`, f.w / 2, 190);
     ctx.fillStyle = '#48c8ff';
     ctx.font = '700 13px system-ui, sans-serif';
-    ctx.fillText(`METRO ${(f.station.lines || []).join(' · ')}  ·  개찰구 TORNELLI`, f.w / 2, 212);
+    ctx.fillText(`SUBWAY ${(f.station.lines || []).join(' · ')}  ·  개찰구 GATES`, f.w / 2, 212);
     ctx.fillStyle = '#f2cf43';
     ctx.font = '800 14px system-ui, sans-serif';
     ctx.fillText('승강장  PLATFORM  ↓', f.w / 2, 462);
     ctx.fillStyle = 'rgba(235,244,250,0.72)';
     ctx.font = '700 12px system-ui, sans-serif';
-    ctx.fillText('USCITA · EXIT', f.w / 2, 66);
+    ctx.fillText('EXIT · 출구', f.w / 2, 66);
   }
 
   drawFixture(ctx, o, cam, pal, game) {
@@ -275,9 +275,9 @@ export class MetroScene {
     else if (o.type === 'bench') { body = '#4f5a64'; top = '#7d8b96'; }
     else if (o.type === 'pillar') { body = '#5b6872'; top = '#87949e'; }
     else if (o.type === 'shopKiosk') { body = '#7d3f32'; top = '#d96c45'; }
-    // Mobili da PNG (R4c): niente scatola estrusa, il volume è nel disegno; si
-    // spostano di metà proiezione come l'arredo di strada. La biglietteria tiene
-    // la scritta, che l'immagine non ha.
+    // Furniture from PNGs (R4c): no extruded box, the volume is in the drawing; they
+    // shift by half the projection, like street furniture. The ticket office keeps
+    // its lettering, which the image lacks.
     const img = topFor(METRO_TOPS[o.type]);
     if (img) {
       const k = ((o.z || 24) / PROJ) * 0.5;
@@ -325,7 +325,7 @@ export class MetroScene {
       }
       ctx.fillStyle = '#e6edf2';
       ctx.font = '800 9px system-ui, sans-serif';
-      ctx.fillText('김밥  COFFEE  ₩2.500', p.x + o.w / 2, p.y + o.h - 9);
+      ctx.fillText('김밥  COFFEE  ₩2,500', p.x + o.w / 2, p.y + o.h - 9);
     }
   }
 }

@@ -1,477 +1,471 @@
-# Atto III — 재개발 · La riqualificazione (M9-M12)
+# Act III — 재개발 · The redevelopment (M9-M12)
 
-> Indice: [`README.md`](README.md). Precede: [`04-atto-2.md`](04-atto-2.md).
-> Segue: [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).
+> Index: [`README.md`](README.md). Before: [`04-atto-2.md`](04-atto-2.md).
+> After: [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).
 
-**Cosa fa questo atto.** Apre la Corea. Si esce da Seoul guidando, si arriva a Busan, si passa
-il mare per Jeju e si torna indietro con una cosa in mano. Ribalta l'ultima cosa che era
-rimasta in piedi: **il perché**.
-**Tono:** distanza. L'Atto I aveva i vicoli, l'Atto II i corridoi; questo ha l'orizzonte.
-**Ora del giorno:** M9 comincia all'alba, M10 di giorno, M11 alle 04:10, M12 di notte.
+**What this act does.** It opens up Korea. You leave Seoul by driving, you reach Busan, you cross
+the sea to Jeju and you come back with something in your hands. It overturns the last thing still
+standing: **the why**.
+**Tone:** distance. Act I had the alleys, Act II the corridors; this one has the horizon.
+**Time of day:** M9 starts at dawn, M10 by day, M11 at 04:10, M12 at night.
 
-Da qui in poi, sulla mappa, i distretti già periziati da Hanseong sono coperti da un retino
-grigio. All'inizio dell'atto ce ne sono due. Alla fine, sette. **È la barra di avanzamento del
-cattivo, e non la nomina nessuno.**
-
----
-
-## M9 · «Gyeongbu» — 경부
-
-**Dove / quando** — L'autostrada Gyeongbu, da Seoul fino all'ingresso di Busan. **Alba, `05:10`.**
-Nebbia bassa nella prima metà, sole pieno nella seconda. È il pezzo di guida più lungo del
-gioco e va giocato tutto d'un fiato.
-
-**Innesco** — Chun-sik, di persona, all'alba, con una borsa e una domanda: «Guidi tu?»
-
-### Apertura (3 pannelli)
-
-**1 ·** Il piazzale di un'area di servizio all'uscita di Seoul. Due caffè in bicchiere di
-carta appoggiati sul tetto dell'auto.
-**2 ·** Chun-sik che si siede al posto del passeggero e si mette la cintura.
-
-> *(nota)* Non se la mette mai.
-
-**3 ·** La strada davanti, vuota, dritta, con la nebbia sopra le risaie.
-
-> Chun-sik: «Quattrocento chilometri. Sei ore. Alla fine ti dico una cosa e mi lasci a Busan.»
-> Jae-min: «Dimmela adesso.»
-> Chun-sik: «No. Adesso guidi.»
-
-### Svolgimento
-
-Tre tratte, e in ognuna la conversazione è la vera missione. **Chun-sik parla mentre si guida,
-e se il giocatore schianta l'auto la conversazione riparte dall'inizio del tratto** — è il
-solo modo in cui questo gioco può punire senza togliere niente.
-
-1. **Tratta 1 — la nebbia.** Guida pulita, nessun nemico. Chun-sik racconta il quartiere di
-   trent'anni fa. Comico e lungo. Qui la radio funziona: **le stazioni cambiano man mano che
-   si scende** e Chun-sik commenta ogni canzone (§5.14).
-2. **Tratta 2 — il convoglio.** Tre furgoni Hanseong e una scorta. Superarli, affiancarli,
-   farsi speronare. In mezzo alla sparatoria dal finestrino, Chun-sik continua a parlare come
-   se niente fosse, e questo è **il pezzo di tono dell'atto**: la confessione più importante
-   del gioco arriva mentre il parabrezza si crepa.
-3. **La confessione** — *il quarto ribaltamento*, detto senza pannello, senza musica, con
-   l'auto a duecento:
-
-   > Chun-sik: «L'ho consegnato io, tuo padre. A loro. Dodici anni fa.»
-   > Jae-min: *(non risponde)*
-   > Chun-sik: «Vuoi sapere quanto mi hanno dato? Niente. Non ho preso niente, ragazzo, e
-   > questa è la parte che nessuno mi crede da dodici anni.»
-   > Chun-sik: «Me lo ha chiesto lui. In un parcheggio a 김포, di notte, con la macchina
-   > accesa. Mi ha detto: consegnami a Hanseong, e loro lasciano stare il quartiere finché io
-   > resto sparito. Gli ho detto di no per due ore. Poi ho detto di sì.»
-   > Jae-min: «E la gente cosa ha capito?»
-   > Chun-sik: «Che ho venduto il mio capo. Va bene così: per difendermi dovevo spiegare, e a
-   > spiegarlo il patto si rompeva. Quel patto ha tenuto in piedi tremila persone per dodici
-   > anni.»
-   > Jae-min: «Perché me lo dici adesso?»
-   > Chun-sik: «Perché i dodici anni sono finiti martedì. E perché tu mi credi una carogna, e
-   > io ti ho tenuto in braccio.»
-
-   *(Sono sei battute e vanno lette una volta sola a duecento all'ora, quindi ognuna dice una
-   cosa e una sola: **chi** l'ha consegnato, **quanto** ha preso, **chi** gliel'ha chiesto,
-   **cosa** ha comprato, **perché** non si è mai difeso, **perché** ne parla adesso. Nella
-   prima stesura le ultime due stavano in una frase, ed era la frase che nessuno capiva.)*
-
-4. **Tratta 3 — il blocco.** Posto di blocco della polizia all'ingresso di Busan (§5.5,
-   quattro stelle). Passare, aggirare o abbandonare l'auto e proseguire in campagna.
-
-**Fallimento** — Morire riporta all'ultima area di servizio, non a Seoul. Perdere Chun-sik
-non è previsto: se l'auto va distrutta, si trova un mezzo nuovo e lui è già lì. *(È l'unica
-concessione dichiaratamente artificiale del copione: il resto dell'atto non funziona senza di
-lui.)*
-
-### Chiusura (3 pannelli)
-
-**4 ·** Busan dall'alto, di mattina: la baia, il ponte, le gru del porto.
-**5 ·** Chun-sik che scende con la sua borsa in un piazzale di 서면 e non entra da nessuna
-parte: resta lì in piedi.
-
-> Jae-min: «Chi devi vedere?»
-> Chun-sik: «Nessuno. Ti ho chiesto io di portarmi via da Seoul.»
-
-**6 ·** L'auto che riparte. Nello specchietto, Chun-sik che diventa piccolo e non si muove.
-
-**Poggia su** — autostrada Gyeongbu percorribile e traffico interurbano (§5.25) · aree di
-servizio (§5.25) · alba e nebbia bassa (§5.11) · posti di blocco a quattro stelle (§5.5) ·
-radio (§5.14) · campagna del corridoio (§5.25).
-**Chiederebbe** — un passeggero in auto che parla; dialogo a tratte con ripresa dal
-checkpoint; una nebbia (oggi c'è pioggia e temporale, non nebbia — §6 la elenca fra le cose
-non fatte).
+From here on, on the map, the districts already appraised by Hanseong are covered by a grey screen.
+At the start of the act there are two. By the end, seven. **It's the villain's progress bar, and
+nobody names it.**
 
 ---
 
-## M10 · «자갈치» — Jagalchi
+## M9 · “Gyeongbu” — 경부
 
-**Dove / quando** — Busan: il mercato del pesce di 자갈치, i moli di 남포동, l'officina di
-철마파 a 사상, e la baia. Giorno pieno.
+**Where / when** — The Gyeongbu expressway, from Seoul to the entrance to Busan. **Dawn, `05:10`.**
+Low fog in the first half, full sun in the second. It's the longest driving section in the game
+and must be played in one go.
 
-**Innesco** — Nam Ji-uk fa sapere che ha «una cassa che non è pesce».
+**Trigger** — Chun-sik, in person, at dawn, with a bag and a question: “Are you driving?”
 
-### Apertura (3 pannelli)
+### Opening (3 panels)
 
-**1 ·** 자갈치시장: le vasche, il ghiaccio, le luci gialle, le donne che urlano i prezzi.
-**2 ·** Nam Ji-uk in fondo, che pulisce un coltello e non alza la testa.
+**1 ·** The forecourt of a service area on the way out of Seoul. Two coffees in paper cups resting
+on the car roof.
+**2 ·** Chun-sik sitting down in the passenger seat and putting his seatbelt on.
 
-> Narratore: `남지욱 · Nam Ji-uk, 흑사파, il Serpente Nero. A Busan il contrabbando è suo.`
+> *(note)* He never puts it on.
+
+**3 ·** The road ahead, empty, straight, with fog over the rice paddies.
+
+> Chun-sik: “Four hundred kilometres. Six hours. At the end I'll tell you something and you'll
+> leave me in Busan.”
+> Jae-min: “Tell me now.”
+> Chun-sik: “No. Now you drive.”
+
+### Playthrough
+
+Three legs, and in each one the conversation is the real mission. **Chun-sik talks while you drive,
+and if the player crashes the car the conversation starts again from the beginning of the leg** —
+it's the only way this game can punish without taking anything away.
+
+1. **Leg 1 — the fog.** Clean driving, no enemies. Chun-sik tells stories about the neighbourhood
+   thirty years ago. Funny and long. Here the radio works: **the stations change as you go south**
+   and Chun-sik comments on every song (§5.14).
+2. **Leg 2 — the convoy.** Three Hanseong vans and an escort. Overtake them, pull alongside, get
+   rammed. In the middle of the shooting from the window, Chun-sik keeps talking as if nothing
+   were happening, and this is **the act's moment of tone**: the most important confession in the
+   game arrives while the windscreen cracks.
+3. **The confession** — *the fourth reversal*, said without a panel, without music, with the car
+   doing two hundred:
+
+   > Chun-sik: “I handed him over, your father. To them. Twelve years ago.”
+   > Jae-min: *(doesn't answer)*
+   > Chun-sik: “You want to know how much they gave me? Nothing. I didn't take anything, kid, and
+   > that's the part nobody has believed for twelve years.”
+   > Chun-sik: “He asked me to. In a car park in 김포, at night, with the engine running. He said:
+   > hand me over to Hanseong, and they'll leave the neighbourhood alone as long as I stay
+   > disappeared. I said no for two hours. Then I said yes.”
+   > Jae-min: “And what did people make of it?”
+   > Chun-sik: “That I sold my boss. That's fine: to defend myself I'd have had to explain, and
+   > explaining it would have broken the pact. That pact kept three thousand people on their feet
+   > for twelve years.”
+   > Jae-min: “Why are you telling me now?”
+   > Chun-sik: “Because the twelve years ran out on Tuesday. And because you think I'm a rat, and I
+   > held you in my arms.”
+
+   *(They're six lines and they're read only once at two hundred an hour, so each says one thing
+   and one thing only: **who** handed him over, **how much** he got, **who** asked him to, **what**
+   it bought, **why** he never defended himself, **why** he's talking about it now. In the first
+   draft the last two were in one sentence, and it was the sentence nobody understood.)*
+
+4. **Leg 3 — the roadblock.** A police roadblock at the entrance to Busan (§5.5, four stars). Get
+   through, go round it, or abandon the car and carry on across the countryside.
+
+**Failure** — Dying takes you back to the last service area, not to Seoul. Losing Chun-sik isn't
+planned for: if the car is destroyed, you find a new vehicle and he's already there. *(It's the
+script's only openly artificial concession: the rest of the act doesn't work without him.)*
+
+### Close (3 panels)
+
+**4 ·** Busan from above, in the morning: the bay, the bridge, the port's cranes.
+**5 ·** Chun-sik getting out with his bag in a square in 서면 and not going in anywhere: he just
+stays standing there.
+
+> Jae-min: “Who are you meeting?”
+> Chun-sik: “Nobody. I asked you to take me away from Seoul.”
+
+**6 ·** The car setting off again. In the mirror, Chun-sik getting smaller and not moving.
+
+**Relies on** — the drivable Gyeongbu expressway and intercity traffic (§5.25) · service areas
+(§5.25) · dawn and low fog (§5.11) · roadblocks at four stars (§5.5) · radio (§5.14) · the
+corridor's countryside (§5.25).
+**Would need** — a talking passenger in the car; dialogue in legs with resuming from a checkpoint;
+fog (today there's rain and storms, not fog — §6 lists it among the things not done).
+
+---
+
+## M10 · “자갈치” — Jagalchi
+
+**Where / when** — Busan: the 자갈치 fish market, the 남포동 piers, the 철마파 body shop in 사상, and
+the bay. Broad daylight.
+
+**Trigger** — Nam Ji-uk lets it be known that he has “a crate that isn't fish”.
+
+### Opening (3 panels)
+
+**1 ·** 자갈치시장: the tanks, the ice, the yellow lights, the women shouting prices.
+**2 ·** Nam Ji-uk at the back, cleaning a knife and not looking up.
+
+> Narrator: `남지욱 · Nam Ji-uk, 흑사파, the Black Snake. In Busan, smuggling is his.`
 >
-> Nam: «Suo padre mi ha mandato una cassa nove anni fa e mi ha detto di non aprirla.»
-> Jae-min: «L'ha aperta?»
-> Nam: «Certo che l'ho aperta. Sono un contrabbandiere, non un santo. L'ho aperta, ho letto,
-> l'ho richiusa e da nove anni dormo peggio.»
+> Nam: “Your father sent me a crate nine years ago and told me not to open it.”
+> Jae-min: “Did you open it?”
+> Nam: “Of course I opened it. I'm a smuggler, not a saint. I opened it, I read it, I closed it
+> again and for nine years I've slept worse.”
 
-**3 ·** La cassa, di legno, con dentro **nove oggetti**: una radiolina, una chiave inglese, un
-portafoto, un accendino…
+**3 ·** The crate, wooden, with **nine objects** inside: a little radio, a spanner, a photo frame,
+a lighter…
 
-> Narratore: `Nove oggetti, e sono i gemelli dei nove che Jo Ok-bun tiene in fondo allo`
-> `scaffale, a Hongdae.`
-> *(nota)* Uno per uno non valgono niente. Sono diciotto in tutto, e nessuno dei due mazzi da
-> solo si legge.
+> Narrator: `Nine objects, and they're the twins of the nine Jo Ok-bun keeps at the back of the`
+> `shelf, in Hongdae.`
+> *(note)* One by one they're worth nothing. There are eighteen in all, and neither set can be
+> read on its own.
 
-### Svolgimento
+### Playthrough
 
-1. **Il prezzo di Nam.** Non vuole soldi: vuole che il carico di stanotte arrivi. Missione di
-   contrabbando pura — dal molo alla baia, con le motovedette (§5.5).
-2. **Ko Eun-bi, a 사상.** L'officina che smonta un'auto in undici minuti. È l'unico personaggio
-   del gioco che non tradisce nessuno, e questo la rende inutilizzabile: vende a tutti, quindi
-   entro sera **anche Hanseong sa che Jae-min è a Busan**. Lei glielo dice in faccia, con
-   gentilezza, mentre gli monta le gomme nuove.
+1. **Nam's price.** He doesn't want money: he wants tonight's load to arrive. A pure smuggling
+   mission — from the pier to the bay, with the patrol boats (§5.5).
+2. **Ko Eun-bi, in 사상.** The body shop that strips a car in eleven minutes. She's the only
+   character in the game who betrays nobody, and that makes her unusable: she sells to everyone,
+   so by evening **Hanseong also knows that Jae-min is in Busan**. She tells him to his face,
+   kindly, while fitting his new tyres.
 
-   > Narratore: `고은비 · Ko Eun-bi, 철마파. Compra e vende informazioni come le gomme:`
-   > `a chiunque paghi.`
+   > Narrator: `고은비 · Ko Eun-bi, 철마파. She buys and sells information like tyres:`
+   > `to anyone who pays.`
    >
-   > Ko: «Alle sei devo dire a 한성개발 che lei è a Busan. Pagano come paga lei, e io non
-   > scelgo.» *(avvita)* «Sono le quattro. Vada piano verso una cosa veloce.»
+   > Ko: “At six I have to tell 한성개발 that you're in Busan. They pay the way you pay, and I
+   > don't choose.” *(tightens a nut)* “It's four o'clock. Go slowly towards something fast.”
 
-3. **La corsa in baia.** Sotto il ponte 광안대교, di giorno, con le motovedette dietro e
-   l'elicottero sopra. **Il momento più bello del gioco da guardare**, e va costruito come tale:
-   niente dialoghi, solo motori.
-4. **La risata.** In fuga, mentre tutto va a rotoli, Chun-sik chiama al telefono e chiede se ha
-   mangiato. Jae-min **ride** — è la seconda e ultima volta nel gioco. Tre secondi dopo, un
-   colpo prende il motore.
+3. **The race in the bay.** Under the 광안대교 bridge, by day, with the patrol boats behind and the
+   helicopter above. **The most beautiful moment in the game to watch**, and it must be built as
+   such: no dialogue, only engines.
+4. **The laugh.** On the run, while everything is falling apart, Chun-sik phones and asks whether
+   he's eaten. Jae-min **laughs** — it's the second and last time in the game. Three seconds later,
+   a shot hits the engine.
 
-### Chiusura (3 pannelli)
+### Close (3 panels)
 
-**5 ·** La barca che entra in una darsena, storta, con il fumo.
-**6 ·** I nove oggetti di Nam allineati sul cemento, bagnati.
-**7 ·** Il quadrante, con la frequenza che qui prende male.
+**5 ·** The boat entering a dock, lopsided, smoking.
+**6 ·** Nam's nine objects lined up on the concrete, wet.
+**7 ·** The dial, with the frequency getting poor reception here.
 
-> 91.45: «Mettili in fila. Prima quello che pesa meno.»
-> Jae-min: «E in fila cosa vengono?»
-> 91.45: «Un indirizzo. È così che si tiene un registro che non si può sequestrare: gli oggetti
-> stanno da una parte e l'ordine sta in testa a qualcuno.»
-> Jae-min: «E l'ordine come lo sai tu?»
-> 91.45: «Perché li ho portati io.» *(pausa)* «Perché **li ha portati lui**.»
+> 91.45: “Line them up. The lightest one first.”
+> Jae-min: “And lined up, what do they make?”
+> 91.45: “An address. That's how you keep a ledger nobody can seize: the objects are in one place
+> and the order is in someone's head.”
+> Jae-min: “And how do you know the order?”
+> 91.45: “Because I brought them.” *(pause)* “Because **he brought them**.”
 
-*(La correzione. Prima volta che la voce si accorge di aver detto «io» al posto di «lui». Da
-qui in avanti lo fa altre quattro volte, sempre più spesso. Le tre battute prima sono nuove e
-servono a una cosa sola: senza, il giocatore arriva a M11 senza sapere **perché** stia
-allineando degli oggetti su un molo.)*
+*(The correction. The first time the voice notices it has said “I” instead of “he”. From here on
+it does it four more times, more and more often. The three lines before are new and serve one
+purpose only: without them, the player reaches M11 without knowing **why** he's lining up objects
+on a pier.)*
 
-*(E dicono anche di chi è l'ordine, che è il punto: gli oggetti li ha Nam, la testa che sa
-metterli in fila è quella di Jo Ok-bun ([`01-personaggi.md`](01-personaggi.md)). Qui l'ordine
-lo dà Kkachi, e lo dà perché quei nove li ha portati Dong-hyeok. **Le altre nove copie restano
-sullo scaffale di Hongdae** e arrivano solo in M12, quando Jo non ha più uno scaffale dove
-tenerle.)*
+*(And they also say whose the order is, which is the point: Nam has the objects, the head that
+knows how to line them up is Jo Ok-bun's ([`01-personaggi.md`](01-personaggi.md)). Here Kkachi gives
+the order, and gives it because Dong-hyeok brought those nine. **The other nine copies stay on the
+Hongdae shelf** and only arrive in M12, when Jo no longer has a shelf to keep them on.)*
 
-**Poggia su** — Busan e i suoi distretti (§5.22-5.25) · porto e barche (§5.9) · motovedette ed
-elicottero (§5.5) · ponte 광안대교 (§5.23) · officine e rivendita (§5.8) · mercato di Jagalchi
-come landmark (§5.23).
-**Chiederebbe** — un carico da portare (oggetto in auto/barca); un ordine di oggetti da comporre.
+**Relies on** — Busan and its districts (§5.22-5.25) · port and boats (§5.9) · patrol boats and
+helicopter (§5.5) · the 광안대교 bridge (§5.23) · body shops and reselling (§5.8) · Jagalchi market
+as a landmark (§5.23).
+**Would need** — a load to carry (an object in a car/boat); an order of objects to put together.
 
 ---
 
-## Incontro facoltativo · «Le sedie arancioni» — fra M10 e M11
+## Optional encounter · “The orange chairs” — between M10 and M11
 
-**Non è una missione, non ha un blip, e non lo segnala nessuno.** Chi va al terminal dei
-traghetti di 부산항 **prima delle 04:10** e si siede ad aspettare invece di imbarcarsi subito,
-trova qualcuno che aspetta già. Chi sale in stiva e basta non lo incontra mai, e non saprà mai
-di averlo mancato.
+**It isn't a mission, it has no blip, and nobody points it out.** Whoever goes to the 부산항 ferry
+terminal **before 04:10** and sits down to wait instead of boarding straight away finds someone
+already waiting. Whoever just drives into the hold never meets him, and will never know they missed
+him.
 
-È la terza delle tre occasioni in cui **il giocatore può uccidere Dulchae**
-([`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md), finale C). È anche l'unica in cui non
-c'è nessuno a guardare, nessuna stella da prendere e niente da perdere: sono le tre e mezza di
-notte in una sala d'attesa vuota. **Il gioco non fa niente per impedirlo e niente per
-suggerirlo.**
+It's the third of the three chances in which **the player can kill Dulchae**
+([`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md), ending C). It's also the only one in which
+there's nobody watching, no star to get and nothing to lose: it's half past three in the morning
+in an empty waiting room. **The game does nothing to prevent it and nothing to suggest it.**
 
-### Quattro pannelli
+### Four panels
 
-**1 ·** La sala d'attesa: file di sedie di plastica arancioni, un distributore acceso, il
-pavimento lucido. Due uomini seduti sulla stessa fila, a tre sedie di distanza. Stesso bomber.
+**1 ·** The waiting room: rows of orange plastic chairs, a lit vending machine, the shiny floor.
+Two men sitting in the same row, three chairs apart. Same bomber jacket.
 
-> Narratore: `03:31. Il traghetto delle 04:10 è l'unico della giornata.`
+> Narrator: `03:31. The 04:10 ferry is the only one of the day.`
 
-**2 ·** I due a mezzo busto, di profilo, nessuno dei due voltato verso l'altro.
+**2 ·** The two of them from the chest up, in profile, neither turned towards the other.
 
-> Jae-min: «Mi hai seguito.»
-> Dulchae: «Sapevo l'orario. Non è la stessa cosa.»
-> Jae-min: «E come lo sapevi.»
-> Dulchae: «Perché è l'unico traghetto, hyung. Chi va là va con quello.»
+> Jae-min: “You followed me.”
+> Dulchae: “I knew the timetable. It's not the same thing.”
+> Jae-min: “And how did you know.”
+> Dulchae: “Because it's the only ferry, hyung. Whoever goes there goes on that one.”
 
-**3 ·** Primo piano dei due braccioli. Quattro mani appoggiate.
+**3 ·** Close-up of the two armrests. Four hands resting.
 
-> *(nota)* Nessuna delle due destre è in tasca.
+> *(note)* Neither right hand is in a pocket.
 >
-> Jae-min: «Perché non mi fermi?»
-> Dulchae: «Perché quando torni avrai visto una cosa che io vedo da dodici anni.» *(pausa)*
-> «E per la prima volta la sapremo in due.»
-> Jae-min: «E se poi la racconto?»
-> Dulchae: «A chi? Il nome che serve per raccontarla ce l'ho io.»
+> Jae-min: “Why aren't you stopping me?”
+> Dulchae: “Because when you come back you'll have seen something I've been seeing for twelve
+> years.” *(pause)* “And for the first time there'll be two of us who know it.”
+> Jae-min: “And what if I tell people?”
+> Dulchae: “Who? I'm the one with the name you'd need to tell it.”
 
-**4 ·** Dulchae che si alza e se ne va prima che aprano l'imbarco. Jae-min resta seduto.
+**4 ·** Dulchae getting up and leaving before boarding opens. Jae-min stays seated.
 
-> Dulchae *(senza voltarsi)*: «Portati una giacca. A Jeju piove poco, ma di notte tira.»
-> *(nota)* Jae-min non ha detto dove va.
+> Dulchae *(without turning round)*: “Take a jacket. It doesn't rain much in Jeju, but at night
+> there's a wind.”
+> *(note)* Jae-min hasn't said where he's going.
 
-*(La scena non anticipa M11 di una parola: chi la vede prima di Jeju sente un uomo che sa un
-orario, e chi ci ripensa dopo capisce che ha appena parlato con **il signore che viene da
-Seoul, tiene la mano al vecchio e firma**. È il modo più economico che il copione ha di dare
-a Dulchae la cosa che gli manca — non essere solo una minaccia — e va tenuto facoltativo
-proprio per questo: chi lo uccide a M8 non lo scopre mai, ed è il prezzo.)*
+*(The scene doesn't anticipate a word of M11: whoever sees it before Jeju hears a man who knows a
+timetable, and whoever thinks back on it afterwards understands they've just spoken to **the
+gentleman who comes from Seoul, holds the old man's hand and signs**. It's the cheapest way the
+script has of giving Dulchae what he lacks — not being just a threat — and it must stay optional
+precisely for that reason: whoever kills him in M8 never finds out, and that's the price.)*
 
-**Poggia su** — terminal dei traghetti e molo di Busan (§5.25, §5.9) · interni percorribili di
-notte (§5.8, §5.11) · orologio (§5.11).
-**Chiederebbe** — un personaggio fermo in un posto a una certa ora (`game.actors.define` con
-una finestra oraria: l'impianto c'è dal §5.27, la finestra no).
-
----
-
-## M11 · «Il traghetto delle 04:10» — 04시 10분 배
-
-**Dove / quando** — Da 부산 a **Jeju**. Partenza `04:10`, arrivo con la luce. Poi 서귀포, un
-resort sul lungomare del sud. È la missione più lenta e più corta del gioco.
-
-**Innesco** — I nove oggetti in fila danno un indirizzo. L'indirizzo è un albergo a Jeju.
-
-### Apertura (4 pannelli)
-
-**1 ·** Il molo di Busan alle quattro del mattino. Un traghetto illuminato, tre auto in coda.
-**2 ·** La stiva. L'auto legata con le cinghie. Jae-min che resta seduto dentro.
-**3 ·** Il ponte del traghetto all'alba, il mare aperto, nessuna costa da nessuna parte.
-
-> 91.45: *(fruscio pesante)* «…sto perdendo… la banda non arriva…»
-> Jae-min: «Aspetta—»
-> 91.45: *(silenzio)*
-
-*(Qui la voce sparisce per la prima volta da tutto il gioco, e per un motivo perfettamente
-banale, che M7 ha già detto in chiaro: senza radio non c'è Kkachi, e in mezzo al mare non c'è
-segnale. Il giocatore arriva a Jeju **solo**, e questo è il punto.)*
-
-**4 ·** Jeju dalla prua: il 한라산 con la nuvola sopra, la costa nera di roccia.
-
-### Svolgimento
-
-1. **La guida sull'isola.** Nessun nemico, nessuna stella, nessuna fretta. Da 제주항 a 서귀포
-   lungo la costa. **Nessuna musica.** Se il giocatore accende la radio, prende una stazione
-   locale che parla di pesca.
-2. **Il resort.**
-
-   > Narratore: `Sotto il nome dell'albergo, in piccolo: 요양 — casa di cura.`
-
-   Atrio, giardino, mare, sei infermieri e ventidue ospiti che non sanno dove sono.
-3. **La stanza 5.** Nessuna sparatoria. Nessuna guardia. Si entra e basta.
-4. **Il padre.** Seo Dong-hyeok, settant'anni, seduto vicino alla finestra, pulito, curato,
-   ben nutrito. **Vivo.** Cicatrice sulla guancia destra. Non riconosce nessuno. Non parla,
-   se non per chiedere due volte la stessa cosa.
-
-   > Narratore: `서동혁 · Seo Dong-hyeok. Sulla porta della stanza c'è un altro nome.`
-   >
-   > Dong-hyeok: «Ha piovuto?»
-   > Jae-min: «…No.»
-   > Dong-hyeok: «Ha piovuto?»
-
-5. **La cartellina appesa al letto.** Non è una cartella clinica: è un **calendario delle
-   firme**. Ogni mese, una data, e la nota `firma acquisita`. Un'infermiera lo spiega con la
-   naturalezza di chi lo fa da anni:
-
-   > Narratore: `Centoquarantaquattro righe, una al mese, dodici anni. Accanto a ognuna:`
-   > `서명 취득 — firma acquisita.`
-   > `L'ultima firmata è dell'8 agosto, due giorni prima del funerale.`
-   > *(nota)* Sotto, a matita, c'è già la data della prossima.
-   >
-   > Infermiera: «Viene un signore da Seoul. Gli tiene la mano e firma. Il signor Seo è molto
-   > tranquillo quando c'è.»
-   > Jae-min: «Che signore.»
-   > Infermiera: «Suo figlio.» *(guarda Jae-min)* «…Un momento.»
-
-6. **Il quinto ribaltamento**, che il gioco lascia montare per venti secondi senza dire niente.
-   Non serve una battuta: la riga è già a schermo centoquarantaquattro volte. Dong-hyeok non è
-   morto e non è vivo. È **una firma tenuta al caldo**: legalmente esiste, biograficamente no.
-   Non è stato ucciso perché serviva; non è stato lasciato libero perché avrebbe parlato.
-   Hanseong non ha comprato un uomo: ha comprato **una mano**.
-7. **La cassetta.** Nel comodino, un registratore e una cassetta con sopra scritto `까치`.
-   Registrata quattordici anni fa, dalla voce di Dong-hyeok, lucida:
-
-   > Dong-hyeok *(dal nastro)*: «Se mi sentite, vuol dire che l'archivio funziona. Ci ho messo
-   > dentro tutto quello che il quartiere ha detto ad alta voce in trent'anni, e la mia voce
-   > sopra, perché a una voce che conoscono danno retta.»
-   > «Non è un uomo. Non fidatevi come ci si fida di un uomo, e non chiedetegli mai una cosa
-   > che non è mai stata detta prima: **inventa**. Con la faccia di uno che sa.»
-
-### Chiusura (4 pannelli)
-
-**5 ·** Jae-min seduto accanto al letto. Fuori, il mare. Nessuno dei due parla.
-**6 ·** Dong-hyeok gli prende la mano — non per riconoscerlo: per abitudine, perché è l'ora
-in cui gli prendono la mano e gli mettono una penna fra le dita.
-**7 ·** La mano vuota che aspetta la penna.
-**8 ·** Jae-min che gliela stringe e non gliela dà.
-
-> Jae-min: «Non ho niente da farti firmare.»
-> Dong-hyeok: *(dopo un lungo momento)* «Ha piovuto?»
-> Jae-min: «Sì. A Seoul piove.»
-
-**Poggia su** — Jeju raggiungibile via mare (§5.25) · barche e traghetti (§5.9, §5.26) ·
-costa e 한라산 (§5.23) · interni di tipo `병원` (§5.8) · radio regionale (§5.14) · assenza di
-musica come scelta (§5.19).
-**Chiederebbe** — una traversata in traghetto messa in scena (§6 la elenca fra le mancanze:
-«nessun collegamento marittimo *messo in scena*»); un interno grande di tipo albergo — cioè
-anche lo **spazio acustico `hall`** che manca all'audio (§5.21).
+**Relies on** — the Busan ferry terminal and pier (§5.25, §5.9) · interiors you can walk through at
+night (§5.8, §5.11) · the clock (§5.11).
+**Would need** — a character waiting in a place at a certain time (`game.actors.define` with a time
+window: the framework has been there since §5.27, the window hasn't).
 
 ---
 
-## Raccordo R4 · «Il quarto salvataggio» — prima di M12
+## M11 · “The 04:10 ferry” — 04시 10분 배
 
-Due pannelli e una cosa che succede nel menu.
+**Where / when** — From 부산 to **Jeju**. Departure `04:10`, arrival with the light. Then 서귀포, a
+resort on the southern seafront. It's the slowest and shortest mission in the game.
 
-**1 ·** Jae-min al buio in macchina, ferma, con il motore acceso, sul traghetto di ritorno.
+**Trigger** — The nine objects lined up give an address. The address is a hotel in Jeju.
 
-> 91.45: *(torna, di colpo, forte)* «Sei stato via undici ore.»
-> Jae-min: «Ho trovato la cassetta.»
-> 91.45: «Quale cassetta.»
-> Jae-min: «Quella in cui lui spiega come ti hanno fatto.»
-> 91.45: *(sette secondi di fruscio)* «Non ho detto niente di sbagliato, quindi non è quella
-> la domanda.»
-> Jae-min: «È la terza volta che me lo dici. Sempre uguale.»
-> 91.45: «È la prima.»
+### Opening (4 panels)
 
-**2 ·** Il quadrante. La lancetta trema fra 91.4 e 91.5 e si ferma.
+**1 ·** The Busan pier at four in the morning. A lit ferry, three cars queuing.
+**2 ·** The hold. The car strapped down. Jae-min staying seated inside.
+**3 ·** The ferry's deck at dawn, the open sea, no coast anywhere.
 
-**E nel menu di pausa**, da questo momento fino alla fine del gioco, sotto i tre salvataggi
-automatici (§5.20) **ce n'è un quarto**. Data: dodici anni fa. Nome: `서재민`. Non si carica:
-selezionandolo il pannello dice una riga sola.
+> 91.45: *(heavy static)* “…I'm losing… the signal won't reach…”
+> Jae-min: “Wait—”
+> 91.45: *(silence)*
 
-> `Questa partita è ancora in corso.`
+*(Here the voice disappears for the first time in the whole game, and for a perfectly banal reason,
+which M7 has already said plainly: without a radio there's no Kkachi, and in the middle of the sea
+there's no signal. The player arrives in Jeju **alone**, and that's the point.)*
+
+**4 ·** Jeju from the bow: 한라산 with its cloud on top, the black rocky coast.
+
+### Playthrough
+
+1. **Driving on the island.** No enemies, no stars, no hurry. From 제주항 to 서귀포 along the coast.
+   **No music.** If the player turns on the radio, he gets a local station talking about fishing.
+2. **The resort.**
+
+   > Narrator: `Under the hotel's name, in small letters: 요양 — care home.`
+
+   Lobby, garden, sea, six nurses and twenty-two guests who don't know where they are.
+3. **Room 5.** No gunfight. No guards. You just walk in.
+4. **The father.** Seo Dong-hyeok, seventy, sitting near the window, clean, cared for, well fed.
+   **Alive.** A scar on his right cheek. He doesn't recognise anyone. He doesn't speak, except to
+   ask the same thing twice.
+
+   > Narrator: `서동혁 · Seo Dong-hyeok. There's another name on the room door.`
+   >
+   > Dong-hyeok: “Has it rained?”
+   > Jae-min: “…No.”
+   > Dong-hyeok: “Has it rained?”
+
+5. **The clipboard hanging on the bed.** It isn't a medical chart: it's **a calendar of
+   signatures**. Every month, a date, and the note `signature obtained`. A nurse explains it with
+   the ease of someone who has done it for years:
+
+   > Narrator: `One hundred and forty-four lines, one a month, twelve years. Next to each:`
+   > `서명 취득 — signature obtained.`
+   > `The last one signed is from 8 August, two days before the funeral.`
+   > *(note)* Underneath, in pencil, the date of the next one is already there.
+   >
+   > Nurse: “A gentleman comes from Seoul. He holds his hand and signs. Mr Seo is very calm when
+   > he's here.”
+   > Jae-min: “What gentleman.”
+   > Nurse: “His son.” *(looks at Jae-min)* “…Just a moment.”
+
+6. **The fifth reversal**, which the game lets build for twenty seconds without saying anything. No
+   line is needed: the row is already on screen a hundred and forty-four times. Dong-hyeok isn't
+   dead and he isn't alive. He's **a signature kept warm**: legally he exists, biographically he
+   doesn't. He wasn't killed because he was needed; he wasn't let go because he would have talked.
+   Hanseong didn't buy a man: it bought **a hand**.
+7. **The cassette.** In the bedside table, a recorder and a cassette with `까치` written on it.
+   Recorded fourteen years ago, in Dong-hyeok's voice, lucid:
+
+   > Dong-hyeok *(on the tape)*: “If you can hear me, it means the archive works. I've put into it
+   > everything the neighbourhood has said out loud in thirty years, and my voice on top, because
+   > people listen to a voice they know.”
+   > “It isn't a man. Don't trust it the way you trust a man, and never ask it something that has
+   > never been said before: **it makes things up**. With the face of someone who knows.”
+
+### Close (4 panels)
+
+**5 ·** Jae-min sitting beside the bed. Outside, the sea. Neither of them speaks.
+**6 ·** Dong-hyeok takes his hand — not to recognise him: out of habit, because it's the time when
+they take his hand and put a pen between his fingers.
+**7 ·** The empty hand waiting for the pen.
+**8 ·** Jae-min squeezing it and not giving it to him.
+
+> Jae-min: “I've got nothing for you to sign.”
+> Dong-hyeok: *(after a long moment)* “Has it rained?”
+> Jae-min: “Yes. It's raining in Seoul.”
+
+**Relies on** — Jeju reachable by sea (§5.25) · boats and ferries (§5.9, §5.26) · the coast and
+한라산 (§5.23) · `병원`-type interiors (§5.8) · regional radio (§5.14) · absence of music as a choice
+(§5.19).
+**Would need** — a staged ferry crossing (§6 lists it among the gaps: “no sea link *staged*”); a
+large hotel-type interior — that is, also the **`hall` acoustic space** the audio is missing (§5.21).
 
 ---
 
-## M12 · «한성» — Hanseong
+## Link R4 · “The fourth save” — before M12
 
-**Dove / quando** — Seoul. Notte, temporale. Tutti e sette i distretti in una missione sola,
-e la torre di Gangnam alla fine.
+Two panels and one thing that happens in the menu.
 
-**Innesco** — Tornati a Seoul: il quartiere di Hongdae è transennato. È **la notte fra il 20 e
-il 21 settembre**, e le gru arrivano all'alba — la data che il manifesto della cutscene
-iniziale annunciava sei settimane prima, e l'unica scadenza che il gioco si è dato.
+**1 ·** Jae-min in the dark in the car, stopped, engine running, on the ferry back.
 
-### Apertura (4 pannelli)
+> 91.45: *(comes back, suddenly, loud)* “You've been gone eleven hours.”
+> Jae-min: “I found the cassette.”
+> 91.45: “What cassette.”
+> Jae-min: “The one where he explains how they made you.”
+> 91.45: *(seven seconds of static)* “I didn't say anything wrong, so that's not the question.”
+> Jae-min: “That's the third time you've told me that. Always the same.”
+> 91.45: “It's the first.”
 
-**1 ·** Hongdae di notte sotto l'acqua, con le transenne e i teli, le insegne staccate e
-appoggiate per terra: `홍대` scritto in orizzontale su un marciapiede.
-**2 ·** Il 전당포 vuoto, gli scaffali portati via, e Jo Ok-bun seduta su una sedia in mezzo alla
-strada che non se ne va.
+**2 ·** The dial. The needle trembles between 91.4 and 91.5 and stops.
 
-> Jo: «Ho quarantun anni di roba in testa. Se me la portano via, dove la mettono?»
-> Jae-min: «Da nessuna parte. Non la vogliono.»
-> Jo: «Appunto.» *(gli spinge verso i piedi una cassetta della frutta)* «Tieni. Sono i miei
-> nove. Adesso non ho più uno scaffale dove lasciarli, e tu hai visto gli altri.»
+**And in the pause menu**, from this moment to the end of the game, under the three autosaves
+(§5.20) **there's a fourth**. Date: twelve years ago. Name: `서재민`. It can't be loaded: selecting
+it, the panel says a single line.
 
-*(È il momento in cui il registro si ricompone: i nove di Nam vengono da Busan, questi erano
-sullo scaffale dal primo atto, e da adesso sono diciotto oggetti in una cassetta della frutta —
-che è la forma in cui arrivano sul tavolo di Ryu e in tutti e tre i finali.)*
+> `This game is still in progress.`
 
-**3 ·** Chun-sik e otto uomini del 백호파 in fila davanti alle transenne. Poi arrivano sei del
-황소파 con Pyo. Poi quattro del 철마파. Nessuno si parla. **Stanno lì.**
+---
 
-> *(nota)* Tre bande che si devono dei morti, sullo stesso marciapiede, senza essersi messe
-> d'accordo.
+## M12 · “한성” — Hanseong
 
-**4 ·** Le luci blu delle volanti che arrivano dai due capi della strada.
+**Where / when** — Seoul. Night, thunderstorm. All seven districts in a single mission, and the
+Gangnam tower at the end.
 
-### Svolgimento
+**Trigger** — Back in Seoul: the Hongdae neighbourhood is fenced off. It's **the night between 20
+and 21 September**, and the cranes arrive at dawn — the date the poster in the opening cutscene
+announced six weeks earlier, and the only deadline the game has set itself.
 
-1. **La difesa del quartiere.** Set piece grosso: gru, ruspe, vigilanza privata, e la polizia
-   in mezzo che non sa da che parte stare. Cinque stelle, SWAT, elicottero (§5.5). **Le bande
-   combattono con te** e muoiono davvero: chi muore qui non c'è nell'epilogo.
-2. **La scelta di Ha-eun.** A metà, l'ispettrice arriva con il fascicolo delle sue diciassette
-   annate e lo consegna a Jae-min invece che al suo comandante. Poi resta a fare il suo lavoro
-   dalla parte sbagliata della barricata, e si fa arrestare da sola.
+### Opening (4 panels)
 
-   > Ha-eun: «Diciassette anni. Sono tutti lì dentro, e sono la mappa con cui vi hanno
-   > censiti.» *(glielo mette in mano)* «Adesso è una prova. Dipende da chi ce l'ha.»
+**1 ·** Hongdae at night in the rain, with barriers and tarpaulins, the signs taken down and leaning
+on the ground: `홍대` written horizontally on a pavement.
+**2 ·** The empty 전당포, the shelves taken away, and Jo Ok-bun sitting on a chair in the middle of
+the street, refusing to leave.
 
-3. **Il secondo giubbotto** — **seconda delle tre occasioni in cui si può uccidere Dulchae**, e
-   la più facile da cogliere, perché il gioco per un minuto la rende comodissima. A metà
-   assedio, dal lato di Hanseong, arriva un'auto nera: scende Dulchae con la cartellina degli
-   sgomberi, che è quello per cui l'hanno mandato. Poi non torna in macchina.
+> Jo: “I've got forty-one years of stuff in my head. If they take it away, where will they put it?”
+> Jae-min: “Nowhere. They don't want it.”
+> Jo: “Exactly.” *(pushes a fruit crate towards his feet)* “Here. These are my nine. Now I've no
+> shelf left to leave them on, and you've seen the others.”
 
-   Le radio della polizia danno **un nome solo** — `서재민` — e in mezzo alla via ci sono due
-   uomini con lo stesso giubbotto. Per un minuto intero nessuno dei due può essere identificato
-   da nessuno, il ricercato è a cinque stelle e chiunque spari sparerebbe a «lui». **Il gioco
-   non lo dice**: lo dispone, e sta zitto.
+*(It's the moment when the ledger comes back together: Nam's nine come from Busan, these have been
+on the shelf since the first act, and from now on they're eighteen objects in a fruit crate — which
+is the form in which they arrive on Ryu's desk and in all three endings.)*
 
-   > *(nota)* Con un nome solo sul registro, un corpo solo chiude la pratica.
+**3 ·** Chun-sik and eight 백호파 men lined up in front of the barriers. Then six of the 황소파 arrive
+with Pyo. Then four of the 철마파. Nobody speaks to anyone. **They just stand there.**
 
-   Chi non spara vede la scena finire così:
+> *(note)* Three gangs who owe each other deaths, on the same pavement, without having agreed to it.
 
-   **A ·** Dulchae che lascia cadere la cartellina in una pozza e non la raccoglie.
-   **B ·** Dulchae che si toglie il bomber sotto l'acqua e lo appoggia piegato sulla transenna,
-   in mezzo alla strada, con la banda rossa verso l'alto. Sotto ha una camicia bianca da
-   ufficio, e adesso i due non si somigliano più per niente.
+**4 ·** The blue lights of squad cars arriving from both ends of the street.
 
-   > Jae-min: «Dove vai?»
-   > Dulchae: «Da nessuna parte. Volevo solo che da lontano ne restasse uno.»
+### Playthrough
 
-   *(Il bomber resta lì per tutto il resto della missione, e **resta lì anche nell'epilogo**:
-   è l'oggetto-tema del gioco ([`00-soggetto.md`](00-soggetto.md), §3) e questo è il pannello
-   in cui cambia padrone per l'ultima volta. Chi ha ucciso Dulchae a M8 o al terminal di Busan
-   non vede niente di tutto questo: la transenna è vuota, e nessuno gliene parla.)*
+1. **The defence of the neighbourhood.** A big set piece: cranes, bulldozers, private security, and
+   the police in the middle not knowing whose side to take. Five stars, SWAT, helicopter (§5.5).
+   **The gangs fight alongside you** and really die: whoever dies here isn't in the epilogue.
+2. **Ha-eun's choice.** Halfway through, the inspector arrives with the file of her seventeen years
+   and hands it to Jae-min instead of to her commander. Then she stays to do her job on the wrong
+   side of the barricade, and gets herself arrested.
 
-4. **La torre.** Salita finale a Gangnam. **Il gioco toglie la musica a un piano dalla cima.**
-5. **Ryu Gwang-ho**, ventesimo piano, che non scappa e ha già versato due whisky.
-   Il confronto è lungo, e va lasciato lungo:
+   > Ha-eun: “Seventeen years. They're all in there, and they're the map they used to survey you.”
+   > *(puts it in his hand)* “Now it's evidence. It depends who has it.”
 
-   > Ryu: «Sa qual è la parte che non le hanno raccontato? Suo padre non me lo ha venduto, il
-   > quartiere. Me lo ha **affittato**. Dodici anni, e sapeva benissimo che finivano.»
-   > Ryu: «Voi due siete un capolavoro di contabilità, lo sa? Un nome, due corpi. Uno lo
-   > sporchi per dodici anni e l'altro lo tieni pulito dall'altra parte del mondo. Quando
-   > vengono a chiedere chi ha firmato, produci quello sporco. Se serve un innocente, produci
-   > quello pulito. **Lei è la seconda copia di un documento, signor Seo.**»
-   > *(si toglie gli occhiali)*
-   > Ryu: «E adesso le dico la cosa vera, perché me la sono guadagnata. Io non ho comprato
-   > niente. Io **compilo**. Sopra di me c'è un consorzio, sopra il consorzio una banca, sopra
-   > la banca non c'è nessuno da incontrare. Se stasera mi butta da questa finestra, domattina
-   > alle nove le gru partono lo stesso e il mio posto ha già un nome sopra. Non sono io il
-   > padrone del suo quartiere: è che il suo quartiere è **scritto**, e io ho la penna.»
-   > *(nota)* Gli occhiali sono sul tavolo da quando ha cominciato a parlare del consorzio.
+3. **The second bomber jacket** — **the second of the three chances in which Dulchae can be
+   killed**, and the easiest to take, because for a minute the game makes it very convenient.
+   Halfway through the siege, on Hanseong's side, a black car arrives: Dulchae gets out with the
+   eviction folder, which is what they sent him for. Then he doesn't get back in the car.
 
-6. **Il conto.** Sulla scrivania, fra le carte, una cosa piccolissima e definitiva: **le
-   fatture del 병원 «성심»**. Dodici anni di rianimazioni, ricoveri, trasfusioni, tutte
-   intestate a 한성개발. Il numero delle voci è **esattamente il numero di volte che il
-   giocatore è morto in partita** — cioè il numero che il direttore Jeong Han-su gli dice in
-   faccia a ogni risveglio dal decimo in poi ([`09-ospedale.md`](09-ospedale.md)).
+   The police radios give **a single name** — `서재민` — and in the middle of the street there are
+   two men with the same jacket. For a whole minute neither of them can be identified by anyone,
+   the wanted level is at five stars and anyone who fired would be firing at “him”. **The game
+   doesn't say it**: it arranges it, and keeps quiet.
 
-   > Narratore: `Fatture del 병원 성심, intestate a 한성개발. Le voci sono diciassette.`
-   > *(Il numero è quello vero della partita in corso.)*
+   > *(note)* With a single name on the register, a single body closes the file.
+
+   Whoever doesn't shoot sees the scene end like this:
+
+   **A ·** Dulchae dropping the folder in a puddle and not picking it up.
+   **B ·** Dulchae taking off his bomber jacket in the rain and laying it folded on the barrier, in
+   the middle of the street, with the red stripe facing up. Underneath he's wearing a white office
+   shirt, and now the two of them don't look alike at all.
+
+   > Jae-min: “Where are you going?”
+   > Dulchae: “Nowhere. I just wanted there to be only one of us, from a distance.”
+
+   *(The jacket stays there for the rest of the mission, and **it stays there in the epilogue too**:
+   it's the game's theme object ([`00-soggetto.md`](00-soggetto.md), §3) and this is the panel in
+   which it changes owner for the last time. Whoever killed Dulchae in M8 or at the Busan terminal
+   sees none of this: the barrier is empty, and nobody mentions it.)*
+
+4. **The tower.** The final climb in Gangnam. **The game removes the music one floor from the top.**
+5. **Ryu Gwang-ho**, twentieth floor, who doesn't run and has already poured two whiskies. The
+   confrontation is long, and must be left long:
+
+   > Ryu: “Do you know the part they didn't tell you? Your father didn't sell me the neighbourhood.
+   > He **rented** it to me. Twelve years, and he knew perfectly well they would end.”
+   > Ryu: “You two are a masterpiece of accounting, do you know that? One name, two bodies. You
+   > dirty one for twelve years and keep the other clean on the other side of the world. When they
+   > come asking who signed, you produce the dirty one. If you need an innocent, you produce the
+   > clean one. **You're the second copy of a document, Mr Seo.**”
+   > *(takes his glasses off)*
+   > Ryu: “And now I'll tell you the true thing, because I've earned it. I didn't buy anything. I
+   > **fill in forms**. Above me there's a consortium, above the consortium a bank, above the bank
+   > there's nobody to meet. If you throw me out of this window tonight, tomorrow morning at nine
+   > the cranes start all the same and my seat already has a name on it. I'm not the owner of your
+   > neighbourhood: it's that your neighbourhood is **written down**, and I hold the pen.”
+   > *(note)* The glasses have been on the desk since he started talking about the consortium.
+
+6. **The bill.** On the desk, among the papers, something very small and final: **the invoices of
+   the “성심” 병원**. Twelve years of resuscitations, admissions, transfusions, all made out to
+   한성개발. The number of entries is **exactly the number of times the player has died in the
+   game** — that is, the number director Jeong Han-su tells him to his face at every awakening from
+   the tenth onwards ([`09-ospedale.md`](09-ospedale.md)).
+
+   > Narrator: `Invoices from the 성심 병원, made out to 한성개발. There are seventeen entries.`
+   > *(The number is the real one from the game in progress.)*
    >
-   > Jae-min: «Queste sono mie.»
-   > Ryu: «Sono nostre. Le abbiamo pagato la vita, letteralmente, a rate. Non per bontà: un
-   > asset lo si mantiene.»
+   > Jae-min: “These are mine.”
+   > Ryu: “They're ours. We paid for your life, literally, in instalments. Not out of kindness: you
+   > maintain an asset.”
 
-   **Se il giocatore non è mai morto** la cartellina è vuota, e la scena cambia invece di
-   fingere: la variante sta in [`09-ospedale.md`](09-ospedale.md), «il caso di chi non muore
-   mai», ed è più cattiva di questa.
+   **If the player has never died** the folder is empty, and the scene changes instead of
+   pretending: the variant is in [`09-ospedale.md`](09-ospedale.md), “the case of whoever never
+   dies”, and it's nastier than this one.
 
-7. **Il fascicolo e la penna.** Sul tavolo restano tre cose: il registro di Jo e Nam rimesso
-   insieme, il fascicolo di Ha-eun, e la cartellina delle firme di Jeju. **Qui il gioco si
-   ferma e chiede.**
+7. **The file and the pen.** Three things remain on the desk: Jo and Nam's ledger put back together,
+   Ha-eun's file, and the folder of signatures from Jeju. **Here the game stops and asks.**
 
-**La scelta è descritta in [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).**
+**The choice is described in [`06-finali-ed-epilogo.md`](06-finali-ed-epilogo.md).**
 
-**Fallimento** — Morire durante la difesa del quartiere: si riparte da uno dei tre punti della
-via, con **meno gente viva accanto**. Il gioco non lo dice mai, ma il finale conta i vivi.
+**Failure** — Dying during the defence of the neighbourhood: you restart from one of the three
+points along the street, with **fewer people alive beside you**. The game never says so, but the
+ending counts the living.
 
-**Poggia su** — assedio, SWAT, granate, elicottero (§5.5, §5.7) · guerra fra bande (§5.26) ·
-temporale (§5.11) · interni ai piani alti (§5.8) · ospedale e conteggio delle morti (§5.16) ·
-musica e stacchi (§5.19) · mappa a schermo pieno (§5.9).
-**Chiederebbe** — la mappa con i distretti «periziati»; un contatore delle morti visibile alla
-storia; la scelta finale come pannello con opzioni.
+**Relies on** — siege, SWAT, grenades, helicopter (§5.5, §5.7) · gang wars (§5.26) · thunderstorm
+(§5.11) · upper-floor interiors (§5.8) · hospital and the death count (§5.16) · music and stings
+(§5.19) · full-screen map (§5.9).
+**Would need** — the map with the “appraised” districts; a death counter visible to the story; the
+final choice as a panel with options.

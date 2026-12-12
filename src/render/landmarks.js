@@ -1,12 +1,12 @@
-// Landmark disegnati a strati. Un monumento non è un parallelepipedo: è una pila di
-// volumi (prismi, cilindri, tronchi rastremati) a quote diverse, ognuno proiettato con
-// la stessa parallasse lineare dei palazzi (`camera.js`). Così la N Seoul Tower ha il
-// fusto sottile e l'osservatorio largo, e il palazzo reale ha mura, porta e tetti hanok.
-// La collisione resta il rettangolo dell'edificio: qui si decide solo cosa si vede.
+// Landmarks drawn in layers. A monument is not a box: it is a stack of
+// volumes (prisms, cylinders, tapered frusta) at different heights, each projected with
+// the same linear parallax as the buildings (`camera.js`). That's how N Seoul Tower gets its
+// slender shaft and wide observatory, and the royal palace its walls, gate and hanok roofs.
+// Collision stays the building's rectangle: this only decides what is seen.
 import { PROJ } from './camera.js';
 
 const TAU = Math.PI * 2;
-// Luce da nord-ovest, come le facciate (`facadeGradient`) e il hillshade.
+// Light from the north-west, like the façades (`facadeGradient`) and the hillshade.
 const LX = -0.62, LY = -0.78;
 
 function hexRgb(hex) {
@@ -20,7 +20,7 @@ function shade(hex, k) {
 }
 
 // ---------------------------------------------------------------------------
-// Primitive. Coordinate locali all'edificio (0..w, 0..h), quote in px di mondo.
+// Primitives. Coordinates local to the building (0..w, 0..h), heights in world px.
 // ---------------------------------------------------------------------------
 
 function ngon(cx, cy, rx, ry, n, rot = 0) {
@@ -37,7 +37,7 @@ function rectPts(x, y, w, h) {
 function scalePts(pts, cx, cy, k, dx = 0, dy = 0) {
   return pts.map(([x, y]) => [cx + (x - cx) * k + dx, cy + (y - cy) * k + dy]);
 }
-/** Rettangolo con gli spigoli smussati: la pianta della Lotte World Tower. */
+/** A rectangle with chamfered corners: the footprint of Lotte World Tower. */
 function chamfer(cx, cy, half, cut) {
   const a = half, c = half - cut;
   return [[cx - c, cy - a], [cx + c, cy - a], [cx + a, cy - c], [cx + a, cy + c],
@@ -45,8 +45,8 @@ function chamfer(cx, cy, half, cut) {
 }
 
 /**
- * Un volume: pianta in basso `lo` e in alto `hi` (stesso numero di vertici, in senso
- * orario a schermo), quote `z0`/`z1`. Le opzioni decorano facciate e copertura.
+ * A volume: footprint at the bottom `lo` and at the top `hi` (same number of vertices, clockwise
+ * on screen), heights `z0`/`z1`. The options decorate façades and roof.
  */
 function solid(lo, hi, z0, z1, wall, roof, o = {}) {
   return { lo, hi: hi || lo, z0, z1, wall, roof, ...o };
@@ -58,17 +58,17 @@ const cone = (cx, cy, r0, r1, z0, z1, wall, roof, o = {}) =>
   solid(ngon(cx, cy, r0, r0, o.n || 18), ngon(cx, cy, r1, r1, o.n || 18), z0, z1, wall, roof, { round: true, ...o });
 
 // ---------------------------------------------------------------------------
-// I modelli. Ognuno riceve w e h dell'edificio e restituisce i suoi volumi; si
-// costruiscono una volta sola per edificio.
+// The models. Each receives the building's w and h and returns its volumes; they
+// are built only once per building.
 // ---------------------------------------------------------------------------
 
 const MODELS = {
-  // N서울타워: piedistallo ottagonale, fusto, osservatorio a tre piani, antenna.
+  // N서울타워: octagonal plinth, shaft, three-storey observatory, antenna.
   nseoultower(w, h) {
     const cx = w / 2, cy = h / 2;
     const concrete = '#d9dcdf', grey = '#9aa1a9';
     return [[
-      // La cima del Namsan: sul pendio i fianchi verdi del colle, in piano solo il piazzale.
+      // The top of Namsan: on the slope the hill's green flanks, on level ground only the forecourt.
       solid(ngon(cx, cy, w * 0.5, h * 0.5, 12, 0.26), ngon(cx, cy, w * 0.44, h * 0.44, 12, 0.26), 0, 2, '#4f7a3e', '#b9b3a6', { round: true, plaza: true, hill: true }),
       prism(ngon(cx, cy, w * 0.3, h * 0.3, 8, Math.PI / 8), 2, 24, '#7e8894', '#8f8a80', { glass: true, bands: 2, lit: 0.8 }),
       prism(ngon(cx, cy, w * 0.22, h * 0.22, 8, Math.PI / 8), 24, 40, '#a59f92', '#8f8a80', { bands: 1 }),
@@ -86,7 +86,7 @@ const MODELS = {
     ]];
   },
 
-  // 롯데월드타워: podio del mall, fusto rastremato a spigoli smussati, corona a traliccio.
+  // 롯데월드타워: mall podium, tapered shaft with chamfered corners, lattice crown.
   lotteworldtower(w, h) {
     const cx = w / 2, cy = h / 2;
     const body = (z0, z1, k0, k1) => solid(chamfer(cx, cy, w * 0.36 * k0, w * 0.1 * k0), chamfer(cx, cy, w * 0.36 * k1, w * 0.1 * k1), z0, z1,
@@ -101,25 +101,25 @@ const MODELS = {
     ]];
   },
 
-  // 경복궁: mura, 광화문 a sud, cortile, 근정전 su due terrazze, 경회루 sullo stagno.
+  // 경복궁: walls, 광화문 to the south, courtyard, 근정전 on two terraces, 경회루 on the pond.
   gyeongbokgung(w, h) {
     const stone = '#bfb398', tile = '#3f4a44', red = '#8e3a2c';
     const parts = [];
     const t = 7;
-    // Il palazzo sta su un basamento: sul pendio il muro di sostegno, in piano niente.
+    // The palace stands on a base: on a slope the retaining wall, on level ground nothing.
     parts.push(prism(rectPts(0, 0, w, h), 0, 0.5, '#9d927a', '#cbbf9f', { base: true, cap: 'gravel' }));
     parts.push(prism(rectPts(w * 0.06, h * 0.12, w * 0.24, h * 0.42), 0.5, 1, '#9d927a', '#3f7a8c', { base: true, cap: 'water' }));
-    // Mura: quattro tratti, più bassi del resto e col coppo scuro in cima.
+    // Walls: four stretches, lower than the rest, with dark tiles on top.
     const walls = [rectPts(0, 0, w, t), rectPts(0, h - t, w * 0.42, t), rectPts(w * 0.58, h - t, w * 0.42, t), rectPts(0, t, t, h - 2 * t), rectPts(w - t, t, t, h - 2 * t)];
     for (const p of walls) parts.push(prism(p, 0, 13, stone, tile, { tiles: true }));
-    // 광화문: base di pietra con tre archi, padiglione a doppio tetto.
+    // 광화문: stone base with three arches, double-roofed pavilion.
     const gw = w * 0.2, gx = (w - gw) / 2;
     parts.push([
       prism(rectPts(gx, h - 18, gw, 18), 0, 16, '#b4a88c', '#a59a7f', { arches: 3 }),
       prism(rectPts(gx + 6, h - 15, gw - 12, 12), 16, 26, red, tile, { columns: 7, hanok: true }),
       prism(rectPts(gx + 11, h - 13, gw - 22, 8), 26, 33, red, tile, { columns: 5, hanok: true }),
     ]);
-    // 근정전: due terrazze di granito, sala grande a doppio tetto.
+    // 근정전: two granite terraces, a great double-roofed hall.
     const hx = w * 0.4, hy = h * 0.2, hw = w * 0.4, hh = h * 0.42;
     parts.push([
       prism(rectPts(hx, hy, hw, hh), 0, 4, '#d9d2c0', '#e1dbcb'),
@@ -127,21 +127,21 @@ const MODELS = {
       prism(rectPts(hx + 14, hy + 12, hw - 28, hh - 24), 8, 26, red, tile, { columns: 9, hanok: true }),
       prism(rectPts(hx + 20, hy + 17, hw - 40, hh - 34), 26, 36, red, tile, { columns: 7, hanok: true }),
     ]);
-    // Porta interna (근정문) e due corridoi coperti ai lati del cortile.
+    // Inner gate (근정문) and two covered corridors on either side of the courtyard.
     parts.push(prism(rectPts(hx + hw * 0.3, h * 0.72, hw * 0.4, 12), 0, 20, red, tile, { columns: 5, hanok: true }));
     parts.push(prism(rectPts(w * 0.34, h * 0.14, 9, h * 0.66), 0, 14, red, tile, { columns: 8, hanok: true }));
     parts.push(prism(rectPts(w * 0.86, h * 0.14, 9, h * 0.66), 0, 14, red, tile, { columns: 8, hanok: true }));
-    // 경회루: padiglione su pilastri di pietra in mezzo allo stagno.
+    // 경회루: pavilion on stone pillars in the middle of the pond.
     parts.push([
       prism(rectPts(w * 0.1, h * 0.2, w * 0.16, h * 0.26), 0, 10, '#c9c0aa', '#a59c86', { columns: 6 }),
       prism(rectPts(w * 0.11, h * 0.215, w * 0.14, h * 0.23), 10, 22, red, tile, { columns: 6, hanok: true }),
     ]);
-    // Padiglioni minori dietro, verso nord.
+    // Minor pavilions behind, towards the north.
     parts.push(prism(rectPts(w * 0.45, h * 0.05, w * 0.3, 11), 0, 18, red, tile, { columns: 7, hanok: true }));
     return parts;
   },
 
-  // 동대문디자인플라자: un sasso d'alluminio, i bordi arrotondati e il tetto verde a chiazze.
+  // 동대문디자인플라자: an aluminium pebble, rounded edges and a patchy green roof.
   ddp(w, h) {
     const cx = w / 2, cy = h / 2;
     const blob = (k) => {
@@ -162,7 +162,7 @@ const MODELS = {
     ]];
   },
 
-  // 코엑스몰: lungo corpo vetrato con la volta dell'atrio e lo schermo LED d'angolo.
+  // 코엑스몰: a long glazed body with the atrium vault and the corner LED screen.
   coex(w, h) {
     return [[
       prism(rectPts(0, 0, w, h), 0, 30, '#55788d', '#8b959d', { glass: true, bands: 3, lit: 0.9, cap: 'roof' }),
@@ -172,23 +172,23 @@ const MODELS = {
     ]];
   },
 
-  // 서울시청: l'onda di vetro del palazzo nuovo dietro il municipio di pietra del 1926.
+  // 서울시청: the glass wave of the new building behind the 1926 stone city hall.
   cityhall(w, h) {
     const parts = [];
     const lo = [], hi = [];
     const n = 12;
-    // Pianta: retro dritto, fronte (sud) curvo. In alto il fronte sporge di più: l'onda.
+    // Footprint: straight back, curved front (south). Higher up the front juts out more: the wave.
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const x = w * 0.08 + t * w * 0.84;
       lo.push([x, h * 0.62 - Math.sin(t * Math.PI) * h * 0.06]);
       hi.push([x, h * 0.68 + Math.sin(t * Math.PI) * h * 0.04 - (1 - t) * h * 0.1]);
     }
-    // Ordine orario a schermo: nord-ovest, nord-est, poi il fronte da est a ovest.
+    // Clockwise order on screen: north-west, north-east, then the front from east to west.
     const L = [[w * 0.08, h * 0.04], [w * 0.92, h * 0.04], ...lo.slice().reverse()];
     const H = [[w * 0.08, h * 0.1], [w * 0.92, h * 0.1], ...hi.slice().reverse()];
     parts.push(solid(L, H, 0, 96, '#5f8aa3', '#6f97ae', { glass: true, bands: 9, lit: 1, curtain: true, cap: 'glassroof' }));
-    // Municipio vecchio davanti, con la torretta dell'orologio.
+    // Old city hall in front, with the clock turret.
     parts.push([
       prism(rectPts(w * 0.2, h * 0.7, w * 0.6, h * 0.26), 0, 24, '#c9b48e', '#5f6b6a', { stoneWin: true }),
       prism(rectPts(w * 0.44, h * 0.76, w * 0.12, h * 0.14), 24, 36, '#c9b48e', '#4e5a58'),
@@ -198,7 +198,7 @@ const MODELS = {
   },
 };
 
-/** I volumi dell'edificio, costruiti la prima volta che servono. */
+/** The building's volumes, built the first time they are needed. */
 function partsOf(b) {
   if (b._lmParts) return b._lmParts;
   const make = MODELS[b.model];
@@ -211,10 +211,10 @@ export function hasLandmarkModel(b) {
 }
 
 // ---------------------------------------------------------------------------
-// Disegno
+// Drawing
 // ---------------------------------------------------------------------------
 
-/** Proiezione di un punto locale a quota z: la stessa dei palazzi, quota del terreno compresa. */
+/** Projection of a local point at height z: the same as the buildings, terrain height included. */
 function projector(b, cam) {
   const elev = b.elev || 0;
   return (lx, ly, z) => {
@@ -236,7 +236,7 @@ function drawSolid(ctx, s, P, lamps, time) {
   const n = s.lo.length;
   const L = s.lo.map(([x, y]) => P(x, y, s.z0));
   const H = s.hi.map(([x, y]) => P(x, y, s.z1));
-  // Facce laterali: visibili se il quadrilatero proiettato gira come la pianta.
+  // Side faces: visible if the projected quad winds the same way as the footprint.
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     const a0 = L[i], b0 = L[j], b1 = H[j], a1 = H[i];
@@ -245,7 +245,7 @@ function drawSolid(ctx, s, P, lamps, time) {
     if (area <= 0) continue;
     const ex = s.lo[j][0] - s.lo[i][0], ey = s.lo[j][1] - s.lo[i][1];
     const el = Math.hypot(ex, ey) || 1;
-    // Normale esterna (pianta oraria a schermo): (ey, -ex).
+    // Outward normal (clockwise footprint on screen): (ey, -ex).
     const nx = ey / el, ny = -ex / el;
     const lit = nx * LX + ny * LY;
     ctx.fillStyle = shade(s.wall, 0.8 + 0.22 * lit);
@@ -260,7 +260,7 @@ function drawSolid(ctx, s, P, lamps, time) {
     }
     decorateFace(ctx, s, a0, b0, b1, a1, el, lamps, time, i);
   }
-  // Copertura
+  // Roof
   pathPts(ctx, H);
   ctx.fillStyle = s.roof;
   ctx.fill();
@@ -289,7 +289,7 @@ function decorateFace(ctx, s, a0, b0, b1, a1, len, lamps, time, idx) {
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(D[0], D[1]); ctx.closePath();
   };
   if (s.glass) {
-    // Riflesso del cielo a metà faccia, poi le fasce dei solai.
+    // Sky reflection halfway up the face, then the floor bands.
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     quad(0.15, 0.45, 0, 1); ctx.fill();
     const nb = s.bands || 3;
@@ -304,7 +304,7 @@ function decorateFace(ctx, s, a0, b0, b1, a1, len, lamps, time, idx) {
     for (let u = 0.25; u < 1; u += 0.5) vline(u, 'rgba(60,70,80,0.2)', 0.6);
   }
   if (s.columns) {
-    // Colonne rosse con il fregio dipinto (단청) verde-azzurro sotto la gronda.
+    // Red columns with the painted frieze (단청) in green-blue under the eaves.
     ctx.fillStyle = '#3c8a78';
     quad(0, 1, 0.74, 1); ctx.fill();
     ctx.fillStyle = 'rgba(30,24,20,0.5)';
@@ -328,12 +328,12 @@ function decorateFace(ctx, s, a0, b0, b1, a1, len, lamps, time, idx) {
   }
   if (s.tiles) line(0.85, 'rgba(0,0,0,0.25)', 0.8);
   if (s.lattice) {
-    // Corona aperta: solo i montanti, il vuoto lascia vedere il cielo.
+    // Open crown: only the uprights, the gaps let the sky show through.
     for (let u = 0; u <= 1.001; u += 0.25) vline(u, '#f4f7fa', 1.2);
     line(0.33, '#f4f7fa', 0.9); line(0.66, '#f4f7fa', 0.9);
   }
   if (s.screen) {
-    // Lo schermo d'angolo: un'onda che scorre, giorno e notte.
+    // The corner screen: a scrolling wave, day and night.
     const ph = time * 0.9;
     const g = ctx.createLinearGradient(a0[0], a0[1], b1[0], b1[1]);
     g.addColorStop(0, `hsl(${(200 + ph * 40) % 360},85%,${55 + lamps * 10}%)`);
@@ -372,7 +372,7 @@ function decorateCap(ctx, s, H, P, lamps, time) {
     ctx.beginPath(); ctx.ellipse(cx, cy, (x1 - x0) * 0.32, (y1 - y0) * 0.32, 0, 0, TAU); ctx.stroke();
   }
   if (s.plaza) {
-    // Piazzale con la ringhiera dei lucchetti dell'amore, a colori.
+    // Forecourt with the railing of love padlocks, in colour.
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
     ctx.lineWidth = 0.8;
     pathPts(ctx, scalePts(H, cx, cy, 0.86)); ctx.stroke();
@@ -383,7 +383,7 @@ function decorateCap(ctx, s, H, P, lamps, time) {
     }
   }
   if (s.cap === 'ddp') {
-    // Tetto verde a chiazze e le linee dei pannelli che seguono la curva.
+    // Patchy green roof and panel lines following the curve.
     ctx.save();
     pathPts(ctx, H); ctx.clip();
     ctx.fillStyle = 'rgba(96,140,84,0.75)';
@@ -408,7 +408,7 @@ function decorateCap(ctx, s, H, P, lamps, time) {
     ctx.fillRect(x0 + 8, y1 - 9, (x1 - x0) * 0.35, 1.5);
   }
   if (s.cap === 'roof') {
-    // Tetto piano di un grande edificio: lucernari in fila e qualche macchina.
+    // Flat roof of a large building: skylights in a row and a few plant units.
     ctx.fillStyle = 'rgba(150,200,225,0.35)';
     for (let x = x0 + 10; x < x1 - 16; x += 22) ctx.fillRect(x, y0 + (y1 - y0) * 0.12, 10, (y1 - y0) * 0.14);
     ctx.fillStyle = '#7d838b';
@@ -434,7 +434,7 @@ function decorateCap(ctx, s, H, P, lamps, time) {
     ctx.fillRect(x0, y0, x1 - x0, (y1 - y0) * 0.4);
   }
   if (s.beacon) {
-    // Luce d'ostacolo rossa: lampeggia, di notte si vede da lontano.
+    // Red aviation warning light: it blinks, and at night it can be seen from afar.
     const on = (time % 1.6) < 0.8;
     if (on) {
       ctx.fillStyle = '#ff3b30';
@@ -450,7 +450,7 @@ function decorateCap(ctx, s, H, P, lamps, time) {
   }
 }
 
-/** Disegna il landmark. Restituisce false se l'edificio non ha un modello. */
+/** Draws the landmark. Returns false if the building has no model. */
 export function drawLandmark(ctx, b, cam, game) {
   const parts = partsOf(b);
   if (!parts) return false;
@@ -458,8 +458,8 @@ export function drawLandmark(ctx, b, cam, game) {
   const lamps = game.dayCycle.light.lamps;
   const time = game.time || 0;
   for (const p of parts) if (p.base) drawSolid(ctx, p, P, lamps, time);
-  // Ogni voce è un volume o una pila di volumi (in ordine dal basso): le voci si
-  // disegnano dalla più lontana alla più vicina alla camera, come i palazzi.
+  // Each entry is a volume or a stack of volumes (ordered from the bottom): the entries are
+  // drawn from the farthest to the nearest to the camera, like the buildings.
   const order = b._lmOrder || (b._lmOrder = parts.filter((p) => !p.base).map((e) => {
     const stack = Array.isArray(e) ? e : [e];
     let cx = 0, cy = 0;
@@ -473,7 +473,7 @@ export function drawLandmark(ctx, b, cam, game) {
   return true;
 }
 
-// Di notte la torre è illuminata dal basso: un velo colorato sul fusto, che cambia tinta piano.
+// At night the tower is lit from below: a coloured veil on the shaft that slowly changes hue.
 function towerGlow(ctx, b, P, lamps, time) {
   const cx = b.w / 2, cy = b.h / 2;
   const a = P(cx, cy, 40), c = P(cx, cy, 330);
@@ -490,8 +490,8 @@ function towerGlow(ctx, b, P, lamps, time) {
 }
 
 /**
- * Ombra del landmark: l'unione delle ombre dei suoi volumi. Un poligono per volume, tutti
- * nello stesso path, così le sovrapposizioni non scuriscono due volte.
+ * Landmark shadow: the union of its volumes' shadows. One polygon per volume, all
+ * in the same path, so overlaps don't darken twice.
  */
 export function landmarkShadow(b, sun, hull) {
   const parts = partsOf(b);
@@ -513,8 +513,8 @@ export function landmarkShadow(b, sun, hull) {
 }
 
 /**
- * Tetto hanok: falde a coppi, colmo chiaro con le due teste. Sta qui perché lo usano
- * sia le case (`scene.js`) sia i padiglioni dei palazzi reali.
+ * Hanok roof: tiled slopes, a pale ridge with its two end caps. It lives here because both
+ * the houses (`scene.js`) and the royal palaces' pavilions use it.
  */
 export function drawHanokRoof(ctx, b, rx, ry) {
   const o = 5;
@@ -538,7 +538,7 @@ export function drawHanokRoof(ctx, b, rx, ry) {
     else { ctx.moveTo(rx - o, ry - o + t); ctx.lineTo(rx + b.w + o, ry - o + t); }
     ctx.stroke();
   }
-  // Falde: quella verso il sole più chiara.
+  // Slopes: the one facing the sun is lighter.
   ctx.fillStyle = 'rgba(255,255,255,0.07)';
   if (along) ctx.fillRect(rx - o, ry - o, b.w + o * 2, b.h / 2 + o);
   else ctx.fillRect(rx - o, ry - o, b.w / 2 + o, b.h + o * 2);

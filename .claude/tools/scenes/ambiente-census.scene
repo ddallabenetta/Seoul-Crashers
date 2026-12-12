@@ -1,18 +1,18 @@
-// Censimento dell'audio d'ambiente (rework audio A2): ogni letto misurato da solo,
-// come `veicoli-census`, nei posti e nelle ore che lo cambiano — centro e campagna,
-// giorno e notte, pioggia fuori e dentro, battigia, un locale per famiglia.
+// Census of ambient audio (audio rework A2): each bed measured on its own,
+// like `veicoli-census`, in the places and at the hours that change it — centre and countryside,
+// day and night, rain outside and inside, the shoreline, one venue per family.
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/ambiente-census.scene
 //
-// Con --procedurale misura il ripiego: le due colonne si confrontano scenario per
-// scenario. `mix` dice quale dei quattro anelli della città sta suonando.
+// With --procedurale it measures the fallback: the two columns are compared scenario by
+// scenario. `mix` says which of the city's four loops is playing.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
 await A.samples.loading;
-if (!A.ready) return { errore: 'contesto audio non partito' };
+if (!A.ready) return { errore: 'audio context not started' };
 const ctx = A.ctx;
 const B = A.beds;
 const tap = (node) => {
@@ -62,7 +62,7 @@ const goTo = async (x, y, settle = 2.5) => {
   game.camera.snapTo(x, y);
   await wait(settle);
 };
-// Il punto più urbano e il meno urbano fra le strade del grafo.
+// The most urban and the least urban point among the graph's roads.
 let hi = null;
 let lo = null;
 for (const n of city.graph.usableNodes) {
@@ -95,8 +95,8 @@ if (city.coastAt) {
   out.battigia = await meas();
 }
 
-// Dentro: un locale aperto per famiglia di ROOM_TONE, col temporale ancora fuori.
-// 노래방 e 피시방 stanno solo ai piani alti: si entra e si sale.
+// Inside: one open venue per ROOM_TONE family, with the storm still outside.
+// 노래방 and 피시방 are only on upper floors: you go in and up.
 const fams = { conv: 'negozio', bunsik: 'cibo', gukbap: 'cibo', noraebang: 'noraebang', pcbang: 'pc', home: 'casa' };
 const seen = new Set();
 dc.hour = 20;
@@ -120,7 +120,7 @@ for (const sh of city.shops) {
 dc.setWeather('clear', 1e9);
 await wait(3);
 
-// Tuoni: picco del master nei tre registri.
+// Thunder: master peak in the three registers.
 const peak = async (far) => {
   A.thunder(far);
   let p = 0;

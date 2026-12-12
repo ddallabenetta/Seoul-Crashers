@@ -1,128 +1,131 @@
-# Soggetto — 백호 없는 산
+# Premise — 백호 없는 산
 
-> Indice della storia: [`README.md`](README.md). Personaggi: [`01-personaggi.md`](01-personaggi.md).
+> Story index: [`README.md`](README.md). Characters: [`01-personaggi.md`](01-personaggi.md).
 
-## 1. La frase sola
+## 1. The single sentence
 
-Un uomo torna a Seoul per seppellire suo padre e scopre, un pezzo per volta, che non è suo
-padre, che non è morto, e che il nome scritto sulla lapide è **anche il suo** — perché per
-dodici anni qualcun altro lo ha portato al posto suo, firmando le carte con cui mezza città
-è stata condannata alla demolizione.
+A man comes back to Seoul to bury his father and discovers, one piece at a time, that it isn't
+his father, that he isn't dead, and that the name written on the gravestone is **also his own** —
+because for twelve years someone else has carried it in his place, signing the papers with which
+half the city has been condemned to demolition.
 
-## 2. Il mondo, in tre fatti
+## 2. The world, in three facts
 
-**Primo: Seoul si sta riscrivendo.** 한성개발 (Hanseong Development) non compra quartieri, li
-*ripulisce*: prima la perizia, poi lo sgombero, poi la gru, poi il vetro. Il nome della società
-è il nome antico di Seoul — la città che è stata cancellata per fare questa. Il presidente
-Ryu Gwang-ho non lo nasconde: lo dice come se fosse una carità.
+**First: Seoul is rewriting itself.** 한성개발 (Hanseong Development) doesn't buy neighbourhoods,
+it *cleans them up*: first the appraisal, then the eviction, then the crane, then the glass. The
+company's name is Seoul's ancient name — the city that was erased to make this one. Its
+chairman, Ryu Gwang-ho, doesn't hide it: he says it as if it were charity.
 
-**Secondo: il crimine di Seoul è un registro, non un esercito.** Quattro bande (백호 armi,
-흑사파 contrabbando, 철마파 auto, 황소파 usura) non si contendono un territorio: si contendono
-la memoria di chi deve cosa a chi. Chi tiene il registro comanda. Il registro non è un
-quaderno — è distribuito: un oggetto in un 전당포, una canzone chiesta alla radio, un nome su
-una perizia, una tomba con la fotografia sbagliata. **Per leggerlo bisogna attraversare la
-città a piedi**, ed è per questo che è sopravvissuto trent'anni.
+**Second: Seoul's crime is a ledger, not an army.** Four gangs (백호 weapons, 흑사파 smuggling,
+철마파 cars, 황소파 loan sharking) aren't fighting over territory: they're fighting over the memory
+of who owes what to whom. Whoever keeps the ledger is in charge. The ledger isn't a notebook — it's
+distributed: an object in a 전당포, a song requested on the radio, a name on an appraisal, a grave
+with the wrong photograph. **To read it you have to cross the city on foot**, and that's why it
+has survived thirty years.
 
-**Terzo: c'è una voce che parla solo in macchina.** Fra 91.4 e 91.5 la manopola si ferma da
-sola. La voce si chiama **까치** (la gazza: nella tradizione annuncia l'ospite che arriva, e
-intanto ruba tutto quello che luccica). Sa dove sei, sa cosa hai in tasca, e conosce il
-quartiere meglio di chiunque sia vivo. Non è un uomo. È trent'anni di intercettazioni,
-citofoni, telefonate al 편의점 e nastri di famiglia, rimontati in qualcosa che risponde. Al
-giocatore questo non viene detto: viene fatto *sentire*, perché ogni tanto Kkachi ripete una
-frase che il giocatore ha già sentito da un altro personaggio, con la stessa identica cadenza.
+**Third: there's a voice that only speaks in the car.** Between 91.4 and 91.5 the dial stops by
+itself. The voice is called **까치** (the magpie: in tradition it announces the guest who is
+coming, and meanwhile it steals everything that shines). It knows where you are, it knows what's
+in your pocket, and it knows the neighbourhood better than anyone alive. It isn't a man. It's
+thirty years of wiretaps, intercoms, phone calls to the 편의점 and family tapes, edited back
+together into something that answers. The player isn't told this: they're made to *hear* it,
+because every so often Kkachi repeats a sentence the player has already heard from another
+character, with exactly the same cadence.
 
-## 3. I temi
+## 3. The themes
 
-- **Un'eredità è un nome, e un nome lo può indossare chiunque.** Il bomber con l'artigliata
-  della tigre bianca passa di dosso in dosso per tutto il gioco: dal padre a Jae-min nella
-  cutscene iniziale, poi in M8 si scopre che ce ne sono **due**, in M12 Dulchae lascia il suo
-  su una transenna, e dopo i titoli è addosso a qualcuno che nessuno ha mai nominato. È
-  l'oggetto-tema del gioco. *Nel gioco esiste già: si cambia colore al 옷가게.* Non è un caso,
-  è la spina dorsale.
-- **La riqualificazione è un modo educato di dire oblio.** Ryu non vuole uccidere nessuno:
-  vuole che nessuno *risulti*. La sua arma non è una pistola, è una perizia.
-- **Geni contro nomi.** Dong-hyeok ha avuto tre figli e ne ha cresciuto uno solo: quello non
-  suo. Il sangue nel gioco non decide niente; decide chi ti ha insegnato a camminare.
-- **La città come archivio.** Quando demolisci un isolato non togli case: togli le prove.
-- **Chi ripete una voce abbastanza a lungo diventa quella voce.**
+- **An inheritance is a name, and anyone can wear a name.** The bomber jacket with the white
+  tiger's claw marks passes from back to back throughout the game: from the father to Jae-min in
+  the opening cutscene, then in M8 it turns out there are **two** of them, in M12 Dulchae leaves
+  his on a barrier, and after the credits it's on someone nobody has ever named. It's the game's
+  theme object. *It already exists in the game: you change its colour at the 옷가게.* It isn't a
+  coincidence, it's the backbone.
+- **Redevelopment is a polite way of saying oblivion.** Ryu doesn't want to kill anyone: he wants
+  nobody to *be on record*. His weapon isn't a pistol, it's an appraisal.
+- **Genes against names.** Dong-hyeok had three sons and raised only one: the one who wasn't his.
+  Blood decides nothing in the game; what decides is who taught you to walk.
+- **The city as an archive.** When you demolish a block you don't remove houses: you remove
+  evidence.
+- **Whoever repeats a voice long enough becomes that voice.**
 
-## 4. La struttura
+## 4. The structure
 
-Tre atti, dodici missioni, più la cutscene iniziale e l'epilogo. Ogni atto **finisce con un
-ribaltamento che riscrive quello prima**, e ogni atto è anche un allargamento geografico:
-Seoul nord del Han → Seoul intera e la campagna → la Corea.
+Three acts, twelve missions, plus the opening cutscene and the epilogue. Each act **ends with a
+reversal that rewrites the one before**, and each act is also a geographical widening: Seoul north
+of the Han → the whole of Seoul and the countryside → Korea.
 
-| Atto | Titolo | Missioni | Dove | Cosa ribalta |
+| Act | Title | Missions | Where | What it overturns |
 | --- | --- | --- | --- | --- |
-| I | **상속** — L'eredità | M1-M4 | Hongdae, Myeongdong, Itaewon, 인천항 | il morto |
-| II | **이름** — Il nome | M5-M8 | Gangnam, Gimpo, 경기도, i cortili delle bande | il vivo |
-| III | **재개발** — La riqualificazione | M9-M12 | Gyeongbu, Busan, Jeju, ritorno a Seoul | tutto il resto |
+| I | **상속** — The inheritance | M1-M4 | Hongdae, Myeongdong, Itaewon, 인천항 | the dead man |
+| II | **이름** — The name | M5-M8 | Gangnam, Gimpo, 경기도, the gangs' yards | the living man |
+| III | **재개발** — The redevelopment | M9-M12 | Gyeongbu, Busan, Jeju, back to Seoul | everything else |
 
-L'orologio del gioco entra nella struttura: **l'Atto I si gioca quasi tutto di notte e con la
-pioggia**, l'Atto II in pieno giorno (è l'atto degli uffici, delle carte e dei testimoni),
-l'Atto III comincia all'alba sull'autostrada e finisce di notte in cima a una torre.
+The game's clock goes into the structure: **Act I is played almost entirely at night and in the
+rain**, Act II in broad daylight (it's the act of offices, papers and witnesses), Act III starts
+at dawn on the expressway and ends at night at the top of a tower.
 
-## 5. L'architettura dei colpi di scena
+## 5. The architecture of the twists
 
-La regola: **ogni rivelazione deve essere stata mostrata prima come dettaglio innocuo.**
-Sotto, cosa viene seminato e dove.
+The rule: **every revelation must have been shown earlier as a harmless detail.** Below, what is
+planted and where.
 
-| Rivelazione | Il seme (dove è già in scena) | Dove esplode |
+| Revelation | The seed (where it's already on stage) | Where it explodes |
 | --- | --- | --- |
-| Nella bara non c'è Dong-hyeok | la fotografia del funerale è **specchiata**: la cicatrice è sulla guancia sbagliata (cutscene iniziale, pannello 11) | M4 |
-| Jae-min non è sangue Seo | l'orologio impegnato al 전당포 è inciso con un cognome diverso (M2); Pyo lo chiama «figlio di Man-gi» e si corregge (M5) | M6 |
-| Esiste un secondo Jae-min | tre volte, di sfuggita, qualcuno lo saluta come se lo avesse visto **ieri** — e lui è appena arrivato dall'America (M1, M3, M5) | M8 |
-| Chun-sik ha obbedito, non tradito | quando parla del padre usa sempre il presente (tutto l'Atto I) | M9 |
-| Il padre è vivo a Jeju | ogni contratto Hanseong dell'Atto II è firmato **a mano** e datato di recente (M6) | M11 |
-| I dodici anni erano un alibi | nessuno in America lo cercava mai al telefono: le chiamate le riceveva sempre lui (menzionato due volte come battuta) | M12 |
-| Kkachi è un archivio | ripete parola per parola frasi già dette da altri; non risponde mai a una domanda **nuova** | fine M11, confermato dopo i titoli |
+| Dong-hyeok isn't in the coffin | the funeral photograph is **mirrored**: the scar is on the wrong cheek (opening cutscene, panel 11) | M4 |
+| Jae-min isn't of Seo blood | the watch pawned at the 전당포 is engraved with a different surname (M2); Pyo calls him “Man-gi's son” and corrects himself (M5) | M6 |
+| There's a second Jae-min | three times, in passing, someone greets him as if they'd seen him **yesterday** — and he's just arrived from America (M1, M3, M5) | M8 |
+| Chun-sik obeyed, he didn't betray | when he talks about the father he always uses the present tense (all of Act I) | M9 |
+| The father is alive in Jeju | every Hanseong contract in Act II is signed **by hand** and recently dated (M6) | M11 |
+| The twelve years were an alibi | nobody in America ever looked for him on the phone: he was always the one receiving the calls (mentioned twice as a line) | M12 |
+| Kkachi is an archive | he repeats word for word sentences already said by others; he never answers a **new** question | end of M11, confirmed after the credits |
 
-## 6. Il patto col giocatore (la parte «meta»)
+## 6. The pact with the player (the “meta” part)
 
-Il gioco gioca con i propri sistemi come se fossero fatti del mondo. È il registro che tiene
-insieme la parte più strana della storia senza chiedere niente di nuovo al motore:
+The game plays with its own systems as if they were facts of the world. It's the register that
+holds together the strangest part of the story without asking anything new of the engine:
 
-- **La radio è il codec.** Kkachi esiste solo con il motore acceso e la frequenza giusta. È
-  già vero che la radio è l'unica cosa che parla con la rete: quando la rete non c'è, Kkachi
-  non risponde — e **questo è nel copione**, non un difetto («stanotte non ti sento, la città
-  è muta»).
-- **L'ospedale conta.** Ogni volta che il giocatore muore si risveglia al 병원, e dal §5.16
-  esiste già il conto. Il direttore **Jeong Han-su** ti saluta ogni volta e ogni volta ha una
-  battuta diversa: alla terza smette di essere gentile, alla decima ti dice quante volte sei
-  stato lì. Alla fine dell'Atto III si scopre chi paga quel conto. **Le battute sono scritte,
-  tutte, in [`09-ospedale.md`](09-ospedale.md)**, compreso cosa succede a chi non muore mai.
-- **L'arresto è una missione, non una punizione.** M7 chiede di **farsi prendere**. Nelle sei
-  ore di cella Kkachi non c'è (in cella non c'è la macchina), ed è l'unico pezzo di gioco in
-  cui il giocatore è solo davvero.
-- **I salvataggi hanno una data.** L'autosave tiene tre generazioni (§5.20). Nell'Atto III,
-  fra i tre, ne compare **uno quarto** con una data di dodici anni fa e un nome familiare. Non
-  si può caricare. Si può solo guardare.
-- **I volumi.** In una scena Kkachi chiede di abbassare la musica «così non ci sentono», e la
-  musica del gioco scende davvero (§5.19: si tocca `music.direct` e nient'altro).
-- **La mappa si spegne.** Man mano che Hanseong avanza, i distretti già periziati si vedono
-  sulla mappa con un retino grigio. È la barra di avanzamento del cattivo.
+- **The radio is the codec.** Kkachi only exists with the engine running and the right frequency.
+  It's already true that the radio is the only thing that talks to the network: when there's no
+  network, Kkachi doesn't answer — and **this is in the script**, not a defect (“I can't hear you
+  tonight, the city is mute”).
+- **The hospital keeps count.** Every time the player dies they wake up at the 병원, and since
+  §5.16 the count already exists. The director, **Jeong Han-su**, greets you every time and every
+  time he has a different line: by the third he stops being kind, by the tenth he tells you how
+  many times you've been there. At the end of Act III you find out who pays that bill. **The lines
+  are written, all of them, in [`09-ospedale.md`](09-ospedale.md)**, including what happens to
+  whoever never dies.
+- **The arrest is a mission, not a punishment.** M7 asks you to **get yourself caught**. In the six
+  hours in the cell Kkachi isn't there (there's no car in the cell), and it's the only part of the
+  game in which the player is truly alone.
+- **Saves have a date.** The autosave keeps three generations (§5.20). In Act III, among the three,
+  **a fourth** appears with a date twelve years ago and a familiar name. It can't be loaded. It can
+  only be looked at.
+- **The volumes.** In one scene Kkachi asks you to turn the music down “so they can't hear us”, and
+  the game's music really goes down (§5.19: you touch `music.direct` and nothing else).
+- **The map goes dark.** As Hanseong advances, the districts already appraised show on the map with
+  a grey screen. It's the villain's progress bar.
 
-## 7. Il tono
+## 7. The tone
 
-Kojima significa due cose insieme, e vanno tenute insieme:
+Kojima means two things together, and they must be kept together:
 
-- **Registro alto:** discorsi lunghi, un cattivo che spiega la sua filosofia mentre potrebbe
-  sparare, un protagonista che ascolta più di quanto parli, immagini fisse e silenzi.
-- **Registro basso:** un rapinatore che si incastra nella porta, un cane, il commesso del
-  편의점 che sa tutto di tutti, Chun-sik che si commuove per un piatto di 순대. **Se non fa
-  ridere almeno una volta per missione, non è del tono giusto.**
+- **High register:** long speeches, a villain who explains his philosophy when he could be shooting,
+  a protagonist who listens more than he talks, still images and silences.
+- **Low register:** a robber who gets stuck in the door, a dog, the 편의점 clerk who knows everything
+  about everyone, Chun-sik getting emotional over a plate of 순대. **If it doesn't make you laugh at
+  least once per mission, it isn't the right tone.**
 
-E una regola dura: **il gioco non spiega mai due volte.** Se una cosa è stata detta in un
-pannello, non viene ripetuta nel dialogo. Chi non guarda, perde.
+And one hard rule: **the game never explains twice.** If something has been said in a panel, it
+isn't repeated in dialogue. Whoever doesn't look, loses.
 
-## 8. Cosa il copione promette, e cosa no
+## 8. What the script promises, and what it doesn't
 
-Promette: dodici missioni con apertura e chiusura a pannelli, una cutscene iniziale, quattro
-scene di raccordo, due finali giocabili più uno nascosto, ventiquattro chiamate radio
-facoltative ([`07-radio-kkachi.md`](07-radio-kkachi.md)).
+It promises: twelve missions with panel openings and closes, an opening cutscene, four linking
+scenes, two playable endings plus a hidden one, twenty-four optional radio calls
+([`07-radio-kkachi.md`](07-radio-kkachi.md)).
 
-Non promette l'impianto — ma l'impianto adesso è deciso, e sta in
-[`08-domande-aperte.md`](08-domande-aperte.md): pannelli **muti**, cutscene **saltabile**, un
-blip solo sulla missione attiva, ripresa **dall'ultima fase**, un pannello = una funzione,
-cortili **persistenti**, **tre** finali, Kkachi come tabella con predicato, e la storia prima
-delle attività secondarie. Resta aperta una domanda sola: se le missioni si possano rigiocare.
+It doesn't promise the framework — but the framework has now been decided, and it's in
+[`08-domande-aperte.md`](08-domande-aperte.md): **silent** panels, a **skippable** cutscene, a single
+blip on the active mission, resuming **from the last phase**, one panel = one function, **persistent**
+yards, **three** endings, Kkachi as a table with predicates, and the story before side activities.
+Only one question remains open: whether missions can be replayed.

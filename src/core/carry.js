@@ -1,37 +1,37 @@
-// L'oggetto che si porta in mano.
+// The object carried in your hand.
 //
-// I tre pegni di M2 erano tre caselle in un taccuino (§5.29): non si vedevano
-// addosso e non si potevano perdere. Va bene per una lista della spesa e non va
-// bene per **i due fogli del molo 7**, che sono la prova su cui gira l'Atto I e
-// che il giocatore attraversa mezzo porto con addosso, sotto tiro.
+// The three tokens in M2 were three boxes in a notebook (§5.29): you couldn't see them
+// on you and you couldn't lose them. Fine for a shopping list, not fine
+// for **the two sheets from pier 7**, which are the evidence Act I turns on and
+// which the player carries across half the port, under fire.
 //
-// La differenza fra le due cose è una sola, ed è tutta qui dentro: **un oggetto
-// trasportabile si perde**. Morire o farsi arrestare lo lascia per terra dov'eri,
-// e chi lo rivuole ci torna. Non lo confisca nessuno — la divisa ti prende
-// l'arsenale (§5.16), non un registro di carico — e non svanisce mai: sparire
-// sarebbe un fallimento senza un posto dove andare a rimediare.
+// There is only one difference between the two, and it is all in here: **a carried
+// object can be lost**. Dying or getting arrested leaves it on the ground where you were,
+// and whoever wants it back goes back for it. Nobody confiscates it — the uniform takes
+// your arsenal (§5.16), not a cargo manifest — and it never vanishes: disappearing
+// would be a failure with nowhere to go and put it right.
 //
-// **Ce n'è uno per volta**, come il blip e come il pedinamento. Una missione che
-// ne volesse due chiederebbe un inventario, e questo gioco non ne ha uno.
+// **There is one at a time**, like the blip and like tailing. A mission that
+// wanted two would need an inventory, and this game doesn't have one.
 import { dist } from './math.js';
 
-/** Da quanto lontano si raccoglie: come una raccolta a terra (`pickups.js`). */
+/** How far away it can be picked up from: like a ground pickup (`pickups.js`). */
 const REACH = 30;
 
 export class CarrySystem {
   constructor() {
-    this.item = null;      // quello che si ha in mano, o `null`
-    this.dropped = null;   // { item, x, y }: quello lasciato per terra
+    this.item = null;      // what you are holding, or `null`
+    this.dropped = null;   // { item, x, y }: what was left on the ground
     this._x = 0;
     this._y = 0;
   }
 
   /**
-   * Le due sconfitte lasciano cadere quello che si ha in mano. Ci si iscrive a
-   * `respawn` e `busted` — gli stessi due della ripresa di una fase — ma il
-   * posto in cui cade **non** è quello che ha il giocatore in quel momento: lì è
-   * già in corsia o in cella. È l'ultimo punto buono in cui è stato visto, che
-   * questo sistema tiene aggiornato a ogni frame per questa riga sola.
+   * Both defeats drop what you are holding. It subscribes to
+   * `respawn` and `busted` — the same two used to resume a phase — but the
+   * spot where it falls is **not** where the player is at that moment: by then they are
+   * already in a ward or a cell. It is the last good spot they were seen at, which
+   * this system keeps updated every frame for this one line.
    */
   attach(game) {
     const fall = () => this.fall(game);
@@ -43,25 +43,25 @@ export class CarrySystem {
     return !!this.item && (!id || this.item.id === id);
   }
 
-  /** Preso. `item` è `{ id, label, hangul }` — quello che serve a scriverlo. */
+  /** Picked up. `item` is `{ id, label, hangul }` — what is needed to write it out. */
   take(game, item) {
     this.item = item;
     this.dropped = null;
-    game.hud.toast(`In mano: ${item.label}`, 2.8);
+    game.hud.toast(`Carrying: ${item.label}`, 2.8);
     game.audio?.pickup('weapon');
     return item;
   }
 
-  /** Consegnato, o non serve più. Non è una perdita: sparisce e basta. */
+  /** Delivered, or no longer needed. It isn't a loss: it simply disappears. */
   clear() {
     this.item = null;
     this.dropped = null;
   }
 
   /**
-   * Il punto asciutto e libero più vicino a (x, y). Chi muore su una barca lascia cadere la cassa
-   * **a riva** e non in mezzo alla baia: un oggetto che nessuno può raccogliere non è una perdita, è
-   * una missione senza uscita (M10, §5.43). In terraferma torna il punto stesso.
+   * The nearest dry, clear spot to (x, y). Whoever dies on a boat drops the crate
+   * **on the shore**, not in the middle of the bay: an object nobody can pick up is not a loss, it is
+   * a mission with no way out (M10, §5.43). On land it returns the spot itself.
    */
   landNear(game, x, y) {
     const city = game.city;
@@ -86,13 +86,13 @@ export class CarrySystem {
     const at = this.landNear(game, this._x, this._y);
     this.dropped = { item: this.item, x: at.x, y: at.y };
     this.item = null;
-    game.hud.toast(`${this.dropped.item.label} — ti è rimasto dov'eri`, 4);
+    game.hud.toast(`${this.dropped.item.label} — left behind where you were`, 4);
   }
 
   update(dt, game) {
     const pl = game.player;
-    // L'ultimo punto buono: fuori da un edificio (dentro, le coordinate sono
-    // quelle della pianta — §3) e ancora in piedi.
+    // The last good spot: outside a building (inside, the coordinates are
+    // those of the floor plan — §3) and still standing.
     if (!game.indoors && !pl.dying) {
       this._x = pl.x;
       this._y = pl.y;
@@ -103,7 +103,7 @@ export class CarrySystem {
     this.take(game, d.item);
   }
 
-  /** Nel salvataggio va quello che si ha in mano e quello che si è perso. */
+  /** The save stores what you are holding and what you have lost. */
   snapshot() {
     return { item: this.item, dropped: this.dropped };
   }

@@ -1,35 +1,35 @@
-// M6 · «Chi ha firmato per te» — 누가 네 이름을 썼나
+// M6 · “Who Signed for You” — 누가 네 이름을 썼나
 //
-// Il copione sta in `docs/storia/04-atto-2.md`. La torre di 한성개발 a Gangnam, **ore
-// d'ufficio, `14:00`**: è l'unica missione che si può fare solo di giorno, e per il
-// motivo giusto — di notte il palazzo è vuoto e non serve a niente entrarci. È la
-// missione di **lettura**: sette faldoni, e in uno una riga del 1992 che ribalta chi è
-// Jae-min senza che nessuno la metta in fila al posto del giocatore.
+// The script is in `docs/storia/04-atto-2.md`. The 한성개발 tower in Gangnam, **office
+// hours, `14:00`**: it's the only mission that can be done only by day, and for the
+// right reason — at night the building is empty and there's no point going in. It's the
+// **reading** mission: seven binders, and in one a line from 1992 that overturns who
+// Jae-min is without anyone lining it up on the player's behalf.
 //
-// Ha **un'ora e un pedinamento**, e non scrive né l'una né l'altro:
+// It has **a time and a tail**, and writes neither:
 //
-//   · l'ora è un appuntamento (`ctx.waitUntil`, §5.33) come per M3: il blip porta dove
-//     si aspetta, e chi arriva alle nove di sera passa la notte e rientra alle 14 del
-//     giorno dopo senza guardare l'orologio girare;
-//   · il pedinamento è `core/tail.js`, acceso con `game.tail.begin` e ascoltato con
-//     `tailLost` / `tailSpotted`. È una delle **due strade** per entrare — l'altra è la
-//     porta principale in completo — e cosa voglia dire fallire (la berlina ripassa, si
-//     ricomincia) lo decide questo file.
+//   · the time is an appointment (`ctx.waitUntil`, §5.33) as for M3: the blip leads where
+//     you wait, and whoever arrives at nine in the evening spends the night and goes back in at 14:00 the
+//     next day without watching the clock turn;
+//   · the tail is `core/tail.js`, switched on with `game.tail.begin` and listened to with
+//     `tailLost` / `tailSpotted`. It's one of the **two roads** in — the other is the
+//     main door in a suit — and what failing means (the saloon comes round again, you
+//     start over) is decided by this file.
 //
-// Le due strade, perché il copione ne dà tre («la scelta conta perché cambia chi ti
-// vede») e Seoul non ha un tetto da cui entrare:
+// Two roads, because the script gives three (“the choice matters because it changes who
+// sees you”) and Seoul has no rooftop to get in from:
 //
-//   · **la porta**, con il completo comprato al 옷가게 (`HERO_OUTFITS`, `suit`): chi
-//     arriva con il bomber riceve la risposta del portiere e si ritrova in strada;
-//   · **la rampa**, dietro una berlina della torre: nasce dal parcheggio, va al 편의점 di
-//     Itaewon — lo stesso giro del martedì e del venerdì di M3 — e **ritorna**, e quando
-//     ritorna la sbarra si alza per lei e per chi le sta dietro.
+//   · **the door**, with the suit bought at the 옷가게 (`HERO_OUTFITS`, `suit`): whoever
+//     arrives in the bomber jacket gets the doorman's answer and ends up in the street;
+//   · **the ramp**, behind one of the tower's saloons: it spawns from the car park, goes to the 편의점 in
+//     Itaewon — the same Tuesday and Friday run as in M3 — and **comes back**, and when
+//     it comes back the barrier lifts for it and for whoever is behind it.
 //
-// Una torre in cui si sale davvero non c'è (il copione lo segnala: «Chiederebbe»): le
-// piante di Seoul hanno al più quattro piani. Quindi **l'ottavo e il ventesimo sono lo
-// stesso piano** — quello dell'ufficio, dove stanno i faldoni — e la stanza di Ryu è
-// in fondo al corridoio. Le scritte del riquadro dicono «8층» perché è quello che
-// c'è sul biglietto.
+// A tower you really go up doesn't exist (the script flags it: “It would ask for one”): Seoul's
+// floor plans have at most four floors. So **the eighth and the twentieth are the
+// same floor** — the office one, where the binders are — and Ryu's room is
+// at the end of the corridor. The box text says “8층” because that's what's
+// on the note.
 import { panelPhase } from '../core/missions.js';
 import { findShop, findTower, freeSpot, mandaA, arrivata } from './places.js';
 import { createPed } from '../entities/pedestrians.js';
@@ -42,31 +42,31 @@ import {
 } from '../render/panelkit.js';
 import { figure, crowd, unitScale } from '../render/pixelkit.js';
 
-/** L'ora dell'appuntamento: le due del pomeriggio. */
+/** The appointment time: two in the afternoon. */
 const APPUNTAMENTO = 14;
-/** Quanto in largo si concede l'appuntamento prima di far aspettare. */
+/** How much leeway the appointment allows before making you wait. */
 const FINESTRA = 0.6;
-/** Alle cinque l'ufficio ha già smesso di ricevere: oltre, si passa alla mattina dopo. */
+/** At five the office has stopped seeing people: beyond that, it moves to the next morning. */
 const CHIUSURA_ORE = 17;
-/** Quanto si sta in silenzio dopo la riga del 1992: il ribaltamento non ha un pannello. */
+/** How long the silence lasts after the 1992 line: the reversal has no panel. */
 const SILENZIO = 3;
-/** A che distanza dalla torre comincia la fase della porta. */
+/** At what distance from the tower the door phase begins. */
 const ARRIVO = 170;
-/** Quanto la berlina si ferma al 편의점 prima di tornare. */
+/** How long the saloon stops at the 편의점 before going back. */
 const SOSTA = 3;
 
 function sites(game) {
   if (M6._sites) return M6._sites;
   const from = game.city.spawn;
   const conv = findShop(game, 'conv', { district: 'itaewon', near: from });
-  // **La stessa torre di M3**, trovata con la stessa ricerca (`places.findTower`): se
-  // fossero due, la busta scenderebbe in un palazzo e i faldoni sarebbero in un altro.
+  // **The same tower as M3**, found with the same search (`places.findTower`): if
+  // there were two, the envelope would go down in one building and the binders would be in another.
   const torre = findTower(game, conv || from);
   M6._sites = { conv, torre };
   return M6._sites;
 }
 
-// --- il pedinamento, e l'auto che si segue ---------------------------------------------
+// --- the tail, and the car being followed -----------------------------------------------
 
 function sgomberaBerlina(game) {
   const v = M6._berlina;
@@ -76,7 +76,7 @@ function sgomberaBerlina(game) {
   M6._berlina = null;
 }
 
-/** Tornare a una fase precedente: serve al fallimento dell'archivio (§5.29 non lo dà). */
+/** Going back to an earlier phase: needed for the archive failure (§5.29 doesn't provide it). */
 function torna(game, id) {
   const M = game.missions;
   const i = M.def.phases.findIndex((p) => p.id === id);
@@ -86,29 +86,29 @@ function torna(game, id) {
   M.enterPhase(game);
 }
 
-/** Il giro: dalla rampa al 편의점 e ritorno. Parte quando il giocatore lo chiede. */
+/** The run: from the ramp to the 편의점 and back. It starts when the player asks for it. */
 function avviaGiro(ctx) {
   const game = ctx.game;
   const st = ctx.state;
   const s = sites(game);
   const meta = s.conv || game.city.spawn;
-  // Esce dalla rampa, non dal punto in cui sei: due isolati più in là, sulla corsia
-  // più vicina, e **non** sotto il paraurti — il pedinamento ti vede da 132 px.
+  // It comes out of the ramp, not from where you are: two blocks further on, on the nearest
+  // lane, and **not** under your bumper — the tail sees you from 132 px.
   const v = mandaA(game, 'sedan', { x: s.torre.x - 260, y: s.torre.y + 140 }, meta, {
     colorIndex: 0, speed: 112, radius: 600,
   });
   if (!v) {
-    // Le strade non ci arrivano: non si mente al giocatore e non lo si blocca. La
-    // sbarra si alza e basta.
+    // The roads don't reach it: we don't lie to the player and we don't block them. The
+    // barrier just lifts.
     st.passa = true;
-    ctx.toast('La sbarra della rampa è alzata', 3.2);
+    ctx.toast('The ramp barrier is up', 3.2);
     return;
   }
   M6._berlina = v;
   st.via = 1;
   st.t = 0;
-  game.tail.begin(game, v, { label: 'la berlina della torre' });
-  ctx.toast('Una berlina nera esce dalla rampa: seguila', 4);
+  game.tail.begin(game, v, { label: 'the tower\'s sedan' });
+  ctx.toast('A black sedan is coming out of the ramp: follow it', 4);
 }
 
 function fallitoGiro(ctx, perche) {
@@ -116,8 +116,8 @@ function fallitoGiro(ctx, perche) {
   game.tail.stop();
   sgomberaBerlina(game);
   ctx.toast(perche, 4);
-  // **Non è un game over.** Il giro si ripete a ogni ora: la fase riparte e un'altra
-  // berlina esce dalla rampa quando il giocatore lo chiede di nuovo.
+  // **It isn't game over.** The run repeats every hour: the phase restarts and another
+  // saloon comes out of the ramp when the player asks again.
   game.missions.replay(game);
 }
 
@@ -126,74 +126,74 @@ function ammesso(ctx) {
   return ctx.state.passa || HERO_OUTFITS[game.player.outfit]?.id === 'suit';
 }
 
-// --- i faldoni ------------------------------------------------------------------------------
+// --- the binders ------------------------------------------------------------------------------
 
 /**
- * Sette documenti, di cui **tre inutili**. Quattro contano: i primi tre del copione (la
- * perizia, l'atto di cessione, la pagina del 1992) e un quarto che il copione di
- * `00-soggetto.md` chiede per M11 — i contratti dell'Atto II sono firmati a mano. Per
- * andare avanti ne bastano due: la perizia e la pagina; la pagina **esce solo dopo
- * l'atto di cessione**, perché è «allegata come prova» a quello.
+ * Seven documents, **three of them useless**. Four count: the first three in the script (the
+ * survey, the deed of transfer, the 1992 page) and a fourth that the script in
+ * `00-soggetto.md` asks for in M11 — the Act II contracts are signed by hand. To
+ * move on two are enough: the survey and the page; the page **comes out only after
+ * the deed of transfer**, because it's “attached as evidence” to it.
  *
- * Il narratore dice solo cose verificabili (README, regola 5): date, numeri, nomi.
+ * The narrator says only verifiable things (README, rule 5): dates, numbers, names.
  */
 const DOCS = [
   {
     id: 'perizia', chiave: true,
-    text: 'perizia del mercato di Myeongdong',
+    text: 'the Myeongdong market appraisal',
     lines: () => [
-      { text: 'Perizia del mercato di Myeongdong, quella dei sigilli. Firma di un dirigente, e sotto una controfirma.' },
-      { text: 'Controfirma del privato: 서재민 · Seo Jae-min. Data: 14 settembre 2025.', note: 'Il 14 settembre 2025 Jae-min era a Los Angeles.' },
+      { text: 'The Myeongdong market appraisal, the one with the seals. An executive\'s signature, and a countersignature below it.' },
+      { text: 'Countersigned by the private party: 서재민 · Seo Jae-min. Date: 14 September 2025.', note: 'On 14 September 2025 Jae-min was in Los Angeles.' },
     ],
   },
   {
     id: 'cessione', chiave: true,
-    text: 'atto di cessione di crediti',
+    text: 'a deed of assignment of debts',
     lines: () => [
-      { text: 'Atto di cessione di crediti. Nove anni fa 한성개발 ha comprato i libri dei debiti dello 황소파.' },
-      { text: 'Millequattrocento posizioni, dal 1988 al 2010, pagate in contanti.', note: 'Il registro del quartiere non è stato rubato. È stato comprato, con una fattura.' },
+      { text: 'A deed of assignment of debts. Nine years ago 한성개발 bought the 황소파\'s debt ledgers.' },
+      { text: 'Fourteen hundred accounts, from 1988 to 2010, paid for in cash.', note: 'The neighbourhood\'s ledger wasn\'t stolen. It was bought, with an invoice.' },
     ],
   },
   {
     id: 'pagina', chiave: true, dopo: 'cessione',
-    text: 'la pagina fotocopiata allegata all\'atto',
+    text: 'the photocopied page attached to the deed',
     lines: () => [
-      { text: 'Allegata come prova, una pagina fotocopiata del vecchio libro dello 황소파. Tre righe. L\'ultima:' },
+      { text: 'Attached as evidence, a photocopied page from the old 황소파 ledger. Three lines. The last one:' },
       { text: '구만기 · 미수금 정리 · 유아 1 · 백호 인수' },
-      { text: 'Ku Man-gi · saldo del credito · un bambino · rilevato dal 백호파.' },
-      { text: 'Libro dello 황소파, 1992. Seo Jae-min ha trentaquattro anni.' },
+      { text: 'Ku Man-gi · debt settled · one child · taken over by the 백호파.' },
+      { text: '황소파 ledger, 1992. Seo Jae-min is thirty-four.' },
     ],
   },
   {
     id: 'firma',
-    text: 'un contratto di cantiere',
+    text: 'a building contract',
     lines: () => [
-      { text: 'Contratto di cantiere, Hongdae. Firmato a penna, non a timbro. Data: 8 agosto.', note: 'Anche gli altri cinque contratti del faldone sono firmati a penna.' },
+      { text: 'Building contract, Hongdae. Signed in pen, not stamped. Date: 8 August.', note: 'The other five contracts in the binder are signed in pen too.' },
     ],
   },
   {
     id: 'ascensori',
-    text: 'manutenzione degli ascensori',
-    lines: () => [{ text: 'Manutenzione degli ascensori, secondo trimestre. Tutto in regola.' }],
+    text: 'the lift maintenance records',
+    lines: () => [{ text: 'Lift maintenance, second quarter. All in order.' }],
   },
   {
     id: 'mensa',
-    text: 'il menù della mensa',
-    lines: () => [{ text: 'Menù della mensa aziendale: riso, zuppa di alghe, kimchi. Il giovedì c\'è il pesce.' }],
+    text: 'the canteen menu',
+    lines: () => [{ text: 'Staff canteen menu: rice, seaweed soup, kimchi. Fish on Thursdays.' }],
   },
   {
     id: 'condominio',
-    text: 'un verbale di condominio',
-    lines: () => [{ text: 'Verbale di condominio: il parcheggio interrato chiude alle 22.' }],
+    text: 'a building meeting report',
+    lines: () => [{ text: 'Building meeting report: the underground car park closes at 22:00.' }],
   },
 ];
 
 const letto = (st, id) => (st.letti || []).includes(id);
 
 /**
- * Il posto libero più vicino a un'ancora che **non** sia sulle scale e non pesti un posto già
- * preso. `E` sulle scale è già occupato («scendi al piano terra»): un faldone lì davanti
- * si leggerebbe a caso o non si leggerebbe mai.
+ * The free spot nearest an anchor that is **not** on the stairs and doesn't tread on a spot already
+ * taken. `E` on the stairs is already taken (“go down to the ground floor”): a binder right in front
+ * would be read at random or never read.
  */
 function liberoFuoriScale(f, ancora, presi = []) {
   const scale = [f.stairUp, f.stairDown].filter(Boolean);
@@ -207,9 +207,9 @@ function liberoFuoriScale(f, ancora, presi = []) {
 }
 
 /**
- * Posti per i sette faldoni: la pianta è generata e non si sa dov'è niente, quindi si
- * campiona attorno a sette punti sparsi. **Sempre gli stessi**, a parità di pianta:
- * tornare sul piano non rimescola.
+ * Spots for the seven binders: the floor plan is generated and nobody knows where anything is, so we
+ * sample around seven scattered points. **Always the same**, for the same floor plan:
+ * coming back to the floor doesn't reshuffle them.
  */
 function posti(f, n) {
   const ancore = [
@@ -237,7 +237,7 @@ function apparecchia(ctx, f) {
       shop: s.torre.id,
       level: s.torre.level,
       key: 'E',
-      text: `leggi ${d.text}`,
+      text: `read ${d.text}`,
       reach: 48,
       x: spots[i].x,
       y: spots[i].y,
@@ -249,7 +249,7 @@ function apparecchia(ctx, f) {
   });
 }
 
-/** Un faldone letto. Quello della riga del 1992 chiude la lettura, ma **in silenzio**. */
+/** A binder read. The one with the 1992 line closes the reading, but **in silence**. */
 function registraLetto(ctx, d) {
   const game = ctx.game;
   const st = ctx.state;
@@ -258,28 +258,28 @@ function registraLetto(ctx, d) {
   game.audio?.ui('ok');
   if (d.id === 'cessione' && game.shops.floor) apparecchia(ctx, game.shops.floor);
   if (d.id === 'pagina') {
-    // Kkachi ne parlerà quando il giocatore sale in macchina (chiamata 14).
+    // Kkachi will talk about it when the player gets into the car (call 14).
     game.kkachi.mark('riga1992', game);
   }
   const chiave = DOCS.filter((q) => q.chiave && q.id !== 'cessione');
   if (chiave.every((q) => letto(st, q.id))) {
-    // Il ribaltamento. **Nessun pannello e nessuna battuta**: i tre numeri — il nome
-    // inciso, l'anno del libro, l'età — sono tutti in scena, e metterli in fila
-    // sarebbe farlo al posto del giocatore. Un lungo silenzio, e poi l'allarme.
+    // The reversal. **No panel and no line**: the three numbers — the engraved
+    // name, the year of the book, the age — are all on stage, and lining them up
+    // would be doing it on the player's behalf. A long silence, and then the alarm.
     st.fine = 0;
     ctx.say('…');
   } else {
     const mancano = chiave.filter((q) => !letto(st, q.id)).map((q) => q.text).join(', ');
-    ctx.say(`Faldoni dell'archivio, 8층 — manca: ${mancano}`);
+    ctx.say(`Archive binders, 8층 — still missing: ${mancano}`);
   }
 }
 
 // --- Ryu --------------------------------------------------------------------------------------
 
 /**
- * Un uomo solo, in fondo al corridoio. Come i due rapinatori di M2 è un pedone normale
- * messo nella gente del piano: la storia non ha una stanza sua, ha un punto libero
- * lontano dalle scale. **Non è armato e non chiama nessuno**: è tutta la scena.
+ * A lone man, at the end of the corridor. Like M2's two robbers he's an ordinary pedestrian
+ * placed among the floor's people: the story has no room of its own, it has a free spot
+ * far from the stairs. **He isn't armed and calls nobody**: that's the whole scene.
  */
 function mettiRyu(game, f) {
   const at = liberoFuoriScale(f, { x: f.w * 0.5, y: f.h * 0.2 });
@@ -296,9 +296,9 @@ function mettiRyu(game, f) {
   return p;
 }
 
-// --- i pannelli ---------------------------------------------------------------------------------
+// --- the panels -----------------------------------------------------------------------------------
 
-/** Il soffitto della caffetteria: una griglia di pannelli con le plafoniere. */
+/** The café ceiling: a grid of panels with ceiling lights. */
 function soffitto(P, x, y, w, h) {
   const ctx = P.ctx;
   ctx.fillStyle = '#d9d6cc';
@@ -319,14 +319,14 @@ function soffitto(P, x, y, w, h) {
 
 export const APERTURA = [
   {
-    // L'atrio dalla strada: vetro, marmo, un albero vero dentro. Il pannello dice una
-    // cosa sola, **quanto costa questo posto** — e la dice con l'albero, non con la
-    // scritta. La gente che passa non lo guarda.
+    // The lobby from the street: glass, marble, a real tree inside. The panel says a
+    // single thing, **how much this place costs** — and it says it with the tree, not with the
+    // lettering. The people passing don't look at it.
     id: 'm6-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#a8c2d6', '#d4dde4', 0.5);
-      // La torre: una lastra di vetro che esce dal pannello, con i montanti.
+      // The tower: a slab of glass leaving the panel, with its mullions.
       const g = ctx.createLinearGradient(0, P.y, 0, P.y + P.h * 0.62);
       g.addColorStop(0, '#506a80');
       g.addColorStop(1, '#8fa8bc');
@@ -342,11 +342,11 @@ export const APERTURA = [
       }
       ctx.fillStyle = 'rgba(255,255,255,0.1)';
       ctx.fillRect(px(P, 0.08), py(P, -0.02), P.w * 0.2, P.h * 0.64);
-      // L'insegna, bianca, sulla fascia scura sopra l'atrio.
+      // The sign, white, on the dark band above the lobby.
       ctx.fillStyle = '#20262e';
       ctx.fillRect(px(P, 0.08), py(P, 0.5), P.w * 0.84, P.h * 0.07);
       sign(P, '한성개발', px(P, 0.28), py(P, 0.555), { size: P.h * 0.05, color: '#eef2f8', glowR: P.h * 0.25 });
-      // L'atrio: pavimento di marmo e **un albero vero**, con il tronco e la chioma.
+      // The lobby: marble floor and **a real tree**, with trunk and crown.
       ctx.fillStyle = '#e6e2d6';
       ctx.fillRect(px(P, 0.08), py(P, 0.57), P.w * 0.84, P.h * 0.2);
       ctx.fillStyle = 'rgba(0,0,0,0.12)';
@@ -359,31 +359,31 @@ export const APERTURA = [
         ctx.arc(px(P, 0.56 + hash(i * 3.3) * 0.12), py(P, 0.61 + hash(i * 7.1) * 0.05), P.h * 0.04, 0, Math.PI * 2);
         ctx.fill();
       }
-      // La porta girevole a destra, e il bancone a sinistra: scuri, di taglio.
+      // The revolving door on the right, and the desk on the left: dark, edge-on.
       ctx.fillStyle = '#2d3138';
       ctx.fillRect(px(P, 0.14), py(P, 0.7), P.w * 0.2, P.h * 0.06);
       ctx.strokeStyle = 'rgba(20,30,40,0.7)';
       ctx.lineWidth = Math.max(2, P.h * 0.006);
       ctx.beginPath(); ctx.arc(px(P, 0.8), py(P, 0.69), P.h * 0.06, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(px(P, 0.8) - P.h * 0.06, py(P, 0.69)); ctx.lineTo(px(P, 0.8) + P.h * 0.06, py(P, 0.69)); ctx.stroke();
-      // Il marciapiede e la gente che passa: sagome in movimento, **nessuna guarda**.
+      // The pavement and the people passing: moving silhouettes, **nobody looks**.
       ctx.fillStyle = '#b8b4a8';
       ctx.fillRect(P.x, py(P, 0.77), P.w, P.h * 0.23);
-      // La gente che passa: poca, piccola, **ai due lati**, o copre l'albero che è il soggetto.
+      // The people passing: few, small, **on the two sides**, or they cover the tree, which is the subject.
       crowd(P, px(P, 0.16), py(P, 0.95), unitScale(P, 0.3, 50), 3, { pose: 'walk', tint: '#3a4150', spread: 22, seed: 11 });
       crowd(P, px(P, 0.85), py(P, 0.96), unitScale(P, 0.3, 50), 3, { pose: 'walk', tint: '#454c5b', spread: 22, seed: 4 });
       vignette(P, 0.3);
     },
   },
   {
-    // Ha-eun, in borghese, che fotografa il soffitto. Il pannello è **il suo modo di
-    // lavorare**: guarda in alto perché non vuole farsi vedere mentre guarda in basso.
+    // Ha-eun, in plain clothes, photographing the ceiling. The panel is **her way of
+    // working**: she looks up because she doesn't want to be seen looking down.
     id: 'm6-2',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#d8cdb4', '#8b8068', 0.7);
       soffitto(P, px(P, 0.0), py(P, 0.0), P.w, P.h * 0.15);
-      // La vetrata della caffetteria a destra, con la luce del pomeriggio.
+      // The café's glass front on the right, with the afternoon light.
       ctx.fillStyle = '#cfe0ea';
       ctx.fillRect(px(P, 0.78), py(P, 0.17), P.w * 0.22, P.h * 0.45);
       ctx.fillStyle = 'rgba(30,40,50,0.35)';
@@ -391,13 +391,13 @@ export const APERTURA = [
       glow(P, px(P, 0.88), py(P, 0.38), P.h * 0.6, '#fff2c8', 0.22);
       ctx.fillStyle = '#7a6d55';
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
-      // Jae-min di spalle, in primo piano a sinistra.
+      // Jae-min from behind, in the foreground on the left.
       figure(P, 'jaemin', px(P, 0.14), py(P, 0.7), unitScale(P, 0.5, 38), 'back', { crop: 38 });
-      // Lei. La figura sta sopra il riquadro delle battute; il braccio alzato regge il telefono.
+      // Her. The figure stands above the lines box; the raised arm holds the phone.
       const k = unitScale(P, 0.4, 30);
       const fig = figure(P, 'haeun', px(P, 0.56), py(P, 0.6), k, 'seat', { crop: 30, mood: 'parla' });
-      // Il braccio sale **a lato della testa** (la crocchia sborda a destra: si passa fuori)
-      // e il telefono sta sopra, inclinato verso il soffitto.
+      // The arm goes up **beside the head** (the bun sticks out on the right: it passes outside)
+      // and the phone is above, tilted towards the ceiling.
       ctx.fillStyle = '#4d5768';
       ctx.fillRect(fig.x + 22 * k, fig.y + 1 * k, 4 * k, 24 * k);
       ctx.fillStyle = '#26303f';
@@ -414,17 +414,17 @@ export const APERTURA = [
       ctx.restore();
       vignette(P, 0.4);
       speech(P, [
-        { who: 'Ha-eun', text: '«Diciassette anni di indagini. Sa dove vanno a finire?»' },
-        { who: 'Jae-min', text: '«Nei fascicoli.»' },
-        { who: 'Ha-eun', text: '«Nei fascicoli di 한성개발. Per interrogare la gente devo prima sapere chi abita dove, chi possiede cosa, chi deve a chi.»' },
+        { who: 'Ha-eun', text: '“Seventeen years of investigations. Do you know where they end up?”' },
+        { who: 'Jae-min', text: '“In the case files.”' },
+        { who: 'Ha-eun', text: '“In 한성개발\'s files. To question people I first have to know who lives where, who owns what, who owes whom.”' },
       ]);
     },
   },
   {
-    // **La seconda metà della battuta, in una tavola sua.** Una sola voce e due frasi
-    // erano troppo per stare sotto la faccia di Ha-eun (§5.33: «se un pannello risulta
-    // pieno di testo si taglia la battuta, o si divide in due tavole»). Qui lo schermo
-    // è il telefono: lo stesso soffitto, visto da dentro.
+    // **The second half of the line, on a board of its own.** A single voice and two sentences
+    // were too much to fit under Ha-eun's face (§5.33: “if a panel ends up
+    // full of text the line is cut, or split across two boards”). Here the screen
+    // is the phone: the same ceiling, seen from inside.
     id: 'm6-3',
     draw(P) {
       const ctx = P.ctx;
@@ -436,7 +436,7 @@ export const APERTURA = [
       ctx.fillStyle = '#0c0d11';
       ctx.fillRect(x - 8, y - 8, w + 16, h + 16);
       soffitto(P, x, y, w, h);
-      // Il mirino: quattro angoli, e il pulsante dello scatto.
+      // The viewfinder: four corners, and the shutter button.
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
       ctx.lineWidth = Math.max(2, P.h * 0.005);
       const c = w * 0.1;
@@ -447,14 +447,14 @@ export const APERTURA = [
       ctx.beginPath(); ctx.arc(px(P, 0.5), y + h + P.h * 0.07, P.h * 0.028, 0, Math.PI * 2); ctx.fill();
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Ha-eun', text: '«Quando ho finito, loro comprano la perizia e si portano via il mio lavoro già fatto.» (fotografa di nuovo lo stesso soffitto) «Ho censito mezza Seoul per chi la deve buttare giù. Sono il loro geometra.»' },
+        { who: 'Ha-eun', text: '“When I\'m done, they buy the appraisal and walk off with my finished work.” (photographs the same ceiling again) “I\'ve surveyed half of Seoul for the people who want to knock it down. I\'m their surveyor.”' },
       ]);
     },
   },
   {
-    // La planimetria di Hongdae sul tavolino. **In fondo a destra una sigla sola**,
-    // grande e dentro un riquadro: è la cosa da leggere, e il narratore la traduce
-    // perché è un nome (regola 5).
+    // The Hongdae site plan on the little table. **At the bottom right a single acronym**,
+    // large and inside a box: it's the thing to read, and the narrator translates it
+    // because it's a name (rule 5).
     id: 'm6-4',
     draw(P) {
       const ctx = P.ctx;
@@ -486,7 +486,7 @@ export const APERTURA = [
         ctx.fillStyle = '#2b2a26';
         ctx.fillText(`${12 + i * 5}`, u, v + h * 0.03);
       }
-      // Il cartiglio in basso a destra, con la sigla.
+      // The title block at the bottom right, with the acronym.
       ctx.fillStyle = '#f2eddf';
       ctx.fillRect(w / 2 - w * 0.2, h / 2 - h * 0.2, w * 0.18, h * 0.17);
       ctx.strokeStyle = BLOOD;
@@ -498,16 +498,16 @@ export const APERTURA = [
       ctx.textAlign = 'left';
       ctx.restore();
       vignette(P, 0.5);
-      narrator(P, 'In fondo alla planimetria una sigla sola: 윤 · Yoon. La sua.');
+      narrator(P, 'At the bottom of the site plan, a single set of initials: 윤 · Yoon. Hers.');
     },
   },
 ];
 
 export const CHIUSURA = [
   {
-    // Il marciapiede davanti alla torre. **Lui è l'unico fermo**: la gente gli passa
-    // attorno e non lo guarda, ed è lo stesso modo in cui la cutscene iniziale diceva
-    // «Jae-min non è da nessuna parte» (pannello 3).
+    // The pavement in front of the tower. **He's the only one standing still**: people walk
+    // round him and don't look at him, and it's the same way the opening cutscene said
+    // “Jae-min isn't anywhere” (panel 3).
     id: 'm6-5',
     draw(P) {
       const ctx = P.ctx;
@@ -522,12 +522,12 @@ export const CHIUSURA = [
       for (let i = 1; i < 18; i++) { ctx.beginPath(); ctx.moveTo(px(P, i * 0.058), py(P, 0)); ctx.lineTo(px(P, i * 0.058), py(P, 0.6)); ctx.stroke(); }
       ctx.fillStyle = '#b6b2a6';
       ctx.fillRect(P.x, py(P, 0.6), P.w, P.h * 0.4);
-      // La folla, due file, **che attraversa**; lui in mezzo, fermo, con un foglio.
+      // The crowd, two rows, **crossing**; him in the middle, still, with a sheet of paper.
       crowd(P, px(P, 0.2), py(P, 0.82), unitScale(P, 0.42, 50), 4, { pose: 'walk', tint: '#454c5b', spread: 18, seed: 2 });
       crowd(P, px(P, 0.8), py(P, 0.84), unitScale(P, 0.44, 50), 4, { pose: 'walk', tint: '#3b4250', spread: 18, seed: 6 });
       const k = unitScale(P, 0.62, 44);
       figure(P, 'jaemin', px(P, 0.5), py(P, 0.97), k, 'stand', { crop: 44, mood: 'giu' });
-      // La fotocopia, in mano, all'altezza del petto.
+      // The photocopy, in hand, at chest height.
       ctx.save();
       ctx.translate(px(P, 0.54), py(P, 0.62));
       ctx.rotate(0.08);
@@ -542,26 +542,26 @@ export const CHIUSURA = [
     },
   },
   {
-    // La riga del 1992, tutto lo schermo, **in hangul e senza traduzione**: il
-    // narratore l'ha già tradotta nel faldone, e qui è un'immagine, non un documento.
-    // Tre secondi, poi si passa da soli (`hold`): è il «silenzio» del copione.
+    // The 1992 line, the whole screen, **in hangul and untranslated**: the
+    // narrator has already translated it in the binder, and here it's an image, not a document.
+    // Three seconds, then it moves on by itself (`hold`): it's the script's “silence”.
     id: 'm6-6',
     hold: 3.2,
     draw(P) {
       const ctx = P.ctx;
       flat(P, '#b9b6ad');
-      // Il grigio della fotocopia: grana, e una banda più scura dove la lastra non ha toccato.
+      // The grey of the photocopy: grain, and a darker band where the glass didn't touch.
       for (let i = 0; i < 260; i++) {
         ctx.fillStyle = `rgba(30,30,30,${hash(i * 1.9) * 0.1})`;
         ctx.fillRect(px(P, hash(i * 3.1)), py(P, hash(i * 7.7)), P.w * 0.012, 2);
       }
       ctx.fillStyle = 'rgba(40,40,40,0.18)';
       ctx.fillRect(P.x, P.y, P.w * 0.05, P.h);
-      // Le prime due righe: barre di inchiostro, **illeggibili** (non sono la trama).
+      // The first two lines: bars of ink, **unreadable** (they aren't the plot).
       ctx.fillStyle = 'rgba(35,35,35,0.4)';
       ctx.fillRect(px(P, 0.12), py(P, 0.2), P.w * 0.62, P.h * 0.035);
       ctx.fillRect(px(P, 0.12), py(P, 0.3), P.w * 0.5, P.h * 0.035);
-      // L'ultima, grande.
+      // The last one, large.
       ctx.fillStyle = '#17171a';
       ctx.font = `800 ${Math.round(P.h * 0.1)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
@@ -572,8 +572,8 @@ export const CHIUSURA = [
     },
   },
   {
-    // Il quadrante. Le due battute di Jae-min e le due di 까치 stanno in **una tavola
-    // sola** perché sono quattro righe brevi: l'ultima è la riga che R2 mette in scena.
+    // The dial. Jae-min's two lines and 까치's two fit in **a single
+    // board** because they're four short lines: the last is the line R2 stages.
     id: 'm6-7',
     bed: { kkachi: 0.03 },
     draw(P) {
@@ -583,36 +583,36 @@ export const CHIUSURA = [
         from: 90, to: 93, mark: 91.45, label: '91.45',
       });
       speech(P, [
-        { who: 'Jae-min', text: '«Tu lo sapevi.»' },
-        { who: '91.45', kkachi: true, text: '«So quello che è stato detto ad alta voce.»' },
-        { who: 'Jae-min', text: '«E che io sono stato comprato è stato detto ad alta voce?»' },
-        { who: '91.45', kkachi: true, text: '«Una volta. In cucina. C\'era la radio accesa.»' },
+        { who: 'Jae-min', text: '“You knew.”' },
+        { who: '91.45', kkachi: true, text: '“I know what was said out loud.”' },
+        { who: 'Jae-min', text: '“And was it said out loud that I was bought?”' },
+        { who: '91.45', kkachi: true, text: '“Once. In the kitchen. The radio was on.”' },
       ]);
     },
   },
 ];
 
-// --- la missione ------------------------------------------------------------------------------------
+// --- the mission ------------------------------------------------------------------------------------
 
 export const M6 = {
   id: 'm6',
-  title: 'Chi ha firmato per te',
+  title: 'Who Signed for You',
   hangul: '누가 네 이름을 썼나',
   act: 2,
   _berlina: null,
 
   phases: [
     {
-      // Ha-eun lascia un biglietto sul parabrezza: un piano e un'ora, niente firma. Si
-      // scopre salendo in macchina, e non c'è altro modo di scoprirlo.
+      // Ha-eun leaves a note on the windscreen: a floor and a time, no signature. You
+      // find it by getting into the car, and there's no other way to find it.
       id: 'biglietto',
-      hint: 'Un biglietto sul parabrezza — sali in macchina',
+      hint: 'A note on the windscreen — get in the car',
       enter(ctx) {
         ctx.unmark();
         const go = () => {
           ctx.talk([
-            { text: 'Sul parabrezza c\'è un biglietto piegato in quattro. Una riga a penna, senza firma: 8층 · 14:00. Ottavo piano, le due del pomeriggio.' },
-            { text: 'Sul retro, l\'indirizzo della torre di 한성개발.' },
+            { text: 'There\'s a note folded in four on the windscreen. One line in pen, unsigned: 8층 · 14:00. Eighth floor, two in the afternoon.' },
+            { text: 'On the back, the address of the 한성개발 tower.' },
           ], () => ctx.next());
         };
         if (ctx.game.player.vehicle) { go(); return; }
@@ -622,7 +622,7 @@ export const M6 = {
 
     {
       id: 'torre',
-      hint: 'La torre di 한성개발, a Gangnam — alle 14:00',
+      hint: 'The 한성개발 tower, in Gangnam — at 14:00',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.torre) { ctx.next(); return; }
@@ -637,11 +637,11 @@ export const M6 = {
     },
 
     {
-      // L'appuntamento. **Ore d'ufficio**: chi arriva dopo le cinque o prima di pranzo si
-      // mette lì e passa il tempo che manca (`ctx.waitUntil`). Chi ha fallito l'archivio
-      // sparando deve aspettare **il giorno dopo**, non la prossima volta che sono le 14.
+      // The appointment. **Office hours**: whoever arrives after five or before lunch
+      // stands there and lets the remaining time pass (`ctx.waitUntil`). Whoever failed the archive
+      // by shooting has to wait **for the next day**, not the next time it's 14:00.
       id: 'ora',
-      hint: 'Aspetta le 14:00 — ore d\'ufficio',
+      hint: 'Wait for 14:00 — office hours',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.torre) ctx.mark(s.torre.x, s.torre.y, { label: '한성개발' });
@@ -649,7 +649,7 @@ export const M6 = {
           id: 'aspetta',
           key: 'F',
           onFoot: false,
-          text: 'aspetta che sia l\'ora',
+          text: 'wait until it\'s time',
           reach: 210,
           x: s.torre ? s.torre.x : ctx.game.player.x,
           y: s.torre ? s.torre.y : ctx.game.player.y,
@@ -673,7 +673,7 @@ export const M6 = {
 
     {
       id: 'ingresso',
-      hint: 'La torre: dalla porta in completo, o dal parcheggio dietro una berlina',
+      hint: 'The tower: through the front door in a suit, or through the car park behind a sedan',
       enter(ctx) {
         const game = ctx.game;
         const st = ctx.state;
@@ -686,13 +686,13 @@ export const M6 = {
         game.tail.stop();
         sgomberaBerlina(game);
 
-        // **La rampa.** Una berlina della torre esce, va a ritirare e ritorna; chi le sta
-        // dietro entra con lei. È la seconda volta che il giocatore fa quel giro.
+        // **The ramp.** One of the tower's saloons goes out, makes a pick-up and comes back; whoever is
+        // behind it goes in with it. It's the second time the player does that run.
         ctx.point({
           id: 'rampa',
           key: 'E',
           onFoot: false,
-          text: 'aspetta una berlina della torre e seguila',
+          text: 'wait for one of the tower\'s sedans and follow it',
           reach: 190,
           x: s.torre.x,
           y: s.torre.y,
@@ -701,14 +701,14 @@ export const M6 = {
 
         ctx.on('floorShown', (shop, idx) => {
           if (shop.id !== s.torre.id) return;
-          // **La porta**: senza completo e senza berlina davanti, il portiere non ti fa
-          // salire. Si ritorna in strada nel frame dopo: fare uscire il giocatore da
-          // dentro l'evento che lo ha messo dentro lascerebbe `shops.enter` a metà.
+          // **The door**: without a suit and without a saloon in front, the doorman doesn't let you
+          // go up. You're back in the street on the next frame: taking the player out from
+          // inside the event that put them in would leave `shops.enter` half done.
           if (!ammesso(ctx)) { st.cacciato = true; return; }
           if (idx === s.torre.level) ctx.next();
         });
-        ctx.on('tailLost', () => fallitoGiro(ctx, 'L\'hai persa di vista'));
-        ctx.on('tailSpotted', () => fallitoGiro(ctx, 'Ti ha visto: non ti aspetta nessuno'));
+        ctx.on('tailLost', () => fallitoGiro(ctx, 'You lost sight of it'));
+        ctx.on('tailSpotted', () => fallitoGiro(ctx, 'It saw you: nobody is waiting for you'));
       },
       tick(dt, ctx) {
         const game = ctx.game;
@@ -718,23 +718,23 @@ export const M6 = {
           st.cacciato = false;
           game.shops.leave(game);
           ctx.talk([
-            { who: 'Portiere', text: '«Lei è atteso?»' },
-            { who: 'Jae-min', text: '«All\'ottavo.»' },
-            { who: 'Portiere', text: '«Con quel giubbotto no. All\'ottavo si sale in completo, o dal parcheggio.»' },
+            { who: 'Doorman', text: '“Are you expected?”' },
+            { who: 'Jae-min', text: '“On the eighth.”' },
+            { who: 'Doorman', text: '“Not in that jacket. You go up to the eighth in a suit, or through the car park.”' },
           ]);
           return;
         }
         const v = M6._berlina;
         if (!v || !s.torre) return;
         if (st.via === 1) {
-          // Andata: finché non è arrivata al 편의점 non succede niente.
+          // Outbound: until it has reached the 편의점 nothing happens.
           const meta = s.conv || game.city.spawn;
           if (!arrivata(v, meta)) return;
           st.via = 2;
           st.t = 0;
           if (v.ai) { v.ai.arrived = false; v.ai.arrive = null; v.ai.plan = null; }
         } else if (st.via === 2) {
-          // Sosta: tre secondi fermi, e poi si riparte verso la torre.
+          // Stop: three seconds stationary, and then it sets off towards the tower.
           st.t += dt;
           if (st.t < SOSTA) return;
           st.via = 3;
@@ -742,16 +742,16 @@ export const M6 = {
             game.tail.stop();
             sgomberaBerlina(game);
             st.passa = true;
-            ctx.toast('La sbarra della rampa è alzata', 3.2);
+            ctx.toast('The ramp barrier is up', 3.2);
           }
         } else if (st.via === 3) {
           if (!arrivata(v, s.torre)) return;
-          // **Scende la rampa e sparisce.** Dietro di lei la sbarra resta su.
+          // **It goes down the ramp and disappears.** Behind it the barrier stays up.
           game.tail.stop();
           sgomberaBerlina(game);
           st.via = 4;
           st.passa = true;
-          ctx.toast('La sbarra si alza per la berlina, e per chi la segue', 3.6);
+          ctx.toast('The barrier rises for the sedan, and for whoever follows it', 3.6);
         }
       },
       leave(ctx) {
@@ -761,9 +761,9 @@ export const M6 = {
     },
 
     {
-      // La lettura. Qui il gioco **rallenta**: sette faldoni sul piano, tre inutili.
+      // The reading. Here the game **slows down**: seven binders on the floor, three useless.
       id: 'archivio',
-      hint: 'Archivio contratti, 8층 — sette faldoni',
+      hint: 'Contracts archive, 8층 — seven binders',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -780,30 +780,30 @@ export const M6 = {
       tick(dt, ctx) {
         if (controllaTorre(ctx)) return;
         if (ctx.state.fine === undefined) return;
-        // **Il silenzio dopo la riga del 1992.** Niente pannello, niente battuta, niente
-        // musica: il giocatore ha ancora il faldone in mano.
+        // **The silence after the 1992 line.** No panel, no line, no
+        // music: the player still has the binder in hand.
         ctx.state.fine += dt;
         if (ctx.state.fine >= SILENZIO) ctx.next();
       },
     },
 
     {
-      // L'allarme parte, e non per colpa del giocatore. Il narratore dice solo quello che
-      // si vede dal piano: dove suona, e cosa fanno gli ascensori.
+      // The alarm goes off, and not through the player's fault. The narrator says only what
+      // can be seen from the floor: where it's ringing, and what the lifts do.
       id: 'allarme',
-      hint: 'L\'allarme è partito',
+      hint: 'The alarm has gone off',
       enter(ctx) {
         const game = ctx.game;
         game.audio?.ui('deny');
         ctx.talk([
-          { text: 'Un allarme, dal piano terra. Tutti gli ascensori scendono, e uno solo sale.' },
+          { text: 'An alarm, from the ground floor. All the lifts go down, and only one comes up.' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'stanza',
-      hint: 'In fondo al corridoio una porta è rimasta aperta',
+      hint: 'At the end of the corridor a door has been left open',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -813,17 +813,17 @@ export const M6 = {
           const p = mettiRyu(game, f);
           ctx.drop('ryu');
           ctx.point({
-            id: 'ryu', shop: s.torre.id, level: s.torre.level, key: 'E', text: 'entra nella stanza con la porta aperta',
+            id: 'ryu', shop: s.torre.id, level: s.torre.level, key: 'E', text: 'go into the room with the open door',
             reach: 64, x: p.x, y: p.y + 24,
             run: (c) => {
               c.talk([
-                { text: '류광호 · Ryu Gwang-ho, presidente di 한성개발.' },
-                { who: 'Ryu', text: '«Lei è più basso di come la immaginavo.»' },
-                { who: 'Jae-min', text: '«Ci siamo già visti?»' },
+                { text: '류광호 · Ryu Gwang-ho, chairman of 한성개발.' },
+                { who: 'Ryu', text: '“You\'re shorter than I imagined.”' },
+                { who: 'Jae-min', text: '“Have we met?”' },
                 {
                   who: 'Ryu',
-                  text: '«Lei firma le nostre carte da dodici anni, signor Seo. Sempre in fondo a destra, e senza mai leggere la seconda pagina.» (rimette gli occhiali) «Prenda l\'ascensore di servizio. Quello grande ha le telecamere, e io preferisco non doverla far cercare.»',
-                  note: 'Si è tolto gli occhiali per la prima frase e li ha rimessi per l\'ultima.',
+                  text: '“You\'ve been signing our papers for twelve years, Mr Seo. Always bottom right, and never reading the second page.” (puts his glasses back on) “Take the service lift. The big one has cameras, and I\'d rather not have to send people looking for you.”',
+                  note: 'He took his glasses off for the first sentence and put them back on for the last.',
                 },
               ], () => c.next());
             },
@@ -838,7 +838,7 @@ export const M6 = {
 
     {
       id: 'uscita',
-      hint: 'L\'ascensore di servizio: esci dalla torre',
+      hint: 'The service lift: get out of the tower',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.torre.x, s.torre.y, { label: '한성개발' });
@@ -858,14 +858,14 @@ export const M6 = {
   finish(game) {
     sgomberaBerlina(game);
     game.tail.stop();
-    game.hud.toast('누가 네 이름을 썼나 — completata', 3.4);
+    game.hud.toast('누가 네 이름을 썼나 — complete', 3.4);
   },
 };
 
 /**
- * **Sparare dentro la torre** chiude l'archivio per la giornata di gioco: tre stelle
- * mentre si è dentro e si torna alla fase dell'appuntamento, con il giorno segnato nel
- * taccuino. Non è una morte e non rimette i pannelli (`seen`): si rientra e basta.
+ * **Shooting inside the tower** closes the archive for the game day: three stars
+ * while you're inside, and you go back to the appointment phase, with the day marked in the
+ * notebook. It isn't a death and doesn't replay the panels (`seen`): you just go back in.
  */
 function controllaTorre(ctx) {
   const game = ctx.game;
@@ -874,7 +874,7 @@ function controllaTorre(ctx) {
   if (!game.indoors || !it || it.shop.id !== s.torre.id || game.wanted.level < 3) return false;
   ctx.state.chiuso = game.dayCycle.day;
   delete ctx.state.fine;
-  ctx.toast('L\'archivio è chiuso per oggi: torna domani alle 14:00', 4.4);
+  ctx.toast('The archive is closed for today: come back tomorrow at 14:00', 4.4);
   torna(game, 'ora');
   return true;
 }

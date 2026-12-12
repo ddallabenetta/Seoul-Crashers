@@ -1,210 +1,195 @@
-# L'Atto II, prima metà: M5, M6, R2 e le visite che cambiano
+# Act II, first half: M5, M6, R2 and the visits that change
 
-> §5.40 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione: [`docs/storia/04-atto-2.md`](../storia/04-atto-2.md).
+> §5.40 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The script: [`docs/storia/04-atto-2.md`](../storia/04-atto-2.md).
 
-### 5.40 — Tappa T7 del rework (prima metà della F): il nome, i faldoni e la cucina
+### 5.40 — Stage T7 of the rework (first half of F): the name, the files and the kitchen
 
-La tappa F è l'Atto II, ed è l'atto che chiede più cose nuove al motore. Questa è la **prima metà**:
-**M5** (tre cortili da riprendere a Pyo Man-deok), **M6** (la torre di 한성개발 alle 14:00, sette
-faldoni e una riga del 1992), il raccordo **R2** (la cucina), tre delle otto chiamate di 까치
-dell'atto e la prima delle «visite che cambiano» (Jo dopo M6). Restano M7, M8, R3 e le altre cinque
-chiamate: sono la seconda metà (T8), in fondo.
+Stage F is Act II, and it's the act that asks the engine for the most new things. This is the **first half**:
+**M5** ('The Yellow Ox's Yard': three yards to take back for Pyo Man-deok), **M6** ('Who Signed for You': the
+한성개발 tower at 14:00, seven files and a line from 1992), the link **R2** ('The Kitchen'), three of the act's eight
+까치 calls and the first of the “visits that change” (Jo after M6). M7, M8, R3 and the other five calls remain: they're
+the second half (T8), at the bottom.
 
-Il criterio è quello di sempre: quello che vale per più di una missione sta nel motore (e qui è
-poco: due righe di `missions.js`, un evento, un argomento di `claim`), quello che sa la trama sta
-sotto `src/story/`. **Nessuno stato nuovo nel salvataggio**: il formato resta `v6` e non serve uno
-scalino. Tutto quello che M5 e M6 ricordano sta nel **taccuino della missione** (`missions.state`) e
-nei fatti della storia (`flags`), che il salvataggio porta già dal §5.29.
+The criterion is the usual one: whatever applies to more than one mission lives in the engine (and here that's little:
+two lines of `missions.js`, one event, one argument to `claim`), whatever knows the plot lives under `src/story/`.
+**No new state in the save**: the format stays `v6` and no migration step is needed. Everything M5 and M6 remember is in
+the **mission notebook** (`missions.state`) and in the story facts (`flags`), which the save has carried since §5.29.
 
 ---
 
-## 1. M5: contare fino a tre, senza scrivere una `claim`
+## 1. M5: counting to three without writing a `claim`
 
-M5 **non scrive niente di quello che fa una `claim`** (§5.31): il tag a terra, il banco che cambia
-mestiere, la busta e il salvataggio sono di `turfs.claim`. Quello che fa è **ascoltare
-`turfClaimed`** e contare: i cortili che sono suoi (`t.held`) e che stavano nella sua scelta di tre.
-Delle tre strade del copione, due erano già meccanica di città — sgombrare e restare sei secondi
-(`force`), comprare il capocortile (`deal`) — e la terza è una fase che **finisce con una `claim`**:
+M5 **writes nothing of what a `claim` does** (§5.31): the tag on the ground, the stall that changes trade, the envelope
+and the save belong to `turfs.claim`. What it does is **listen for `turfClaimed`** and count: the yards that are yours
+(`t.held`) and that were in its choice of three. Of the script's three routes, two were already city mechanics —
+clearing the yard and holding it for six seconds (`force`), buying off the yard boss (`deal`) — and the third is a
+phase that **ends with a `claim`**:
 
-- nel cortile compaiono **tre auto ferme**, di quelle che il 철마파 stava smontando
-  (`createVehicle`, freno a mano, `protect`, marcate `_chop` con la chiave del cortile);
-- chi le porta via e le **vende** le conta: `sellVehicle` manda adesso `vehicleSold(v, place, price)`
-  sul bus (una riga in `shops.js`) e la missione legge `v._chop`. Che si venda a un 전당포 o al banco
-  di un 철마파 è lo stesso `sellVehicle`;
-- il conto è **delle vendite, non delle auto**: una rovinata o abbandonata viene rimpiazzata
-  (`curaAuto`) finché non ne sono state vendute tre. Alla terza la missione chiama
-  `game.turfs.claim(t, PLAYER_GANG, game, 'work')`.
+- **three stationary cars** appear in the yard, the kind the 철마파 was stripping (`createVehicle`, handbrake,
+  `protect`, marked `_chop` with the yard's key);
+- whoever takes them away and **sells** them gets them counted: `sellVehicle` now sends `vehicleSold(v, place, price)`
+  on the bus (one line in `shops.js`) and the mission reads `v._chop`. Whether you sell to a 전당포 or to a 철마파
+  stall, it's the same `sellVehicle`;
+- the count is **of sales, not of cars**: a wrecked or abandoned one is replaced (`curaAuto`) until three have been
+  sold. At the third, the mission calls `game.turfs.claim(t, PLAYER_GANG, game, 'work')`.
 
-`claim` ha guadagnato **un solo token**: `how === 'work'` conta come `held` come `force` e `deal`
-(riga in `turfs.js`). Nessuno ha sparato e nessuno ha pagato, ma il cortile è di chi l'ha svuotato.
-Le tre strade finiscono nello stesso evento — è quello che `treStradeStessaClaim` prova.
+`claim` has gained **a single token**: `how === 'work'` counts as `held` just like `force` and `deal` (a line in
+`turfs.js`). Nobody shot and nobody paid, but the yard belongs to whoever emptied it. The three routes end in the same
+event — that's what `treStradeStessaClaim` checks.
 
-La fase dei cortili è una sola con tre caselle (§5.29): il blip segue il cortile rimasto più vicino,
-e la riga dell'HUD dice il conto (`n/3`). **Un cortile che era già tuo prima di cominciare conta.**
+The yards phase is a single one with three boxes (§5.29): the blip follows the nearest remaining yard, and the HUD line
+gives the count (`n/3`). **A yard that was already yours before you started counts.**
 
-### Cose che il copione non dice e che M5 ha dovuto decidere
+### Things the script doesn't say and M5 had to decide
 
-- **Seoul ha un solo cortile del 철마파.** La seed è quella, la maglia non si tocca e l'rng
-  principale non consuma un numero in più. I tre di Pyo sono quindi quel cortile e **i due degli
-  흑사파**, che all'inizio della missione passano al 철마파 con una `claim` di tipo `war` (la stessa
-  di una guerra fra bande): è esattamente quello che dice Pyo, «me li sono lasciati prendere». La
-  scelta si ricorda nel taccuino (`state.targets`, le chiavi dei cortili) e `prepare` è
-  **idempotente**: il ripristino lo rilancia e non cambia niente. **Costo:** chi finisce M5 ha
-  tre cortili tuoi e nessun banco degli 흑사파 a Seoul (§5.31: si perde il mestiere insieme al
-  padrone).
-- **Il cortile di Pyo sta dov'è la seed lo mette**: Myeongdong, non Gangnam come scrive il copione.
-  La storia cerca, non piazza (§5.29).
-- **Pyo non paga in contanti.** Il copione dice «Soldi non te ne do» e poi «il ritorno da Pyo, che
-  paga»: quello che paga è **la proroga**, una ricevuta (`flag proroga`). Nessuna missione la legge
-  ancora. Se si è morti tre volte nella fase, Pyo ha una riga in più («ho dovuto contare i giorni due
-  volte»): è il «perderli tutti e tre di fila fa aumentare il prezzo» del copione, ridotto a testo
-  perché non c'è un prezzo da far salire.
-- **Date e numeri assoluti**, da `10-continuita.md`: Chun-sik non dice «fra sei giorni» (il
-  calendario non lo regge) ma «martedì», e Pyo dice «fino al 2025» e non «fino all'anno scorso».
-- **L'innesco** è Chun-sik dentro il 당구장, che è dove R1 finisce: la scena parte **subito** se il
-  giocatore è già dentro (è così quando R1 si chiude), altrimenti entrando. R1 → M5 sta in
-  `campaign.js`.
+- **Seoul has only one 철마파 yard.** The seed is what it is, the street grid isn't to be touched and the main rng
+  doesn't consume one extra number. Pyo's three are therefore that yard and **the two 흑사파 ones**, which at the start
+  of the mission pass to the 철마파 with a `claim` of type `war` (the same as a gang war): it's exactly what Pyo says,
+  “I let them take them while I was looking the other way”. The choice is remembered in the notebook (`state.targets`,
+  the yards' keys) and `prepare` is **idempotent**: restoring runs it again and nothing changes. **Cost:** whoever
+  finishes M5 has three yards of their own and no 흑사파 stall left in Seoul (§5.31: the trade is lost along with the
+  owner).
+- **Pyo's yard is where the seed puts it**: Myeongdong, not Gangnam as the script says. The story searches, it doesn't
+  place (§5.29).
+- **Pyo doesn't pay in cash.** The script says “I won't give you money” and then “the return to Pyo, who pays”: what he
+  pays is **the extension**, a receipt (`flag proroga`). No mission reads it yet. If you died three times in the
+  phase, Pyo has one more line (“I had to count the days twice”): it's the script's “losing all three in a row raises
+  the price”, reduced to text because there's no price to raise.
+- **Absolute dates and numbers**, from `10-continuita.md`: Chun-sik doesn't say “in six days” (the calendar can't
+  carry it) but “Tuesday”, and Pyo says “until 2025” and not “until last year”.
+- **The trigger** is Chun-sik inside the 당구장, which is where R1 ends: the scene starts **immediately** if the player
+  is already inside (that's how it is when R1 closes), otherwise on entering. R1 → M5 lives in `campaign.js`.
 
-Cinque pannelli (`m5-1…m5-5`): il cortile con sei uomini e la sedia vuota, Pyo e il ventaglio, il
-tavolino con la bottiglia che ne riempie uno solo, il cortile la sera, la foto dentro il ventaglio.
-Tre personaggi a pixel nuovi in `pixelkit.CAST`: **Pyo** (la testa pelata e il pizzetto bianco),
-**Ku Man-gi a trent'anni** (la foto: stessa mascella di Jae-min ma con basette e baffi, e niente
-cicatrici) e **il bambino** (testa tonda, ciuffo solo in cima, guance rosa).
+Five panels (`m5-1…m5-5`): the yard with six men and the empty chair, Pyo and the fan, the little table with the
+bottle that fills only one glass, the yard in the evening, the photo inside the fan. Three new pixel characters in
+`pixelkit.CAST`: **Pyo** (bald head and white goatee), **Ku Man-gi at thirty** (the photo: the same jaw as Jae-min but
+with sideburns and a moustache, and no scars) and **the child** (round head, a tuft only on top, pink cheeks).
 
-## 2. M6: un'ora, un pedinamento, una riga
+## 2. M6: an hour, a tail, a line
 
-M6 **ha un'ora e un pedinamento e non scrive né l'uno né l'altro**: l'ora è `ctx.waitUntil(14)` come
-M3 (chi arriva alle nove di sera passa la notte e rientra il giorno dopo), il pedinamento è
-`game.tail.begin` con `tailLost` / `tailSpotted` ascoltati dalla fase.
+M6 **has an hour and a tail and writes neither**: the hour is `ctx.waitUntil(14)` like M3 (whoever arrives at nine in
+the evening spends the night and comes back the next day), the tail is `game.tail.begin` with `tailLost` /
+`tailSpotted` listened to by the phase.
 
-**Le tre strade per entrare sono due.** Il copione ne dà tre («la scelta conta perché cambia chi ti
-vede»: la porta in completo, il parcheggio interrato di M3, il tetto) e Seoul non ha un tetto da cui
-entrare. Restano:
+**The three ways in are two.** The script gives three (“the choice matters because it changes who sees you”: the door
+in a suit, M3's underground car park, the roof) and Seoul has no roof to get in from. What's left:
 
-- **la porta, con il completo** comprato al 옷가게 (`HERO_OUTFITS.suit`): chi arriva con il bomber
-  sale, vede il piano e **si ritrova in strada nel frame dopo** con le tre battute del portiere. Il
-  rimbalzo non è dentro `floorShown`: far uscire il giocatore da dentro l'evento che lo ha messo
-  dentro lascerebbe `shops.enter` a metà;
-- **la rampa, dietro una berlina**: è il pedinamento. La berlina nera esce dalla rampa, va al
-  편의점 di Itaewon, **sosta tre secondi** e ritorna — lo stesso giro del martedì e del venerdì di
-  M3, fatto dalla parte di chi sta dietro. Quando rientra, la sbarra si alza per lei e per chi la
-  segue. Perderla o farsi vedere **non è un game over**: la fase riparte (la stessa regola di M3).
+- **the door, with the suit** bought at the 옷가게 (`HERO_OUTFITS.suit`): whoever arrives in the bomber jacket goes up,
+  sees the floor and **finds themselves on the street the next frame** with the doorman's three lines. The bounce isn't
+  inside `floorShown`: taking the player out from inside the event that put them in would leave `shops.enter` half
+  done;
+- **the ramp, behind a saloon**: that's the tail. The black saloon comes out of the ramp, drives to the Itaewon
+  편의점, **stops for three seconds** and goes back — the same Tuesday and Friday round as M3, done from the side of
+  whoever is behind. When it goes back in, the barrier rises for it and for whoever is following. Losing it or being
+  seen **isn't a game over**: the phase starts again (the same rule as M3).
 
-**La torre è una sola, e non sale.** Le piante di Seoul hanno al più quattro piani; il copione lo
-segnala nel «Chiederebbe». Quindi **l'ottavo e il ventesimo sono lo stesso piano** — quello
-dell'ufficio — e la stanza di Ryu è in fondo al corridoio. Il biglietto, il riquadro e le righe
-dicono «8층» come il copione; non c'è un piano 20. La torre è la stessa di M3 (`places.findTower`,
-fatta per questo: con due ricerche sarebbero due palazzi).
+**There's only one tower, and it doesn't go up.** Seoul's floor plans have at most four floors; the script flags this
+under “Would need”. So **the eighth and the twentieth are the same floor** — the office one — and Ryu's room is at the
+end of the corridor. The note, the box and the lines say “8층” as the script does; there's no floor 20. The tower is
+the same as M3's (`places.findTower`, made for exactly this: with two searches it would be two buildings).
 
-**Sette faldoni, di cui tre inutili.** I primi tre sono quelli del copione (la perizia con la
-controfirma di 서재민, l'atto di cessione di nove anni fa, la pagina del 1992); il quarto è **un
-contratto firmato a penna** che il copione chiede a `00-soggetto.md` per M11 («ogni contratto
-Hanseong dell'Atto II è firmato a mano e datato di recente»): è facoltativo come i tre inutili.
-**Basta la perizia e la pagina** per andare avanti, e **la pagina esce solo dopo l'atto di cessione**,
-perché è «allegata come prova» a quello. Ogni faldone è un punto interattivo (`E`) sul piano, messo
-in un posto libero che **non** sia sulle scale (`E` lì è già «scendi»). La data della controfirma è
-**14 settembre 2025** e non «undici mesi fa»: una relativa che sette missioni dopo sarebbe falsa.
+**Seven files, three of them useless.** The first three are the script's (the survey with 서재민's countersignature,
+the deed of transfer from nine years ago, the page from 1992); the fourth is **a contract signed in pen** that the
+script asks for in `00-soggetto.md` for M11 (“every Hanseong contract in Act II is signed by hand and recently
+dated”): it's optional, like the three useless ones. **The survey and the page are enough** to move on, and **the page
+only comes out after the deed of transfer**, because it's “attached as evidence” to it. Each file is an interactive
+point (`E`) on the floor, placed in a free spot that **isn't** on the stairs (`E` there already means “go down”). The
+date of the countersignature is **14 September 2025** and not “eleven months ago”: a relative date that would be false
+seven missions later.
 
-**Il ribaltamento è in silenzio.** Letta la riga del 1992 non c'è un pannello e non c'è una battuta:
-tre secondi senza niente (`SILENZIO`) e poi l'allarme. I tre numeri sono tutti in scena — il nome
-inciso (M2), l'anno del libro, i trentaquattro anni di Jae-min — e metterli in fila sarebbe farlo al
-posto del giocatore. 까치 se ne ricorda (`kkachi.mark('riga1992')`) e la chiamata 14 aspetta che il
-giocatore salga in macchina.
+**The twist is silent.** Once the 1992 line is read there's no panel and no line: three seconds of nothing
+(`SILENZIO`) and then the alarm. The three numbers are all on stage — the engraved name (M2), the year of the book,
+Jae-min's thirty-four years — and lining them up would be doing it in the player's place. 까치 remembers it
+(`kkachi.mark('riga1992')`) and call 14 waits for the player to get into a car.
 
-**Fallimento.** **Sparare dentro la torre** (tre stelle mentre si è dentro) chiude l'archivio fino
-al **giorno dopo alle 14**: si torna alla fase dell'appuntamento con il giorno segnato nel
-taccuino, e aspettare il pomeriggio dello stesso giorno non basta. Una morte o un arresto
-riprendono la **stessa** fase con i faldoni già letti. L'espulsione della sicurezza, cioè «farsi
-prendere», **non c'è**: non c'è una sicurezza che ti prenda.
+**Failure.** **Shooting inside the tower** (three stars while inside) closes the archive until **14:00 the next day**:
+you go back to the appointment phase with the day marked in the notebook, and waiting for the afternoon of the same day
+isn't enough. A death or an arrest resume the **same** phase with the files already read. Being thrown out by
+security, i.e. “getting caught”, **doesn't exist**: there's no security to catch you.
 
-**L'allarme non è un allarme di polizia.** Il copione lo chiede come un allarme scriptato distinto
-da quello dei negozi: qui è una battuta del narratore con un suono d'interfaccia, e **nessuna
-volante aspetta fuori**. Ryu non chiama nessuno — è tutta la scena, e la sua riga resta com'è,
-con la *(nota)* degli occhiali. È una scelta che si cambia con un'ora di lavoro, e va decisa quando
-si sa cosa fa M7 della polizia.
+**The alarm isn't a police alarm.** The script asks for it as a scripted alarm distinct from the shops' one: here it's
+a narrator line with an interface sound, and **no squad car waits outside**. Ryu calls nobody — that's the whole scene,
+and his line stays as it is, with the *(note)* about the glasses. It's a choice that can be changed with an hour's
+work, and it should be decided once we know what M7 does with the police.
 
-**Sette pannelli, e quattro di apertura.** Il copione ne dà tre; **la seconda metà della battuta di
-Ha-eun è in una tavola sua** (il telefono con il soffitto dentro) perché in una sola il testo era
-più della faccia (la stessa regola del §5.33: si taglia la battuta o si divide la tavola). La riga
-del 1992 è un pannello a tutto schermo che si chiude da sé dopo 3,2 s (`hold`): è l'unico in cui la
-traduzione manca apposta, perché il narratore l'ha già data nel faldone.
+**Seven panels, and four to open.** The script gives three; **the second half of Ha-eun's line has a panel of its
+own** (the phone with the ceiling in it) because in a single one the text was bigger than the face (the same rule as
+§5.33: either cut the line or split the panel). The 1992 line is a full-screen panel that closes by itself after 3.2 s
+(`hold`): it's the only one where the translation is missing on purpose, because the narrator has already given it in
+the file.
 
-## 3. R2, la cucina
+## 3. R2, the kitchen
 
-Una fase e due pannelli, come R1. **Lo stesso disegno due volte** — una sola funzione (`cucina`) a
-cui si tolgono il bambino, l'uomo e la luce della radio — perché non è un'altra stanza: è la
-stessa, di oggi. La **cicatrice** è sulla guancia destra di lui, e lui è di spalle: sul pannello
-compare come una striscia di guancia a **destra di chi guarda**, che sborda dalla nuca, ed è l'unica
-cosa del disegno che dice chi è. La radio c'è anche nel secondo pannello, spenta: è la riga che 까치
-ripeterà parola per parola nell'Atto III (chiamata 20).
+One phase and two panels, like R1. **The same drawing twice** — a single function (`cucina`) from which the child, the
+man and the radio's light are removed — because it isn't another room: it's the same one, today. The **scar** is on his
+right cheek, and he has his back to us: on the panel it appears as a strip of cheek on the **viewer's right**, showing
+past the back of the head, and it's the only thing in the drawing that says who he is. The radio is in the second panel
+too, switched off: it's the line 까치 will repeat word for word in Act III (call 20).
 
-**Regia sonora** (§5.37): il primo pannello ha il fruscio sotto la voce (`bed.kkachi` 0,03: la radio
-sul frigo è accesa), il secondo **niente** — è il silenzio che cambia. Anche il quadrante di M6 ha il
-suo fruscio (0,03). Misurati con `cutscene-audio.scene` sul master: R2-1 rms 0,0048 contro 0,0030 di
-R2-2, M6-7 0,0049; picco ben sotto una pistola.
+**Sound direction** (§5.37): the first panel has the hiss under the voice (`bed.kkachi` 0.03: the radio on the fridge
+is on), the second **nothing** — it's the silence that changes. M6's dial also has its hiss (0.03). Measured with
+`cutscene-audio.scene` on the master: R2-1 rms 0.0048 against 0.0030 for R2-2, M6-7 0.0049; peaks well below a
+pistol.
 
-## 4. 까치: tre chiamate, tutte con la loro origine
+## 4. 까치: three calls, all with their origin
 
-Delle otto dell'Atto II **tre** stanno qui perché il copione le lega a M5 e M6 (le altre cinque
-vanno con la seconda metà). Ognuna ha il suo `// origine:` in `story/kkachi.js`, ed è la prova:
+Of Act II's eight, **three** are here because the script ties them to M5 and M6 (the other five go with the second
+half). Each one has its `// source:` in `story/kkachi.js`, and that's the proof:
 
-| Chiamata | Si innesca | Origine |
+| Call | Triggers | Origin |
 | --- | --- | --- |
-| `a2-pyo` (11) | M5 finita, a meno di 520 px dal cortile del 황소파 | Kkachi in M6 (pannello 8) — **anticipata** |
-| `a2-completo` (12) | il completo addosso, **M3 finita** | Ha-eun in M3 («le sta grande») |
-| `a2-riga` (14) | un quarto d'ora di gioco dopo aver letto la riga del 1992 | nessuna, come da copione |
+| `a2-pyo` (11) | M5 finished, less than 520 px from the 황소파 yard | Kkachi in M6 (panel 8) — **said earlier** |
+| `a2-completo` (12) | wearing the suit, **M3 finished** | Ha-eun in M3 (“It's too big for you”) |
+| `a2-riga` (14) | a quarter of an hour of play after reading the 1992 line | none, as per the script |
 
-`a2-completo` aspetta M3 per la stessa ragione di `a1-itaewon`: la copia non esiste prima
-dell'originale. Come tutte, escono **solo a radio accesa** e una chiamata interrotta è persa per
-sempre: la scena lo prova con la stessa chiamata in tutti e due i modi.
+`a2-completo` waits for M3 for the same reason as `a1-itaewon`: the copy doesn't exist before the original. Like all of
+them, they come out **only with the radio on**, and an interrupted call is lost for good: the scene checks this with
+the same call both ways.
 
-## 5. Jo risponde in modo diverso
+## 5. Jo answers differently
 
-Era rimasta indietro dalla tappa B. **Non è una missione**: è un punto interattivo che c'è sempre
-(`MissionSystem.standing`), con `when` che dice quando vale. Prima di M6 Jo ripete «Torna quando sai
-fare la domanda giusta»; dopo, mette sul banco l'accendino inciso (`flag accendino`, una delle tre
-condizioni del finale C e l'oggetto con cui si brucia il registro nel finale A) e lo dà **una volta
-sola**. **La domanda giusta non la compone il giocatore**: `ui/dialogue.js` non ha scelte, ed è
-stato deciso così; chi parla a Jo dopo M6 fa la domanda che Jae-min ha in testa («구만기, è inciso
-sul mio orologio»). Il suggerimento resta «parla con Jo» prima e dopo. **Scelta nostra.**
+This had been left behind since stage B. **It isn't a mission**: it's an interactive point that's always there
+(`MissionSystem.standing`), with `when` saying when it applies. Before M6 Jo repeats “Come back when you know the right
+question”; afterwards, he puts the engraved lighter on the counter (`flag accendino`, one of the three conditions for
+ending C and the object that burns the ledger in ending A) and hands it over **only once**. **The player doesn't
+compose the right question**: `ui/dialogue.js` has no choices, and that was a deliberate decision; whoever talks to Jo
+after M6 asks the question Jae-min has in his head (“구만기. It's engraved on the back of my watch.”). The hint stays
+“talk to Jo” before and after. **Our choice.**
 
-Per esserci anche dopo un caricamento Jo si **ridefinisce da sola** (`missions.afterRestore`):
-`prepare` gira solo per la missione in corso, e una definizione nata in M2 non sopravviveva a un
-salvataggio — oggi il banco tornava a un commesso qualunque. `defineJo` è uscita da `M2.prepare`.
+To be there after a load too, Jo **redefines himself** (`missions.afterRestore`): `prepare` only runs for the mission
+in progress, and a definition born in M2 didn't survive a save — the counter went back to being an ordinary clerk.
+`defineJo` has moved out of `M2.prepare`.
 
-## 6. Il motore: quattro righe e un evento
+## 6. The engine: four lines and an event
 
-- `MissionSystem.standing(p)` — **punti fissi**, non di fase: non si smontano al cambio e valgono
-  anche senza missione in corso. `update` non esce più quando non c'è una missione attiva;
-- `MissionSystem.afterRestore(fn)` — chi deve rifare qualcosa dopo ogni caricamento;
-- `vehicleSold(v, place, price)` sul bus, da `sellVehicle`;
-- `turfs.claim(..., 'work')` conta come tuo;
-- `places.findTower` · `places.mandaA` · `places.arrivata`: la torre e «un'auto che arriva»,
-  usate da M3 **e** da M6 (stavano private in `m3.js`);
-- `pixelkit.figure(..., { accent })`: ridipinge la cravatta e la banda sulla schiena. Per
-  Dong-hyeok l'accento è il colore della cicatrice, e su un bomber diventava una striscia chiara
-  di mezzo pannello.
+- `MissionSystem.standing(p)` — **fixed points**, not phase points: they aren't torn down on a phase change and they
+  apply even with no mission in progress. `update` no longer returns early when no mission is active;
+- `MissionSystem.afterRestore(fn)` — for whatever has to be redone after every load;
+- `vehicleSold(v, place, price)` on the bus, from `sellVehicle`;
+- `turfs.claim(..., 'work')` counts as yours;
+- `places.findTower` · `places.mandaA` · `places.arrivata`: the tower and “a car that arrives”, used by M3 **and** by
+  M6 (they were private in `m3.js`);
+- `pixelkit.figure(..., { accent })`: repaints the tie and the band on the back. For Dong-hyeok the accent is the scar's
+  colour, and on a bomber jacket it became a light stripe across half the panel.
 
-## 7. Quello che questa tappa ha trovato a schermo, e non nel sorgente
+## 7. What this stage found on screen, and not in the source
 
-- **Il bambino era una testa che galleggiava.** `figure(..., 'seat', { crop: 26 })` è la testa e
-  due righe di corpo: per un bambino seduto serve `crop: 46`, o non si vedono né il busto né le
-  gambe. E stava dietro al riquadro delle battute, come tutto quello sotto il 60% (§5.33).
-- **Pyo finiva sotto il narratore.** Il riquadro del narratore si prende la fascia in alto a
-  sinistra fino al 62% di larghezza: una testa a 0,64 ci passa dietro. A destra del 70% sta in
-  chiaro.
-- **I commensali del cortile la sera erano macchie scure su un fondo scuro.** Una sagoma che deve
-  *mangiare* vuole una tinta più chiara del fondo e la testa sopra il piano del tavolo.
-- **Un albero dentro l'atrio sotto la scritta è un albero che cancella la scritta.** Il soggetto
-  del pannello 1 di M6 è l'albero: la scritta va a lato, e la folla ai due bordi.
-- **Un telefono accanto alla faccia è una telefonata.** Per «fotografa il soffitto» il braccio sale
-  **a lato della testa** e il telefono sta sopra, inclinato (la crocchia di Ha-eun sborda a destra:
-  si passa fuori).
-- **Il faldone sulle scale non si legge.** Il punto cadeva dove `E` è già «scendi al piano terra».
-  Ryu stava sul pianerottolo, e a schermo sembrava un'altra figura sulle scale.
+- **The child was a floating head.** `figure(..., 'seat', { crop: 26 })` is the head and two rows of body: a seated
+  child needs `crop: 46`, or neither the torso nor the legs show. And it sat behind the dialogue box, like everything
+  below 60% (§5.33).
+- **Pyo ended up under the narrator.** The narrator box takes the top-left band up to 62% of the width: a head at 0.64
+  goes behind it. Right of 70% it's in the clear.
+- **The diners in the yard in the evening were dark smudges on a dark background.** A figure that has to *eat* needs a
+  tint lighter than the background and its head above the table top.
+- **A tree in the lobby under the lettering is a tree that erases the lettering.** The subject of M6's panel 1 is the
+  tree: the lettering goes to the side, and the crowd to the two edges.
+- **A phone next to the face is a phone call.** For “photograph the ceiling” the arm goes up **beside the head** and
+  the phone sits above it, tilted (Ha-eun's bun sticks out on the right: the arm passes outside it).
+- **The file on the stairs can't be read.** The point fell where `E` already means “go down to the ground floor”. Ryu
+  stood on the landing, and on screen he looked like another figure on the stairs.
 
-## Come si prova
+## How to test it
 
 ```bash
 node .claude/tools/probe.mjs --seconds 1 --quiet \
@@ -212,37 +197,34 @@ node .claude/tools/probe.mjs --seconds 1 --quiet \
   --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 ```
 
-`[]` vuol dire tutto a posto. **137 voci**: R1 che passa a M5, i tre cortili presi nei tre
-modi (con un salvataggio e una morte in mezzo), le tre auto vendute e quella rovinata rimpiazzata,
-M6 dall'auto alle 14:00 del giorno dopo, la porta che rimbalza senza completo, il pedinamento
-perso, scoperto e riuscito, i faldoni che non tornano dopo il salvataggio, l'archivio chiuso dallo
-sparo e riaperto il giorno dopo, la ripresa dopo una morte **e dopo un arresto** (`busted`), Ryu, R2,
-Jo e le tre chiamate a radio accesa e spenta. Sei voci sono invarianti (in testa alla scena).
-`window.__LOG` è la fila delle fasi; con `--shot-dir` fotografa sette momenti giocati
-(`m5-1-pyo-prezzo`, `m5-2-cortile-auto`, `m6-1-pedinamento`, `m6-2-archivio-faldone`,
-`m6-3-pagina-1992`, `m6-4-ryu`, `jo-1-accendino`). I pannelli si guardano con
-`cutscene-sheet.scene` e `cutscene-panel.scene` (`window.__SCENA = 'm5' | 'm6' | 'r2'`) e i tre
-personaggi nuovi con `cast-sheet.scene` (`window.__CAST = ['pyo', 'bambino', 'kumangi']`).
+`[]` means everything is fine. **137 entries**: R1 moving on to M5, the three yards taken in the three ways (with a
+save and a death in between), the three cars sold and the wrecked one replaced, M6 from the car to 14:00 the next day,
+the door bouncing you without a suit, the tail lost, spotted and successful, the files not coming back after the save,
+the archive closed by the shot and reopened the next day, resuming after a death **and after an arrest** (`busted`),
+Ryu, R2, Jo and the three calls with the radio on and off. Six entries are invariants (at the top of the scene).
+`window.__LOG` is the sequence of phases; with `--shot-dir` it photographs seven played moments (`m5-1-pyo-prezzo`,
+`m5-2-cortile-auto`, `m6-1-pedinamento`, `m6-2-archivio-faldone`, `m6-3-pagina-1992`, `m6-4-ryu`, `jo-1-accendino`).
+The panels are viewed with `cutscene-sheet.scene` and `cutscene-panel.scene` (`window.__SCENA = 'm5' | 'm6' | 'r2'`)
+and the three new characters with `cast-sheet.scene` (`window.__CAST = ['pyo', 'bambino', 'kumangi']`).
 
-`atto-1.scene` ha una riga in più: R1 non chiude più la campagna — subito dopo parte M5 — quindi
-la prova «nessuna missione appesa» ferma M5 prima di guardare. `kkachi.scene` conta undici
-chiamate e non otto.
+`atto-1.scene` has one more line: R1 no longer closes the campaign — M5 starts right after — so the “no mission left
+hanging” check stops M5 before looking. `kkachi.scene` counts eleven calls, not eight.
 
-## Quello che questa tappa lascia indietro (T8)
+## What this stage leaves behind (T8)
 
-- **M7, M8, R3**, e le **cinque chiamate restanti dell'Atto II** (9 campagna, 10 primo volo, 13
-  metro, 15 mezzanotte senza stelle, 16 il 장례식장). La 13 ha M7 per origine.
-- **Le «visite che cambiano» di Chun-sik (dopo M9) e del commesso (dopo M8)**: il meccanismo
-  (`standing` + `afterRestore`) c'è, sono due righe di dialogo ciascuna.
-- **Una torre in cui si sale davvero** e **un allarme scriptato con le volanti fuori**: l'ottavo
-  e il ventesimo piano sono lo stesso piano, e Ryu non chiama nessuno. Se M7 vuole che la polizia
-  sia già addosso a Jae-min, il posto per metterla è la fase `allarme` di `m6.js`.
-- **Il tetto**, la terza strada d'ingresso.
-- **Nessuno legge `proroga`**: Pyo la dà e basta. Se un'altra missione deve sapere che il quartiere
-  è fermo per un mese, il flag c'è.
+- **M7, M8, R3**, and the **five remaining Act II calls** (9 countryside, 10 first flight, 13 metro, 15 midnight with
+  no stars, 16 the 장례식장). Call 13 has M7 as its origin.
+- **The “visits that change” of Chun-sik (after M9) and of the clerk (after M8)**: the mechanism (`standing` +
+  `afterRestore`) is there, they're two lines of dialogue each.
+- **A tower you really go up** and **a scripted alarm with squad cars outside**: the eighth and the twentieth floor are
+  the same floor, and Ryu calls nobody. If M7 wants the police already on Jae-min's back, the place to put them is the
+  `allarme` phase of `m6.js`.
+- **The roof**, the third way in.
+- **Nobody reads `proroga`**: Pyo gives it and that's all. If another mission needs to know that the neighbourhood is
+  quiet for a month, the flag is there.
 
-## Poggia su
+## Relies on
 
-Impianto delle missioni e fasi (§5.29) · cortili e `claim` (§5.31) · 까치 e le sue righe (§5.32) ·
-pedinamento, `waitUntil` e `mandaA` (§5.33) · arresto che emette `busted` (§5.35) · regia sonora dei
-pannelli (§5.37) · negozi, piani, scale e vestiti (§5.8) · orologio (§5.11).
+Missions and phases framework (§5.29) · yards and `claim` (§5.31) · 까치 and his lines (§5.32) · tailing, `waitUntil`
+and `mandaA` (§5.33) · arrest emitting `busted` (§5.35) · panel sound direction (§5.37) · shops, floors, stairs and
+clothes (§5.8) · clock (§5.11).

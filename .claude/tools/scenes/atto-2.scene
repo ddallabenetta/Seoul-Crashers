@@ -1,32 +1,32 @@
-// **Tutto l'Atto II giocato davvero**: M5, M6 e R2 (§5.40), poi M7, M8, R3, le altre cinque chiamate di
-// 까치 e il commesso (§5.42, sezioni 11-15 in fondo). Quanto segue descrive la prima metà; la seconda aggiunge
-// quattro invarianti — `m7ArrestoVeroTerminaInBust` (la sequenza di §5.35 chiude in `busted` e la fase
-// lo prende), `m8PedinamentoAPiedi`, `m8SiPerdeNellaFolla` e `nessunaMissioneAppesaAlPassaggio` (R3 passa a M9
-// senza lasciare punti, stanze di scena, porte tenute aperte né telecamere in strada).
+// **The whole of Act II really played**: M5, M6 and R2 (§5.40), then M7, M8, R3, the other five
+// 까치 calls and the clerk (§5.42, sections 11-15 at the bottom). What follows describes the first half; the second adds
+// four invariants — `m7ArrestoVeroTerminaInBust` (the §5.35 sequence closes in `busted` and the phase
+// takes it), `m8PedinamentoAPiedi`, `m8SiPerdeNellaFolla` and `nessunaMissioneAppesaAlPassaggio` (R3 moves on to M9
+// without leaving points, staged rooms, doors held open or cameras on the street).
 //
-// M5, M6 e il raccordo R2 (§5.40), e con loro le tre cose nuove che
-// l'Atto II chiede al motore: i **tre cortili da contare**, il **pedinamento che è una
-// delle due strade per entrare**, e le **visite che cambiano**.
+// M5, M6 and the link R2 (§5.40), and with them the three new things that
+// Act II asks of the engine: the **three yards to count**, the **tail that is one
+// of the two ways in**, and the **visits that change**.
 //
-// Come `atto-1.scene`, non misura: **asserisce**. Ogni voce `false` è un difetto, e le
-// voci sono scelte perché ognuna corrisponde a un modo in cui questa tappa può marcire in
-// silenzio — un conteggio che si ferma a due, un cortile preso e non riconosciuto, un
-// pedinamento che non perde mai, un faldone che si rilegge dopo il salvataggio, una
-// chiamata di Kkachi che parla a radio spenta.
+// Like `atto-1.scene`, it doesn't measure: it **asserts**. Every `false` entry is a defect, and the
+// entries are chosen because each one matches a way in which this stage can rot in
+// silence — a count that stops at two, a yard taken and not recognised, a
+// tail that never loses, a file that can be reread after the save, a
+// Kkachi call that speaks with the radio off.
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --script .claude/tools/scenes/atto-2.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `[]` vuol dire tutto a posto; `window.__LOG` è la fila delle fasi attraversate.
+// `[]` means everything is fine; `window.__LOG` is the sequence of phases gone through.
 //
-// Sei asserzioni non si interpretano, sono invarianti:
-//   · `unBlipSolo` — i marcatori a schermo non passano mai da uno
-//   · `contaFinoATre` — due cortili non bastano, il terzo chiude la fase
-//   · `treStradeStessaClaim` — forza, acquisto e lavoro finiscono tutti in `turfClaimed`
-//   · `pedinamentoSiPerde` e `pedinamentoTiVede` — le due uscite del pedinamento di M6
-//   · `faldoniNonTornanoDopoIlSalvataggio` — quello che hai letto resta letto
-//   · `kkachiTaceARadioSpenta` — la regola 2, anche per le chiamate dell'Atto II
+// Six assertions aren't to be interpreted, they're invariants:
+//   · `unBlipSolo` — on-screen markers never exceed one
+//   · `contaFinoATre` — two yards aren't enough, the third closes the phase
+//   · `treStradeStessaClaim` — force, purchase and work all end in `turfClaimed`
+//   · `pedinamentoSiPerde` and `pedinamentoTiVede` — the two exits of M6's tail
+//   · `faldoniNonTornanoDopoIlSalvataggio` — what you've read stays read
+//   · `kkachiTaceARadioSpenta` — rule 2, for Act II's calls too
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const S = await import('/src/core/save.js');
 const MOD5 = await import('/src/story/m5.js');
@@ -36,13 +36,13 @@ const SPR = await import('/src/render/sprites.js');
 const { createVehicle } = await import('/src/entities/vehicle.js');
 const out = {};
 const log = [];
-// Pubblicati subito: se la scena si ferma a metà, quello che è già stato provato si legge lo stesso.
+// Published straight away: if the scene stops halfway, what has already been tested can still be read.
 window.__OUT = out;
 window.__LOG = log;
 const M = game.missions;
 const pl = game.player;
-// Gli scatti si fanno **senza i toast delle prove precedenti**: dopo una morte, un arresto e
-// tre prese di cortile lo schermo è un muro di righe, e non si legge più niente.
+// Shots are taken **without the toasts of earlier tests**: after a death, an arrest and
+// three yard captures the screen is a wall of lines, and nothing can be read any more.
 const shot = async (n) => {
   game.hud.messages.length = 0;
   game.hud.districtToast = 0;
@@ -81,8 +81,8 @@ function salaSuUnAutoVuota() {
     .filter((q) => !q.driver && !q.dead && !q.moored && !q._chop)
     .sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y))[0];
   if (!v) {
-    // Lontano dal traffico (un cortile, un vicolo) non c'è un'auto libera a portata: se ne
-    // mette una accanto, ferma, come lo streaming l'avrebbe lasciata.
+    // Away from traffic (a yard, an alley) there's no free car within reach: one is
+    // placed next to you, stationary, as streaming would have left it.
     const nuova = createVehicle('sedan', pl.x + 30, pl.y + 30, 0, 4);
     game.vehicles.push(nuova);
     pl.enterVehicle(nuova, game);
@@ -105,8 +105,8 @@ async function usaPunto(id = null, scatto = null) {
   const p = id ? M.points.concat(M.fixed).find((q) => q.id === id) : puntiQui()[0];
   if (!p) return false;
   if (p.onFoot !== false && pl.vehicle) pl.exitVehicle(game, true);
-  // Un punto di piano si raggiunge **dentro**: `teleport` esce dal negozio, ed è la ragione
-  // per cui il suggerimento non compariva e la prova non lo vedeva.
+  // A floor point is reached **inside**: `teleport` leaves the shop, and that's the reason
+  // the hint didn't appear and the test didn't see it.
   if (p.shop !== undefined && game.indoors) {
     pl.x = p.x; pl.y = p.y; pl.vx = 0; pl.vy = 0;
     game.camera.snapTo(p.x, p.y);
@@ -114,7 +114,7 @@ async function usaPunto(id = null, scatto = null) {
   await wait(0.2);
   const visto = M.actions.some((a) => a.id === p.id);
   p.run(M.context(game));
-  // Uno scatto **dentro** il dialogo: il riquadro è la cosa da guardare, e dopo non c'è più.
+  // A shot **inside** the dialogue: the box is the thing to look at, and afterwards it's gone.
   if (scatto) { await wait(0.4); await shot(scatto); }
   await chiudiDialogo();
   return visto;
@@ -129,7 +129,7 @@ async function saltaPannelli() {
   return true;
 }
 
-/** Aspetta che la fase cambi, fino a `secondi`. Ritorna la fase raggiunta. */
+/** Waits for the phase to change, up to `secondi`. Returns the phase reached. */
 async function finoA(atteso, secondi = 8) {
   const t0 = Date.now();
   while (fase() !== atteso && Date.now() - t0 < secondi * 1000) {
@@ -165,13 +165,13 @@ async function entraSulBlip() {
 const turfDi = (key) => game.city.turfs.find((t) => t.key === key);
 
 try {
-// ---- 1. R1 → M5: l'atto comincia dove l'atto finisce -------------------------------------
+// ---- 1. R1 → M5: the act begins where the act ends ----------------------------------------
 game.newGame();
 game.audio.setVolume('radio', 0.7);
 for (const id of ['m1', 'm2', 'm3', 'm4']) M.done.add(id);
 M.start('r1', game);
 nota('start r1');
-// La seed dei cortili: due di quelli che Pyo vuole indietro non sono ancora del 철마파.
+// The seed's yards: two of the ones Pyo wants back aren't the 철마파's yet.
 const seoul = game.city.turfs.filter((t) => game.city.areaAt(t.cx, t.cy)?.id === 'seoul');
 const prima = seoul.map((t) => `${t.key}:${t.gang}`);
 out.cheolmaPrimaDiM5 = seoul.filter((t) => t.gang === 'cheolma').length === 1;
@@ -180,16 +180,16 @@ out.r1EntraAlBiliardo = await entraSulBlip();
 out.r1Pannelli = await saltaPannelli();
 await wait(0.3);
 out.r1Completato = M.isDone('r1') && M.flag('atto1');
-// **L'Atto II comincia dove l'Atto I finisce**, senza nessuno che lo chieda.
+// **Act II begins where Act I ends**, without anyone asking for it.
 out.m5PartedaR1 = M.active === 'm5';
-// Il giocatore è già dentro il 당구장 quando R1 si chiude: la prima riga parte subito.
+// The player is already inside the 당구장 when R1 closes: the first line starts immediately.
 out.m5ChunsikParlaSubito = game.dialogue.active === true;
 nota('r1 → m5');
 await chiudiDialogo();
 out.m5VaAPyo = (await finoA('m5/viaggio', 3)) === 'm5/viaggio' && !!blip();
 
-// Il 철마파 si è preso i tre cortili: quello che Pyo dice («me li sono lasciati prendere»)
-// è vero a schermo, e lo ha fatto una `claim` e non un campo scritto a mano.
+// The 철마파 has taken the three yards: what Pyo says (“I let them take them while I was looking the other way”)
+// is true on screen, and a `claim` did it, not a hand-written field.
 const bers = (M.state.targets || []).map(turfDi);
 out.m5TreBersagli = bers.length === 3 && bers.every(Boolean);
 out.m5SonoDelCheolma = bers.every((t) => t.gang === 'cheolma');
@@ -202,28 +202,28 @@ await alBlip(110);
 out.m5ApreConIPannelli = (await finoA('m5/m5-apertura', 4)) === 'm5/m5-apertura' || game.cutscene.active;
 out.m5AperturaTrePannelli = MOD5.APERTURA.length === 3;
 out.m5Apertura = await saltaPannelli();
-nota('apertura M5');
+nota('M5 opening');
 out.m5PrezzoParla = fase() === 'm5/prezzo' && game.dialogue.active;
 await wait(0.3);
 await shot('m5-1-pyo-prezzo');
 await chiudiDialogo();
 out.m5ArrivaAiCortili = fase() === 'm5/cortili';
 out.m5ChiedeTreCortili = /0\/3/.test(M.hint || '');
-nota('prezzo');
+nota('price');
 
-// ---- 3. I tre cortili --------------------------------------------------------------------------
+// ---- 3. The three yards ---------------------------------------------------------------------
 let claims = [];
 game.on('turfClaimed', (t, g, how) => { claims.push(`${t.key}:${g}:${how}`); });
 
-// Morire qui non rifà la fase da capo e **conta**: Pyo se ne accorge al ritorno.
+// Dying here doesn't redo the phase from scratch and **counts**: Pyo notices on your return.
 pl.hp = 1;
 game.respawnPlayer();
 await wait(0.4);
 out.m5RipresaDopoMorte = fase() === 'm5/cortili' && (M.state.persi || 0) === 1 && (M.state.presi || []).length === 0;
-nota('morto nei cortili');
+nota('died in the yards');
 
-// La prima strada: **si sgombera e si resta dentro**, per sei secondi veri. È la presa
-// del §5.31 e non una scorciatoia di questa scena.
+// The first way: **clear it and stay inside**, for six real seconds. It's the capture
+// from §5.31 and not a shortcut of this scene.
 const A = bers[0];
 for (const p of game.peds) if (p.turf === A) { p.gone = true; }
 game.peds = game.peds.filter((p) => !p.gone);
@@ -233,16 +233,16 @@ await wait(0.4);
 out.m5SiVedeIlBlipDelPiuVicino = !!blip() && Math.hypot(blip().x - A.cx, blip().y - A.cy) < 200;
 let g = 0;
 while (!A.held && g++ < 120) {
-  // I successori arrivano dallo streaming: si tengono fuori mentre si aspetta.
+  // Successors arrive from streaming: they're kept out while we wait.
   for (const p of game.peds) if (p.turf === A) p.gone = true;
   game.peds = game.peds.filter((p) => !p.gone);
   await wait(0.15);
 }
 out.treStradeForza = A.held && A.gang === 'baekho' && claims.some((c) => c.endsWith(':baekho:force'));
 out.m5ContaUno = (M.state.presi || []).length === 1 && fase() === 'm5/cortili';
-nota('primo cortile');
+nota('first yard');
 
-// Salvataggio a metà missione: la scelta dei tre non cambia, e il conto resta.
+// Saving mid-mission: the choice of the three doesn't change, and the count stays.
 {
   const snap = S.snapshot(game);
   const copia = JSON.parse(JSON.stringify(snap));
@@ -254,9 +254,9 @@ nota('primo cortile');
     && turfDi(A.key).held === true && turfDi(bers[1].key).gang === 'cheolma';
   out.salvataggioRicordaMorte = (M.state.persi || 0) === 1;
 }
-nota('dopo il salvataggio');
+nota('after the save');
 
-// La seconda: **si compra**. La riga del banco è `stockItem` e paga il prezzo vero.
+// The second: **buy it**. The stall's line is `stockItem` and pays the real price.
 const B = turfDi(bers[1].key);
 {
   const item = game.turfs.stockItem(B, game);
@@ -269,10 +269,10 @@ const B = turfDi(bers[1].key);
   out.treStradeAcquistoPassa = B.held && claims.some((c) => c.endsWith(':baekho:deal'));
 }
 out.m5ContaDue = (M.state.presi || []).length === 2 && fase() === 'm5/cortili';
-nota('secondo cortile');
+nota('second yard');
 
-// La terza: **si porta via il lavoro**. Tre auto nel cortile, e il cortile non è ancora
-// di nessuno finché non sono state vendute tutte e tre.
+// The third: **take away the work**. Three cars in the yard, and the yard isn't
+// anyone's until all three have been sold.
 const C = turfDi(bers[2].key);
 teleport(C.cx - 300, C.cy);
 await wait(1.2);
@@ -281,12 +281,12 @@ out.m5TreAutoNelCortile = auto.length === 3 && auto.every((v) => v._chop === C.k
 out.m5LeAutoStannoNelCortile = auto.every((v) => Math.abs(v.x - C.cx) < C.w && Math.abs(v.y - C.cy) < C.h);
 out.m5LeAutoNonSiSovrappongono = new Set(auto.map((v) => Math.round(v.x / 20))).size === 3;
 out.m5ILtreNonDiventanoTuoPrima = !C.held;
-// Uno scatto del cortile con le tre auto da smontare: il giocatore a piedi, accanto.
+// A shot of the yard with the three cars to strip: the player on foot, next to them.
 if (pl.vehicle) pl.exitVehicle(game, true);
 teleport(C.cx - 70, C.cy + 70);
 await wait(0.6);
 await shot('m5-2-cortile-auto');
-// Un'auto che non è del cortile non conta: si vende e il conto resta a zero.
+// A car that doesn't belong to the yard doesn't count: it's sold and the count stays at zero.
 {
   const estranea = createVehicle('sedan', C.cx + 400, C.cy, 0, 3);
   estranea.hotwired = true;
@@ -294,14 +294,14 @@ await shot('m5-2-cortile-auto');
   game.shops.sellVehicle(estranea, game.city.shops[0], game);
   out.m5AutoEstraneaNonConta = !(M.state.pezzi && M.state.pezzi[C.key]);
 }
-// Le tre auto si vendono una alla volta, e **la terza è la `claim`**.
+// The three cars are sold one at a time, and **the third is the `claim`**.
 game.shops.sellVehicle(auto[0], game.city.shops[0], game);
 out.m5PrimaAutoVenduta = (M.state.pezzi || {})[C.key] === 1 && !C.held;
 await wait(0.3);
 game.shops.sellVehicle(auto[1], game.city.shops[0], game);
 out.m5SecondaAutoVenduta = (M.state.pezzi || {})[C.key] === 2 && !C.held;
 await wait(0.3);
-// Una rovinata: ne nasce un'altra, perché il conto è delle vendite e non delle auto.
+// A wrecked one: another is born, because the count is of sales and not of cars.
 auto[2].dead = true;
 await wait(1.2);
 const sostituta = (MOD5.M5._auto[C.key] || []).find((v) => v !== auto[2]);
@@ -314,11 +314,11 @@ out.m5ContaTre = (M.state.presi || []).length === 3;
 out.contaFinoATre = (await finoA('m5/ritorno', 4)) === 'm5/ritorno';
 out.m5LeAutoSiTolgono = !(MOD5.M5._auto[C.key] || []).length;
 out.treStradeStessaClaim = ['force', 'deal', 'work'].every((h) => claims.some((c) => c.endsWith(`:baekho:${h}`)));
-nota('terzo cortile');
-// Il tag a terra cambia colore da sé: `claim` lo fa, M5 non ha scritto un campo.
+nota('third yard');
+// The tag on the ground changes colour by itself: `claim` does it, M5 didn't write a field.
 out.m5SonoTuttiTuoi = bers.every((t) => turfDi(t.key).held);
 
-// ---- 4. Il ritorno, e l'uscita -------------------------------------------------------------------
+// ---- 4. The return, and the exit -------------------------------------------------------------
 M.state.persi = 3;
 out.m5RitornoAPyo = !!blip();
 await alBlip(40);
@@ -326,7 +326,7 @@ await wait(0.6);
 out.m5PyoPaga = game.dialogue.active === true;
 await chiudiDialogo();
 out.m5Uscita = (await finoA('m5/uscita', 3)) === 'm5/uscita';
-nota('ritorno');
+nota('return');
 {
   const s = MOD5.M5._sites;
   teleport(s.pyo.x + 400, s.pyo.y);
@@ -337,12 +337,12 @@ nota('ritorno');
 out.m5Chiusura = (await finoA('m5/m5-chiusura', 3)) === 'm5/m5-chiusura' || game.cutscene.active;
 out.m5ChiusuraDuePannelli = MOD5.CHIUSURA.length === 2;
 await saltaPannelli();
-nota('chiusura M5');
+nota('M5 closing');
 out.m5Completata = M.isDone('m5');
 out.m5Proroga = M.flag('proroga');
 out.m5NienteAutoAppese = !game.vehicles.some((v) => v._chop && !v.driver && !v.dead);
 
-// ---- 5. M6: il biglietto, la torre, le 14:00 -------------------------------------------------------
+// ---- 5. M6: the note, the tower, 14:00 -----------------------------------------------------------
 out.m6PartedaM5 = M.active === 'm6' && fase() === 'm6/biglietto';
 if (pl.vehicle) pl.exitVehicle(game, true);
 out.m6AspettaLAuto = fase() === 'm6/biglietto' && !game.dialogue.active;
@@ -351,10 +351,10 @@ await wait(0.4);
 out.m6IlBigliettoParla = game.dialogue.active === true;
 await chiudiDialogo();
 out.m6VaAllaTorre = (await finoA('m6/torre', 3)) === 'm6/torre' && !!blip();
-nota('biglietto');
+nota('note');
 const torre = MOD6.M6._sites.torre;
 out.m6EStessaTorreDiM3 = !!torre && torre.id === (await import('/src/story/places.js')).findTower(game).id;
-// Si arriva alle nove di sera: **si aspetta** invece di guardare l'orologio girare.
+// You arrive at nine in the evening: **you wait** instead of watching the clock go round.
 game.dayCycle.hour = 21;
 await alBlip(60);
 out.m6ChiedeLOra = (await finoA('m6/ora', 3)) === 'm6/ora';
@@ -367,18 +367,18 @@ out.m6AspettaLeQuattordici = game.dayCycle.hour >= 13.9 && game.dayCycle.hour < 
 out.m6Apertura = (await finoA('m6/m6-apertura', 3)) === 'm6/m6-apertura' || game.cutscene.active;
 out.m6AperturaQuattroPannelli = MOD6.APERTURA.length === 4;
 await saltaPannelli();
-nota('apertura M6');
+nota('M6 opening');
 out.m6Ingresso = fase() === 'm6/ingresso';
 
-// ---- 6. L'ingresso: la porta, e il pedinamento ------------------------------------------------------
-// **La porta, con il bomber**: il portiere non fa salire, e si ritrova in strada.
+// ---- 6. The way in: the door, and the tail ---------------------------------------------------------
+// **The door, in the bomber jacket**: the doorman won't let you up, and you find yourself on the street.
 game.shops.enter(torre.shop, game);
 await wait(0.6);
 out.m6PortiereBlocca = !game.indoors && game.dialogue.active === true;
 await chiudiDialogo();
 out.m6RestaNellaFase = fase() === 'm6/ingresso';
 
-// La rampa. In macchina, davanti alla torre.
+// The ramp. In a car, in front of the tower.
 let persi = 0;
 let scoperti = 0;
 game.on('tailLost', () => { persi++; });
@@ -393,7 +393,7 @@ out.pedinamentoParte = game.tail.active && !!MOD6.M6._berlina;
 await shot('m6-1-pedinamento');
 out.m6LaBerlinaHaUnaMeta = !!(MOD6.M6._berlina && MOD6.M6._berlina.ai && MOD6.M6._berlina.ai.arrive);
 
-// Si resta indietro: dopo `LOSE_TIME` secondi fuori portata, la si perde.
+// Fall behind: after `LOSE_TIME` seconds out of range, you lose it.
 {
   const b = MOD6.M6._berlina;
   if (b) { b.x += 4000; b.y += 1200; }
@@ -402,9 +402,9 @@ out.m6LaBerlinaHaUnaMeta = !!(MOD6.M6._berlina && MOD6.M6._berlina.ai && MOD6.M6
 }
 out.pedinamentoSiPerde = persi >= 1;
 out.m6PersaRipartelaFase = fase() === 'm6/ingresso' && !game.tail.active && !MOD6.M6._berlina;
-nota('pedinamento perso');
+nota('tail lost');
 
-// Si ricomincia, e questa volta si sta troppo vicini.
+// Start again, and this time stay too close.
 teleport(torre.x - 60, torre.y);
 await wait(0.4);
 M.points.find((p) => p.id === 'rampa').run(M.context(game));
@@ -419,9 +419,9 @@ await wait(0.6);
 }
 out.pedinamentoTiVede = scoperti >= 1;
 out.m6ScopertoRipartelaFase = fase() === 'm6/ingresso' && !game.tail.active;
-nota('pedinamento scoperto');
+nota('tail spotted');
 
-// Terzo giro, e questa volta si arriva: la berlina va al 편의점, sosta e ritorna.
+// Third round, and this time you get there: the saloon goes to the 편의점, stops and comes back.
 teleport(torre.x - 60, torre.y);
 await wait(0.4);
 M.points.find((p) => p.id === 'rampa').run(M.context(game));
@@ -430,7 +430,7 @@ await wait(0.6);
   const b = MOD6.M6._berlina;
   const conv = MOD6.M6._sites.conv || game.city.spawn;
   out.m6AndataAlConv = !!b && b.ai.arrive && Math.hypot(b.ai.arrive.x - conv.x, b.ai.arrive.y - conv.y) < 200;
-  // Alla meta dell'andata, a mano: farla guidare per davvero costa un minuto vero.
+  // At the outward destination, by hand: making it really drive costs a real minute.
   b.x = conv.x + 10; b.y = conv.y + 10; b.ai.arrived = true;
   teleport(b.x + 150, b.y);
   await wait(0.5);
@@ -443,9 +443,9 @@ await wait(0.6);
 }
 out.pedinamentoRiesce = M.state.passa === true && !game.tail.active && !MOD6.M6._berlina;
 out.m6NessunaPersaNelTerzoGiro = persi === 1 && scoperti === 1;
-nota('pedinamento riuscito');
+nota('tail succeeded');
 
-// **Con la sbarra alzata la porta si apre.** E il piano giusto si raggiunge dalle scale.
+// **With the barrier up the door opens.** And the right floor is reached by the stairs.
 if (pl.vehicle) pl.exitVehicle(game, true);
 teleport(torre.x + torre.shop.nx * 18, torre.y + torre.shop.ny * 18);
 out.m6EntraDallaPorta = game.shops.enter(torre.shop, game);
@@ -454,11 +454,11 @@ out.m6RestaDentro = game.indoors && fase() === 'm6/ingresso';
 while (game.shops.active && game.shops.active.cur < torre.level) { game.shops.useStairs(1, game); await wait(0.25); }
 await wait(0.4);
 out.m6ArrivaAllArchivio = fase() === 'm6/archivio';
-nota('archivio');
+nota('archive');
 
-// ---- 7. L'archivio ----------------------------------------------------------------------------------------
+// ---- 7. The archive ----------------------------------------------------------------------------------------
 const doc = (id) => `doc-${id}`;
-out.m6SetteFaldoni = DOCS_COUNT() === 6;   // la pagina del 1992 esce dopo l'atto di cessione
+out.m6SetteFaldoni = DOCS_COUNT() === 6;   // the 1992 page comes out after the deed of transfer
 function DOCS_COUNT() { return puntiQui().filter((p) => p.id.startsWith('doc-')).length; }
 out.m6LaPaginaNonCeAncora = !puntiQui().some((p) => p.id === doc('pagina'));
 {
@@ -484,14 +484,14 @@ await usaPunto(doc('firma'));
 await usaPunto(doc('cessione'));
 out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
 
-// Salvataggio a metà lettura: quello che hai letto resta letto.
+// Saving midway through reading: what you've read stays read.
 {
   const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
   S.apply(game, snap);
   await wait(0.5);
   out.m6SalvataggioNellArchivio = fase() === 'm6/archivio'
     && ['ascensori', 'mensa', 'condominio', 'perizia', 'firma', 'cessione'].every((d) => (M.state.letti || []).includes(d));
-  // Si rientra nella torre e si sale: i faldoni già letti non ci sono più.
+  // You go back into the tower and up: the files already read are no longer there.
   const t = MOD6.M6._sites.torre;
   teleport(t.x + t.shop.nx * 18, t.y + t.shop.ny * 18);
   game.shops.enter(t.shop, game);
@@ -501,18 +501,18 @@ out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
   out.faldoniNonTornanoDopoIlSalvataggio = DOCS_COUNT() === 1 && puntiQui().some((p) => p.id === doc('pagina'));
 }
 
-// **Sparare dentro la torre** chiude l'archivio fino al giorno dopo, alle 14.
+// **Shooting inside the tower** closes the archive until the next day, at 14:00.
 {
   const t = MOD6.M6._sites.torre;
   const giorno = game.dayCycle.day;
   game.wanted.add(Math.max(0, 70 - game.wanted.heat), game);
   await wait(0.5);
   out.m6SparareChiudeLArchivio = fase() === 'm6/ora' && M.state.chiuso === giorno;
-  nota('archivio chiuso');
+  nota('archive closed');
   game.shops.leave(game);
   game.wanted.reset();
   game.police.standDown(game, true);
-  // Lo stesso giorno non basta: alle 14:30 l'ufficio non riceve più chi ha sparato.
+  // The same day isn't enough: at 14:30 the office no longer receives whoever fired.
   game.dayCycle.hour = 14.5;
   await wait(0.7);
   out.m6StessoGiornoNonBasta = fase() === 'm6/ora';
@@ -524,8 +524,8 @@ out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
   await wait(0.4);
   out.m6TornaIlGiornoDopo = game.dayCycle.day === d0 + 1 && game.dayCycle.hour >= 13.9 && game.dayCycle.hour < 14.7;
   out.m6RiapreLaFase = (await finoA('m6/ingresso', 4)) === 'm6/ingresso';
-  nota('il giorno dopo');
-  // **Il pannello d'apertura non si rivede**, e questa volta si entra in completo.
+  nota('the next day');
+  // **The opening panel isn't seen again**, and this time you go in wearing the suit.
   out.m6PannelliNonSiRivedono = !game.cutscene.active;
   const idx = SPR.HERO_OUTFITS.findIndex((o) => o.id === 'suit');
   pl.outfit = idx;
@@ -538,9 +538,9 @@ out.m6PaginaEsceDopoLaCessione = puntiQui().some((p) => p.id === doc('pagina'));
   await wait(0.4);
   out.m6RientraNellArchivio = fase() === 'm6/archivio';
 }
-nota('di nuovo nell\'archivio');
+nota('back in the archive');
 
-// Una morte nell'archivio riprende la **stessa** fase, e i faldoni letti restano letti.
+// A death in the archive resumes the **same** phase, and the files read stay read.
 {
   const letti = (M.state.letti || []).length;
   pl.hp = 1;
@@ -548,7 +548,7 @@ nota('di nuovo nell\'archivio');
   await wait(0.5);
   out.m6RipresaDopoMorte = fase() === 'm6/archivio' && (M.state.letti || []).length === letti;
 }
-// E dopo un arresto — che ora è una sequenza: si aspetta l'evento `busted`.
+// And after an arrest — which is now a sequence: we wait for the `busted` event.
 {
   let busted = false;
   game.on('busted', () => { busted = true; });
@@ -557,9 +557,9 @@ nota('di nuovo nell\'archivio');
   await wait(0.5);
   out.m6RipresaDopoArresto = busted && fase() === 'm6/archivio' && (M.state.letti || []).length === letti;
 }
-nota('ripresa dopo arresto');
+nota('resumed after arrest');
 
-// Si torna sul piano e si legge il resto: la perizia e la pagina chiudono.
+// Back on the floor to read the rest: the survey and the page close it.
 {
   const t = MOD6.M6._sites.torre;
   teleport(t.x + t.shop.nx * 18, t.y + t.shop.ny * 18);
@@ -569,14 +569,14 @@ nota('ripresa dopo arresto');
   await wait(0.4);
   out.m6LaPaginaEIlRestoDopoLaRipresa = puntiQui().some((p) => p.id === doc('pagina'));
   await usaPunto(doc('pagina'), 'm6-3-pagina-1992');
-  // La riga del 1992 **non è un pannello**: si legge e basta, e poi c'è il silenzio.
+  // The 1992 line **isn't a panel**: you just read it, and then there's silence.
   out.m6PaginaFinisceInSilenzio = !game.cutscene.active && fase() === 'm6/archivio' && M.state.fine !== undefined;
   out.m6KkachiSaDellaRiga = game.kkachi.since('riga1992', game) < 5;
   const t0 = Date.now();
   out.m6IlSilenzioDura = (await finoA('m6/allarme', 6)) === 'm6/allarme' || fase() === 'm6/stanza';
   out.m6SilenzioNonScatta = Date.now() - t0 > 1500;
 }
-nota('allarme');
+nota('alarm');
 out.m6AllarmeParla = fase() === 'm6/stanza' || fase() === 'm6/allarme';
 await chiudiDialogo();
 out.m6Stanza = (await finoA('m6/stanza', 3)) === 'm6/stanza';
@@ -600,7 +600,7 @@ nota('ryu');
 out.m6Chiusura = (await finoA('m6/m6-chiusura', 4)) === 'm6/m6-chiusura' || game.cutscene.active;
 out.m6ChiusuraTrePannelli = MOD6.CHIUSURA.length === 3;
 await saltaPannelli();
-nota('chiusura M6');
+nota('M6 closing');
 out.m6Completata = M.isDone('m6');
 
 // ---- 8. R2 ---------------------------------------------------------------------------------------------------------
@@ -610,13 +610,13 @@ await saltaPannelli();
 await wait(0.3);
 nota('R2');
 out.r2Completato = M.isDone('r2') && M.flag('cucina');
-// **R2 non chiude più l'atto**: dopo la cucina parte M7 (§5.42), e comincia con un messaggio.
+// **R2 no longer closes the act**: after the kitchen M7 starts (§5.42), and it begins with a message.
 out.m7PartedaR2 = M.active === 'm7' && fase() === 'm7/messaggio';
 out.m7HaEunScrive = game.dialogue.active === true;
 await chiudiDialogo();
 out.m7VaAlCommissariato = fase() === 'm7/commissariato' && !!blip();
 
-// ---- 9. Jo risponde in modo diverso dopo M6 --------------------------------------------------------------------------
+// ---- 9. Jo answers differently after M6 ------------------------------------------------------------------------------
 {
   const s = (await import('/src/story/m2.js')).sites(game).pawn;
   teleport(s.x + s.shop.nx * 18, s.y + s.shop.ny * 18);
@@ -631,16 +631,16 @@ out.m7VaAlCommissariato = fase() === 'm7/commissariato' && !!blip();
   game.camera.snapTo(p.x, p.y);
   await wait(0.3);
   out.joSuggerimento = M.actions.some((a) => a.id === 'jo-visita');
-  out.joNonDaIlSuggerimentoDellaDomanda = M.actions.every((a) => !/구만기|accendino|domanda/i.test(a.text));
+  out.joNonDaIlSuggerimentoDellaDomanda = M.actions.every((a) => !/구만기|lighter|question/i.test(a.text));
   await usaPunto('jo-visita', 'jo-1-accendino');
   out.joDaLAccendino = M.flag('accendino');
   nota('Jo');
-  // Una volta sola: la seconda volta è un'altra riga e non lo ridà.
+  // Only once: the second time it's another line and he doesn't hand it over again.
   await usaPunto('jo-visita');
   out.joNonLoRida = M.flag('accendino');
 }
-// Uno slot salvato dopo M6 conserva l'accendino e Jo risponde ancora: l'attore si
-// ridefinisce da sé al caricamento (`afterRestore`), non dipende da M2.
+// A slot saved after M6 keeps the lighter and Jo still answers: the actor
+// redefines himself on load (`afterRestore`), it doesn't depend on M2.
 {
   const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
   game.actors.defs.delete('jo');
@@ -649,11 +649,11 @@ out.m7VaAlCommissariato = fase() === 'm7/commissariato' && !!blip();
   out.joTornaDalSalvataggio = M.flag('accendino') && !!game.actors.defs.get('jo');
 }
 
-// ---- 10. Kkachi: le tre chiamate legate a M5 e M6 -----------------------------------------------------------------
+// ---- 10. Kkachi: the three calls tied to M5 and M6 -----------------------------------------------------------------
 const K = game.kkachi;
 const riga = (id) => KK.CHIAMATE.find((c) => c.id === id);
 out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => !!riga(id));
-// Il predicato giusto al momento giusto, e solo allora.
+// The right predicate at the right moment, and only then.
 {
   const idx = SPR.HERO_OUTFITS.findIndex((o) => o.id === 'suit');
   pl.outfit = 0;
@@ -673,21 +673,21 @@ out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => 
   M.done.delete('m5');
   out.kkachiPyoNoSenzaM5 = !riga('a2-pyo').when(game, K);
   M.done.add('m5');
-  // Ogni chiamata ha la sua origine nel sorgente: è la regola 3, e va provata.
+  // Every call has its origin in the source: it's rule 3, and it must be tested.
   const sorgente = await (await fetch('/src/story/kkachi.js')).text();
   out.kkachiOgniChiamataHaUnaOrigine = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => {
     const i = sorgente.indexOf(`id: '${id}'`);
-    return i > 0 && /origine:/.test(sorgente.slice(Math.max(0, i - 700), i));
+    return i > 0 && /source:/.test(sorgente.slice(Math.max(0, i - 700), i));
   });
 }
-// **A radio spenta non parla nessuno.** Si prepara la chiamata del completo e si sale in
-// macchina senza accendere niente: non esce, e non si segna come andata.
+// **With the radio off nobody speaks.** The suit call is set up and you get into the
+// car without switching anything on: it doesn't come out, and isn't marked as played.
 {
-  // Le altre due chiamate non devono rubarle il turno: la riga del 1992 scade, e il cortile
-  // di Pyo sta lontano.
+  // The other two calls mustn't steal its turn: the 1992 line expires, and Pyo's
+  // yard is far away.
   K.marks.delete('riga1992');
-  // Tutte le altre chiamate sono già andate: se piove, o è notte, ne avrebbero la
-  // precedenza, e quello che si prova qui è solo la radio spenta e la radio accesa.
+  // All the other calls have already played: if it's raining, or night-time, they'd take
+  // precedence, and what's tested here is only the radio off and the radio on.
   for (const c of KK.CHIAMATE) if (c.id !== 'a2-completo') K.done.add(c.id);
   K.done.delete('a2-completo');
   K.call = null;
@@ -699,7 +699,7 @@ out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => 
   K.serviceT = 999;
   await wait(2);
   out.kkachiTaceARadioSpenta = !K.talking && !K.done.has('a2-completo');
-  // Si accende la radio — sempre su 까치, la prima tacca — e la chiamata esce.
+  // The radio is switched on — always on 까치, the first notch — and the call comes out.
   game.radio.next(game);
   await wait(0.2);
   out.kkachiRadioSuKkachi = game.radio.isKkachi === true;
@@ -708,7 +708,7 @@ out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => 
   out.kkachiCompletoEsce = K.talking && K.call?.id === 'a2-completo';
   if (!out.kkachiCompletoEsce) out.__kk = { stats: K.stats, canSpeak: K.canSpeak(game), wanted: game.wanted.level, mode: game.mode.id, dlg: game.dialogue.active, vehicle: !!pl.vehicle, onFoot: pl.onFoot, indoors: game.indoors, isK: game.radio.isKkachi, done: [...K.done].slice(-4), completo: riga('a2-completo').when(game, K), serv: K.serviceT, idle: K.idleT };
   out.kkachiCompletoSenzaNome = K.line?.kkachi === true && !K.line?.who;
-  // Interrotta: scendere la perde per sempre (la regola 5 vale anche qui).
+  // Interrupted: getting out loses it for good (rule 5 applies here too).
   const perse = K.missed;
   pl.exitVehicle(game, true);
   await wait(0.6);
@@ -718,14 +718,14 @@ out.kkachiTreChiamateNuove = ['a2-riga', 'a2-pyo', 'a2-completo'].every((id) => 
 
 
 // ====================================================================================================================
-// LA SECONDA METÀ DELL'ATTO (§5.42): M7, M8, R3, le cinque chiamate che mancano, il commesso.
+// THE SECOND HALF OF THE ACT (§5.42): M7, M8, R3, the five missing calls, the clerk.
 // ====================================================================================================================
 const MOD7 = await import('/src/story/m7.js');
 const MOD8 = await import('/src/story/m8.js');
 const MODR3 = await import('/src/story/r3.js');
 const PL = await import('/src/story/places.js');
 
-/** L'arresto **vero** (§5.35): un agente accanto, una stella, i pugni. Si aspetta `busted`. */
+/** The **real** arrest (§5.35): an officer next to you, a star, fists. We wait for `busted`. */
 async function arrestoVero(at) {
   let busted = false;
   const off = game.on('busted', () => { busted = true; });
@@ -743,8 +743,8 @@ async function arrestoVero(at) {
   let partita = false;
   while (!busted && Date.now() - t0 < 22000) {
     if (game.arrest.active) partita = true;
-    // Se dopo otto secondi l'agente non ha stretto le manette, si avvia la stessa sequenza a mano:
-    // è `busted` quello che la missione ascolta, non chi ha cominciato.
+    // If after eight seconds the officer hasn't closed the cuffs, the same sequence is started by hand:
+    // `busted` is what the mission listens for, not who started it.
     if (!partita && Date.now() - t0 > 8000 && !cop.dead) { game.arrest.start(game, cop); partita = true; }
     await wait(0.1);
   }
@@ -752,10 +752,10 @@ async function arrestoVero(at) {
   return { busted, partita };
 }
 
-// ---- 11. M7: Sei ore ---------------------------------------------------------------------------------------------------
+// ---- 11. M7: Six Hours ---------------------------------------------------------------------------------------------------
 {
   const st = MOD7.M7._sites.st;
-  // Le sezioni di prima hanno girato per mezza Seoul: si rimette M7 dove la si vuole provare.
+  // The previous sections have run around half of Seoul: M7 is put back where we want to test it.
   if (pl.vehicle) pl.exitVehicle(game, true);
   game.dayCycle.hour = 15;
   teleport(game.city.spawn.x, game.city.spawn.y);
@@ -773,16 +773,16 @@ async function arrestoVero(at) {
   out.m7Apertura = (await finoA('m7/m7-apertura', 3)) === 'm7/m7-apertura' || game.cutscene.active;
   out.m7AperturaTrePannelli = MOD7.APERTURA.length === 3;
   await saltaPannelli();
-  nota('apertura M7');
+  nota('M7 opening');
   out.m7Arresto = fase() === 'm7/arresto';
-  out.m7IlSuggerimentoDiceArrestare = /arrestare/i.test(M.hint || '');
+  out.m7IlSuggerimentoDiceArrestare = /arrested/i.test(M.hint || '');
 
-  // Ha-eun, una riga sola, dopo un po' di tempo da liberi.
+  // Ha-eun, a single line, after a while of being free.
   M.state.libero = 50;
   await wait(0.4);
   out.m7HaEunAvvisa = M.state.avvisata === true;
 
-  // **Oltre mezzanotte il fermo è chiuso**: si riparte dalla sera di domani.
+  // **After midnight the arrest window is closed**: start again from the next evening.
   game.dayCycle.hour = 1;
   await wait(0.5);
   out.m7MezzanotteChiudeIlFermo = fase() === 'm7/sera';
@@ -790,22 +790,22 @@ async function arrestoVero(at) {
   await wait(0.5);
   out.m7LaSeraRiapre = fase() === 'm7/arresto';
   out.m7PannelliNonSiRivedono = !game.cutscene.active;
-  nota('di nuovo in arresto');
+  nota('arrested again');
 
-  // **Morire non è farsi arrestare**: il gioco riprova.
+  // **Dying isn't getting arrested**: the game tries again.
   pl.hp = 1;
   game.respawnPlayer();
   await wait(0.5);
   out.m7RipresaDopoMorte = fase() === 'm7/arresto' && !game.indoors;
 
-  // L'arresto vero, con tutta la sequenza di §5.35.
+  // The real arrest, with the whole §5.35 sequence.
   const money0 = pl.money;
   pl.money = 50000;
   const r = await arrestoVero(st);
   out.m7ArrestoVeroTerminaInBust = r.busted;
   out.m7LaSequenzaEParita = r.partita;
   await wait(0.6);
-  nota('arrestato');
+  nota('arrested');
   out.m7PortaInCella = fase() === 'm7/cella' && game.indoors && game.shops.floor?.biz.id === 'jail';
   out.m7CauzioneUnQuinto = pl.money === 40000;
   out.m7ArsenaleSequestrato = pl.weapon === 'fists';
@@ -817,7 +817,7 @@ async function arrestoVero(at) {
   const f = game.shops.floor;
   out.m7DueCelleConSbarreSolide = !!f && f.furni.filter((o) => o.type === 'grate').length === 2
     && f.furni.some((o) => o.type === 'grate' && o.h > 100 && o.solid);
-  // Non si esce: dalla tua cella al corridoio c'è una sbarra continua.
+  // You can't get out: between your cell and the corridor there's a continuous row of bars.
   {
     const bar = f.furni.find((o) => o.type === 'grate' && o.w > 200);
     out.m7LaCellaEChiusa = !!bar && pl.y < bar.y && pl.x > bar.x && pl.x < bar.x + bar.w && !!f.grid.queryRect(bar.x + 10, bar.y, 4, 4).length;
@@ -830,27 +830,27 @@ async function arrestoVero(at) {
   out.m7SoloByeonPrimaDellaBranda = M.points.map((p) => p.id).join() === 'byeon';
   await shot('m7-1-cella');
 
-  // Salvataggio a metà cella: la si ritrova.
+  // Saving mid-cell: you find it again.
   {
     const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
     out.m7SalvataggioNellaCellaHaLaVetrina = snap.player.x === st.x && snap.player.y === st.y - 16;
     S.apply(game, snap);
     await wait(0.6);
-    // Byeon sta **sul piano**: `actors.restore` azzera il riferimento al pedone (è fatto per quelli di
-    // strada, che il caricamento ha appena tolto), ma quello d'interno nato durante la ripresa c'è.
+    // Byeon is **on the floor**: `actors.restore` clears the pedestrian reference (it's made for street
+    // ones, which the load has just removed), but the interior one born during the resume is there.
     out.m7CellaTornaDalSalvataggio = fase() === 'm7/cella' && game.indoors && game.shops.floor?.biz.id === 'jail'
       && game.dayCycle.paused === true && game.shops.floor.people.some((p) => p.actor === 'byeon')
       && game.shops.floor.people.filter((p) => p.actor === 'byeon').length === 1;
   }
 
-  // Byeon, e poi la branda.
+  // Byeon, and then the cot.
   {
     const p = M.points.find((q) => q.id === 'byeon');
     out.m7ByeonAPortata = !!p;
     await usaPunto('byeon', 'm7-2-byeon');
     out.m7ByeonHaOttoBattute = true;
     out.m7LaBrandaDopoByeon = !!M.points.find((q) => q.id === 'branda') && M.state.parlato === true;
-    // Salvataggio dopo aver parlato: la branda c'è senza rifare la scena.
+    // Saving after talking: the cot is there without redoing the scene.
     const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
     S.apply(game, snap);
     await wait(0.5);
@@ -858,27 +858,27 @@ async function arrestoVero(at) {
     await usaPunto('branda');
     await wait(0.6);
     out.m7UsciAlleSeiEDieci = Math.abs(game.dayCycle.hour - (6 + 10 / 60)) < 0.06 || fase() === 'm7/alba';
-    nota('alba');
+    nota('dawn');
     out.m7OrologioRiparte = game.dayCycle.paused === false;
     out.m7FuoriAlCancello = fase() === 'm7/alba' && !game.indoors;
     await shot('m7-3-alba');
     out.m7ByeonSparisce = !game.actors.defs.has('byeon');
   }
 
-  // L'ultimo pezzo: si cammina via dal cancello, e la chiusura parte.
+  // The last piece: you walk away from the gate, and the closing scene starts.
   teleport(st.x + 220, st.y + 80);
   await wait(0.6);
   out.m7Chiusura = (await finoA('m7/m7-chiusura', 3)) === 'm7/m7-chiusura' || game.cutscene.active;
   out.m7ChiusuraTrePannelli = MOD7.CHIUSURA.length === 3;
   await saltaPannelli();
-  nota('chiusura M7');
+  nota('M7 closing');
   out.m7Completata = M.isDone('m7') && M.flag('cella');
   out.m7LeNoveDelMattino = game.dayCycle.hour >= 8.9 && game.dayCycle.hour < 9.4;
   out.m7TuttoSbloccato = game.dayCycle.paused === false && !game.indoors;
   pl.money = money0;
 }
 
-// ---- 12. M8: Il volto in mezzo alla folla --------------------------------------------------------------------------------
+// ---- 12. M8: The Face in the Crowd ---------------------------------------------------------------------------------------
 {
   out.m8PartedaM7 = M.active === 'm8' && fase() === 'm8/messaggio';
   out.m8NumeroSconosciuto = game.dialogue.active === true;
@@ -905,7 +905,7 @@ async function arrestoVero(at) {
   out.m8AperturaSeiPannelli = MOD8.APERTURA.length === 6;
   await shot('m8-0-pcbang');
   await saltaPannelli();
-  nota('apertura M8');
+  nota('M8 opening');
   out.m8Viaggio = fase() === 'm8/viaggio';
   out.m8Rilasciato = !game.shops.held.has(s.pc.id);
   const b = s.giro.block;
@@ -918,9 +918,9 @@ async function arrestoVero(at) {
   await usaPunto('aspetta');
   await wait(0.7);
   out.m8SonoLeDue = game.dayCycle.hour >= 13.7 && game.dayCycle.hour < 14.2;
-  nota('le due');
+  nota('two o\'clock');
 
-  // La folla, e **lui**: l'unico con la banda rossa.
+  // The crowd, and **him**: the only one with the red band.
   const d = MOD8.M8._d;
   out.m8DulchaeCamminaInStrada = !!d && d.look === 'hero' && d.state === 'goto' && !d.dead;
   out.m8LaFolla = (MOD8.M8._folla || []).length === 20;
@@ -929,7 +929,7 @@ async function arrestoVero(at) {
   out.m8NonHaUnBlip = !blip();
   out.m8FaIlGiroDellIsolato = d.goto.loop === true && d.goto.path === s.giro.ring;
 
-  // **Il pedinamento è a piedi**: `core/tail.js` non vuole più un veicolo.
+  // **The tail is on foot**: `core/tail.js` no longer wants a vehicle.
   teleport(d.x - 230, d.y);
   await wait(0.9);
   out.m8PedinamentoAPiedi = game.tail.active && game.tail.foot === true && game.tail.target === d;
@@ -937,7 +937,7 @@ async function arrestoVero(at) {
   out.m8SoglieAPiedi = game.tail.spot === 62 && game.tail.lose === 360;
   await shot('m8-1-pedina');
 
-  // Perso nella folla: si ricomincia da `cerca`, con un altro Dulchae.
+  // Lost in the crowd: start again from `cerca`, with another Dulchae.
   let persi8 = 0;
   game.on('tailLost', () => { persi8++; });
   {
@@ -950,7 +950,7 @@ async function arrestoVero(at) {
     out.m8PersoRipartelaScena = fase() === 'm8/cerca' || fase() === 'm8/pedina';
     out.m8UnAltroDulchae = !!MOD8.M8._d && MOD8.M8._d !== vecchio && vecchio.gone === true;
   }
-  // Lo si ritrova, e questa volta si resta troppo vicini: l'altro **si accorge**.
+  // You find him again, and this time stay too close: the other one **notices**.
   {
     const dd = MOD8.M8._d;
     teleport(dd.x - 200, dd.y);
@@ -972,7 +972,7 @@ async function arrestoVero(at) {
     out.m8LaCorsaFiniscePortone = MOD8.M8._d.goto.path[MOD8.M8._d.goto.path.length - 1].x === s.porta.x;
     await shot('m8-2-fuga');
   }
-  // Si segue la corsa fino in fondo.
+  // Follow the run all the way.
   {
     let k = 0;
     while (fase() === 'm8/inseguimento' && k++ < 160) {
@@ -983,9 +983,9 @@ async function arrestoVero(at) {
     out.m8ArrivaAlPortone = fase() === 'm8/portone';
     out.m8DulchaeEntra = !MOD8.M8._d && !game.pedSystem.peds.some((p) => p.look === 'hero');
     out.m8StageInstallato = game.shops.stage.has(s.porta.id) && game.shops.held.has(s.porta.id);
-    nota('portone');
+    nota('doorway');
   }
-  // **Morire e farsi arrestare riprendono la stessa fase**, e il cortile è ancora dietro la porta.
+  // **Dying and getting arrested resume the same phase**, and the yard is still behind the door.
   pl.hp = 1;
   game.respawnPlayer();
   await wait(0.5);
@@ -996,7 +996,7 @@ async function arrestoVero(at) {
   game.wanted.reset();
   game.police.standDown(game, true);
 
-  // Salvataggio fuori dalla porta: si ritorna e il cortile c'è ancora.
+  // Saving outside the door: you come back and the yard is still there.
   {
     const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
     game.shops.unstage(s.porta.id);
@@ -1004,7 +1004,7 @@ async function arrestoVero(at) {
     await wait(0.5);
     out.m8StageTornaDalSalvataggio = fase() === 'm8/portone' && game.shops.stage.has(s.porta.id);
   }
-  // La porta di un 분식 qualunque **dà sul cortile** (e non ha l'uscita sul retro).
+  // The door of an ordinary 분식 **opens onto the yard** (and has no back exit).
   teleport(s.porta.x + s.porta.shop.nx * 18, s.porta.y + s.porta.shop.ny * 18);
   game.shops.enter(s.porta.shop, game);
   await wait(0.5);
@@ -1013,17 +1013,17 @@ async function arrestoVero(at) {
   out.m8QuattroTelecamere = game.shops.floor.furni.filter((o) => o.type === 'cam').length === 4;
   out.m8LaPortaVeraNonCambiata = !game.shops.cache.has(s.porta.id) || game.shops.cache.get(s.porta.id).floors[0].biz.id !== 'yard';
   out.m8DulchaeNelCortile = !!game.actors.get('dulchae-cortile') && game.actors.get('dulchae-cortile').look === 'hero';
-  // Prima dei pannelli è intoccabile (§5.46): l'occasione viene dopo.
+  // Before the panels he's untouchable (§5.46): the chance comes afterwards.
   out.m8IntoccabilePrimaDeiPannelli = (game.actors.get('dulchae-cortile')?.hp || 0) >= 9999;
   await shot('m8-3-cortile');
   await wait(1.6);
   out.m8Chiusura = fase() === 'm8/m8-chiusura' && game.cutscene.active;
   out.m8ChiusuraOttoPannelli = MOD8.CHIUSURA.length === 8;
   await saltaPannelli();
-  nota('chiusura M8');
+  nota('M8 closing');
   out.m8Fuori = fase() === 'm8/fuori';
-  // **La prima occasione su Dulchae** (§5.46): dopo i pannelli se ne va camminando verso l'unica porta,
-  // con le ferite di un uomo qualunque. Qui gli si spara, e il conto lo segna.
+  // **The first chance at Dulchae** (§5.46): after the panels he walks off towards the only door,
+  // with the wounds of an ordinary man. Here he's shot, and the count records it.
   const dc = game.shops.floor.people.find((p) => p.actor === 'dulchae-cortile');
   const dc0 = dc && { x: dc.x, y: dc.y };
   await wait(1.2);
@@ -1039,7 +1039,7 @@ async function arrestoVero(at) {
   }
   await wait(0.3);
   out.m8OccasioneContata = !!dc?.dead && M.flag('dulchaeUcciso') && M.flag('dulchae@m8');
-  // Gli spari lasciano stelle addosso, e con le stelle i tornelli della metro (chiamata 13, più giù) restano chiusi.
+  // The shots leave stars on you, and with stars the metro turnstiles (call 13, further down) stay closed.
   game.wanted.reset();
   game.police.standDown(game, true);
   game.shops.leave(game);
@@ -1050,14 +1050,14 @@ async function arrestoVero(at) {
   out.m8NienteDulchaeInStrada = !game.pedSystem.peds.some((p) => p.look === 'hero' || p.actor === 'dulchae');
 }
 
-// ---- 13. Il commesso di Itaewon dopo M8 ------------------------------------------------------------------------------------
+// ---- 13. The Itaewon clerk after M8 --------------------------------------------------------------------------------------
 {
   const c = PL.findShop(game, 'conv', { district: 'itaewon', near: game.city.spawn });
   teleport(c.x + c.shop.nx * 18, c.y + c.shop.ny * 18);
   out.commessoNonParlaPrima = !M.flag('commesso');
   game.shops.enter(c.shop, game);
   await wait(0.5);
-  out.commessoLAltro = game.dialogue.active === true && /l'altro/.test(game.dialogue.line?.text || '');
+  out.commessoLAltro = game.dialogue.active === true && /the other one/.test(game.dialogue.line?.text || '');
   await chiudiDialogo();
   out.commessoFlag = M.flag('commesso');
   game.shops.leave(game);
@@ -1067,7 +1067,7 @@ async function arrestoVero(at) {
   out.commessoNonAggiungeNiente = !game.dialogue.active;
   game.shops.leave(game);
   await wait(0.2);
-  // Il flag sta nel salvataggio: dopo un caricamento non lo ripete.
+  // The flag is in the save: after a load he doesn't repeat it.
   const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
   S.apply(game, snap);
   await wait(0.3);
@@ -1079,7 +1079,7 @@ async function arrestoVero(at) {
   game.shops.leave(game);
 }
 
-// ---- 14. R3: i nove dischi, e l'atto è finito -----------------------------------------------------------------------------
+// ---- 14. R3: the nine drives, and the act is over ------------------------------------------------------------------------
 {
   const s = MODR3.R3._sites;
   out.r3PartedaM8 = M.active === 'r3' && fase() === 'r3/viaggio';
@@ -1103,8 +1103,8 @@ async function arrestoVero(at) {
   await saltaPannelli();
   nota('R3');
   out.r3Completato = M.isDone('r3') && M.flag('dischi') && M.flag('atto2');
-  // Dal §5.43 R3 passa da solo a M9, come R1 passa a M5: l'atto è chiuso se la missione dopo è la prima del
-  // terzo, e niente di M7, M8 o R3 è rimasto appeso.
+  // Since §5.43 R3 moves on to M9 by itself, as R1 moves on to M5: the act is closed if the next mission is the first of the
+  // third, and nothing of M7, M8 or R3 has been left hanging.
   out.attoIIChiuso = M.active === 'm9' && game.markers.length <= 1;
   out.attoTreParte = M.active === 'm9';
   out.nessunaMissioneAppesaAlPassaggio = M.active === 'm9' && M.points.every((p) => !/^(m7|m8|r3)/.test(p.id || ''));
@@ -1113,14 +1113,14 @@ async function arrestoVero(at) {
   out.orologioNonFermo = game.dayCycle.paused === false;
   out.tuttoLoStatoDellAtto = ['m5', 'm6', 'r2', 'm7', 'm8', 'r3'].every((id) => M.isDone(id));
   game.shops.leave(game);
-  // Un salvataggio dopo l'atto non rimette in piedi niente.
+  // A save after the act puts nothing back on its feet.
   const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
   S.apply(game, snap);
   await wait(0.4);
   out.salvataggioDopoLAttoII = M.active === 'm9' && ['m7', 'm8', 'r3'].every((id) => M.isDone(id)) && M.flag('atto2') && M.flag('commesso');
 }
 
-// ---- 15. 까치: le altre cinque dell'Atto II ------------------------------------------------------------------------------------
+// ---- 15. 까치: Act II's other five ---------------------------------------------------------------------------------------
 {
   const ids = ['a2-campagna', 'a2-volo', 'a2-metro', 'a2-mezzanotte', 'a2-funerale'];
   out.kkachiOtto = KK.CHIAMATE.filter((c) => c.id.startsWith('a2-')).length === 8;
@@ -1128,7 +1128,7 @@ async function arrestoVero(at) {
   const sorgente = await (await fetch('/src/story/kkachi.js')).text();
   out.kkachiLeCinqueHannoUnaOrigine = ids.every((id) => {
     const i = sorgente.indexOf(`id: '${id}'`);
-    return i > 0 && /origine:/.test(sorgente.slice(Math.max(0, i - 900), i));
+    return i > 0 && /source:/.test(sorgente.slice(Math.max(0, i - 900), i));
   });
   const salePerOra = async (v) => {
     if (pl.vehicle) pl.exitVehicle(game, true);
@@ -1141,7 +1141,7 @@ async function arrestoVero(at) {
   pl.district = game.city.districtAt(pl.x, pl.y);
   await salePerOra('sedan');
 
-  // 9 · campagna: il distretto di 경기도, in macchina, **dopo M7**.
+  // 9 · countryside: the 경기도 district, in a car, **after M7**.
   {
     const ch = PL.findTurf(game, 'cheolma', pl);
     out.kkachi9NoInCittà = !riga('a2-campagna').when(game, K);
@@ -1154,24 +1154,24 @@ async function arrestoVero(at) {
     teleport(game.city.spawn.x, game.city.spawn.y);
     pl.district = game.city.districtAt(pl.x, pl.y);
   }
-  // 10 · il primo volo, aereo o elicottero.
+  // 10 · the first flight, plane or helicopter.
   {
     out.kkachi10NoDaTerra = !riga('a2-volo').when(game, K);
     const h = await salePerOra('heli');
     out.kkachi10NoFermoAlSuolo = !riga('a2-volo').when(game, K);
     h.z = 60;
     out.kkachi10SiInVolo = !!riga('a2-volo').when(game, K);
-    out.kkachi10HaLaRispostaVuota = riga('a2-volo').lines.at(-1).text.startsWith('«…');
+    out.kkachi10HaLaRispostaVuota = riga('a2-volo').lines.at(-1).text.startsWith('“…');
     h.z = 0;
     await salePerOra('sedan');
   }
-  // 13 · la metro: prima di scendere, a bordo; e **la seconda metà** a piedi, in banchina.
+  // 13 · the metro: before going down, on board; and **the second half** on foot, on the platform.
   {
     const stz = (game.city.transitStations || []).find((q) => (!q.region || q.region === 'seoul'));
     const e = game.metro.entranceOf(stz);
     teleport(e.x + 200, e.y);
     out.kkachi13SiVicinoAlLaScala = !!riga('a2-metro').when(game, K);
-    // Un punto **lontano da tutte le scale** (ce n'è più d'una): fra gli otto attorno, il più isolato.
+    // A point **far from all the staircases** (there's more than one): among the eight around, the most isolated.
     {
       const scale = (game.city.transitStations || []).filter((q) => !q.region || q.region === 'seoul').map((q) => game.metro.entranceOf(q));
       let best = null;
@@ -1191,7 +1191,7 @@ async function arrestoVero(at) {
     M.done.delete('m7');
     out.kkachi13NoSenzaM7 = !riga('a2-metro').when(game, K);
     M.done.add('m7');
-    // Scendere conta, e dopo la prima volta non c'è più.
+    // Going down counts, and after the first time it's gone.
     K.done.add('a2-metro');
     if (pl.vehicle) pl.exitVehicle(game, true);
     teleport(e.x, e.y);
@@ -1201,7 +1201,7 @@ async function arrestoVero(at) {
     out.kkachi13DopoLaPrimaVoltaNo = !riga('a2-metro').when(game, K);
     game.hud.messages.length = 0;
     await wait(9);
-    out.kkachi13SetteSecondiNessunaRisposta = game.hud.messages.some((m) => /nessuna risposta/.test(m.text)) && K.done.has('a2-metro-vuoto');
+    out.kkachi13SetteSecondiNessunaRisposta = game.hud.messages.some((m) => /no answer/.test(m.text)) && K.done.has('a2-metro-vuoto');
     out.kkachi13NonContaPerIlFinale = K.heard >= 0 && !KK.CHIAMATE.some((c) => c.id === 'a2-metro-vuoto');
     game.metro.leaveStation(game);
     await wait(0.3);
@@ -1209,34 +1209,34 @@ async function arrestoVero(at) {
     K.done.delete('a2-metro-vuoto');
     game.stats.metro = 0;
   }
-  // 15 · la mezzanotte senza stelle: dieci minuti, guidando.
+  // 15 · midnight with no stars: ten minutes, driving.
   {
     game.dayCycle.hour = 1;
     const t0 = game.time;
     let ok = false;
-    // Il predicato si valuta ogni mezzo secondo mentre si guida: qui si salta di dieci in dieci.
+    // The predicate is evaluated every half second while driving: here we jump ten at a time.
     game.time = t0;
     out.kkachi15NoAlloZero = !riga('a2-mezzanotte').when(game, K);
     for (let i = 1; i <= 59; i++) { game.time = t0 + i * 10; if (riga('a2-mezzanotte').when(game, K)) ok = true; }
     out.kkachi15NoPrimaDiDieciMinuti = !ok;
     game.time = t0 + 601;
     out.kkachi15SiDopoDieciMinuti = !!riga('a2-mezzanotte').when(game, K);
-    // Un buco (sceso dall'auto, stelle addosso) azzera il conto.
+    // A gap (out of the car, stars on you) resets the count.
     game.time = t0 + 601 + 60;
     out.kkachi15UnBucoAzzera = !riga('a2-mezzanotte').when(game, K);
     game.time = t0 + 601 + 70;
     out.kkachi15RicominciaDaCapo = !riga('a2-mezzanotte').when(game, K);
-    // Di giorno non vale, per quanto si guidi.
+    // By day it doesn't count, however much you drive.
     game.dayCycle.hour = 14;
     game.time = t0 + 5000;
     riga('a2-mezzanotte').when(game, K);
     game.time = t0 + 5700;
     out.kkachi15NoDiGiorno = !riga('a2-mezzanotte').when(game, K);
-    out.kkachi15UltimaRigaEBravo = riga('a2-mezzanotte').lines.at(-1).text === '«Bravo.»';
+    out.kkachi15UltimaRigaEBravo = riga('a2-mezzanotte').lines.at(-1).text === '“Well done.”';
     game.time = t0 + 6000;
     game.dayCycle.hour = 12;
   }
-  // 16 · il 장례식장 di Hongdae (la sala dell'ospedale del distretto), dopo R1.
+  // 16 · the Hongdae 장례식장 (the hall of the district's hospital), after R1.
   {
     const h = game.city.hospitals.find((q) => q.district === 'hongdae' && game.city.areaAt(q.x, q.y)?.id === 'seoul');
     await salePerOra('sedan');
@@ -1253,7 +1253,7 @@ async function arrestoVero(at) {
     await salePerOra('sedan');
     teleport(h.x + 120, h.y);
   }
-  // A radio spenta non parla nessuno, e a radio accesa la 16 esce.
+  // With the radio off nobody speaks, and with the radio on call 16 comes out.
   {
     for (const c of KK.CHIAMATE) if (c.id !== 'a2-funerale') K.done.add(c.id);
     K.done.delete('a2-funerale');
@@ -1278,7 +1278,7 @@ async function arrestoVero(at) {
 }
 
 } catch (e) {
-  // Una scena che si ferma a metà dice dove, invece di sparire: le voci già provate restano.
+  // A scene that stops halfway says where, instead of vanishing: the entries already tested remain.
   out.__errore = String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ');
   out.__fase = fase();
 }

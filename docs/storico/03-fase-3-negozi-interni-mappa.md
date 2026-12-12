@@ -1,98 +1,93 @@
-# Fase 3 — negozi, interni e la mappa
+# Phase 3 — shops, interiors and the map
 
-> §5.8–5.9 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.8–5.9 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.8 Fase 3, prima tappa — negozi e interni
+### 5.8 Phase 3, first stage — shops and interiors
 
-Dodici tipi di attività, 139 vetrine e 369 locali su più piani in tutta Seoul, un'economia in
-contanti e quattro modi di spenderli. Le scelte di design prese qui — cambiare costa poco, i
-punti sono tutti indicati:
+Twelve types of business, 139 shop fronts and 369 premises over several floors across Seoul, a cash economy and
+four ways to spend it. The design choices made here — changing them is cheap, and every place is pointed out:
 
-- **Dentro, la città si ferma.** Traffico, pedoni, polizia, ricercato e raccolte non girano
-  mentre sei in un negozio (`main.update`, ramo `if (!this.indoors)`). Costa zero CPU e
-  risponde una volta per tutte a "cosa succede fuori mentre compro": niente. Il ricercato
-  resta **congelato**, quindi la porta non è un nascondiglio — per quello c'è l'officina, e
-  si paga. L'alternativa (mondo che continua) vorrebbe dire poliziotti che ti aspettano
-  davvero fuori: è il primo candidato se si vuole ampliare.
-- **La polizia non entra.** Un inseguimento dentro un 편의점 vorrebbe portare pathfinding,
-  streaming e volanti in uno spazio di 300 px. Esci esattamente com'eri entrato, stelle comprese.
-- **L'interno si ricorda** (`shops.cache`, chiave = id del negozio). La cassa svuotata resta
-  vuota, il commesso steso resta a terra. Nasce alla prima visita, non in generazione: 139
-  negozi × fino a 4 piani sarebbero 369 piante costruite al boot per niente.
-- **Gli interni non sono in scala** (footprint × 1.8, limitato a 300-470 × 260-390 px). Un
-  negozio di Hongdae è largo 70 px in pianta e il giocatore ne è largo 18: dentro non ci si
-  girerebbe. È la stessa bugia di tutti i giochi con gli interni.
-- **Comprare è `E`, rapinare è `F`.** Sono la stessa distanza dallo stesso bancone: con un
-  tasto solo si finirebbe per rapinare un negozio volendo comprare pallottole.
-- **Rapinare vuole un'arma in pugno** — o un commesso già a terra. Il commesso di 총포상,
-  술집 e 당구장 è armato e risponde al fuoco: una rapina è una scelta, non un pulsante.
-  Vale `rob: 22` di heat (una stella; un cadavere ne vale due).
-- **I prezzi delle armi stanno in `WEAPONS`** (`price`, `ammoPrice`): la tabella armi è
-  l'unica fonte di verità, e il banco dei pegni ricompra al 45% dello stesso numero.
-- **Il denaro si finisce.** Si parte con ₩60.000 — abbastanza per mangiare e per una scatola
-  di munizioni, **non** per una pompa. Le casse rendono ₩20.000-90.000, la clinica si prende
-  un quarto dei contanti a ogni morte, l'officina ne costa 30.000 e il cambio d'abito 40.000.
-- **L'officina (도색) azzera il ricercato**, ripara e riverniciata: una per distretto, con la
-  piazzola **sulla strada** davanti a una saracinesca. I cortili interni sarebbero il posto
-  giusto ma in tutta Seoul ce ne sono undici e solo quattro abbastanza larghi per una macchina.
-- **Il cambio d'abito toglie una stella** e cambia il colore del bomber (`HERO_OUTFITS`,
-  cinque capi; fascia rossa e tigre restano, o il giocatore smetterebbe di riconoscersi).
-- **L'ospedale è diventato un posto in cui si entra**: `placeShops` promuove a `clinic`
-  l'edificio più vicino al punto che `city.hospitals` aveva già, e sposta il blip (e il
-  risveglio dopo la morte) sulla porta.
-- **Le vetrine non consumano l'rng della città.** `placeShops`/`placeGarages` girano dopo la
-  generazione con un `new Rng` loro: `buildings 424` e compagnia restano identici.
-- **Gli esplosivi funzionano anche dentro** (rimbalzano sui tramezzi, l'onda d'urto prende la
-  gente del piano) ma **non attraversano la porta**: `projectiles.clear()` a ogni passaggio.
-  Una granata in una stanza di 300 px prende in pieno anche chi l'ha tirata, ed è giusto così.
+- **Inside, the city stops.** Traffic, pedestrians, police, wanted level and pickups don't run while you're in a
+  shop (`main.update`, branch `if (!this.indoors)`). It costs zero CPU and answers once and for all “what happens
+  outside while I'm shopping”: nothing. The wanted level stays **frozen**, so the door isn't a hiding place —
+  that's what the garage is for, and it costs money. The alternative (a world that carries on) would mean
+  officers really waiting for you outside: it's the first candidate if you want to expand.
+- **The police don't come in.** A chase inside a 편의점 would mean bringing pathfinding, streaming and squad cars
+  into a 300 px space. You leave exactly as you came in, stars included.
+- **The interior remembers** (`shops.cache`, key = the shop's id). An emptied till stays empty, a clerk knocked
+  down stays on the floor. It's created on the first visit, not during generation: 139 shops × up to 4 floors
+  would be 369 floor plans built at boot for nothing.
+- **Interiors aren't to scale** (footprint × 1.8, limited to 300–470 × 260–390 px). A Hongdae shop is 70 px wide
+  on the plan and the player is 18 px wide: inside you couldn't turn round. It's the same lie every game with
+  interiors tells.
+- **Buying is `E`, robbing is `F`.** They're the same distance from the same counter: with a single key you'd end
+  up robbing a shop when you wanted to buy bullets.
+- **Robbing needs a weapon in hand** — or a clerk already on the floor. The clerk at the 총포상, 술집 and 당구장
+  is armed and returns fire: a robbery is a choice, not a button. It's worth `rob: 22` of heat (one star; a body
+  is worth two).
+- **Weapon prices live in `WEAPONS`** (`price`, `ammoPrice`): the weapons table is the single source of truth,
+  and the pawnshop buys back at 45% of the same number.
+- **Money runs out.** You start with ₩60,000 — enough to eat and for a box of ammunition, **not** for a shotgun.
+  Tills yield ₩20,000–90,000, the clinic takes a quarter of your cash at every death, the garage costs 30,000
+  and a change of clothes 40,000.
+- **The garage (도색) clears the wanted level**, repairs and repaints: one per district, with the bay **on the
+  street** in front of a roller shutter. Inner yards would be the right place but in the whole of Seoul there are
+  eleven and only four wide enough for a car.
+- **A change of clothes removes one star** and changes the colour of the bomber jacket (`HERO_OUTFITS`, five
+  garments; the red stripe and the tiger stay, or the player would stop recognising himself).
+- **The hospital has become a place you can enter**: `placeShops` promotes to `clinic` the building nearest the
+  point `city.hospitals` already had, and moves the blip (and the wake-up after death) to the door.
+- **Shop fronts don't consume the city's rng.** `placeShops`/`placeGarages` run after generation with their own
+  `new Rng`: `buildings 424` and friends stay identical.
+- **Explosives work inside too** (they bounce off partitions, the shock wave catches the people on the floor) but
+  **don't go through the door**: `projectiles.clear()` at every crossing. A grenade in a 300 px room also hits
+  whoever threw it full on, and rightly so.
 
-Cosa c'è in un locale, per tipo: 총포상 armeria · 전당포 pegni (compra e vende) · 편의점
-minimarket · 약국 farmacia · 분식 e 술집 da mangiare · 옷가게 vestiti · 병원 ospedale ·
-피시방, 노래방, 당구장, 사무실, 주택 solo da esplorare (ma con la cassa). Sei piante
-condivise — `counter`, `market`, `eatery`, `desks`, `rooms`, `hall` — bastano a farli sembrare
-tutti diversi perché cambiano palette, arredo e gente.
+What's in a shop, by type: 총포상 gun shop · 전당포 pawnshop (buys and sells) · 편의점 convenience store · 약국
+pharmacy · 분식 and 술집 for food · 옷가게 clothes · 병원 hospital · 피시방, 노래방, 당구장, 사무실, 주택 only to
+explore (but with a till). Six shared floor plans — `counter`, `market`, `eatery`, `desks`, `rooms`, `hall` — are
+enough to make them all look different because they change palette, furniture and people.
 
-### 5.9 Fase 3, seconda tappa — la mappa prende forma
+### 5.9 Phase 3, second stage — the map takes shape
 
-Il mondo passa da 4200×4200 a **5400×5400**, ma la città resta grande come prima: quello che
-si aggiunge attorno è il mare, l'aeroporto, il porto e la campagna. Misurato campionando la
-mappa: la strada scende dal 43% al 30% della superficie, l'acqua sale dall'8% al 18%, e gli
-isolati urbani restano 3,9 M px² contro i 4,3 M di prima. **Seoul non è rimpicciolita: si è
-smesso di riempire il rettangolo.**
+The world goes from 4200×4200 to **5400×5400**, but the city stays as big as before: what's added around it is the
+sea, the airport, the port and the countryside. Measured by sampling the map: road drops from 43% to 30% of the
+surface, water rises from 8% to 18%, and urban blocks stay at 3.9 M px² against 4.3 M before. **Seoul hasn't
+shrunk: it has stopped filling the rectangle.**
 
-Le scelte di design prese qui — cambiare costa poco, i punti sono tutti indicati:
+The design choices made here — changing them is cheap, and every place is pointed out:
 
-- **La mappa resta un quadrato, la città no.** Alternativa scartata: un mondo rettangolare.
-  Sarebbe stato più fedele alla Seoul vera, ma minimappa, mappa piena e texture assumono tutte
-  un mondo quadrato (`MAP_SIZE / city.w` usato per entrambi gli assi), e riscriverle costava più
-  di quanto rendeva. La forma la dà il contenuto: `URBAN_BLOBS`, il mare a ovest, i rilievi a
-  nord-est. Se un giorno serve davvero un mondo rettangolare, i punti da toccare sono tre —
-  `buildMapTexture`, `MapView.drawPanel`, `Hud.drawMinimap`.
-- **Due distretti nuovi**, Gimpo 김포 (aeroporto e risaie: a Gimpo le due cose si toccano
-  davvero) e Gyeonggi 경기도 (campagna), più i moli promossi a **Porto di Incheon** 인천항 e
-  spostati sulla costa. Sette distretti in tutto.
-- **Un aeroporto solo, ma vero.** 1039 × 1530 px: pista da 1377, raccordo, due bretelle,
-  piazzale con cinque piazzole, terminal, torre di controllo, tre hangar, cisterne e maniche a
-  vento. Ci sono **tre turboelica e tre elicotteri** parcheggiati, più un eliporto al porto.
-- **Si vola con due tasti.** `Spazio` sale, `Shift` scende; gas e sterzo restano quelli
-  dell'auto. L'alternativa (assetto a due assi, beccheggio) vuole un modello di volo e una
-  camera nuova per risolvere un problema che in visuale dall'alto non esiste. L'elicottero
-  decolla da fermo, il turboelica vuole 250 px/s di rullaggio prima di staccare.
-- **Il volo non è un cheat**: sopra i 400-460 px di quota non si sale, le torri di Gangnam e la
-  N Seoul Tower restano solide, e la polizia continua a vedere il giocatore. Quello che il volo
-  compra è la geografia — attraversare il Han senza ponte, arrivare al porto senza fare il giro.
-- **Quattro imbarcazioni**: motoscafo e battello, ormeggiati ai moli del porto e agli scali sul
-  Han. Il fiume attraversa tutta la mappa: in barca è la strada più veloce da est a ovest.
-- **L'acqua uccide.** A piedi si annega, un'auto nel Han affonda (niente esplosione: uno spruzzo
-  e il relitto che cala), da una barca non si sbarca in mezzo al mare. Senza questo il mare
-  sarebbe uno sfondo, e con un quarto della mappa coperto d'acqua non poteva restarlo.
-- **La campagna è fatta di campi, non di isolati vuoti.** `block.fields` è un elenco a parte che
-  disegna il terreno: risaie allagate e campi solcati a scacchiera, con serre (비닐하우스),
-  cascine, fienili, silo e filari. Non sono edifici né cortili — non devono fermare nessuno.
-- **Sei territori di bande** (백호파 · 흑사파 · 철마파 · 황소파), piazzati con un rng loro su
-  cortili e piazzali che esistevano già. Reagiscono a chi entra armato o già ricercato; con i
-  pugni in tasca si passa. È il gancio per le missioni: un posto dove andare a trattare, e un
-  posto da cui si esce sparando.
-- **La polizia non è stata toccata.** Non ha elicotteri suoi da mandare dietro a un giocatore in
-  volo (il suo ne ha già uno, ma solo a cinque stelle) e non insegue in barca. È la prima cosa
-  che si sentirà mancare.
+- **The map stays square, the city doesn't.** Discarded alternative: a rectangular world. It would have been more
+  faithful to the real Seoul, but the minimap, the full map and the texture all assume a square world
+  (`MAP_SIZE / city.w` used for both axes), and rewriting them cost more than it gave back. The shape comes from
+  the content: `URBAN_BLOBS`, the sea to the west, the high ground to the north-east. If one day a rectangular
+  world is really needed, there are three places to touch — `buildMapTexture`, `MapView.drawPanel`,
+  `Hud.drawMinimap`.
+- **Two new districts**, Gimpo 김포 (airport and rice paddies: in Gimpo the two really do meet) and Gyeonggi
+  경기도 (countryside), plus the docks promoted to **Port of Incheon** 인천항 and moved to the coast. Seven
+  districts in all.
+- **One airport only, but a real one.** 1,039 × 1,530 px: a 1,377 runway, a taxiway, two link taxiways, an apron
+  with five stands, a terminal, a control tower, three hangars, tanks and windsocks. There are **three turboprops
+  and three helicopters** parked, plus a heliport at the port.
+- **You fly with two keys.** `Space` climbs, `Shift` descends; throttle and steering stay those of the car. The
+  alternative (two-axis attitude, pitch) needs a flight model and a new camera to solve a problem that doesn't
+  exist in a top-down view. The helicopter takes off from standstill, the turboprop needs 250 px/s of take-off
+  run before it lifts.
+- **Flying isn't a cheat**: above 400–460 px of altitude you can't climb, the Gangnam towers and N Seoul Tower
+  stay solid, and the police can still see the player. What flying buys is geography — crossing the Han without
+  a bridge, reaching the port without going round.
+- **Four boats**: a speedboat and a ferry, moored at the port's piers and at the landing stages on the Han. The
+  river crosses the whole map: by boat it's the fastest way from east to west.
+- **Water kills.** On foot you drown, a car in the Han sinks (no explosion: a splash and the wreck going down),
+  and you can't get off a boat in the open sea. Without this the sea would be a backdrop, and with a quarter of
+  the map covered in water it couldn't stay one.
+- **The countryside is made of fields, not empty blocks.** `block.fields` is a separate list that draws the
+  ground: flooded rice paddies and furrowed fields in a chequerboard, with greenhouses (비닐하우스), farmhouses,
+  barns, silos and tree rows. They're neither buildings nor yards — they mustn't stop anyone.
+- **Six gang territories** (백호파 · 흑사파 · 철마파 · 황소파), placed with their own rng on yards and
+  forecourts that already existed. They react to whoever comes in armed or already wanted; with your hands in
+  your pockets you can pass. It's the hook for missions: a place to go and negotiate, and a place you leave
+  shooting.
+- **The police weren't touched.** They have no helicopters of their own to send after a player in flight (they
+  already have one, but only at five stars) and they don't give chase by boat. It's the first thing that will be
+  missed.

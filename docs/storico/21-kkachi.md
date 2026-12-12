@@ -1,154 +1,139 @@
-# §5.32 — 까치 sulla `91.45`
+# §5.32 — 까치 on `91.45`
 
-> Storico. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione: [`docs/storia/07-radio-kkachi.md`](../storia/07-radio-kkachi.md).
+> History. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The script: [`docs/storia/07-radio-kkachi.md`](../storia/07-radio-kkachi.md).
 
-### 5.32 Tappa D della campagna: la stazione, la tabella con predicato, l'Atto I
+### 5.32 Stage D of the campaign: the station, the table with predicates, Act I
 
-La quarta tappa del §6.0, e la prima che aggiunge una **voce** invece di un sistema. Il gioco
-aveva già una radio con dentro stazioni coreane vere (§5.14); adesso in cima alla manopola c'è
-una stazione che non trasmette niente e parla soltanto a te.
+The fourth stage of §6.0, and the first that adds a **voice** rather than a system. The game already had a radio with
+real Korean stations in it (§5.14); now at the top of the dial there's a station that broadcasts nothing and talks only
+to you.
 
-**Cosa c'è dentro.** La stazione `91.45`, il motore che sceglie cosa dire, le **otto chiamate
-dell'Atto I**, le **dodici righe di salita in macchina** più le quattro di servizio (la cella, il
-motore acceso da due minuti, la rete che non c'è, il cortile che ti hanno portato via), e le tre
-battute di trama che dal §5.29 stavano appese a un `hud.toast` in attesa di questo file.
+**What's inside.** The `91.45` station, the engine that chooses what to say, the **eight Act I calls**, the **twelve
+getting-into-the-car lines** plus the four service lines (the cell, the engine running for two minutes, the missing
+network, the yard taken from you), and the three plot lines that since §5.29 had been hanging on a `hud.toast` waiting
+for this file.
 
 ---
 
-#### La stazione non è uno stream, ed è il punto
+#### The station isn't a stream, and that's the point
 
-`91.45` è una riga di `radio.stations` con `url: null`. Non apre una connessione, non può essere
-lenta, non può essere muta e **non può rompersi** — le tre cose che possono succedere a tutte le
-altre. Da qui scendono tre conseguenze che valgono più della riga:
+`91.45` is a row of `radio.stations` with `url: null`. It opens no connection, can't be slow, can't be silent and
+**can't break** — the three things that can happen to all the others. Three consequences follow that are worth more
+than the row:
 
-- **la radio si accende sempre su 까치**, e quindi il gioco adesso non manda un pacchetto a
-  nessuno finché non si preme `R` la *seconda* volta. Il §5.14 aveva scritto «non parla con la
-  rete finché non la accendi»; adesso è «finché non la accendi e non te ne vai da lì»;
-- **quando la rete non c'è, la radio non si spegne più.** Prima l'elenco vuoto la mandava in
-  `off`; adesso resta accesa su 까치 e a dirlo è lui («Stanotte la città è muta»);
-- **`fail()` non la tocca.** Staccare la sorgente da un `<audio>` fa scattare un `error` da solo,
-  quindi passare da una stazione vera a 까치 ne generava uno: senza la guardia, la frequenza si
-  sarebbe segnata rotta e sarebbe sparita dalla manopola per il resto della partita.
+- **the radio always switches on to 까치**, so the game now sends no packet to anyone until `R` is pressed the *second*
+  time. §5.14 had written “it doesn't talk to the network until you switch it on”; now it's “until you switch it on and
+  move away from there”;
+- **when there's no network, the radio no longer switches off.** Before, the empty list sent it to `off`; now it stays
+  on 까치 and he's the one who says so (“The city is silent tonight”);
+- **`fail()` doesn't touch it.** Detaching the source from an `<audio>` fires an `error` by itself, so switching from a
+  real station to 까치 generated one: without the guard, the frequency would have marked itself broken and disappeared
+  from the dial for the rest of the game.
 
-Quello che si sente su quella frequenza è un **letto di fruscio** (`audio.beds.kkachi`, rumore
-bianco in banda stretta) più uno scatto di portante in apertura e in chiusura
-(`audio.squelch`). Sale nei silenzi e scende sotto le battute: è la ragione per cui i silenzi
-scritti nel copione — «sette secondi di fruscio», «quattro secondi» — adesso esistono. I
-pannelli sono muti per decisione (`08-domande-aperte.md`, punto 1) e questo è tutto quello che
-Kkachi ha al posto di una voce.
+What you hear on that frequency is a **bed of static** (`audio.beds.kkachi`, narrow-band white noise) plus a carrier
+click at the start and the end (`audio.squelch`). It rises in the silences and drops under the lines: it's why the
+silences written in the script — “seven seconds of static”, “four seconds” — now exist. The panels are silent by
+decision (`08-domande-aperte.md`, point 1) and this is all Kkachi has in place of a voice.
 
-#### Una tabella con predicato, non un innesco
+#### A table with predicates, not a trigger
 
-La decisione era già presa (punto 9): «come `WEAPONS` o `BUSINESSES`, ogni riga è una chiamata
-con la sua condizione». `core/kkachi.js` fa girare la tabella e **non conosce nessuna battuta**;
-`story/kkachi.js` contiene le righe e **non sa come vengono scelte**. È la stessa divisione di
-`core/missions.js` / `story/m1.js`, e per la stessa ragione: la tappa E, la F e la G aggiungono
-sedici chiamate e non devono toccare il motore.
+The decision had already been made (point 9): “like `WEAPONS` or `BUSINESSES`, each row is a call with its condition”.
+`core/kkachi.js` runs the table and **knows no lines**; `story/kkachi.js` contains the rows and **doesn't know how
+they're chosen**. It's the same split as `core/missions.js` / `story/m1.js`, and for the same reason: stages E, F and G
+add sixteen calls and mustn't touch the engine.
 
-Una riga è `{ id, when(game, k), lines }`. I predicati si guardano **due volte al secondo, e
-solo mentre Kkachi può parlare**: fuori dall'auto non si valuta niente. Quello che un predicato
-non può leggere dallo stato del gioco — «primo furto d'auto **con testimoni**», «terza morte,
-*uscendo* dal 병원» — lo legge dai **fatti recenti**: `story/kkachi.js` si iscrive al bus e
-scrive `k.mark('furtoVisto')`, il predicato chiede `k.since('furtoVisto') < 45`. Nessun sistema
-del gioco sa che esiste una radio che lo guarda, ed è il bus del §5.27 che finalmente serve alle
-due cose per cui era stato scritto.
+A row is `{ id, when(game, k), lines }`. The predicates are checked **twice a second, and only while Kkachi can
+speak**: outside the car nothing is evaluated. What a predicate can't read from the game state — “first car theft
+**with witnesses**”, “third death, *leaving* the 병원” — it reads from **recent facts**: `story/kkachi.js` subscribes
+to the bus and writes `k.mark('furtoVisto')`, the predicate asks `k.since('furtoVisto') < 45`. No game system knows a
+radio is watching it, and it's §5.27's bus finally serving the two things it was written for.
 
-Tre eventi hanno guadagnato un argomento, perché **il fatto si sa solo lì**:
+Three events gained an argument, because **the fact is only known there**:
 
-| Evento | Argomento nuovo | Perché non si può ricavare dopo |
+| Event | New argument | Why it can't be derived afterwards |
 | --- | --- | --- |
-| `enterVehicle` | `witness` | un istante dopo la griglia dei pedoni è già un'altra |
-| `districtChange` | `first` | quando l'evento parte, il distretto è **già** in `stats.districts` |
-| `turfClaimed` | `wasMine` | dopo quella riga il cortile è già del padrone nuovo |
+| `enterVehicle` | `witness` | a moment later the pedestrian grid is already different |
+| `districtChange` | `first` | when the event fires, the district is **already** in `stats.districts` |
+| `turfClaimed` | `wasMine` | after that line the yard already belongs to the new owner |
 
-E ne è nato uno: `shopBuy(item, floor)`, che mancava e che serviva anche senza Kkachi.
+And one was born: `shopBuy(item, floor)`, which was missing and was needed even without Kkachi.
 
-#### Le sei regole del copione, e dove stanno scritte
+#### The script's six rules, and where they're written
 
-Sono cablate nel motore, non nelle righe, perché valgono per tutte e ventiquattro:
+They're wired into the engine, not into the rows, because they hold for all twenty-four:
 
-1. **solo in macchina, sulla `91.45`** → `canSpeak`. A piedi, in un negozio, in metro o in cella
-   la tabella non si guarda nemmeno;
-2. **chi non accende la radio non sente mai una parola** → non c'è nessun avviso, da nessuna
-   parte, e **vale anche per la trama**: le tre battute di M1, M2 e dell'apertura passano di qui
-   e scadono dopo quattro minuti se la radio resta spenta. Il prezzo di non cercare quella voce
-   doveva essere reale o la regola era un ornamento;
-5. **chiamata interrotta = chiamata persa** → `done` si scrive **all'inizio**, non alla fine.
-   Scritto alla fine, scendere dall'auto avrebbe rimesso la chiamata in fila al semaforo dopo;
-6. **la radio vera vince sempre** → Kkachi non abbassa e non si sovrappone: se la manopola è su
-   un'altra stazione, `canSpeak` è falso e basta.
+1. **only in a car, on `91.45`** → `canSpeak`. On foot, in a shop, in the metro or in a cell the table isn't even
+   looked at;
+2. **whoever doesn't switch the radio on never hears a word** → there's no warning anywhere, and **it holds for the
+   plot too**: the three lines from M1, M2 and the opening go through here and expire after four minutes if the radio
+   stays off. The price of not seeking out that voice had to be real or the rule was an ornament;
+5. **interrupted call = lost call** → `done` is written **at the start**, not at the end. Written at the end, getting
+   out of the car would have put the call back in the queue at the next traffic light;
+6. **the real radio always wins** → Kkachi doesn't turn anything down or talk over it: if the dial is on another
+   station, `canSpeak` is false and that's that.
 
-Restano fuori dal motore le regole 3 (ogni battuta è copiata da qualcun altro) e 4 (non dice mai
-«non lo so»), che sono regole di **scrittura**: la prima è tenuta onesta dai commenti
-`// origine:` in testa a ogni chiamata di `story/kkachi.js`, e vanno mantenuti — sono la prova
-del settimo colpo di scena, non una nota.
+Rules 3 (every line is copied from someone else) and 4 (it never says “I don't know”) stay outside the engine, since
+they're **writing** rules: the first is kept honest by the `// source:` comments at the top of every call in
+`story/kkachi.js`, and they must be maintained — they're the proof of the seventh twist, not a note.
 
-**E una regola in più, che il copione dà per scontata:** con le stelle addosso Kkachi tace. Non
-comincia niente finché il ricercato è sopra zero; una conversazione già in corso invece va
-avanti, perché non stava commentando nessun inseguimento.
+**And one more rule, which the script takes for granted:** with stars on you Kkachi is silent. It starts nothing while
+the wanted level is above zero; a conversation already under way carries on, though, because it wasn't commenting on
+any chase.
 
-#### Il riquadro non è un dialogo
+#### The box isn't a dialogue
 
-`ui/dialogue.js` ferma il mondo e aspetta lo Spazio. Qui il giocatore **sta guidando**: niente
-modalità in `core/modes.js`, niente tasto, le battute scorrono da sole a velocità di lettura
-(1,9 s più 42 ms per carattere). Un menu aperto la mette in pausa; scendere dall'auto la perde.
-Il riquadro sta in alto al centro, dove la fascia è libera fra i vitali e l'orologio — su schermo
-stretto scende sotto le due colonne, che lì si toccano.
+`ui/dialogue.js` stops the world and waits for Space. Here the player **is driving**: no mode in `core/modes.js`, no
+key, the lines scroll by themselves at reading speed (1.9 s plus 42 ms per character). An open menu pauses it; getting
+out of the car loses it. The box sits at the top centre, where the strip between the vitals and the clock is free — on
+a narrow screen it drops below the two columns, which touch there.
 
-Dentro c'è il **quadrante**, con l'indice fermo su `91.45`, ed è lo stesso oggetto del pannello
-26 dell'apertura e del secondo pannello di M1: chi lo vede in strada lo riconosce. La frequenza
-sta dove gli altri hanno un nome — è la regola 5, ed è l'indizio principale del settimo colpo di
-scena reso fatto tipografico. Quando risponde Jae-min il nome compare a destra, in ambra, e la
-riga di Kkachi resta senza.
+Inside it is the **dial**, with the needle fixed on `91.45`, and it's the same object as panel 26 of the opening and
+M1's second panel: whoever sees it on the street recognises it. The frequency sits where the others have a name — it's
+rule 5, and it's the main clue to the seventh twist made into a typographical fact. When Jae-min answers his name
+appears on the right, in amber, and Kkachi's line stays without one.
 
-#### Le dodici righe di salita, e perché non nell'ordine del copione
+#### The twelve getting-in lines, and why not in the script's order
 
-Sono quelle che il giocatore sente cento volte, quindi ognuna dice **un fatto** e nessuna
-commenta lui. La tabella del copione le elenca `S1…S12`; qui l'ordine è un altro, e la ragione è
-aritmetica: la scelta è «la prima condizione vera», e le condizioni d'orologio sono vere quasi
-sempre. Messe in cima, le cinque situazionali (l'auto appena rubata, la carrozzeria malandata,
-la volante ferma, il distretto mai visto, le tasche vuote) non sarebbero uscite mai. L'ordine è
-**situazione → meteo → orologio**, e la stessa riga non si dice mai due volte di fila.
+They're the ones the player hears a hundred times, so each states **a fact** and none comments on him. The script's
+table lists them `S1…S12`; here the order is different, and the reason is arithmetic: the choice is “the first true
+condition”, and clock conditions are true almost always. Put at the top, the five situational ones (the car just
+stolen, the battered bodywork, the parked squad car, the district never seen, the empty pockets) would never have come
+out. The order is **situation → weather → clock**, and the same line is never said twice in a row.
 
-Una riga sola è stata cambiata rispetto al copione: `S1` dice «Le sei e dieci», che alle 07:40 è
-falso. Dice l'ora vera.
+Only one line was changed from the script: `S1` says “Ten past six”, which at 07:40 is false. It says the real time.
 
-#### Il conto che serve al finale C
+#### The count ending C needs
 
-Venti chiamate su ventiquattro sono una delle tre condizioni del finale nascosto
-(`06-finali-ed-epilogo.md`), quindi il conto è **stato di partita**: nel salvataggio vanno le
-chiamate andate, quante ne ha ascoltate per intero e quante ne ha perse a metà — quest'ultimo
-numero comparirà solo nei titoli di coda. Formato `v5`, e lo scalino `4 → 5` mette tre campi
-vuoti: uno slot della tappa C è una partita in cui quella stazione non esisteva, quindi chi lo
-ricarica ha le ventiquattro ancora tutte davanti.
+Twenty calls out of twenty-four is one of the three conditions of the hidden ending (`06-finali-ed-epilogo.md`), so the
+count is **game state**: the save holds the calls already played, how many were heard in full and how many were lost
+halfway — this last number will only appear in the end credits. Format `v5`, and the `4 → 5` step adds three empty
+fields: a slot from stage C is a game in which that station didn't exist, so whoever reloads it still has all
+twenty-four ahead.
 
-I **fatti recenti** (`marks`) invece non si salvano apposta: riprendere una partita non deve far
-partire la battuta del furto d'auto di tre giorni fa.
+The **recent facts** (`marks`), on the other hand, are deliberately not saved: resuming a game mustn't trigger the line
+about a car theft from three days ago.
 
-#### Cosa si è pagato di quello che era in elenco
+#### What was paid off from the list
 
-- le **tre righe di Kkachi appese a un `hud.toast`** (§5.29) adesso passano dalla stazione. Sono
-  tre e non quattro come diceva il §6.0: la quarta era il pannello del quadrante in apertura di
-  M1, che era già un pannello vero;
-- **«nessuno ti avvisa se ti portano via un cortile»** (§5.31): adesso te lo dice lui, e **solo
-  se non c'eri** — sotto i 1200 px l'hai già visto succedere, e il cartello a terra lo dice.
+- the **three Kkachi lines hanging on a `hud.toast`** (§5.29) now go through the station. They're three and not four as
+  §6.0 said: the fourth was the dial panel at the opening of M1, which was already a real panel;
+- **“nobody warns you if a yard is taken from you”** (§5.31): now he tells you, and **only if you weren't there** —
+  under 1,200 px you've already seen it happen, and the sign on the ground says so.
 
-#### Quello che non è stato fatto, e si sa
+#### What wasn't done, and is known
 
-- **la regia sonora dell'apertura** (fruscio di banda sotto la voce che conta, il cane, la
-  sirena lontana) resta da fare. Il timbro del fruscio adesso c'è ed è quello giusto, quindi il
-  lavoro è più corto di prima; quello che manca è un **aggancio dei suoni ai pannelli**
-  (`ui/cutscene.js` non ne ha uno) e tre suoni nuovi;
-- **l'ottava chiamata dell'Atto I aspetta M3**: il predicato è già quello definitivo
-  (`missions.isDone('m3')`) e resta falso finché la tappa E non esiste. Non è un pezzo mancante,
-  è una riga che non si è ancora avverata;
-- **le sedici chiamate degli Atti II e III non ci sono**, come da §6.0: vanno con le tappe F e G,
-  e sono righe in `story/kkachi.js` e nient'altro;
-- **le «visite che cambiano»** (Jo dopo M6, Chun-sik dopo M9, il commesso dopo M8) stanno nello
-  stesso capitolo del copione ma non sono chiamate radio: restano alle tappe delle loro missioni.
+- **the opening's sound direction** (band static under the counting voice, the dog, the distant siren) is still to do.
+  The timbre of the static now exists and is the right one, so the work is shorter than before; what's missing is a
+  **hook from sounds to panels** (`ui/cutscene.js` doesn't have one) and three new sounds;
+- **the eighth Act I call waits for M3**: the predicate is already the final one (`missions.isDone('m3')`) and stays
+  false until stage E exists. It isn't a missing piece, it's a line that hasn't come true yet;
+- **the sixteen calls of Acts II and III aren't there**, as per §6.0: they go with stages F and G, and they're rows in
+  `story/kkachi.js` and nothing else;
+- **the “visits that change”** (Jo after M6, Chun-sik after M9, the clerk after M8) are in the same chapter of the
+  script but aren't radio calls: they stay with their missions' stages.
 
-#### Come si prova
+#### How to test it
 
 ```bash
 node .claude/tools/probe.mjs --seconds 1 --quiet \
@@ -156,6 +141,5 @@ node .claude/tools/probe.mjs --seconds 1 --quiet \
   --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 ```
 
-`[]` vuol dire tutto a posto. Ventinove asserzioni, e quattro sono invarianti:
-`nienteReteSuNoveUnoQuattroCinque`, `zittoAPiedi`, `persaNonTornaMai`, `zittoSottoLeStelle`.
-A mano: si sale in macchina, `R`, e si gira per Seoul.
+`[]` means all is well. Twenty-nine assertions, and four are invariants: `nienteReteSuNoveUnoQuattroCinque`,
+`zittoAPiedi`, `persaNonTornaMai`, `zittoSottoLeStelle`. By hand: get into a car, `R`, and drive around Seoul.

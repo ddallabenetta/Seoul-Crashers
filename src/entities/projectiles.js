@@ -1,61 +1,61 @@
-// Esplosivi (Fase 2, tappa C): granate, molotov e mine.
+// Explosives (Phase 2, stage C): grenades, molotovs and mines.
 //
-// Sono gli unici oggetti del gioco che *non* sono raycast. Non per precisione — a
-// queste distanze un raggio arriverebbe comunque nello stesso frame — ma perché per
-// un esplosivo il tempo di volo **è** l'arma: la granata che rimbalza dietro l'angolo
-// e la molotov che cade corta sono la ragione per cui esistono. Quindi hanno posizione,
-// velocità e una quota `z` che serve a due cose: farli passare sopra le transenne e
-// dare loro un'ombra che dice al giocatore dove atterreranno.
+// They are the only objects in the game that are *not* raycast. Not for precision — at
+// these distances a ray would arrive in the same frame anyway — but because for
+// an explosive the flight time **is** the weapon: the grenade bouncing round the corner
+// and the molotov falling short are the reason they exist. So they have position,
+// velocity and an altitude `z` that serves two things: letting them pass over barriers and
+// giving them a shadow that tells the player where they will land.
 //
-// Tre comportamenti, un solo integratore:
-//   granata — miccia a tempo, rimbalza su muri e asfalto, esplode dove si trova;
-//   molotov — miccia zero: si rompe al primo contatto e lascia una pozza che brucia;
-//   mina    — non vola: si posa a terra, si arma e aspetta.
+// Three behaviours, a single integrator:
+//   grenade — timed fuse, bounces off walls and tarmac, explodes where it is;
+//   molotov — zero fuse: breaks on first contact and leaves a burning pool;
+//   mine    — doesn't fly: it is laid on the ground, arms itself and waits.
 //
-// L'onda d'urto è la stessa per tutti (`explode`) ed è la stessa cosa che fa saltare
-// un'auto in `main.onVehicleDestroyed`: raggio, caduta lineare col raggio, e i veicoli
-// presi dentro possono a loro volta saltare — le catene di esplosioni vengono gratis.
+// The shock wave is the same for all (`explode`) and is the same thing that blows up
+// a car in `main.onVehicleDestroyed`: radius, linear falloff with radius, and the vehicles
+// caught inside can blow up in turn — chains of explosions come for free.
 import { circleRectPush, clamp, dist } from '../core/math.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 
-const GRAV = 620;        // px/s² sulla quota
-const THROW_Z = 150;     // spinta verticale del lancio
-const START_Z = 18;      // parte dalla mano, non da terra
-const AIR = 0.16;        // attrito dell'aria sul piano
-const ROLL = 2.6;        // attrito di rotolamento a terra
-const PR = 5;            // raggio in pianta del proiettile
+const GRAV = 620;        // px/s² on the altitude
+const THROW_Z = 150;     // vertical thrust of the throw
+const START_Z = 18;      // starts from the hand, not the ground
+const AIR = 0.16;        // air friction on the plane
+const ROLL = 2.6;        // rolling friction on the ground
+const PR = 5;            // footprint radius of the projectile
 const MAX_SPEED = 980;
 
-// Ogni quanto una pozza di fuoco fa danno. A ogni tick brucia `dps * FIRE_TICK`:
-// controllare ogni frame chi sta dentro costerebbe una query per pozza per frame,
-// e la differenza non si vede.
+// How often a fire pool does damage. At every tick it burns `dps * FIRE_TICK`:
+// checking every frame who is inside would cost a query per pool per frame,
+// and the difference can't be seen.
 const FIRE_TICK = 0.34;
 
-// --- propagazione ------------------------------------------------------------
-// Tetto duro sulle pozze accese insieme. Non è un'ottimizzazione: senza, una
-// molotov in un vicolo di macchine in sosta accende mezza Seoul in venti secondi.
+// --- spreading ---------------------------------------------------------------
+// Hard cap on the pools burning at once. It isn't an optimisation: without it, a
+// molotov in an alley of parked cars sets half of Seoul alight in twenty seconds.
 const MAX_FIRES = 22;
-// Ogni quanto una pozza prova a generarne una accanto.
+// How often a pool tries to spawn one next to it.
 const SPREAD_EVERY = 0.9;
-// La figlia nasce **più debole e più corta** della madre: è questo, non il tetto,
-// che fa esaurire un incendio da solo. Col tetto soltanto il fuoco resterebbe
-// acceso al massimo consentito finché c'è asfalto.
+// The child is born **weaker and shorter-lived** than its mother: it's this, not the cap,
+// that makes a fire burn itself out. With the cap alone the fire would stay
+// alight at the maximum allowed for as long as there is tarmac.
 const SPREAD_LIFE = 0.62;
 const SPREAD_R = 0.86;
-// Sopra questa pioggia il fuoco non si propaga più: resiste e basta.
+// Above this much rain the fire no longer spreads: it just holds on.
 const RAIN_STOP = 0.35;
-// Quanto la pioggia accorcia una pozza, al quadrato: una pioggerella la accorcia,
-// un temporale la spegne. `1 + rain² × 3.6` porta i 9,5 s della molotov a ~2 s
-// sotto il temporale e a ~4,5 s sotto la pioggia — nessun taglio secco.
+// How much rain shortens a pool, squared: a drizzle shortens it,
+// a thunderstorm puts it out. `1 + rain² × 3.6` takes the molotov's 9.5 s to ~2 s
+// in a thunderstorm and to ~4.5 s in rain — no hard cut.
 const RAIN_DOUSE = 3.6;
 
 export class ProjectileSystem {
   constructor() {
-    this.items = [];   // granate e molotov in volo o che rotolano
+    this.items = [];   // grenades and molotovs in flight or rolling
     this.mines = [];
-    this.fires = [];   // pozze di fuoco
+    this.fires = [];   // fire pools
     this._q = [];
-    this._q2 = [];     // la propagazione interroga mentre `_q` è ancora in mano al loop
+    this._q2 = [];     // spreading queries while `_q` is still held by the loop
   }
 
   clear() {
@@ -69,9 +69,9 @@ export class ProjectileSystem {
   }
 
   /**
-   * Lancio verso un punto. La velocità orizzontale è calcolata dal tempo di volo,
-   * così l'oggetto cade *dove punti* invece che a una distanza fissa: è l'unico modo
-   * di rendere mirabile un'arma che vola in una visuale dall'alto.
+   * Throw towards a point. The horizontal speed is computed from the flight time,
+   * so the object lands *where you aim* rather than at a fixed distance: it's the only way
+   * to make a flying weapon aimable in a top-down view.
    */
   throwItem(game, owner, spec, x, y, ang, reach) {
     const want = clamp(reach, 60, spec.range);
@@ -93,7 +93,7 @@ export class ProjectileSystem {
     return it;
   }
 
-  /** Mina posata a terra. Si arma quando chi l'ha messa si allontana. */
+  /** Mine laid on the ground. It arms when whoever placed it moves away. */
   place(game, owner, spec, x, y) {
     const m = { spec, owner, x, y, t: 0, armed: false };
     this.mines.push(m);
@@ -103,22 +103,22 @@ export class ProjectileSystem {
   addFire(game, x, y, spec, owner) {
     const f = spec.fire;
     this.ignite(x, y, f.r, f.life, f.dps, owner, 0);
-    // La bruciatura resta sull'asfalto anche dopo che il fuoco si è spento: è il
-    // segno che dice "qui è passata una molotov" mezz'ora dopo. Vale anche quando
-    // il tetto ha rifiutato la pozza: il vetro si è rotto lì comunque.
+    // The scorch mark stays on the tarmac even after the fire is out: it's the
+    // sign that says “a molotov went off here” half an hour later. It applies even when
+    // the cap refused the pool: the glass broke there anyway.
     game.fx.addScorch(x, y, f.r * 0.78);
-    // Una pozza in fiamme svuota il marciapiede: è metà dell'effetto della molotov.
+    // A burning pool clears the pavement: it's half the molotov's effect.
     game.alarm(x, y, 320, owner);
   }
 
-  /** Una pozza nuova, se il tetto lo consente. `gen` è la generazione (0 = molotov). */
+  /** A new pool, if the cap allows it. `gen` is the generation (0 = molotov). */
   ignite(x, y, r, life, dps, owner, gen) {
     if (this.fires.length >= MAX_FIRES) return null;
     const f = {
       x, y, r, dps, owner, gen,
       life, maxLife: life, tick: 0,
-      // Sfasate fra loro, altrimenti tutte le pozze di un incendio provano a
-      // propagarsi nello stesso frame e il fuoco avanza a scatti.
+      // Staggered from each other, otherwise all the pools of a fire try to
+      // spread in the same frame and the fire advances in jerks.
       spread: SPREAD_EVERY * (0.4 + Math.random()),
       seed: Math.random() * 100,
     };
@@ -151,7 +151,7 @@ export class ProjectileSystem {
 
         if (it.z <= 0) {
           it.z = 0;
-          if (!it.spec.fuse) { // molotov: si rompe e basta
+          if (!it.spec.fuse) { // molotov: it just breaks
             this.breakItem(it, game);
             this.items.splice(i, 1);
             continue;
@@ -163,8 +163,8 @@ export class ProjectileSystem {
           if (it.vz < 34) { it.vz = 0; it.rest = true; }
         }
       } else {
-        // A terra continua a rotolare finché non si ferma: una granata che si pianta
-        // di colpo dove l'hai lanciata non si legge come una granata.
+        // On the ground it keeps rolling until it stops: a grenade that stops dead
+        // where you threw it doesn't read as a grenade.
         const k = 1 - ROLL * dt;
         it.vx *= k;
         it.vy *= k;
@@ -184,15 +184,15 @@ export class ProjectileSystem {
   }
 
   /**
-   * Spostamento con rimbalzo sui solidi. Sotto i 14 px di quota contano anche i
-   * solidi `vehicleOnly` (transenne, gradini); sopra ci si passa sopra — lanciare
-   * la molotov oltre il posto di blocco deve funzionare.
+   * Movement with bouncing off solids. Below 14 px of altitude `vehicleOnly` solids
+   * (barriers, steps) count too; above that it passes over them — throwing
+   * the molotov over the roadblock must work.
    */
   bounceOnSolids(it, nx, ny, game) {
     it.x = nx;
     it.y = ny;
-    // `game.area()` è la città o la pianta del piano: una granata rimbalza sui muri
-    // di un negozio esattamente come su quelli di un palazzo.
+    // `game.area()` is the city or the floor plan: a grenade bounces off the walls
+    // of a shop exactly as off those of a building.
     const area = game.area();
     const solids = area.grid.queryRect(it.x - 20, it.y - 20, 40, 40, this._q);
     for (const s of solids) {
@@ -206,7 +206,7 @@ export class ProjectileSystem {
         it.vx -= push.nx * vn * 1.42;
         it.vy -= push.ny * vn * 1.42;
         it.spin = (Math.random() - 0.5) * 12;
-        // Una molotov contro un muro si rompe lì, non rimbalza.
+        // A molotov against a wall breaks there, it doesn't bounce.
         if (!it.spec.fuse) { it.z = 0; }
       }
     }
@@ -219,8 +219,8 @@ export class ProjectileSystem {
       this.addFire(game, it.x, it.y, it.spec, it.owner);
       game.fx.addExplosion(it.x, it.y);
       game.camera.addShake(4);
-      // La molotov non esplode: si spacca. Il vetro prima della vampata è tutta
-      // la differenza fra le due, e a schermo non si vede.
+      // The molotov doesn't explode: it shatters. The glass before the flash is all
+      // the difference between the two, and on screen it can't be seen.
       game.audio?.firebomb(it.x, it.y);
     } else {
       explode(game, it.x, it.y, it.spec, it.owner);
@@ -232,8 +232,8 @@ export class ProjectileSystem {
     for (let i = this.mines.length - 1; i >= 0; i--) {
       const m = this.mines[i];
       m.t += dt;
-      // Armata quando chi l'ha posata si è tolto di mezzo: piazzarne una ai propri
-      // piedi e saltare in aria non è una meccanica, è un incidente.
+      // Armed once whoever laid it has got out of the way: placing one at your own
+      // feet and blowing yourself up isn't a mechanic, it's an accident.
       if (!m.armed && (m.t > 1.2 && dist(m.x, m.y, pl.x, pl.y) > 62)) m.armed = true;
       if (m.t > 150) { this.mines.splice(i, 1); continue; }
       if (!m.armed) continue;
@@ -258,13 +258,13 @@ export class ProjectileSystem {
 
   updateFires(dt, game) {
     const pl = game.player;
-    // Dentro un edificio non piove: una pozza in un 노래방 non la spegne il
-    // temporale che c'è fuori.
+    // It doesn't rain inside a building: a pool in a 노래방 isn't put out by the
+    // storm outside.
     const rain = game.indoors ? 0 : game.dayCycle.rain;
-    // Con l'incendio propagato le pozze sono venti, non una: a 26 particelle al
-    // secondo ciascuna si occupano da sole 346 dei 420 posti di `fx`, e la prima
-    // esplosione butta fuori traccianti e sangue. Non è il frame rate (misurato:
-    // uguale), è il tetto condiviso. Sotto le dieci pozze non cambia niente.
+    // With the fire spread there are twenty pools, not one: at 26 particles a
+    // second each they alone take 346 of `fx`'s 420 slots, and the first
+    // explosion pushes out tracers and blood. It isn't the frame rate (measured:
+    // the same), it's the shared cap. Below ten pools nothing changes.
     const flame = 26 * Math.min(1, 10 / Math.max(1, this.fires.length));
     for (let i = this.fires.length - 1; i >= 0; i--) {
       const f = this.fires[i];
@@ -277,11 +277,11 @@ export class ProjectileSystem {
         this.trySpread(f, game, rain);
       }
 
-      // Sotto l'acqua la pozza fuma: è il segno che si sta spegnendo, e senza
-      // sembrerebbe solo che il fuoco duri di meno per magia.
+      // Under the water the pool smokes: it's the sign that it's going out, and without it
+      // it would just look as if the fire lasted less by magic.
       if (rain > RAIN_STOP && Math.random() < dt * 7) game.fx.addSmoke(f.x, f.y, 1, 1.1);
 
-      // Fiamme: poche particelle per pozza, ma continue.
+      // Flames: few particles per pool, but continuous.
       if (Math.random() < dt * flame) {
         const a = Math.random() * 6.283;
         const rr = Math.sqrt(Math.random()) * f.r * 0.85;
@@ -310,10 +310,10 @@ export class ProjectileSystem {
       for (const v of game.vehicleGrid.queryCircle(f.x, f.y, f.r + 30, this._q)) {
         if (v.dead || dist(v.x, v.y, f.x, f.y) > f.r + 24) continue;
         game.damageVehicle(v, bite * 0.85, v.x, v.y, f.owner);
-        // Un'auto che sta bruciando accende l'asfalto sotto di sé: è così che il
-        // fuoco attraversa una fila di macchine in sosta invece di fermarsi al
-        // primo paraurti. Solo quando la carrozzeria è mezza andata, o basterebbe
-        // sfiorare un furgone per raddoppiare l'incendio.
+        // A burning car sets the tarmac under it alight: that's how
+        // fire crosses a row of parked cars instead of stopping at the
+        // first bumper. Only when the bodywork is half gone, or merely brushing
+        // a van would double the fire.
         if (!v.dead && rain <= RAIN_STOP && v.hp < (VEHICLE_TYPES[v.kind].hp || 120) * 0.45
           && Math.random() < 0.5 && this.canBurn(game, v.x, v.y, f.r * SPREAD_R)) {
           this.ignite(v.x, v.y, f.r * SPREAD_R, f.maxLife * SPREAD_LIFE, f.dps * 0.85, f.owner, f.gen + 1);
@@ -328,15 +328,15 @@ export class ProjectileSystem {
   }
 
   /**
-   * Una pozza ne accende un'altra accanto. I freni sono tre e servono tutti e
-   * tre: il tetto sul totale, la figlia più debole della madre (il fuoco si
-   * esaurisce da solo, non solo quando sbatte contro il tetto) e la distanza
-   * minima fra due pozze — senza quest'ultima il fuoco si accatasta dov'è invece
-   * di camminare, e venti pozze sovrapposte sono una pozza sola che fa 20× danno.
+   * One pool lights another next to it. There are three brakes and all three
+   * are needed: the cap on the total, the child weaker than its mother (the fire
+   * burns itself out, not only when it hits the cap) and the minimum distance
+   * between two pools — without the last one the fire piles up where it is instead
+   * of walking, and twenty overlapping pools are a single pool doing 20× damage.
    */
   trySpread(f, game, rain) {
     if (rain > RAIN_STOP || this.fires.length >= MAX_FIRES) return;
-    // Una pozza al lumicino non attacca più niente.
+    // A pool on its last flicker doesn't catch anything any more.
     if (f.life < f.maxLife * 0.4 || f.r < 24) return;
     const life = f.maxLife * SPREAD_LIFE;
     if (life < 1.8) return;
@@ -351,9 +351,9 @@ export class ProjectileSystem {
   }
 
   /**
-   * Dove il fuoco può attaccare: non sull'acqua, non dentro un muro, non addosso
-   * a una pozza che c'è già. Vale identico dentro un edificio — `game.area()` è
-   * la pianta del piano, e un tramezzo ferma le fiamme come una facciata.
+   * Where fire can catch: not on water, not inside a wall, not on top of
+   * a pool already there. It works identically inside a building — `game.area()` is
+   * the floor plan, and a partition stops the flames like a façade.
    */
   canBurn(game, x, y, r) {
     const area = game.area();
@@ -372,8 +372,8 @@ export class ProjectileSystem {
 }
 
 /**
- * Onda d'urto. Il danno cala linearmente col raggio e vale per pedoni, giocatore e
- * veicoli: un'auto presa in pieno salta a sua volta, e le catene nascono da sole.
+ * Shock wave. Damage drops linearly with radius and applies to pedestrians, player and
+ * vehicles: a car caught full on blows up in turn, and the chains arise by themselves.
  */
 export function explode(game, x, y, spec, source = null) {
   const r = spec.blast ? spec.blast.r : 120;
@@ -402,7 +402,7 @@ export function explode(game, x, y, spec, source = null) {
     if (d > r + 30) continue;
     const f = 1 - d / (r + 30);
     v.awake = true;
-    // Spinta sull'auto: una berlina investita dall'onda si sposta davvero.
+    // Push on the car: a saloon hit by the wave really moves.
     const l = d || 1;
     v.vx += ((v.x - x) / l) * 210 * f;
     v.vy += ((v.y - y) / l) * 210 * f;
@@ -413,7 +413,7 @@ export function explode(game, x, y, spec, source = null) {
   if (!pl.dying && pd < r) {
     const f = 1 - pd / r;
     const l = pd || 1;
-    // Chiuso in macchina si incassa meno: la lamiera qualcosa la ferma.
+    // Shut in a car you take less: the bodywork stops something.
     game.damagePlayer(dmg * f * (pl.onFoot ? 1 : 0.45), (pl.x - x) / l, (pl.y - y) / l, source);
   }
 

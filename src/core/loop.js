@@ -1,6 +1,6 @@
-// Game loop a passo fisso (60 Hz logici) con render libero.
+// Fixed-step game loop (60 logical Hz) with free rendering.
 const STEP = 1 / 60;
-const MAX_STEPS = 5; // evita la "spirale della morte" dopo un freeze/tab in background
+const MAX_STEPS = 5; // avoids the "spiral of death" after a freeze/background tab
 
 export class Loop {
   constructor(update, render) {

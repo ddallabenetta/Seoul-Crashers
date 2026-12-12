@@ -1,61 +1,61 @@
-// L'impianto delle missioni: fasi, blip, ripresa.
+// The mission framework: phases, blips, resuming.
 //
-// Questo file **non sa niente della campagna**, come `ui/cutscene.js` non sa niente
-// di «12년»: riceve delle definizioni e le fa girare. Quello che sa la trama sta
-// tutto sotto `src/story/`, ed è l'unico posto in cui deve stare (§3).
+// This file **knows nothing about the campaign**, just as `ui/cutscene.js` knows nothing
+// about “12년”: it receives definitions and runs them. What the plot knows lives
+// entirely under `src/story/`, and that's the only place it belongs (§3).
 //
-// Tre decisioni prese con l'utente (`docs/storia/08-domande-aperte.md`) sono
-// cablate qui e non nelle missioni, perché valgono per tutte e dodici:
+// Three decisions taken with the user (`docs/storia/08-domande-aperte.md`) are
+// wired in here and not in the missions, because they hold for all twelve:
 //
-//   · **un blip solo**, sulla missione in corso — non un elenco di commissioni
-//     sulla mappa. Il marcatore ha sempre lo stesso id, quindi `setMarker` lo
-//     *sposta* invece di accumularne (§5.27);
-//   · **il fallimento riparte dall'ultima fase**, non dalla missione. Morire o
-//     farsi arrestare rientra nella fase corrente, con i suoi blip e i suoi punti
-//     rimessi come li aveva trovati;
-//   · **le cutscene non si rivedono mai due volte.** Chi riprende una fase non si
-//     ribecca i pannelli, e chi ricarica nemmeno: `seen` sta nel salvataggio.
+//   · **a single blip**, on the mission in progress — not a list of errands
+//     on the map. The marker always has the same id, so `setMarker`
+//     *moves* it instead of piling them up (§5.27);
+//   · **failure restarts from the last phase**, not from the mission. Dying or
+//     getting arrested re-enters the current phase, with its blips and its points
+//     put back as it had found them;
+//   · **cutscenes are never seen twice.** Whoever resumes a phase doesn't
+//     get the panels again, and neither does whoever reloads: `seen` is in the save.
 //
-// **Una fase è una funzione che apparecchia, non un ciclo che controlla.** `enter`
-// mette blip, punti e iscrizioni al bus; da lì in poi la fase dorme finché non
-// succede il fatto che aspettava. `tick` esiste per le poche condizioni che un
-// evento non sa dire (essere arrivati in un posto), e per quelle sole.
+// **A phase is a function that sets the table, not a loop that checks.** `enter`
+// puts down blips, points and bus subscriptions; from then on the phase sleeps until
+// the fact it was waiting for happens. `tick` exists for the few conditions an
+// event can't express (having arrived somewhere), and for those alone.
 //
-// **Tutto quello che una fase apparecchia viene smontato da solo.** `ctx.on` e
-// `ctx.point` si disfano al cambio di fase: senza, una missione ripresa tre volte
-// lascerebbe tre iscritti sullo stesso evento e il terzo pegno si raccoglierebbe
-// da sé.
+// **Everything a phase sets up is taken down by itself.** `ctx.on` and
+// `ctx.point` are undone on the phase change: without that, a mission resumed three times
+// would leave three subscribers on the same event and the third pledge would collect
+// itself.
 import { dist } from './math.js';
 
-/** L'id del blip. Uno solo, ed è il punto: la decisione è «una missione per volta». */
+/** The blip's id. Only one, and that's the point: the decision is “one mission at a time”. */
 export const MARKER = 'mission';
 
-// Quanto vicino bisogna stare a un punto perché il suggerimento compaia. È largo
-// come la porta di un negozio (`DOOR_REACH` in `shops.js`) per la stessa ragione:
-// più stretto e si gira attorno all'obiettivo senza trovarlo.
+// How close you need to be to a point for the hint to appear. It's as wide
+// as a shop door (`DOOR_REACH` in `shops.js`) for the same reason:
+// any narrower and you circle the target without finding it.
 const POINT_REACH = 58;
 
 export class MissionSystem {
   constructor() {
     this.defs = new Map();
-    /** La missione in corso, o `null`. Ce n'è **una**: il blip è uno. */
+    /** The mission in progress, or `null`. There's **one**: the blip is one. */
     this.active = null;
     this.phase = 0;
-    /** Il taccuino della missione in corso: quello che le fasi si dicono fra loro. */
+    /** The notebook of the mission in progress: what the phases tell each other. */
     this.state = {};
-    this.done = new Set();       // missioni finite
-    this.seen = new Set();       // sequenze di pannelli già viste
-    this.flags = new Set();      // fatti della storia che sopravvivono alla missione
-    this.subs = [];              // disiscrizioni della fase corrente
-    this.points = [];            // punti interattivi della fase corrente
-    this.actions = [];           // quelli a portata, ricostruiti ogni frame per l'HUD
-    this.hint = null;            // la riga che l'HUD mostra sotto il titolo
-    // I punti che non sono di nessuna fase: le «visite che cambiano» (Jo dopo M6) sono
-    // lì in ogni momento, con una missione in corso o senza. Non si smontano al cambio
-    // di fase e `when` dice quando valgono.
+    this.done = new Set();       // finished missions
+    this.seen = new Set();       // panel sequences already seen
+    this.flags = new Set();      // story facts that outlive the mission
+    this.subs = [];              // unsubscribers of the current phase
+    this.points = [];            // interactive points of the current phase
+    this.actions = [];           // those within reach, rebuilt every frame for the HUD
+    this.hint = null;            // the line the HUD shows below the title
+    // Points that belong to no phase: the “visits that change” (Jo after M6) are
+    // there at any moment, with or without a mission in progress. They aren't taken down on a phase
+    // change, and `when` says when they apply.
     this.fixed = [];
-    // Chi deve rifare qualcosa dopo un caricamento (definire un personaggio che una
-    // missione finita aveva messo in piedi): `prepare` gira solo per la missione in corso.
+    // Whoever has to redo something after a load (defining a character that a
+    // finished mission had set up): `prepare` runs only for the mission in progress.
     this.restoreHooks = [];
   }
 
@@ -64,7 +64,7 @@ export class MissionSystem {
     return def;
   }
 
-  /** Un punto interattivo fuori dalle fasi. Restituisce la funzione che lo toglie. */
+  /** An interactive point outside the phases. Returns the function that removes it. */
   standing(p) {
     this.fixed.push(p);
     return () => {
@@ -73,21 +73,21 @@ export class MissionSystem {
     };
   }
 
-  /** `fn(game)` gira dopo ogni `restore`, a `done` già riempito. */
+  /** `fn(game)` runs after every `restore`, with `done` already filled. */
   afterRestore(fn) {
     this.restoreHooks.push(fn);
   }
 
   /**
-   * Le due sconfitte del gioco rientrano nella fase corrente. Ci si iscrive a
-   * `respawn` e `busted` invece che a `playerDeath` perché quando arrivano il
-   * giocatore è **già stato spostato**: rientrare prima vorrebbe dire apparecchiare
-   * la fase attorno a un cadavere.
+   * The game's two defeats re-enter the current phase. It subscribes to
+   * `respawn` and `busted` instead of `playerDeath` because when they arrive the
+   * player **has already been moved**: re-entering earlier would mean setting up
+   * the phase around a corpse.
    */
   attach(game) {
     game.on('respawn', () => this.replay(game));
-    // Di norma un arresto rimette nella fase. **Una fase che lo chiede** (M7: farsi
-    // arrestare *è* l'obiettivo) lo prende lei: `busted(ctx)` decide se passare avanti.
+    // As a rule an arrest puts you back into the phase. **A phase that asks for it** (M7: getting
+    // arrested *is* the objective) takes it itself: `busted(ctx)` decides whether to move on.
     game.on('busted', () => {
       const ph = this.phaseDef;
       if (this.active && ph?.busted) ph.busted(this.context(game));
@@ -107,7 +107,7 @@ export class MissionSystem {
   flag(name) { return this.flags.has(name); }
   setFlag(name, on = true) { if (on) this.flags.add(name); else this.flags.delete(name); }
 
-  // --- ciclo di vita ------------------------------------------------------------
+  // --- life cycle ---------------------------------------------------------------
 
   start(id, game, phase = 0) {
     const def = this.defs.get(id);
@@ -122,8 +122,8 @@ export class MissionSystem {
   }
 
   /**
-   * Fase successiva. Non si chiama da `enter` (si apparecchierebbe una fase per
-   * smontarla nello stesso frame): una fase finisce da un evento o da `tick`.
+   * Next phase. It isn't called from `enter` (a phase would be set up only to be
+   * taken down in the same frame): a phase ends from an event or from `tick`.
    */
   advance(game) {
     if (!this.active) return;
@@ -134,9 +134,9 @@ export class MissionSystem {
   }
 
   /**
-   * Salta a una fase **per id**, tornando indietro o andando avanti. Serve a chi ha un
-   * fallimento che non è «riprova da qui» (M6: l'archivio chiuso fino a domani, M7: il fermo
-   * è chiuso per stanotte). Come `advance` non si chiama da `enter`.
+   * Jumps to a phase **by id**, going back or forward. It's for whoever has a
+   * failure that isn't “try again from here” (M6: the archive closed until tomorrow, M7: the pound
+   * is closed for tonight). Like `advance`, it isn't called from `enter`.
    */
   goto(game, id) {
     if (!this.active) return false;
@@ -148,7 +148,7 @@ export class MissionSystem {
     return true;
   }
 
-  /** Ripresa dall'ultima fase: si rientra dov'eri, non da capo. */
+  /** Resuming from the last phase: you re-enter where you were, not from scratch. */
   replay(game) {
     if (!this.active) return;
     this.leavePhase(game);
@@ -168,7 +168,7 @@ export class MissionSystem {
     game.emit('missionDone', id);
   }
 
-  /** La missione si interrompe e non è finita: serve solo a `newGame` e ai test. */
+  /** The mission is interrupted and not finished: only `newGame` and the tests need it. */
   abandon(game) {
     if (!this.active) return;
     this.leavePhase(game);
@@ -179,12 +179,12 @@ export class MissionSystem {
   }
 
   /**
-   * L'evento si manda **prima** di apparecchiare, e non è un dettaglio: una fase
-   * di soli pannelli già visti si chiude dentro il proprio `enter` (i pannelli non
-   * si rivedono, quindi `onDone` è immediato), e la fase dopo entra annidata in
-   * questa. Mandando l'evento dopo, quello della fase vecchia arriverebbe **in
-   * coda** a quello della nuova — cioè nell'ordine sbagliato. Succede a ogni
-   * caricamento che riprende su una chiusura già vista.
+   * The event is sent **before** setting up, and it isn't a detail: a phase
+   * made only of already-seen panels closes inside its own `enter` (panels aren't
+   * seen again, so `onDone` is immediate), and the next phase enters nested inside
+   * this one. Sending the event afterwards, the old phase's would arrive **after**
+   * the new one's — that is, in the wrong order. It happens on every
+   * load that resumes on an already-seen ending.
    */
   enterPhase(game) {
     const ph = this.phaseDef;
@@ -204,21 +204,21 @@ export class MissionSystem {
     this.hint = null;
   }
 
-  // --- il contesto passato alle fasi ---------------------------------------------
+  // --- the context passed to phases ---------------------------------------------
 
   /**
-   * Quello che una fase può fare. Si ricostruisce a ogni chiamata ed è una manciata
-   * di chiusure: costa niente, e in cambio una fase non tiene mai un riferimento a
-   * questo oggetto più a lungo della chiamata in cui l'ha ricevuto — che è quello
-   * che impedisce a una fase morta di spostare il blip di quella dopo.
+   * What a phase can do. It's rebuilt on every call and is a handful
+   * of closures: it costs nothing, and in return a phase never holds a reference to
+   * this object longer than the call in which it received it — which is what
+   * stops a dead phase from moving the next one's blip.
    */
   context(game) {
     return {
       game,
       state: this.state,
-      /** Iscrizione al bus che si disfa al cambio di fase. */
+      /** Bus subscription that is undone on the phase change. */
       on: (name, fn) => { this.subs.push(game.on(name, fn)); },
-      /** Il blip. Uno, e si sposta. */
+      /** The blip. One, and it moves. */
       mark: (x, y, opts = {}) => game.setMarker(MARKER, x, y, { color: '#ffd23f', ...opts }),
       unmark: () => game.clearMarker(MARKER),
       point: (p) => { this.points.push(p); return p; },
@@ -228,34 +228,34 @@ export class MissionSystem {
       },
       toast: (text, seconds = 3.4) => game.hud.toast(text, seconds),
       /**
-       * Una battuta sulla `91.45` (§5.32). **Non è un toast con un'altra faccia**:
-       * la sente solo chi ha la radio accesa sulla frequenza di 까치, e se non
-       * l'ha accesa non la sente nessuno. Una fase che ne dipende va scritta in
-       * modo da chiudersi lo stesso — Kkachi commenta, non comanda.
+       * A line on `91.45` (§5.32). **It isn't a toast with another face**:
+       * only whoever has the radio on at 까치's frequency hears it, and if they haven't
+       * switched it on nobody hears it. A phase that depends on one must be written
+       * so that it closes anyway — Kkachi comments, they don't command.
        */
       radio: (lines, opts) => game.kkachi.say(game, lines, opts),
-      /** La riga dell'HUD sotto il titolo della missione. */
+      /** The HUD line below the mission title. */
       say: (text) => { this.hint = text; },
-      /** Un dialogo in strada: mondo fermo, e si avanza a mano. */
+      /** A street dialogue: world paused, advanced by hand. */
       talk: (lines, onDone = null) => game.dialogue.play(game, lines, onDone),
-      /** Pannelli. Se sono già stati visti non si rivedono, e si tira dritto. */
+      /** Panels. If they've already been seen they aren't seen again, and we carry straight on. */
       panels: (id, seq, onDone = null) => {
         if (this.seen.has(id)) { if (onDone) onDone(game, true); return; }
         this.seen.add(id);
         game.cutscene.play(game, seq, id, onDone);
       },
       /**
-       * L'appuntamento. Il copione fa cominciare M3 alle `03:20` e M6 alle
-       * `14:00`, e la decisione presa con l'utente è che **il blip porta dove si
-       * aspetta, non dove si comincia** (`08-domande-aperte.md`, 3): l'ora la
-       * dice il pannello, e chi arriva con dodici ore di anticipo deve poterle
-       * passare senza guardare l'orologio girare per dodici minuti veri.
+       * The appointment. The script starts M3 at `03:20` and M6 at
+       * `14:00`, and the decision taken with the user is that **the blip leads where you
+       * wait, not where you start** (`08-domande-aperte.md`, 3): the panel
+       * gives the time, and whoever arrives twelve hours early must be able to let them
+       * pass without watching the clock turn for twelve real minutes.
        *
-       * L'orologio si fa **girare**, non si sposta (`dayCycle.advance`): il meteo
-       * è una catena di Markov, e aspettare l'alba sotto lo stesso temporale di
-       * mezzanotte vorrebbe dire che il tempo non è passato. La tendina nera è
-       * quella del futon, ed è la stessa apposta — è già il modo in cui questo
-       * gioco dice «sono passate delle ore».
+       * The clock is **run forward**, not moved (`dayCycle.advance`): the weather
+       * is a Markov chain, and waiting for dawn under the same storm as at
+       * midnight would mean that no time had passed. The black curtain is
+       * the futon's, and it's deliberately the same — it's already the way this
+       * game says “some hours have passed”.
        */
       waitUntil: (hour) => {
         const dc = game.dayCycle;
@@ -274,10 +274,10 @@ export class MissionSystem {
   }
 
   /**
-   * Pannelli fuori da una missione, giocati **una volta sola in tutta la partita**.
-   * Serve al filo del 병원, che non è una missione e non ha fasi: si accumula per
-   * conto suo e ogni tanto ha una tavola da mostrare. `seen` è lo stesso elenco di
-   * quello delle missioni, e sta nel salvataggio per la stessa ragione.
+   * Panels outside a mission, played **only once in the whole game**.
+   * It's for the 병원 thread, which isn't a mission and has no phases: it builds up on
+   * its own and now and then has a board to show. `seen` is the same list as
+   * the missions', and it's in the save for the same reason.
    */
   playOnce(game, id, seq, onDone = null) {
     if (this.seen.has(id)) return false;
@@ -290,22 +290,22 @@ export class MissionSystem {
 
   update(dt, game) {
     this.actions.length = 0;
-    // Un punto fisso può avere da fare anche quando nessuno lo preme (chi se ne va dalla sala
-    // d'attesa di Busan, `story/terminale.js`): non ha fasi, e non ha altro posto dove farlo.
+    // A fixed point may have something to do even when nobody presses it (whoever leaves the Busan
+    // waiting room, `story/terminale.js`): it has no phases, and no other place to do it.
     for (const p of this.fixed) if (p.tick) p.tick(dt, game);
     if (!this.active) { this.collectActions(game); return; }
     const ph = this.phaseDef;
     const ctx = this.context(game);
     if (ph?.tick) ph.tick(dt, ctx);
-    // `tick` può aver chiuso la fase: i punti di quella vecchia non sono più suoi.
+    // `tick` may have closed the phase: the old one's points are no longer its own.
     if (this.phaseDef !== ph) return;
     this.collectActions(game);
   }
 
   /**
-   * I punti a portata di mano. La lista finisce nell'HUD insieme a quella dei
-   * negozi (`hud.drawHints`), e i tasti si leggono qui: `shops` non deve sapere
-   * che esiste una campagna.
+   * The points within reach. The list ends up in the HUD together with the
+   * shops' one (`hud.drawHints`), and the keys are read here: `shops` mustn't know
+   * that a campaign exists.
    */
   collectActions(game) {
     const pl = game.player;
@@ -327,10 +327,10 @@ export class MissionSystem {
   }
 
   /**
-   * Un punto vale solo dove è stato messo. Le coordinate di una pianta sono piccole
-   * (200-470) e in città cadono tutte nell'angolo nord-ovest della mappa: senza
-   * questo controllo un punto d'interno si raccoglierebbe da un cortile di Hongdae
-   * (è la trappola di §3, pagata da `wanted.add` e da `police.focus`).
+   * A point counts only where it was placed. A floor plan's coordinates are small
+   * (200-470) and in the city they all fall in the north-west corner of the map: without
+   * this check an interior point would be collected from a yard in Hongdae
+   * (it's the trap of §3, paid for by `wanted.add` and by `police.focus`).
    */
   pointHere(p, game) {
     if (p.shop === undefined) return !game.indoors;
@@ -338,13 +338,13 @@ export class MissionSystem {
     return !!it && it.shop.id === p.shop && it.cur === (p.level || 0);
   }
 
-  // --- salvataggio -----------------------------------------------------------------
+  // --- saving ----------------------------------------------------------------------
 
   /**
-   * Nel salvataggio va **la posizione nella storia**, non la storia: la missione in
-   * corso, a che fase è, il suo taccuino, e le tre liste che non devono ripetersi.
-   * Sono poche centinaia di byte, e sono l'unica cosa che una partita ha davvero
-   * cambiato di tutta la campagna.
+   * The save holds **the position in the story**, not the story: the mission in
+   * progress, which phase it's at, its notebook, and the three lists that mustn't repeat.
+   * It's a few hundred bytes, and it's the only thing a game has really
+   * changed in the whole campaign.
    */
   snapshot() {
     return {
@@ -358,9 +358,9 @@ export class MissionSystem {
   }
 
   /**
-   * Il ripristino **rientra nella fase**, non la salta: `enterPhase` rimette blip e
-   * punti, e i pannelli che quella fase avrebbe giocato sono già in `seen`. È lo
-   * stesso percorso della ripresa dopo una morte, ed è voluto che sia lo stesso.
+   * Restoring **re-enters the phase**, it doesn't skip it: `enterPhase` puts back blips and
+   * points, and the panels that phase would have played are already in `seen`. It's the
+   * same path as resuming after a death, and it's meant to be the same.
    */
   restore(data, game) {
     this.hardReset(game);
@@ -378,7 +378,7 @@ export class MissionSystem {
     this.enterPhase(game);
   }
 
-  /** Partita nuova: nessuna missione, nessun pannello visto, nessun blip. */
+  /** New game: no mission, no panel seen, no blip. */
   reset(game) {
     this.hardReset(game);
   }
@@ -400,12 +400,12 @@ export class MissionSystem {
 }
 
 /**
- * Una fase che è solo dei pannelli. Ne servono tante — un'apertura e una chiusura
- * per missione — e scritte a mano sarebbero sei righe identiche ogni volta.
+ * A phase that is only panels. Many are needed — an opening and a closing
+ * per mission — and written by hand they would be six identical lines every time.
  *
- * Il `next()` sta nel `onDone` della cutscene e non subito dopo: chi avanzasse
- * qui smonterebbe la fase mentre i pannelli sono ancora a schermo, e con lei le
- * iscrizioni della fase successiva, che verrebbe apparecchiata due volte.
+ * The `next()` sits in the cutscene's `onDone` and not right after: whoever advanced
+ * here would take the phase down while the panels are still on screen, and with it the
+ * subscriptions of the next phase, which would be set up twice.
  */
 export function panelPhase(id, seq, opts = {}) {
   return {

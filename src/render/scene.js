@@ -1,7 +1,7 @@
-// Renderer principale. Ogni volume viene estruso verso l'esterno dello schermo in
-// base alla sua altezza: è questo a dare la profondità "diorama" tipo GTA2/CTW.
-// Tutti gli oggetti alti vengono ordinati per distanza radiale dal centro camera
-// (painter's algorithm radiale) e disegnati dal più lontano al più vicino.
+// Main renderer. Each volume is extruded away from the screen centre according
+// to its height: that's what gives the “diorama” depth in the style of GTA2/CTW.
+// All tall objects are sorted by radial distance from the camera centre
+// (radial painter's algorithm) and drawn from the farthest to the nearest.
 import { PROJ, SUN } from './camera.js';
 import {
   facadeTexture, facadeLights, facadeGradient, bucketCols, bucketRows, signSprite, mix, FTW, FTH,
@@ -20,15 +20,15 @@ import { BUSINESSES as SHOP_BIZ } from '../world/interiors.js';
 import { assetFor, flatDetail } from './assets.js';
 import { drawLandmark, landmarkShadow, drawHanokRoof } from './landmarks.js';
 
-// Condizionatori e serbatoi sui tetti: se l'arredo ha il PNG, lo stesso sprite
-// della strada; altrimenti restano i rettangoli disegnati in `drawBuilding`.
+// Air conditioners and tanks on the roofs: if the furniture has its PNG, the same sprite
+// as in the street; otherwise the rectangles drawn in `drawBuilding` remain.
 const roofAssets = new Map();
 function roofAsset(type) {
   if (!roofAssets.has(type)) roofAssets.set(type, !!assetFor(`prop:${type}:`));
   return roofAssets.get(type);
 }
 
-// Trama dei tetti (R4b), già convertita in strato piatto: vedi `flatDetail`.
+// Roof texture (R4b), already converted to a flat layer: see `flatDetail`.
 let roofPat;
 function roofPattern(ctx) {
   if (roofPat === undefined) {
@@ -40,19 +40,19 @@ function roofPattern(ctx) {
 
 const POLE_PROPS = new Set(['lamp', 'crane']);
 
-// Il vettore d'ombra di `daycycle` è espresso in unità del `SUN` di riferimento:
-// questa costante lo riporta in pixel di mondo, e a mezzogiorno restituisce
-// esattamente le ombre che il gioco aveva prima del ciclo giorno-notte.
+// `daycycle`'s shadow vector is expressed in units of the reference `SUN`:
+// this constant brings it back to world pixels, and at noon it returns
+// exactly the shadows the game had before the day-night cycle.
 const SHADOW_K = 0.84;
-// L'ombra di un volume è un poligono cachato per edificio: se il sole si
-// muovesse con continuità servirebbe un hull per palazzo per frame. La
-// direzione viene quindi arrotondata a una griglia, e le ombre si rifanno solo
-// quando scatta la tacca — ogni 30-50 secondi reali, cioè mai durante un
-// inseguimento.
+// A volume's shadow is a polygon cached per building: if the sun
+// moved continuously it would take one hull per building per frame. The
+// direction is therefore rounded to a grid, and the shadows are redone only
+// when the notch clicks — every 30-50 real seconds, that is never during a
+// chase.
 const SUN_STEP = 0.055;
 
-// Gocce disegnate sotto il temporale più fitto. Sono tratti di linea in un
-// unico path: 340 tratti costano meno di un decimo di millisecondo.
+// Drops drawn under the heaviest storm. They're line segments in a
+// single path: 340 segments cost less than a tenth of a millisecond.
 const RAIN_DROPS = 340;
 
 function hash1(i) {
@@ -62,9 +62,9 @@ function hash1(i) {
 }
 
 /**
- * Altezza di proiezione di un volume: altezza propria più la quota del terreno.
- * È così che si legge il dislivello — un palazzo su una collina "si apre" di più —
- * senza deformare il terreno, che resta disegnato in pianta.
+ * A volume's projection height: its own height plus the ground's elevation.
+ * That's how the difference in level reads — a building on a hill “opens up” more —
+ * without distorting the ground, which stays drawn in plan.
  */
 function projHeight(b) {
   return b.h3d + (b.elev || 0);
@@ -94,7 +94,7 @@ export class Scene {
     this.city = city;
     this.ground = new GroundRenderer(city);
     this.list = [];
-    this._pool = [];   // voci `{t,o,d}` riusate fra un frame e l'altro (§5.45)
+    this._pool = [];   // `{t,o,d}` entries reused from one frame to the next (§5.45)
     this._pn = 0;
     this._bq = [];
     this._pq = [];
@@ -105,9 +105,9 @@ export class Scene {
   }
 
   /**
-   * Il sole del momento, a scatti (vedi SUN_STEP). Restituisce già il fattore
-   * per cui moltiplicare l'altezza di un volume per ottenere lo scostamento
-   * dell'ombra.
+   * The current sun, in steps (see SUN_STEP). It already returns the factor
+   * by which to multiply a volume's height to get the
+   * shadow's offset.
    */
   sunNow(game) {
     const L = game.dayCycle.light;
@@ -120,7 +120,7 @@ export class Scene {
     return this._sun;
   }
 
-  /** Ombra statica di un volume: hull tra footprint e footprint traslato dal sole. */
+  /** A volume's static shadow: hull between the footprint and the footprint shifted by the sun. */
   buildingShadow(b, sun) {
     if (b._shadow && b._sunKey === sun.key) return b._shadow;
     const h = projHeight(b);
@@ -147,11 +147,11 @@ export class Scene {
 
     const view = cam.bounds(140);
 
-    // 1) Terreno
+    // 1) Ground
     this.ground.draw(ctx, cam);
 
-    // 2) Decalcomanie sul terreno (sangue, gomma, rottami piatti), chiodi, pozze
-    // di fuoco e mine: tutto quello che è *sull'* asfalto e non sopra.
+    // 2) Decals on the ground (blood, rubber, flat debris), spikes, pools
+    // of fire and mines: everything that is *on* the asphalt and not above it.
     if (game.fx) game.fx.drawDecals(ctx, view);
     if (game.police) this.drawSpikes(ctx, game);
     if (game.projectiles) {
@@ -159,7 +159,7 @@ export class Scene {
       this.drawMines(ctx, game, cam);
     }
 
-    // 3) Ombre proiettate: direzione, lunghezza e opacità le dà l'ora del giorno.
+    // 3) Cast shadows: direction, length and opacity are given by the time of day.
     const sun = this.sunNow(game);
     const shade = game.dayCycle.light.shadow;
     ctx.fillStyle = `rgba(0,0,0,${shade.toFixed(3)})`;
@@ -186,17 +186,17 @@ export class Scene {
       ctx.closePath();
       ctx.fill();
     }
-    // I cavalcavia (§5.53) in vista: l'ombra dell'impalcato va sotto tutto quello che sta a terra.
+    // The overpasses (§5.53) in view: the deck's shadow goes under everything on the ground.
     const ovs = overpassesIn(city.overpasses, view, this._ovq || (this._ovq = []));
     for (const ov of ovs) drawOverpassShadow(ctx, ov, sun, shade);
     this.entityShadows(ctx, game, sun, shade);
 
-    // 4) Semafori a terra, segnaletica luminosa, soglie dei negozi e piazzole
-    // delle officine: tutto quello che è dipinto *sull'* asfalto.
+    // 4) Traffic lights on the ground, lit road markings, shop thresholds and garage
+    // bays: everything painted *on* the asphalt.
     this.drawSignals(ctx, cam, game.time);
     this.drawThresholds(ctx, game, buildings);
 
-    // 5) Oggetti alti ordinati per profondità radiale
+    // 5) Tall objects sorted by radial depth
     const list = this.list;
     list.length = 0;
     this._pn = 0;
@@ -214,13 +214,13 @@ export class Scene {
     const flying = this._fq;
     flying.length = 0;
     const under = [];
-    // Chi sta sull'impalcato si disegna dopo l'impalcato, in una fila sua.
+    // Whoever is on the deck is drawn after the deck, in a queue of their own.
     const up = this._up || (this._up = []);
     up.length = 0;
     for (const v of game.vehicles) {
       if (v.x < view.x || v.x > view.x + view.w || v.y < view.y || v.y > view.y + view.h) continue;
       if (airborne(v)) { flying.push(v); continue; }
-      // Una barca sotto un ponte (§5.41) passa dietro l'impalcato, non sopra.
+      // A boat under a bridge (§5.41) passes behind the deck, not over it.
       if (city.underDeck && VEHICLE_TYPES[v.kind]?.marine && city.underDeck(v.x, v.y)) { under.push(v); continue; }
       this.entry(v.level === 1 ? up : list, 2, v, (v.x - ccx) ** 2 + (v.y - ccy) ** 2);
     }
@@ -236,9 +236,9 @@ export class Scene {
         this.entry(list, 5, it, (it.x - ccx) ** 2 + (it.y - ccy) ** 2);
       }
     }
-    // Quello che il giocatore si è lasciato dietro morendo (`core/carry.js`).
-    // Passa dalla stessa fila ordinata delle raccolte: per terra è un oggetto
-    // come gli altri, e deve sparire dietro un'auto che gli si ferma sopra.
+    // What the player left behind when dying (`core/carry.js`).
+    // It goes through the same sorted queue as the pick-ups: on the ground it's an object
+    // like the others, and must disappear behind a car that stops on top of it.
     const held = game.carry?.dropped;
     if (held && held.x > view.x && held.x < view.x + view.w && held.y > view.y && held.y < view.y + view.h) {
       this.entry(list, 6, held, (held.x - ccx) ** 2 + (held.y - ccy) ** 2);
@@ -259,7 +259,7 @@ export class Scene {
       }
     }
 
-    // Impalcati e, sopra, chi ci sta.
+    // Decks and, on top, whoever is on them.
     for (const ov of ovs) drawOverpass(ctx, ov, cam);
     if (up.length) {
       up.sort((a, b) => b.d - a.d);
@@ -279,29 +279,29 @@ export class Scene {
       }
     }
 
-    // 6) Transenne dei posti di blocco ed elicottero: stanno sopra tutto il resto
-    // (le prime sono basse ma nascono a runtime, il secondo vola a 210 px di quota).
+    // 6) Roadblock barriers and helicopter: they sit above everything else
+    // (the first are low but spawn at runtime, the second flies at 210 px altitude).
     for (const v of flying) this.drawVehicle(ctx, v, cam, game);
     if (game.police) {
       this.drawRoadblocks(ctx, game, cam);
       this.drawChopper(ctx, game, cam);
     }
-    // Esplosivi in volo: hanno una quota, quindi vanno dopo tutto quello che sta a terra.
+    // Explosives in flight: they have an altitude, so they go after everything on the ground.
     if (game.projectiles) this.drawThrown(ctx, game, cam);
 
-    // 7) Effetti sopra il mondo (proiettili, fuoco, particelle)
+    // 7) Effects above the world (bullets, fire, particles)
     if (game.fx) game.fx.draw(ctx, cam, game.time);
 
-    // 8) Luce dell'ora e meteo: un velo a schermo intero sopra il mondo già
-    // disegnato. È l'unico modo di illuminare una città fatta di tile cachati
-    // da 512 px senza rigenerarli a ogni minuto di orologio.
+    // 8) Time-of-day light and weather: a full-screen veil over the world already
+    // drawn. It's the only way to light a city made of cached 512 px tiles
+    // without regenerating them every clock minute.
     this.drawLight(ctx, game);
   }
 
   /**
-   * Aggiunge una voce alla fila ordinata per profondità. Le voci sono oggetti riusati: erano
-   * qualche centinaio di letterali nuovi a ogni frame (§5.45). La fila si riordina subito dopo
-   * e nessuno tiene una voce oltre il frame, quindi riusarle è sicuro.
+   * Adds an entry to the depth-sorted queue. Entries are reused objects: they were
+   * a few hundred new literals every frame (§5.45). The queue is re-sorted straight after
+   * and nobody holds an entry beyond the frame, so reusing them is safe.
    */
   entry(list, t, o, d) {
     const pool = this._pool;
@@ -313,9 +313,9 @@ export class Scene {
   }
 
   /**
-   * Le barche sotto un impalcato: si disegnano e poi si ridipinge il terreno ritagliato
-   * sul rettangolo del ponte, così l'impalcato (e i suoi piloni) le copre. Le auto e i
-   * pedoni sul ponte stanno nella fila ordinata, che viene dopo.
+   * Boats under a deck: they're drawn and then the ground is repainted, clipped
+   * to the bridge's rectangle, so the deck (and its pylons) covers them. Cars and
+   * pedestrians on the bridge are in the sorted queue, which comes later.
    */
   drawUnderDeck(ctx, cam, game, boats) {
     for (const v of boats) this.drawVehicle(ctx, v, cam, game);
@@ -344,18 +344,18 @@ export class Scene {
       ctx.fillStyle = `rgb(${L.amb[0] | 0},${L.amb[1] | 0},${L.amb[2] | 0})`;
       ctx.fillRect(0, 0, w, h);
     }
-    // Il velo caldo è additivo e va *dopo* la tinta: all'alba il cielo non è
-    // arancione perché toglie blu, è arancione perché aggiunge rosso.
+    // The warm veil is additive and goes *after* the tint: at dawn the sky isn't
+    // orange because it removes blue, it's orange because it adds red.
     if (L.w > 0.004) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = L.w;
       ctx.fillStyle = `rgb(${L.warm[0] | 0},${L.warm[1] | 0},${L.warm[2] | 0})`;
       ctx.fillRect(0, 0, w, h);
     }
-    // Bagnato: `overlay` scurisce l'asfalto e schiarisce quello che è già
-    // chiaro, cioè fa esattamente quello che fa l'acqua su una strada — alza il
-    // contrasto invece di abbassarlo. `soft-light` su un asfalto #34373d non
-    // morderebbe (è la stessa trappola già pagata dall'hillshade).
+    // Wet: `overlay` darkens the asphalt and lightens what's already
+    // light, that is it does exactly what water does on a road — it raises the
+    // contrast instead of lowering it. `soft-light` on #34373d asphalt wouldn't
+    // bite (it's the same trap the hillshade already paid for).
     if (dc.wet > 0.02) {
       ctx.globalCompositeOperation = 'overlay';
       ctx.globalAlpha = dc.wet * 0.26;
@@ -369,8 +369,8 @@ export class Scene {
   }
 
   /**
-   * La nebbia bassa di M9: un velo chiaro che si addensa verso i bordi e lascia limpido un cerchio
-   * attorno a chi guida (la vista corta è questo, non un grigio uniforme). Di notte è più scura.
+   * M9's low fog: a light veil that thickens towards the edges and leaves a clear circle
+   * around whoever is driving (short visibility is this, not a uniform grey). At night it's darker.
    */
   drawFog(ctx, dc, w, h) {
     const lit = 150 + Math.round(70 * (1 - Math.min(1, dc.light.k * 1.6)));
@@ -384,9 +384,9 @@ export class Scene {
   }
 
   /**
-   * Pioggia e lampi, in spazio schermo. Le gocce non sono entità: posizione e
-   * velocità si ricavano da un hash dell'indice più il tempo, quindi non
-   * esistono fra un frame e l'altro e non costano né memoria né aggiornamento.
+   * Rain and lightning, in screen space. The drops aren't entities: position and
+   * speed are derived from a hash of the index plus the time, so they don't
+   * exist from one frame to the next and cost neither memory nor updating.
    */
   drawWeather(ctx, dc, time, w, h) {
     if (dc.flash > 0.01) {
@@ -408,7 +408,7 @@ export class Scene {
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const near = 0.55 + hash1(i * 3 + 1) * 0.85;      // gocce a distanze diverse
+      const near = 0.55 + hash1(i * 3 + 1) * 0.85;      // drops at different distances
       const y = ((time * vy * near + hash1(i) * span) % span) - 190;
       const x = (hash1(i * 7 + 5) * (w + 520)) - 260 - y * slant;
       const len = (11 + 26 * dc.rain) * near;
@@ -417,8 +417,8 @@ export class Scene {
     }
     ctx.stroke();
 
-    // Schizzi: le gocce che toccano terra. Senza, la pioggia sembra passare
-    // davanti alla città invece che caderci dentro.
+    // Splashes: the drops hitting the ground. Without them, the rain seems to pass
+    // in front of the city instead of falling into it.
     ctx.strokeStyle = `rgba(214,232,252,${(0.1 + 0.14 * dc.rain).toFixed(2)})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -436,9 +436,9 @@ export class Scene {
   }
 
   entityShadows(ctx, game, sun, shade) {
-    // Un'ombra a terra non sparisce mai del tutto come quella di un palazzo: di
-    // notte resta il contatto col suolo, che è quello che tiene le figure
-    // appoggiate invece che galleggianti.
+    // A shadow on the ground never disappears completely like a building's: at
+    // night the contact with the ground remains, which is what keeps figures
+    // standing instead of floating.
     ctx.fillStyle = `rgba(0,0,0,${Math.max(0.14, shade * 0.88).toFixed(3)})`;
     const drawShadow = (x, y, rx, ry, ang, z) => {
       const ox = sun.x * z;
@@ -448,7 +448,7 @@ export class Scene {
       ctx.fill();
     };
     for (const v of game.vehicles) {
-      if (v.level === 1) continue; // l'ombra sull'impalcato la disegna il cavalcavia
+      if (v.level === 1) continue; // the shadow on the deck is drawn by the overpass
       const s = VEHICLE_TYPES[v.kind];
       drawShadow(v.x, v.y, s.len * 0.48, s.wid * 0.5, v.angle, 14 + (v.z || 0));
     }
@@ -457,9 +457,9 @@ export class Scene {
   }
 
   /**
-   * Soglie: lo zerbino luminoso davanti a ogni porta e la piazzola dell'officina.
-   * Da sopra una vetrina è indistinguibile da un muro — senza un segno a terra il
-   * giocatore non saprebbe mai che in quell'edificio si entra.
+   * Thresholds: the glowing doormat in front of every door and the garage bay.
+   * From above a shopfront is indistinguishable from a wall — without a mark on the ground the
+   * player would never know that building can be entered.
    */
   drawThresholds(ctx, game, buildings) {
     const pl = game.player;
@@ -470,10 +470,10 @@ export class Scene {
       const near = (s.x - pl.x) ** 2 + (s.y - pl.y) ** 2 < 210 * 210;
       const biz = SHOP_BIZ[s.biz[0]];
       const col = biz ? biz.pal.accent : '#ffd23f';
-      // Tre stati, non due: il locale su strada è aperto · è chiuso ma sopra c'è
-      // qualcosa di aperto (la scala è in comune, quindi si entra lo stesso) ·
-      // è tutto chiuso. La saracinesca abbassata si deve vedere da lontano
-      // quanto l'insegna accesa, o di notte si attraversa mezza Seoul per niente.
+      // Three states, not two: the street-level venue is open · it's closed but upstairs
+      // something is open (the stairs are shared, so you get in anyway) ·
+      // everything is closed. The lowered shutter must be seen from as far away
+      // as the lit sign, or at night you cross half of Seoul for nothing.
       const shops = game.shops;
       const lit = !shops.isOpen ? 1
         : shops.isOpen(s.biz[0], game) ? 1
@@ -481,8 +481,8 @@ export class Scene {
       const w = s.nx ? 15 : 34;
       const h = s.nx ? 34 : 15;
       ctx.save();
-      // Gradino scuro col filo di neon del locale: si legge come una soglia, non
-      // come una macchia di vernice.
+      // Dark step with the venue's neon thread: it reads as a threshold, not
+      // as a splash of paint.
       ctx.fillStyle = 'rgba(16,18,22,0.55)';
       ctx.fillRect(s.x - w / 2, s.y - h / 2, w, h);
       ctx.globalAlpha = (near ? 0.7 + 0.3 * Math.sin(game.time * 3.4) : 0.42) * (0.72 + lamps * 0.4) * lit;
@@ -496,7 +496,7 @@ export class Scene {
       ctx.fill();
       ctx.restore();
     }
-    // Piazzola dell'officina: strisce gialle da carrozzeria, si legge da lontano.
+    // Garage bay: yellow body-shop stripes, readable from far away.
     for (const g of this.city.garages) {
       if (g.cx < game.camera.cx - 900 || g.cx > game.camera.cx + 900) continue;
       ctx.save();
@@ -518,9 +518,9 @@ export class Scene {
     const view = cam.bounds(60);
     for (const n of city.intersections) {
       if (n.x < view.x || n.x > view.x + view.w || n.y < view.y || n.y > view.y + view.h) continue;
-      // `n.node` è il riferimento che `korea.js` aggancia a ogni incrocio: la
-      // ricerca per `vi/hi` scandiva tutti i nodi del grafo, e su tre maglie
-      // unite sono qualche migliaio per ogni lanterna in vista.
+      // `n.node` is the reference `korea.js` attaches to every junction: the
+      // search by `vi/hi` scanned every node in the graph, and over three joined
+      // grids that's a few thousand for every lantern in view.
       const node = n.node || city.graph.nodes.find((g) => g.vi === n.vi && g.hi === n.hi);
       if (!node || !node.signal) continue;
       const ph = signalAxis(node, time);
@@ -565,7 +565,7 @@ export class Scene {
     const rows = bucketRows(h3d);
     const stackVariant = b.style === 'container' ? b.variant : b.variant;
 
-    // Facciata verticale visibile (nord/sud) e orizzontale (est/ovest)
+    // Visible vertical façade (north/south) and horizontal one (east/west)
     const faces = [];
     if (oy < -0.5) faces.push({ side: 'bottom', px: b.x, py: b.y + b.h, ex: b.w, ey: 0, len: b.w });
     else if (oy > 0.5) faces.push({ side: 'top', px: b.x, py: b.y, ex: b.w, ey: 0, len: b.w });
@@ -580,9 +580,9 @@ export class Scene {
       ctx.fillStyle = facadeGradient(ctx, b.color, face.side);
       ctx.fillRect(0, 0, FTW, FTH);
       ctx.drawImage(tex, 0, 0, FTW, FTH);
-      // Finestre accese: sono l'unica cosa che distingue un palazzo di notte da
-      // una sagoma nera, e vanno in `lighter` perché una luce si somma al muro,
-      // non lo copre.
+      // Lit windows: they're the only thing that tells a building at night from
+      // a black silhouette, and they go in `lighter` because a light adds to the wall,
+      // it doesn't cover it.
       if (lamps > 0.02) {
         const lit = facadeLights(b.style, cols, rows, stackVariant);
         if (lit) {
@@ -596,9 +596,9 @@ export class Scene {
       ctx.restore();
     }
 
-    // Insegne montate sulle facciate visibili. Le dimensioni sono calcolate in
-    // pixel di mondo e poi riportate in spazio texture, altrimenti la mappatura
-    // anisotropa (64x160 su muro x altezza) le deformerebbe.
+    // Signs mounted on the visible façades. Dimensions are computed in
+    // world pixels and then brought into texture space, otherwise the
+    // anisotropic mapping (64x160 on wall x height) would distort them.
     if (b.signs.length) {
       for (const s of b.signs) {
         const face = faces.find((fc) => fc.side === s.edge);
@@ -614,8 +614,8 @@ export class Scene {
         const sx = Math.max(1, Math.min(FTW - sw - 1, FTW * s.t - sw / 2));
         const sy = FTH * (0.32 + s.h * 0.52) - sh / 2;
         ctx.drawImage(spr.canvas, sx, sy, sw, sh);
-        // Di sera l'insegna si riaccende sopra sé stessa: un neon di giorno è
-        // una targa colorata, di notte è la cosa più luminosa della strada.
+        // In the evening the sign lights up again on top of itself: a neon by day is
+        // a coloured plate, at night it's the brightest thing in the street.
         if (lamps > 0.02) {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = lamps * 0.6;
@@ -627,11 +627,11 @@ export class Scene {
       }
     }
 
-    // Portone e colonna di insegne. A Seoul un palazzo dichiara dalla strada cosa
-    // c'è a ogni piano, una targa per piano: è pittoresco *ed* è l'unico modo che
-    // ha il giocatore di sapere che dietro quella facciata ci sono quattro posti
-    // diversi. Le misure si calcolano in pixel di mondo e poi si riportano in
-    // spazio texture, come per le insegne normali.
+    // Main door and column of signs. In Seoul a building declares from the street what's
+    // on each floor, one plate per floor: it's picturesque *and* it's the only way
+    // the player has of knowing that behind that façade there are four different
+    // places. Measurements are computed in world pixels and then brought into
+    // texture space, as for the normal signs.
     if (b.shop) {
       const face = faces.find((fc) => fc.side === b.shop.edge);
       if (face) {
@@ -676,7 +676,7 @@ export class Scene {
       }
     }
 
-    // Saracinesca dell'officina: la stessa idea, ma larga come una macchina.
+    // The garage shutter: the same idea, but as wide as a car.
     if (b.garage) {
       const g = this.city.garages.find((q) => q.building === b);
       const face = g ? faces.find((fc) => fc.side === g.edge) : null;
@@ -696,15 +696,15 @@ export class Scene {
       }
     }
 
-    // Tetto
+    // Roof
     const rx = b.x + ox;
     const ry = b.y + oy;
     if (b.style === 'hanok') { drawHanokRoof(ctx, b, rx, ry); return; }
     ctx.fillStyle = b.roofColor;
     ctx.fillRect(rx, ry, b.w, b.h);
     if (b.style !== 'tower' && b.style !== 'hill' && b.style !== 'greenhouse' && !b.isBelt) {
-      // Trama ancorata al tetto e non al mondo: il tetto scorre con la
-      // parallasse, e una trama ferma ci scivolerebbe sotto.
+      // Texture anchored to the roof and not to the world: the roof moves with
+      // parallax, and a fixed texture would slide underneath it.
       const pat = roofPattern(ctx);
       if (pat) {
         ctx.save();
@@ -714,7 +714,7 @@ export class Scene {
         ctx.restore();
       }
     }
-    // Parapetto: bordo chiaro sui lati verso la luce, scuro sugli altri
+    // Parapet: light edge on the sides towards the light, dark on the others
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(rx + 1.2, ry + 1.2, b.w - 2.4, b.h - 2.4);
@@ -723,7 +723,7 @@ export class Scene {
     ctx.strokeRect(rx, ry, b.w, b.h);
 
     if (b.style === 'tower') {
-      // Corona dell'osservatorio e antenna
+      // Observatory crown and antenna
       ctx.fillStyle = '#c9ccd4';
       ctx.beginPath();
       ctx.ellipse(rx + b.w / 2, ry + b.h / 2, b.w * 0.62, b.h * 0.62, 0, 0, 6.2832);
@@ -740,7 +740,7 @@ export class Scene {
     }
     if (b.isBelt || b.style === 'hill') return;
 
-    // Dettagli di tetto: unità di condizionamento, serbatoio, ghiaia
+    // Roof details: air-conditioning units, tank, gravel
     if (b.w > 46 && b.h > 46) {
       const n = b.ac;
       for (let i = 0; i < n; i++) {
@@ -762,7 +762,7 @@ export class Scene {
       }
       if (b.water && roofAsset('tank')) {
         const r = Math.min(11, b.w * 0.12);
-        // La chiave dello sprite non contiene il raggio: lo si scala qui.
+        // The sprite key doesn't include the radius: it's scaled here.
         const spr = getPropSprite({ type: 'tank', r: 11 });
         const d = r * 2 + 6;
         ctx.drawImage(spr.canvas, rx + b.w * 0.78 - d / 2, ry + b.h * 0.75 - d / 2, d, d);
@@ -776,7 +776,7 @@ export class Scene {
         ctx.stroke();
       }
       if (b.style === 'warehouse') {
-        // Lucernari a shed
+        // Sawtooth skylights
         ctx.fillStyle = 'rgba(150,190,215,0.22)';
         for (let x = rx + 10; x < rx + b.w - 14; x += 26) {
           ctx.fillRect(x, ry + 8, 14, b.h - 16);
@@ -792,7 +792,7 @@ export class Scene {
     const spr = getPropSprite(p);
 
     if (p.type === 'lamp') {
-      // Il palo va disegnato, non stirato: lo sprite scalato deformerebbe la lampada.
+      // The pole must be drawn, not stretched: a scaled sprite would distort the lamp.
       const len = Math.max(6, Math.hypot(ox, oy));
       const ang = Math.atan2(oy, ox);
       ctx.save();
@@ -815,9 +815,9 @@ export class Scene {
       ctx.ellipse(len + 2, 0, 5.5, 3, 0, 0, 6.2832);
       ctx.fill();
       if (on > 0.02) {
-        // Sull'asfalto bagnato la pozza di luce si allunga e si intensifica: è
-        // il riflesso, ed è metà di quello che fa sembrare bagnata una strada
-        // che non ha specchi.
+        // On wet asphalt the pool of light lengthens and intensifies: it's
+        // the reflection, and it's half of what makes a road without mirrors
+        // look wet.
         ctx.globalAlpha = 0.16 * on * (1 + dc.wet * 0.5);
         ctx.fillStyle = '#ffe9b0';
         ctx.beginPath();
@@ -830,7 +830,7 @@ export class Scene {
     }
 
     if (POLE_PROPS.has(p.type)) {
-      // Gru portuale: il braccio si stende davvero lungo la proiezione
+      // Port crane: the boom really extends along the projection
       const len = Math.max(spr.w * 0.5, Math.hypot(ox, oy) * 1.2);
       const ang = Math.atan2(oy, ox);
       ctx.save();
@@ -850,8 +850,8 @@ export class Scene {
     ctx.restore();
   }
 
-  // Accesso metro: la pensilina segue il verso della strada (e si specchia perché la
-  // bocca guardi l'incrocio), il palo col pallino della linea resta sempre diritto.
+  // Metro entrance: the canopy follows the road's direction (and is mirrored so that the
+  // mouth faces the junction), the pole with the line's dot always stays upright.
   drawMetroEntrance(ctx, p, spr, cam, ox, oy) {
     const c = Math.cos(p.rot || 0), sn = Math.sin(p.rot || 0);
     ctx.save();
@@ -873,8 +873,8 @@ export class Scene {
 
   drawVehicle(ctx, v, cam, game) {
     const spec = VEHICLE_TYPES[v.kind];
-    // La quota entra nella stessa proiezione dei palazzi: è per questo che un
-    // elicottero a 300 px si vede spostato rispetto alla sua ombra.
+    // Altitude enters the same projection as the buildings: that's why a
+    // helicopter at 300 px appears displaced relative to its shadow.
     const z = 13 + (v.z || 0) + (v.lz || 0);
     const f = z / PROJ;
     const ox = (v.x - cam.cx) * f;
@@ -899,7 +899,7 @@ export class Scene {
       return;
     }
 
-    // Fari e stop
+    // Headlights and brake lights
     const nose = spec.len * 0.5;
     const tail = -spec.len * 0.5;
     const side = spec.wid * 0.3;
@@ -907,7 +907,7 @@ export class Scene {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const grad = ctx.createRadialGradient(v.x + cos * nose, v.y + sin * nose, 2, v.x + cos * nose, v.y + sin * nose, 120);
-      // Il fascio morde di più sul bagnato, come la pozza dei lampioni.
+      // The beam bites more on the wet, like the streetlights' pool.
       const beam = 0.35 * (1 + game.dayCycle.wet * 0.55);
       grad.addColorStop(0, `rgba(255,240,200,${beam.toFixed(2)})`);
       grad.addColorStop(1, 'rgba(255,240,200,0)');
@@ -932,7 +932,7 @@ export class Scene {
       }
       ctx.restore();
     }
-    // Quattro frecce dell'auto in panne (§5.51): arancio ai quattro angoli, a scatti.
+    // The broken-down car's hazard lights (§5.51): orange at the four corners, blinking.
     if (v.hazard && Math.sin(game.time * 6) > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -946,7 +946,7 @@ export class Scene {
       }
       ctx.restore();
     }
-    // Lampeggianti della polizia
+    // Police flashing lights
     if (v.siren) {
       const t = game.time * 7;
       const phase = Math.sin(t) > 0;
@@ -965,7 +965,7 @@ export class Scene {
       ctx.fill();
       ctx.restore();
     }
-    // Fumo dal motore quando è danneggiato
+    // Smoke from the engine when it's damaged
     if (v.hp < spec.hp * 0.35) {
       ctx.save();
       ctx.globalAlpha = 0.3;
@@ -982,9 +982,9 @@ export class Scene {
   }
 
   /**
-   * Pale del rotore e disco dell'elica. Non stanno nello sprite perché devono
-   * girare, ed è la rotazione l'unica cosa che dice "questo è acceso": un
-   * elicottero fermo con le pale ferme si legge come un rottame sul piazzale.
+   * Rotor blades and propeller disc. They aren't in the sprite because they have to
+   * spin, and rotation is the only thing that says “this is running”: a
+   * stationary helicopter with still blades reads as a wreck on the apron.
    */
   drawRotors(ctx, v, spec, cam, game, px, py) {
     const running = v.driver === 'player' || v.z > 0 || Math.abs(v.speed) > 4;
@@ -1010,7 +1010,7 @@ export class Scene {
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      // Rotore di coda: due trattini che girano sul piano verticale
+      // Tail rotor: two dashes spinning on the vertical plane
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-spec.len * 0.42, -Math.cos(t * 1.4) * 11);
@@ -1027,7 +1027,7 @@ export class Scene {
         ctx.stroke();
       }
     }
-    // Luce anticollisione: la stessa dell'elicottero della polizia.
+    // Anti-collision light: the same as the police helicopter's.
     ctx.fillStyle = Math.sin(game.time * 6) > 0 ? '#ff5b5b' : 'rgba(120,20,20,0.5)';
     ctx.beginPath();
     ctx.arc(-spec.len * 0.34, 0, 2.6, 0, 6.2832);
@@ -1035,7 +1035,7 @@ export class Scene {
     ctx.restore();
   }
 
-  /** Scia di poppa: due baffi di schiuma. Senza, una barca sembra scivolare su un vetro. */
+  /** Stern wake: two whiskers of foam. Without them, a boat seems to glide on glass. */
   drawWake(ctx, v, spec, game, cos, sin) {
     const sp = Math.abs(v.speed);
     if (sp < 24) return;
@@ -1065,17 +1065,17 @@ export class Scene {
   }
 
   drawPed(ctx, p, cam, game) {
-    // La sagoma si sposta di 0,7 della sua altezza (sta in piedi); l'impalcato sotto di tutta la sua.
+    // The silhouette shifts by 0.7 of its height (it's standing); the deck below by all of its own.
     const lf = (p.lz || 0) / PROJ / 0.7;
     const f = 20 / PROJ + lf;
     const ox = (p.x - cam.cx) * f;
     const oy = (p.y - cam.cy) * f;
     const frame = p.dead ? 0 : Math.floor(p.animT) % PED_FRAMES;
-    // `look: 'hero'` è l'altro Jae-min (M8): lo stesso sprite del giocatore, con la mano
-    // destra in tasca. È l'unico che porta la banda rossa nella folla.
+    // `look: 'hero'` is the other Jae-min (M8): the same sprite as the player, with his right
+    // hand in his pocket. He's the only one wearing the red band in the crowd.
     const spr = p.look === 'hero' ? getHeroSprite(frame, 'pocket', 0) : getPedSprite(p.kind, p.colorIndex, frame);
-    // Chi ce l'ha con te va riconosciuto al volo: nella folla un teppista nero
-    // è identico a un passante finché non ti spara.
+    // Whoever has it in for you must be recognised at once: in the crowd a black-clad thug
+    // is identical to a passer-by until he shoots you.
     if ((p.hostile || p.cop) && !p.dead) {
       ctx.strokeStyle = p.cop ? 'rgba(84,132,255,0.7)' : 'rgba(226,60,52,0.75)';
       ctx.lineWidth = 1.8;
@@ -1096,16 +1096,16 @@ export class Scene {
     if (p.armed && !p.dead) drawHeldWeapon(ctx, p.copWeapon || 'pistol');
     ctx.restore();
 
-    // Chi sta parlando. Dall'alto una conversazione non si vede: due sagome ferme
-    // una di fronte all'altra sono indistinguibili da due sagome ferme e basta, e
-    // la nuvoletta è l'unico segno che le distingue. Si stacca in proiezione per
-    // la stessa ragione dell'ombrello: è una cosa che sta sopra la testa.
+    // Who is speaking. From above a conversation can't be seen: two still silhouettes
+    // facing each other are indistinguishable from two silhouettes simply standing still, and
+    // the bubble is the only sign that tells them apart. It's lifted in projection for
+    // the same reason as the umbrella: it's something above the head.
     if (p.talkT > 0 && !p.dead) {
       const tf = 40 / PROJ;
       this.drawBubble(ctx, p, (p.x - cam.cx) * tf, (p.y - cam.cy) * tf, game);
     }
-    // Lo scippatore (§5.51): un triangolo rosso sopra la testa, che pulsa. In mezzo
-    // alla folla che scappa è l'unico modo di sapere chi inseguire.
+    // The bag snatcher (§5.51): a red triangle above the head, pulsing. In the middle
+    // of the crowd fleeing it's the only way to know whom to chase.
     if (p.encounter === 'thief' && !p.dead) {
       const tf = 40 / PROJ;
       ctx.save();
@@ -1120,36 +1120,36 @@ export class Scene {
       ctx.restore();
     }
 
-    // Ombrello: da sopra copre la persona, ed è il modo in cui una folla dice
-    // "sta piovendo" senza una sola particella addosso. Chi è a terra, in
-    // panico, in servizio o di guardia a un territorio non ce l'ha aperto.
-    // Dentro non piove: `drawPed` è lo stesso codice per la strada e per la
-    // sala di un 분식, e senza questa guardia la gente al tavolo apre l'ombrello.
+    // Umbrella: from above it covers the person, and it's how a crowd says
+    // “it's raining” without a single particle on it. Whoever is on the ground, in
+    // panic, on duty or guarding a territory doesn't have it open.
+    // It doesn't rain indoors: `drawPed` is the same code for the street and for the
+    // room of a 분식, and without this guard the people at the table open their umbrellas.
     const rain = game.indoors ? 0 : game.dayCycle.rain;
     if (rain > 0.25 && p.umbrella >= 0 && !p.dead && !p.cop && !p.hostile && !p.turf && p.panic <= 0) {
-      // Sta sopra la testa, quindi si proietta più in fuori del pedone: è quello
-      // scarto a dire che è un oggetto tenuto in alto e non un disco dipinto a terra.
+      // It's above the head, so it projects further out than the pedestrian: it's that
+      // offset that says it's an object held up and not a disc painted on the ground.
       const uf = 34 / PROJ;
       this.drawUmbrella(ctx, p, (p.x - cam.cx) * uf, (p.y - cam.cy) * uf, rain);
     }
   }
 
   /**
-   * La nuvoletta di chi parla. Tre puntini e nessun testo: una battuta scritta
-   * andrebbe letta, e in una visuale dall'alto durante il traffico non si legge
-   * niente. I puntini pulsano a tempo di sillaba, che è la sola cosa che serve —
-   * dire *che* si sta parlando, non *cosa*.
+   * The speech bubble of whoever is talking. Three dots and no text: a written line
+   * would have to be read, and in a top-down view during traffic nothing gets
+   * read. The dots pulse in time with syllables, which is all that's needed —
+   * to say *that* someone is talking, not *what*.
    *
-   * Si spegne in dissolvenza sull'ultimo mezzo secondo: comparire e sparire di
-   * netto la farebbe sembrare un difetto di disegno.
+   * It fades out over the last half second: appearing and disappearing
+   * abruptly would make it look like a drawing glitch.
    */
   drawBubble(ctx, p, ox, oy, game) {
     const w = 15;
     const h = 9.5;
     ctx.save();
-    // Rialzo fisso, come per il rombo del 거래책: al centro camera la parallasse
-    // vale zero, e senza questo la nuvoletta finirebbe esattamente sulla testa di
-    // chi parla — cioè addosso alla sola cosa che doveva far vedere.
+    // Fixed lift, as for the 거래책's diamond: at the camera centre the parallax
+    // is zero, and without this the bubble would end up exactly on the head of
+    // whoever is talking — that is, on top of the only thing it was meant to show.
     ctx.translate(p.x + ox, p.y + oy - 12);
     ctx.globalAlpha = Math.min(1, p.talkT * 2) * 0.92;
     ctx.fillStyle = 'rgba(244,246,250,0.94)';
@@ -1159,13 +1159,13 @@ export class Scene {
     ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 6.2832);
     ctx.fill();
     ctx.stroke();
-    // La codina verso la testa: senza, la nuvoletta è un sassolino che vola.
+    // The little tail towards the head: without it, the bubble is a flying pebble.
     ctx.beginPath();
     ctx.ellipse(-w * 0.34, h * 0.5, 2.2, 1.8, 0, 0, 6.2832);
     ctx.fill();
     ctx.fillStyle = '#2a2f3a';
     for (let i = 0; i < 3; i++) {
-      // Ogni puntino sfasato dal precedente: è l'onda che fa "sta dicendo qualcosa".
+      // Each dot out of phase with the previous one: it's the wave that says “they're saying something”.
       const a = 0.35 + 0.65 * Math.max(0, Math.sin(game.time * 7 - i * 0.9));
       ctx.globalAlpha = a * Math.min(1, p.talkT * 2);
       ctx.beginPath();
@@ -1176,15 +1176,15 @@ export class Scene {
   }
 
   /**
-   * Il 거래책 di una banda. Due segni, e servono tutti e due: **l'anello a terra**
-   * nel colore della banda dice di chi è (lo stesso colore del tag dipinto sotto
-   * i piedi e del blip sulla mappa), **il rombo sospeso** dice che con lui si
-   * parla. Da solo l'anello si perderebbe fra fusti, casse e vernice del tag, che
-   * in un territorio sono esattamente quello che ci sta attorno.
+   * A gang's 거래책. Two marks, and both are needed: **the ring on the ground**
+   * in the gang's colour says whose it is (the same colour as the tag painted underfoot
+   * and as the blip on the map), **the floating diamond** says you can
+   * talk to him. On its own the ring would be lost among drums, crates and tag paint, which
+   * in a territory are exactly what surrounds it.
    *
-   * Il rombo si stacca in proiezione come l'ombrello, più un rialzo fisso: senza
-   * quello, un contatto inquadrato al centro camera avrebbe il segno esattamente
-   * sopra la propria testa, cioè invisibile.
+   * The diamond lifts off in projection like the umbrella, plus a fixed rise: without
+   * that, a contact framed at the camera centre would have the mark exactly
+   * above his own head, that is invisible.
    */
   drawDealerMark(ctx, p, cam, game) {
     const col = p.turf.color;
@@ -1225,8 +1225,8 @@ export class Scene {
     ctx.save();
     ctx.translate(p.x + ox, p.y + oy);
     ctx.globalAlpha = Math.min(1, (rain - 0.25) * 5);
-    // Cupola: il gradiente sposta il colmo verso la luce e scurisce il bordo.
-    // Senza, da sopra un ombrello è un bottone.
+    // Dome: the gradient shifts the crown towards the light and darkens the edge.
+    // Without it, from above an umbrella is a button.
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.34, r * 0.15, 0, 0, r);
     g.addColorStop(0, mix(col, 0.34));
     g.addColorStop(0.6, col);
@@ -1260,7 +1260,7 @@ export class Scene {
     const ox = (pl.x - cam.cx) * f;
     const oy = (pl.y - cam.cy) * f;
     const frame = pl.dying ? 0 : Math.floor(pl.animT) % PED_FRAMES;
-    // Con un'arma da fuoco in pugno la posa cambia: braccia tese verso il mirino.
+    // With a firearm in hand the pose changes: arms stretched towards the reticle.
     const cuffed = !!game?.arrest.active;
     const aiming = !pl.dying && !cuffed && !WEAPONS[pl.weapon].melee;
     const spr = getHeroSprite(frame, cuffed ? 'cuffed' : aiming ? 'aim' : 'walk', pl.outfit);
@@ -1272,12 +1272,12 @@ export class Scene {
       ctx.scale(1.05, 0.75);
     }
     ctx.drawImage(spr.canvas, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
-    // L'arma va sopra la sagoma, non sotto: è quello che si deve leggere per primo.
+    // The weapon goes over the silhouette, not under: it's what must be read first.
     if (!pl.dying && !cuffed) drawHeldWeapon(ctx, pl.weapon, game ? game.time * 34 * pl.spin : 0, aiming);
     ctx.restore();
   }
 
-  /** Chiodi: piatti sull'asfalto, quindi vanno col pass delle decalcomanie. */
+  /** Spikes: flat on the asphalt, so they go with the decals pass. */
   drawSpikes(ctx, game) {
     for (const s of game.police.spikes) {
       const spr = getSpikeSprite(s.horiz);
@@ -1289,9 +1289,9 @@ export class Scene {
   }
 
   /**
-   * Pozze di fuoco della molotov. Il disegno è tutto qui dentro: un alone caldo che
-   * pulsa, sopra il quale `fx` fa uscire le fiamme. Le lingue di fuoco vere sono
-   * particelle, così il fuoco si muove anche quando il giocatore sta fermo.
+   * Molotov fire pools. The whole drawing is in here: a warm pulsing glow,
+   * over which `fx` brings out the flames. The real tongues of fire are
+   * particles, so the fire moves even when the player is standing still.
    */
   drawFires(ctx, game) {
     ctx.save();
@@ -1312,7 +1312,7 @@ export class Scene {
     ctx.restore();
   }
 
-  /** Mine: piatte sull'asfalto, con il led che lampeggia solo quando sono armate. */
+  /** Mines: flat on the asphalt, with the LED blinking only when they're armed. */
   drawMines(ctx, game, cam) {
     const spr = getThrownSprite('mine');
     for (const m of game.projectiles.mines) {
@@ -1328,9 +1328,9 @@ export class Scene {
   }
 
   /**
-   * Granate e molotov in volo. Due segni bastano a leggere la parabola in una
-   * visuale dall'alto: l'ombra resta a terra sotto la verticale e si stringe
-   * salendo, l'oggetto si stacca in proiezione come tutto il resto.
+   * Grenades and molotovs in flight. Two marks are enough to read the parabola in a
+   * top-down view: the shadow stays on the ground under the vertical and shrinks
+   * as it rises, the object lifts off in projection like everything else.
    */
   drawThrown(ctx, game, cam) {
     for (const it of game.projectiles.items) {
@@ -1349,7 +1349,7 @@ export class Scene {
       ctx.drawImage(spr.canvas, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
       ctx.restore();
 
-      // Scia della miccia: dice che quella cosa sta per esplodere.
+      // Fuse trail: it says that thing is about to explode.
       if (it.spec.fuse) {
         const blink = Math.sin(game.time * 22) > 0;
         ctx.fillStyle = blink ? 'rgba(255,120,60,0.9)' : 'rgba(255,220,140,0.5)';
@@ -1377,8 +1377,8 @@ export class Scene {
   }
 
   /**
-   * Elicottero: ombra a terra, cono del riflettore, poi il velivolo alla sua quota
-   * proiettata. Le pale girano a runtime — una pala ferma sembra un rottame.
+   * Helicopter: shadow on the ground, searchlight cone, then the aircraft at its projected
+   * altitude. The blades spin at runtime — a still blade looks like a wreck.
    */
   drawChopper(ctx, game, cam) {
     const c = game.police.chopper;
@@ -1387,7 +1387,7 @@ export class Scene {
     const px = c.x + (c.x - cam.cx) * f;
     const py = c.y + (c.y - cam.cy) * f;
 
-    // Riflettore
+    // Searchlight
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(c.beamX, c.beamY, 4, c.beamX, c.beamY, 118);
@@ -1398,7 +1398,7 @@ export class Scene {
     ctx.beginPath();
     ctx.arc(c.beamX, c.beamY, 118, 0, 6.2832);
     ctx.fill();
-    // Fascio: dal velivolo alla macchia di luce
+    // Beam: from the aircraft to the patch of light
     ctx.strokeStyle = 'rgba(255,246,210,0.10)';
     ctx.lineWidth = 26;
     ctx.beginPath();
@@ -1407,7 +1407,7 @@ export class Scene {
     ctx.stroke();
     ctx.restore();
 
-    // Ombra sotto la verticale
+    // Shadow under the vertical
     ctx.fillStyle = 'rgba(0,0,0,0.26)';
     ctx.beginPath();
     ctx.ellipse(c.x + SUN.x * c.z * SUN.scale, c.y + SUN.y * c.z * SUN.scale, 26, 12, c.angle, 0, 6.2832);
@@ -1418,7 +1418,7 @@ export class Scene {
     ctx.translate(px, py);
     ctx.rotate(c.angle);
     ctx.drawImage(spr.canvas, -spr.w * 0.66, -spr.h / 2, spr.w, spr.h);
-    // Rotore principale e di coda
+    // Main and tail rotor
     const a = game.time * 26;
     ctx.strokeStyle = 'rgba(210,220,235,0.34)';
     ctx.lineWidth = 2.6;
@@ -1434,8 +1434,8 @@ export class Scene {
     ctx.arc(0, 0, 40, 0, 6.2832);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    // Luce anticollisione: è quello che lo fa leggere come velivolo e non come
-    // una macchia scura che scivola sopra i tetti.
+    // Anti-collision light: it's what makes it read as an aircraft and not as
+    // a dark smudge sliding over the rooftops.
     ctx.fillStyle = Math.sin(game.time * 6) > 0 ? '#ff5b5b' : 'rgba(120,20,20,0.5)';
     ctx.beginPath();
     ctx.arc(-26, 0, 2.6, 0, 6.2832);
@@ -1443,12 +1443,12 @@ export class Scene {
     ctx.restore();
   }
 
-  /** Raccolta a terra: alone pulsante e sagoma, così si nota da mezzo isolato. */
+  /** Ground pick-up: pulsing halo and silhouette, so it's noticed from half a block away. */
   /**
-   * L'oggetto di missione per terra. Non ha uno sprite in cache come le raccolte:
-   * ce n'è **uno** in tutta la partita e compare solo dopo una morte, quindi si
-   * disegna al momento — due fogli sfalsati e un alone caldo, che è quanto basta
-   * a farlo distinguere da una cassa di munizioni a colpo d'occhio.
+   * The mission object on the ground. It has no cached sprite like the pick-ups:
+   * there's **one** in the whole game and it appears only after a death, so it's
+   * drawn on the spot — two staggered sheets and a warm halo, which is enough
+   * to tell it apart from an ammo crate at a glance.
    */
   drawCarryDrop(ctx, held, game) {
     const bob = Math.sin(game.time * 2.6) * 1.4;
@@ -1498,12 +1498,12 @@ export class Scene {
 }
 
 /**
- * Arma stretta in mano, disegnata nello spazio locale del personaggio (+x = davanti).
- * Vent'anni di pixel dicono che da sopra di un'arma si legge solo la **lunghezza**:
- * pistola corta, fucile lungo, minigun larga. Il resto è decorazione.
+ * Weapon gripped in the hand, drawn in the character's local space (+x = front).
+ * Twenty years of pixels say that from above only a weapon's **length** reads:
+ * short pistol, long rifle, wide minigun. The rest is decoration.
  */
-// Lunghezza in mano: vista dall'alto un'arma è sottile, per questo il PNG (di profilo)
-// si schiaccia di traverso.
+// Length in hand: seen from above a weapon is thin, which is why the PNG (in profile)
+// is flattened crosswise.
 const HELD_LEN = {
   pistol: 10, smg: 14, shotgun: 20, rifle: 22, sniper: 27, minigun: 23,
   bat: 18, katana: 22, molotov: 9, grenade: 6, mine: 8,
@@ -1513,8 +1513,8 @@ function drawHeldWeapon(ctx, id, phase = 0, aiming = false) {
   if (!id || id === 'fists') return;
   const item = getItemSprite(id, HELD_LEN[id] || 12, 0.55);
   if (item) {
-    // In mira i pugni del protagonista sono davanti al petto, al centro; altrimenti
-    // l'arma pende dalla mano destra, di lato (agenti armati, mazza, katana).
+    // When aiming the protagonist's fists are in front of the chest, centred; otherwise
+    // the weapon hangs from the right hand, at the side (armed officers, bat, katana).
     const x = aiming ? 10 : 2, y = aiming ? 0 : 4.6;
     ctx.drawImage(item.canvas, x, y - item.h / 2, item.w, item.h);
     return;
@@ -1563,7 +1563,7 @@ function drawHeldWeapon(ctx, id, phase = 0, aiming = false) {
     case 'minigun': {
       ctx.fillStyle = '#2a2f36';
       ctx.fillRect(1, 1.6, 8, 7.6);
-      // Canne che girano: la fase arriva dallo spin-up, quindi da fermo stanno ferme.
+      // Spinning barrels: the phase comes from the spin-up, so at rest they're still.
       for (let i = 0; i < 3; i++) {
         const y = 5 + Math.sin(phase + (i * Math.PI * 2) / 3) * 3;
         ctx.fillStyle = i === 0 ? '#12141a' : '#1c1f26';

@@ -1,4 +1,4 @@
-// Generatore pseudo-casuale deterministico: la stessa seed produce sempre la stessa Seoul.
+// Deterministic pseudo-random generator: the same seed always produces the same Seoul.
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -25,11 +25,11 @@ export class Rng {
   pick(arr) {
     return arr[Math.floor(this.next() * arr.length)];
   }
-  /** true con probabilità p */
+  /** true with probability p */
   chance(p) {
     return this.next() < p;
   }
-  /** distribuzione a campana grezza, media 0, range circa [-1,1] */
+  /** rough bell-shaped distribution, mean 0, range roughly [-1,1] */
   bell() {
     return (this.next() + this.next() + this.next() - 1.5) / 1.5;
   }

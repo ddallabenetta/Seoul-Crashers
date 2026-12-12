@@ -1,23 +1,23 @@
-// Il bus di eventi del gioco.
+// The game's event bus.
 //
-// Fino alla campagna non serviva: i fatti del mondo si dicevano con otto callback
-// fissi su `Game` (`onPedKilled`, `onVehicleDestroyed`, …), chiamati da tredici
-// punti sparsi fra `vehicle.js`, `player.js`, `pedestrians.js` e `shops.js`. Con
-// dodici missioni, cinque fasi ciascuna e due condizioni per fase si arriva a un
-// centinaio di inneschi: scritti a quel modo diventerebbero un centinaio di `if`
-// dentro `main.js`, che oggi è il file che tiene insieme tutto e non deve sapere
-// niente della storia.
+// It wasn't needed until the campaign: facts about the world were reported through eight fixed
+// callbacks on `Game` (`onPedKilled`, `onVehicleDestroyed`, …), called from thirteen
+// places scattered across `vehicle.js`, `player.js`, `pedestrians.js` and `shops.js`. With
+// twelve missions, five phases each and two conditions per phase you get about a
+// hundred triggers: written that way they would become a hundred `if`s
+// inside `main.js`, which today is the file that holds everything together and must know
+// nothing about the story.
 //
-// Gli stessi eventi servono **due volte**: alle missioni e alla tabella di Kkachi,
-// che fra i suoi predicati ha «la prima volta che succede X». Un posto solo da cui
-// passano, e le due cose si iscrivono invece di frugare nello stato del gioco a
-// ogni frame.
+// The same events are needed **twice**: by the missions and by Kkachi's table,
+// whose predicates include “the first time X happens”. One single place they
+// pass through, and the two subscribe instead of rummaging through the game state
+// every frame.
 export class Events {
   constructor() {
     this.map = new Map();
   }
 
-  /** Restituisce la funzione che disiscrive: comodo per una fase che finisce. */
+  /** Returns the unsubscribe function: handy for a phase that ends. */
   on(name, fn) {
     let list = this.map.get(name);
     if (!list) this.map.set(name, (list = []));
@@ -39,13 +39,13 @@ export class Events {
   }
 
   /**
-   * Si itera su una **copia**: un iscritto che si disiscrive mentre viene chiamato
-   * è il caso normale (una fase di missione che si chiude proprio sull'evento che
-   * aspettava), e senza la copia salterebbe l'iscritto che gli sta dietro.
+   * We iterate over a **copy**: a subscriber that unsubscribes while being called
+   * is the normal case (a mission phase that closes on the very event it was
+   * waiting for), and without the copy the subscriber behind it would be skipped.
    *
-   * L'eccezione di un iscritto non deve fermare il frame. Un innesco di missione
-   * scritto male spegnerebbe il gioco a metà inseguimento, e il colpevole sarebbe
-   * illeggibile: qui si vede in console e il mondo continua a girare.
+   * One subscriber's exception must not stop the frame. A badly written mission
+   * trigger would shut the game down mid-chase, and the culprit would be
+   * unreadable: here it shows in the console and the world keeps turning.
    */
   emit(name, ...args) {
     const list = this.map.get(name);
@@ -54,12 +54,12 @@ export class Events {
       try {
         fn(...args);
       } catch (err) {
-        console.error(`[events] "${name}" ha alzato un'eccezione:`, err);
+        console.error(`[events] "${name}" threw an exception:`, err);
       }
     }
   }
 
-  /** Quanti iscritti su un evento: serve solo alle prove e al pannello di debug. */
+  /** How many subscribers an event has: only used by tests and the debug panel. */
   count(name) {
     return this.map.get(name)?.length || 0;
   }

@@ -1,135 +1,121 @@
-# Cortili persistenti: un territorio che cambia padrone, e se lo ricorda
+# Persistent yards: a territory that changes hands, and remembers it
 
-> §5.31 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.31 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.31 — La tappa C: la proprietà di un cortile, nel salvataggio e sul commercio
+### 5.31 — Stage C: owning a yard, in the save and in trade
 
-Dal §5.12 Seoul ha sedici territori di banda: un cortile, un piazzale o un capannone che
-esistevano già, con un padrone, un tag dipinto a terra e un banco a cui si tratta. Dal §5.26 ci
-si combatte pure una guerra ogni tanto. Ma **finiva lì**: sei morti sull'asfalto e il tag
-restava del colore di prima. Il §6 lo elencava come debito con una frase sola — «un territorio
-non cambia mai padrone» — e la campagna lo aveva già dato per scontato, perché M5
-([`storia/04-atto-2.md`](../storia/04-atto-2.md)) chiede al giocatore di prendere tre cortili al
-철마파 e di riportarli a chi li aveva prima.
+Since §5.12 Seoul has had sixteen gang territories: a yard, a forecourt or a shed that already existed, with an
+owner, a tag painted on the ground and a counter where deals are done. Since §5.26 a war is even fought there now
+and then. But **that was it**: six dead on the tarmac and the tag stayed the same colour. §6 listed it as a debt in
+a single sentence — “a territory never changes hands” — and the campaign had already taken it for granted, because
+M5 ([`storia/04-atto-2.md`](../storia/04-atto-2.md)) asks the player to take three yards from the 철마파 and give
+them back to whoever had them before.
 
-È la tappa C ([`storia/08-domande-aperte.md`](../storia/08-domande-aperte.md), punto 7), e va
-**prima** delle missioni che la usano: è l'unica cosa della campagna che cambia il mondo in modo
-permanente, quindi tocca il salvataggio (§5.15) e i prezzi (§5.8), e M5 la deve trovare fatta.
+It's stage C ([`storia/08-domande-aperte.md`](../storia/08-domande-aperte.md), point 7), and it goes **before** the
+missions that use it: it's the only thing in the campaign that changes the world permanently, so it touches the save
+(§5.15) and prices (§5.8), and M5 has to find it done.
 
-Si prova come dice il §6.0: **si prende un cortile, si esce, si ricarica, è ancora tuo.**
+It's tested as §6.0 says: **take a yard, quit, reload, it's still yours.**
 
 ---
 
-## 1. Il padrone si scrive sul cortile (`entities/turfs.js`)
+## 1. The owner is written on the yard (`entities/turfs.js`)
 
-La scelta che spiega tutto il modulo. Chi legge `t.gang`, `t.color`, `t.hangul` e `t.trade` è
-già mezza base di codice: il tag sull'asfalto (`render/ground.js`), i due rettangoli sulle carte
-(`ui/hud.js`, `ui/mapview.js`), l'anello sotto i piedi dei suoi (`render/scene.js`), il listino
-del banco (`entities/shops.js`), chi decide se prendersela con te (`entities/pedestrians.js`),
-la guerra (`entities/life.js`). Tenere la proprietà in una tabella a parte avrebbe voluto dire
-insegnare a tutti quei punti che esiste **una seconda verità** sul padrone di un cortile.
+The choice that explains the whole module. Whoever reads `t.gang`, `t.color`, `t.hangul` and `t.trade` is already
+half the codebase: the tag on the tarmac (`render/ground.js`), the two rectangles on the maps (`ui/hud.js`,
+`ui/mapview.js`), the ring under its members' feet (`render/scene.js`), the counter's price list
+(`entities/shops.js`), whoever decides whether to have a go at you (`entities/pedestrians.js`), the war
+(`entities/life.js`). Keeping ownership in a separate table would have meant teaching all those places that there's
+**a second truth** about who owns a yard.
 
-Quindi `claim()` riscrive i cinque campi che c'erano già, e il resto del gioco non si accorge di
-niente: il tag cambia colore, il banco cambia mestiere, le carte cambiano tinta, i nuovi uomini
-nascono della banda nuova (`pedestrians.spawnTurf` legge `t.gang`). **Cambiare padrone è
-cambiare quei cinque campi**, e il modulo nuovo è 300 righe in croce.
+So `claim()` rewrites the five fields that were already there, and the rest of the game notices nothing: the tag
+changes colour, the counter changes trade, the maps change tint, new men spawn from the new gang
+(`pedestrians.spawnTurf` reads `t.gang`). **Changing hands is changing those five fields**, and the new module is
+300 lines all told.
 
-Un campo però ce lo aggiunge, ed è quello che conta: **`t.held`**. Perché «del 백호파» non vuol
-dire «tuo» — i due cortili che la Tigre Bianca ha dalla seed non rispondono a Jae-min, e che la
-banda di suo padre non gli obbedisca ancora *è* la storia dell'Atto I. Regalargli una rendita al
-primo minuto di partita l'avrebbe smentita prima di cominciare. Tuo è **quello che ti sei
-preso**: `held` lo dice, e lo dice anche quando una guerra fra NPC porta un cortile al 백호파
-senza che tu ci fossi (quello è della banda, e la banda non ti deve niente).
+It does add one field, though, and it's the one that matters: **`t.held`**. Because “belonging to the 백호파” doesn't
+mean “yours” — the two yards the White Tiger has from the seed don't answer to Jae-min, and the fact that his
+father's gang doesn't obey him yet *is* the story of Act I. Handing him an income in the first minute of the game
+would have contradicted it before it started. Yours is **what you've taken**: `held` says so, and it says so even
+when a war between NPCs hands a yard to the 백호파 without you being there (that belongs to the gang, and the gang
+owes you nothing).
 
-## 2. Tre modi di prenderlo, e uno di perderlo
+## 2. Three ways to take it, and one to lose it
 
-Il copione di M5 ne elenca tre e non dice quale sia giusto. Due sono meccanica di città e
-stanno qui; il terzo (portargli via il lavoro rubando le auto che stavano smontando) è
-composizione di cose che esistono già e resta a M5.
+M5's script lists three and doesn't say which is right. Two are city mechanics and live here; the third (taking
+their work away by stealing the cars they were stripping) is a combination of things that already exist and stays
+in M5.
 
-- **A mani proprie.** Si sgombra il cortile e si **resta dentro** sei secondi, con una barra
-  come quella del fermo (§5.16). Si prende stando dentro apposta: un cortile ripulito col fucile
-  di precisione da un tetto sarebbe un cortile in cui non sei mai entrato, e il tag lo si
-  dipinge da vicino. Basta uno dei loro ancora in piedi **dentro il recinto** perché la barra
-  torni indietro; chi è scappato in strada ha già lasciato il posto. Costa piombo, salute e
-  stelle, che è il prezzo della via veloce.
-- **Comprandolo.** Una riga in cima al listino del loro banco: `il cortile · 마당`, ₩320.000
-  piegati dal quartiere come ogni altro prezzo (§5.8). Nessuno muore, e ci si arriva solo come
-  ci si arriva a un banco — **a mani vuote e senza stelle**, che dal §5.12 è la regola d'ingresso
-  di un territorio. È anche il motivo per cui il banco dei 철마파 adesso si apre: il loro listino
-  è vuoto (comprano mezzi col tasto `F` e basta) e senza questa riga sarebbero stati gli unici a
-  non potersi comprare.
-- **Perdendolo.** `life.updateWar` chiude la guerra assegnando il cortile a chi è rimasto in
-  piedi. Vale in tutte e due le direzioni: una guerra vinta dagli incursori sposta il tag anche
-  quando il giocatore non c'entra niente, e se il cortile era tuo e non eri lì a difenderlo, la
-  sera lo trovi di un'altra banda. Sono cinque righe in `updateWar` e sono la ragione per cui la
-  guerra fra bande del §5.26 adesso **vuol dire qualcosa**.
+- **By your own hand.** You clear the yard and **stay inside** for six seconds, with a bar like the arrest one
+  (§5.16). You take it by staying inside on purpose: a yard cleaned out with a sniper rifle from a rooftop would be
+  a yard you never entered, and the tag is painted up close. A single one of theirs still standing **inside the
+  enclosure** is enough to make the bar go back; whoever ran off into the street has already given up the spot. It
+  costs lead, health and stars, which is the price of the fast way.
+- **Buying it.** A row at the top of their counter's price list: `the yard · 마당`, ₩320,000 bent by the
+  neighbourhood like every other price (§5.8). Nobody dies, and you only get there the way you get to a counter —
+  **empty-handed and without stars**, which since §5.12 has been the rule for entering a territory. It's also why
+  the 철마파's counter now opens: their price list is empty (they buy vehicles with the `F` key and that's it) and
+  without this row they would have been the only ones who couldn't be bought out.
+- **Losing it.** `life.updateWar` ends the war by assigning the yard to whoever is left standing. It works in both
+  directions: a war won by the raiders moves the tag even when the player has nothing to do with it, and if the yard
+  was yours and you weren't there to defend it, in the evening you find it belongs to another gang. They're five
+  lines in `updateWar` and they're the reason the §5.26 gang war now **means something**.
 
-## 3. L'effetto sul commercio
+## 3. The effect on trade
 
-Era la richiesta esplicita della decisione 7, e sono due cose.
+It was the explicit request of decision 7, and it's two things.
 
-**Il banco segue il padrone.** `gangMarket` piega il listino del quartiere sul mestiere della
-banda (§5.8), e il mestiere adesso è quello di chi comanda: prendersi il cortile del 황소파
-vuol dire trasformare un ricettatore in un'armeria a prezzo di casa — e **perdere il
-ricettatore**. È uno scambio, non un premio: chi si prende i 철마파 non ha più dove rivendere
-le auto a 1,42, chi si prende gli 흑사파 non ha più dove comprare esplosivi e cure.
+**The counter follows the owner.** `gangMarket` bends the neighbourhood's price list towards the gang's trade
+(§5.8), and the trade is now that of whoever is in charge: taking the 황소파's yard means turning a fence into a gun
+shop at home prices — and **losing the fence**. It's a swap, not a reward: whoever takes the 철마파's no longer has
+anywhere to resell cars at 1.42, whoever takes the 흑사파's no longer has anywhere to buy explosives and healing.
 
-**E il cortile mette da parte una busta.** ₩2.000 per ora di gioco (un'ora di gioco è un minuto
-vero), piegati dal quartiere, con un tetto a ₩40.000 — la stessa taglia della cassa di un
-negozio, ma senza stelle addosso. Si riscuote con **`F`** stando dentro — `F` è già il tasto
-dei soldi, e `E` nel proprio recinto è occupato dal banco della banda: con la busta lì sopra,
-prendersi un cortile avrebbe voluto dire non poterci più comprare niente. Due dettagli sono scelte,
-non dettagli: cresce **sull'orologio** e non sui secondi veri, quindi dormire in un futon fino a
-domani vale una giornata di cortile (il letto sposta le lancette, §5.8); e ha un tetto, o
-sparire per una settimana pagherebbe più che passare tutti i giorni.
+**And the yard puts an envelope aside.** ₩2,000 per game hour (a game hour is a real minute), bent by the
+neighbourhood, with a cap of ₩40,000 — the same size as a shop's till, but without stars on you. You collect it with
+**`F`** while inside — `F` is already the money key, and `E` in your own enclosure is taken by the gang's counter:
+with the envelope on it, taking a yard would have meant no longer being able to buy anything there. Two details are
+choices, not details: it grows **on the clock** and not on real seconds, so sleeping on a futon until tomorrow is
+worth a day of yard (the bed moves the hands, §5.8); and it has a cap, or disappearing for a week would pay more than
+coming by every day.
 
-## 4. Nel salvataggio ci va la differenza
+## 4. What goes into the save is the difference
 
-Ogni cortile si ricorda il padrone di nascita (`gang0`) e ha una chiave stabile — le coordinate
-del suo centro, non l'indice in `city.turfs`, che è la somma di tre città (`world/korea.js`).
-Nello slot finiscono solo le righe in cui la partita si è discostata dalla seed: **92 byte** in
-una partita con un cortile preso e una busta da riscuotere, zero in una partita che non ne ha
-mai toccato uno. È la stessa regola del §5.15 — si scrive quello che il giocatore ha cambiato,
-non quello che Seoul sa rifare da sola — ed è il primo pezzo di **città** che entra in un
-salvataggio: fino a qui c'era solo roba del giocatore.
+Each yard remembers its owner at birth (`gang0`) and has a stable key — the coordinates of its centre, not the index
+in `city.turfs`, which is the sum of three cities (`world/korea.js`). Only the rows where the game has departed from
+the seed end up in the slot: **92 bytes** in a game with one yard taken and an envelope to collect, zero in a game
+that has never touched one. It's the same rule as §5.15 — you write what the player has changed, not what Seoul can
+rebuild by itself — and it's the first piece of **city** to enter a save: until now there was only the player's
+stuff.
 
-Formato **v4**, con lo scalino `3 → 4` che aggiunge una tabella vuota. Uno slot di prima è una
-partita in cui nessuno aveva mai cambiato un cortile, che è esattamente quello che una tabella
-vuota dice: nessuno perde niente (§5.27).
+Format **v4**, with the `3 → 4` step adding an empty table. A slot from before is a game in which nobody had ever
+changed a yard, which is exactly what an empty table says: nobody loses anything (§5.27).
 
-## 5. Cosa si vede
+## 5. What you see
 
-- Il **tag a terra** cambia colore appena il cortile passa di mano. Il terreno è disegnato in
-  tile messi in cache, quindi `claim` butta i tile che il cortile tocca — non tutta la cache:
-  `ground.invalidateRect` esiste per questo.
-- Sulla **minimappa e sulla carta** un cortile tuo è pieno invece che tratteggiato, e sulla
-  carta piena porta scritto `백호파 · tuo`. Da lì in poi le due carte non servono più a evitare
-  i cortili ma a passare a riscuotere.
-- Entrando nel proprio cortile il cartello dice `è tuo` invece del mestiere, e **la guardia non
-  ti punta addosso niente**: nel cortile tuo si entra come si vuole, con la mazza in mano o con
-  le stelle addosso. Una banda che punta la pistola al proprio capo è il primo modo in cui una
-  conquista si trasformerebbe in una punizione.
-- Cosa vuol dire averne uno si dice **una volta sola**, alla prima presa (§7: il gioco non
-  spiega due volte).
+- The **tag on the ground** changes colour as soon as the yard changes hands. The ground is drawn in cached tiles, so
+  `claim` throws away the tiles the yard touches — not the whole cache: `ground.invalidateRect` exists for this.
+- On the **minimap and the map** a yard of yours is solid instead of hatched, and on the full map it reads
+  `백호파 · yours`. From then on the two maps are no longer for avoiding yards but for stopping by to collect.
+- Entering your own yard, the sign says `is yours` instead of the trade, and **the guard doesn't point anything at
+  you**: you enter your own yard however you like, with a bat in hand or with stars on you. A gang pointing a pistol
+  at its own boss is the first way a conquest would turn into a punishment.
+- What it means to own one is said **only once**, at the first capture (§7: the game doesn't explain twice).
 
-## 6. Cosa lascia in mano a chi scrive M5
+## 6. What it leaves in the hands of whoever writes M5
 
-`game.turfs.claim(turf, gang, game, how)` e l'evento `turfClaimed` sul bus (§5.27). `how` dice
-in che modo (`force`, `deal`, `war`), e M5 — che di cortili ne conta tre e non le importa quale
-strada hai preso — si iscrive all'evento e conta. La terza strada del copione, rubare le tre
-auto e rivenderle finché il 철마파 se ne va da solo, è una fase di missione che finisce con una
-`claim`: il motore non ha bisogno di saperla.
+`game.turfs.claim(turf, gang, game, how)` and the `turfClaimed` event on the bus (§5.27). `how` says which way
+(`force`, `deal`, `war`), and M5 — which counts three yards and doesn't care which road you took — subscribes to the
+event and counts. The script's third road, stealing the three cars and reselling them until the 철마파 leaves of its
+own accord, is a mission phase ending with a `claim`: the engine doesn't need to know about it.
 
-`story/places.findTurf` ha un ripiego nuovo: se nessun cortile è più di quella banda perché il
-giocatore se li è presi, si ripiega sul **padrone di nascita**. Una missione che cerca «il
-cortile del 철마파» non deve restare senza obiettivo per una conquista fatta il giorno prima.
+`story/places.findTurf` has a new fallback: if no yard belongs to that gang any more because the player took them,
+it falls back on the **owner at birth**. A mission looking for “the 철마파's yard” mustn't be left without a target
+because of a conquest made the day before.
 
-## 7. La prova
+## 7. The test
 
-`.claude/tools/scenes/cortili.scene` non misura, **asserisce** — venti voci, e `[]` vuol dire
-tutto a posto: la barra che sale, il tag che cambia colore, il banco che cambia listino, la
-busta che cresce sull'orologio e si ferma al tetto, il round-trip del salvataggio, uno slot v3
-che si migra invece di essere buttato, l'acquisto che paga davvero e la guerra persa che
-riporta indietro il cortile. Tre non si interpretano: `restaTuoDopoRicarica` (è la prova della
-tappa scritta nel §6.0), `nuovaPartitaRimetteLaSeed` e `bustaHaUnTetto`.
+`.claude/tools/scenes/cortili.scene` doesn't measure, it **asserts** — twenty entries, and `[]` means all is well: the
+bar rising, the tag changing colour, the counter changing its price list, the envelope growing on the clock and
+stopping at the cap, the save round trip, a v3 slot being migrated instead of thrown away, the purchase that really
+pays and the lost war that takes the yard back. Three aren't open to interpretation: `restaTuoDopoRicarica` (it's the
+stage's test as written in §6.0), `nuovaPartitaRimetteLaSeed` and `bustaHaUnTetto`.

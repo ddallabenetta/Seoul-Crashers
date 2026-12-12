@@ -1,33 +1,33 @@
-// I distretti di Seoul Crashers. Le posizioni sono normalizzate (0..1) sulla mappa.
-// Il fiume Han taglia la città in orizzontale; il mare (서해) chiude la mappa a
-// ovest. Fra i due c'è la fascia che rende la mappa non quadrata: aeroporto,
-// campagna e porto occupano il terzo occidentale, la città vera sta a est.
+// The districts of Seoul Crashers. Positions are normalised (0..1) on the map.
+// The Han river cuts the city horizontally; the sea (서해) closes the map to the
+// west. Between the two lies the strip that makes the map non-square: airport,
+// countryside and port fill the western third, the real city lies to the east.
 
-export const RIVER = { y0: 0.565, y1: 0.655 }; // frazione dell'altezza mappa
-// Mare a ovest. `x1` è dove finisce l'acqua *nel senso della maglia stradale*: la
-// battigia disegnata sta un po' più a ovest (vedi `coastAt` in citygen), così fra
-// l'ultima strada e l'acqua resta la banchina.
+export const RIVER = { y0: 0.565, y1: 0.655 }; // fraction of the map height
+// Sea to the west. `x1` is where the water ends *as far as the street grid is concerned*: the
+// drawn shoreline is a little further west (see `coastAt` in citygen), so between
+// the last street and the water there is room for the quay.
 export const SEA = { x1: 0.185 };
 
-// Rilievi: cupole di quota. Il Namsan sta in mezzo alla città, il massiccio a
-// nord-est è la cintura verde che chiude Seoul e le dà un profilo invece di un bordo.
+// Relief: domes of height. Namsan sits in the middle of the city; the massif to the
+// north-east is the green belt that encloses Seoul and gives it a skyline instead of an edge.
 export const NAMSAN = { x: 0.585, y: 0.335, r: 0.058 };
 export const HILLS = [
   NAMSAN,
   { x: 0.90, y: 0.09, r: 0.13, h: 150, name: 'Bukhansan' },
   { x: 0.47, y: 0.045, r: 0.09, h: 96 },
-  // §5.48: due rilievi dentro la città, perché salite e discese si incontrino guidando e
-  // non solo ai bordi. 인왕산 a nord-ovest del centro, 대모산 a sud di Gangnam.
+  // §5.48: two hills inside the city, so that climbs and descents are met while driving and
+  // not only at the edges. 인왕산 north-west of the centre, 대모산 south of Gangnam.
   { x: 0.40, y: 0.17, r: 0.045, h: 84, name: 'Inwangsan' },
   { x: 0.80, y: 0.88, r: 0.05, h: 78, name: 'Daemosan' },
 ];
 
 /**
- * La sagoma di Seoul, scritta a mano. Sono le macchie dentro cui esiste il tessuto
- * urbano: una fascia larga a nord del Han (la città vecchia) e un lobo a sud
- * (Gangnam), con un cuneo di campagna che entra da ovest fra le due. Non coincide
- * con i centri dei distretti — un distretto è un'identità, questa è una superficie —
- * e sono queste dodici macchie, non un rettangolo, a decidere dove finisce la città.
+ * Seoul's outline, written by hand. These are the patches inside which the urban
+ * fabric exists: a wide band north of the Han (the old city) and a lobe to the south
+ * (Gangnam), with a wedge of countryside coming in from the west between the two. It doesn't match
+ * the district centres — a district is an identity, this is a surface —
+ * and it is these twelve patches, not a rectangle, that decide where the city ends.
  */
 export const URBAN_BLOBS = [
   { x: 0.47, y: 0.20, r: 0.185 },
@@ -38,8 +38,8 @@ export const URBAN_BLOBS = [
   { x: 0.76, y: 0.80, r: 0.195 },
   { x: 0.59, y: 0.775, r: 0.14 },
   { x: 0.895, y: 0.635, r: 0.13 },
-  // Nuovi lobi della cintura metropolitana: restano leggibili come distretti
-  // periferici, ma ricevono la stessa maglia/edilizia delle macchie centrali.
+  // New lobes of the metropolitan belt: they stay readable as outlying
+  // districts, but get the same grid/buildings as the central patches.
   { x: 0.28, y: 0.36, r: 0.12 },
   { x: 0.935, y: 0.35, r: 0.13 },
   { x: 0.90, y: 0.90, r: 0.12 },
@@ -51,20 +51,20 @@ export const DISTRICTS = [
     id: 'hongdae',
     name: 'Hongdae',
     hangul: '홍대',
-    subtitle: 'Vicoli, murales, indie club',
+    subtitle: 'Alleys, murals, indie clubs',
     seed: { x: 0.45, y: 0.22 },
-    // Tessuto urbano: lotti piccoli, edifici bassi e coloratissimi.
+    // Urban fabric: small plots, low and very colourful buildings.
     block: { minLot: 62, maxLot: 130, gapChance: 0.16, alleyChance: 0.45 },
-    // Maglia stradale. `step` è il passo fra due linee, `superblock` la probabilità
-    // che una via secondaria salti un tratto (isolati fusi), `jog` quella di un
-    // disassamento. Vedi `meshAt` in citygen: il passo globale segue il distretto
-    // più fitto attraversato, i distretti larghi si ottengono togliendo linee.
+    // Street grid. `step` is the spacing between two lines, `superblock` the probability
+    // that a side street skips a stretch (merged blocks), `jog` that of an
+    // offset. See `meshAt` in citygen: the global spacing follows the densest district
+    // crossed, wide districts are obtained by removing lines.
     grid: { step: [126, 196], superblock: 0.20, jog: 0.60 },
     heights: [34, 104],
     styles: ['brick', 'panel', 'concrete'],
     facade: ['#8d6b7a', '#a8737a', '#7c6d92', '#9a8360', '#6f8390'],
     roof: '#4a4048',
-    accent: '#ff5fa2', // neon dominante
+    accent: '#ff5fa2', // dominant neon
     accent2: '#7cf3ff',
     ground: '#2c2a31',
     sidewalk: '#4c4954',
@@ -79,7 +79,7 @@ export const DISTRICTS = [
     id: 'myeongdong',
     name: 'Myeongdong',
     hangul: '명동',
-    subtitle: 'Insegne, folla, denaro contante',
+    subtitle: 'Signs, crowds, hard cash',
     seed: { x: 0.70, y: 0.185 },
     block: { minLot: 80, maxLot: 170, gapChance: 0.1, alleyChance: 0.3 },
     grid: { step: [148, 236], superblock: 0.27, jog: 0.55 },
@@ -102,7 +102,7 @@ export const DISTRICTS = [
     id: 'itaewon',
     name: 'Itaewon',
     hangul: '이태원',
-    subtitle: 'Bar internazionali, favori e debiti',
+    subtitle: 'International bars, favours and debts',
     seed: { x: 0.555, y: 0.465 },
     block: { minLot: 70, maxLot: 145, gapChance: 0.18, alleyChance: 0.4 },
     grid: { step: [140, 252], superblock: 0.31, jog: 0.62 },
@@ -125,10 +125,10 @@ export const DISTRICTS = [
     id: 'gangnam',
     name: 'Gangnam',
     hangul: '강남',
-    subtitle: 'Vetro, chaebol, soldi puliti',
+    subtitle: 'Glass, chaebol, clean money',
     seed: { x: 0.765, y: 0.815 },
     block: { minLot: 130, maxLot: 260, gapChance: 0.08, alleyChance: 0.12 },
-    // Maglia larga e rigorosamente ortogonale: pochi disassamenti, molti superblocchi.
+    // A wide and strictly orthogonal grid: few offsets, many superblocks.
     grid: { step: [300, 470], superblock: 0.55, jog: 0.08 },
     heights: [90, 330],
     styles: ['glass', 'glass', 'panel'],
@@ -147,9 +147,9 @@ export const DISTRICTS = [
   },
   {
     id: 'docks',
-    name: 'Porto di Incheon',
+    name: 'Incheon Port',
     hangul: '인천항',
-    subtitle: 'Container, gru, niente testimoni',
+    subtitle: 'Containers, cranes, no witnesses',
     seed: { x: 0.145, y: 0.795 },
     block: { minLot: 190, maxLot: 340, gapChance: 0.34, alleyChance: 0.06 },
     grid: { step: [330, 480], superblock: 0.60, jog: 0.12 },
@@ -172,8 +172,8 @@ export const DISTRICTS = [
     id: 'gimpo',
     name: 'Gimpo',
     hangul: '김포',
-    subtitle: 'Piste, hangar e risaie',
-    // Aeroporto e campi: a Gimpo le due cose si toccano davvero.
+    subtitle: 'Runways, hangars and rice paddies',
+    // Airport and fields: at Gimpo the two really do touch.
     seed: { x: 0.175, y: 0.255 },
     block: { minLot: 150, maxLot: 300, gapChance: 0.4, alleyChance: 0.05 },
     grid: { step: [360, 560], superblock: 0.62, jog: 0.06 },
@@ -196,10 +196,10 @@ export const DISTRICTS = [
     id: 'gyeonggi',
     name: 'Gyeonggi',
     hangul: '경기도',
-    subtitle: 'Risaie, serre, capannoni senza nome',
+    subtitle: 'Paddies, greenhouses, nameless sheds',
     seed: { x: 0.325, y: 0.545 },
     block: { minLot: 170, maxLot: 340, gapChance: 0.5, alleyChance: 0.04 },
-    // Maglia larghissima: in campagna esistono solo le provinciali.
+    // A very wide grid: in the countryside only provincial roads exist.
     grid: { step: [420, 640], superblock: 0.7, jog: 0.05 },
     heights: [18, 44],
     styles: ['warehouse', 'brick', 'panel'],
@@ -220,12 +220,12 @@ export const DISTRICTS = [
 
 export const DISTRICT_BY_ID = Object.fromEntries(DISTRICTS.map((d) => [d.id, d]));
 
-/** Distretto più vicino (Voronoi) a coordinate normalizzate. */
+/** Nearest district (Voronoi) at normalised coordinates. */
 export function districtAtNorm(nx, ny) {
   let best = DISTRICTS[0];
   let bestD = Infinity;
   for (const d of DISTRICTS) {
-    // Il fiume è una barriera percettiva: penalizza chi sta sull'altra sponda.
+    // The river is a perceptual barrier: it penalises whoever is on the other bank.
     const crossRiver = (ny > RIVER.y1) !== (d.seed.y > RIVER.y1);
     const dx = nx - d.seed.x;
     const dy = ny - d.seed.y;
@@ -239,33 +239,33 @@ export function districtAtNorm(nx, ny) {
   return best;
 }
 
-// Toponimi per le insegne: usati sia sui muri sia sulla mappa.
+// Place names for signs: used both on walls and on the map.
 export const SIGN_WORDS = [
-  { ko: '노래방', it: 'karaoke' },
-  { ko: '치킨', it: 'pollo fritto' },
-  { ko: '편의점', it: 'minimarket' },
-  { ko: '피시방', it: 'internet cafè' },
-  { ko: '삼겹살', it: 'griglia' },
-  { ko: '포장마차', it: 'chiosco' },
-  { ko: '전당포', it: 'banco dei pegni' },
-  { ko: '세탁소', it: 'lavanderia' },
-  { ko: '약국', it: 'farmacia' },
-  { ko: '당구장', it: 'sala biliardo' },
-  { ko: '목욕탕', it: 'bagni pubblici' },
-  { ko: '분식', it: 'street food' },
-  { ko: '술집', it: 'bar' },
-  { ko: '호텔', it: 'hotel' },
-  { ko: '은행', it: 'banca' },
-  { ko: '중고차', it: 'auto usate' },
-  { ko: '철물점', it: 'ferramenta' },
-  { ko: '냉동창고', it: 'magazzino frigo' },
+  { ko: '노래방', en: 'karaoke' },
+  { ko: '치킨', en: 'fried chicken' },
+  { ko: '편의점', en: 'convenience store' },
+  { ko: '피시방', en: 'internet café' },
+  { ko: '삼겹살', en: 'grill' },
+  { ko: '포장마차', en: 'street stall' },
+  { ko: '전당포', en: 'pawnshop' },
+  { ko: '세탁소', en: 'laundry' },
+  { ko: '약국', en: 'pharmacy' },
+  { ko: '당구장', en: 'pool hall' },
+  { ko: '목욕탕', en: 'public baths' },
+  { ko: '분식', en: 'street food' },
+  { ko: '술집', en: 'bar' },
+  { ko: '호텔', en: 'hotel' },
+  { ko: '은행', en: 'bank' },
+  { ko: '중고차', en: 'used cars' },
+  { ko: '철물점', en: 'hardware store' },
+  { ko: '냉동창고', en: 'cold store' },
 ];
 
-// Le bande. Ognuna occupa una o due zone (§ turf in citygen): il colore serve al
-// tag dipinto a terra, al blip sulla mappa e all'anello sotto i piedi dei suoi.
+// The gangs. Each holds one or two zones (§ turf in citygen): the colour is used by the
+// tag painted on the ground, the blip on the map and the ring under its members' feet.
 export const GANGS = [
-  { id: 'baekho', name: 'Tigre Bianca', hangul: '백호파', color: '#e8e2d0', trade: 'armi' },
-  { id: 'heuksa', name: 'Serpe Nera', hangul: '흑사파', color: '#7d5ce0', trade: 'contrabbando' },
-  { id: 'cheolma', name: 'Cavallo di Ferro', hangul: '철마파', color: '#ff7a29', trade: 'auto rubate' },
-  { id: 'hwangso', name: 'Bue Giallo', hangul: '황소파', color: '#ffd23f', trade: 'usura' },
+  { id: 'baekho', name: 'White Tiger', hangul: '백호파', color: '#e8e2d0', trade: 'weapons' },
+  { id: 'heuksa', name: 'Black Snake', hangul: '흑사파', color: '#7d5ce0', trade: 'smuggling' },
+  { id: 'cheolma', name: 'Iron Horse', hangul: '철마파', color: '#ff7a29', trade: 'stolen cars' },
+  { id: 'hwangso', name: 'Yellow Ox', hangul: '황소파', color: '#ffd23f', trade: 'loan sharking' },
 ];

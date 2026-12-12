@@ -1,131 +1,133 @@
-# Decisioni prese — e la sola che resta aperta
+# Decisions taken — and the only one still open
 
-> Indice: [`README.md`](README.md). Questo documento era la lista delle domande da fare
-> all'utente prima di toccare il codice. **Nove su dieci hanno una risposta**, data
-> esplicitamente: qui restano scritte come decisioni, con la conseguenza che portano.
-> Chi implementa parte da qui, non dalle sue preferenze.
-
----
-
-## 1. I pannelli parlano o no? → **Solo testo. Deciso.**
-
-Nessuna voce, nessun verso, nessun parlato. I pannelli si leggono.
-
-**Conseguenze da tenere presenti mentre si scrive:**
-
-- **Le battute vanno accorciate.** Un dialogo che funziona recitato è troppo lungo letto. I
-  botta e risposta dei tre atti sono già scritti corti apposta; se in fase di disegno un
-  pannello risulta pieno di testo, si taglia la battuta, **non si rimpicciolisce il corpo**.
-- **Kkachi non si distingue più per timbro**, e distinguerlo serve: è l'indizio principale
-  del settimo colpo di scena. Va fatto per iscritto — le sue righe non hanno un nome davanti
-  come le altre, ma il quadrante della frequenza, e stanno sempre da sole nel pannello. La
-  radio ha già il suo fruscio (§5.13): quello resta e fa da voce.
-- **Il silenzio va scritto**, perché non si sente più. Dove il copione dice «sette secondi di
-  fruscio» (R4, M10) serve un pannello fermo con niente dentro, e va tenuto: è metà del
-  personaggio.
-
-## 2. La cutscene iniziale si può saltare? → **Sì. Deciso.**
-
-Sempre saltabile, dal primo avvio.
-
-**Conseguenza, che è già coperta:** i tre pannelli-indizio non vanno persi, e non si perdono
-da soli. Il pannello 11 (la fotografia specchiata) **torna in M4**, accanto alla foto vera; il
-19 (la mano destra in tasca) torna in M7 e in M8; il 26 (la prima frase di Kkachi) è ripetuto
-da Kkachi stesso in M4 e in R4. Chi salta l'apertura arriva agli stessi ribaltamenti da un'altra
-porta. **Nessun album da costruire nel menu.**
-
-## 3. Come si attiva una missione? → **Un blip per la missione attiva. Deciso.**
-
-Uno solo, sulla missione in corso. Niente elenco di commissioni sulla mappa.
-
-**Conseguenza:** le missioni che il copione fa innescare da un luogo o da un'ora (M3 alle
-`03:20`, M6 alle `14:00`) portano il blip **dove si aspetta**, non dove si comincia — il blip
-è la destinazione, l'ora la dice il pannello d'apertura o Kkachi.
-
-## 4. Cosa succede quando una missione fallisce? → **Riparte dall'ultima fase. Deciso.**
-
-Le fasi sono già scritte, numerate, nella voce «Svolgimento» di ogni missione.
-
-**Conseguenze:**
-- **Le cutscene non si rivedono mai due volte.** Riprendere da una fase non rimette i pannelli.
-- **Restano le due eccezioni già nel copione**, ed erano scritte prima della decisione, quindi
-  reggono: **M9** ripete il dialogo del tratto (è l'unica punizione possibile in una missione
-  fatta di conversazione) e **M12** riparte con meno gente viva accanto, perché il finale conta
-  i vivi.
-
-## 5. Le missioni si possono rigiocare? → **ancora da decidere**
-
-È la sola rimasta, e non blocca niente: si può implementare tutto l'impianto senza rispondere,
-e rispondere alla fine.
-
-La proposta resta quella di prima: **no** dentro la partita in corso (rovinerebbe la storia, e
-il salvataggio è piccolo apposta — §5.15), **sì** da una voce «Rivedi» nel menu che rimette
-solo i pannelli, senza rigiocare niente. Costa un elenco di pannelli visti nel salvataggio.
-
-## 6. Quanto pesa un pannello? → **Un pannello = una funzione. Deciso.**
-
-Come uno sprite (§5.4): una funzione che disegna su un canvas offscreen, con primitive
-condivise (silhouette, insegna, pioggia, neon, vetro, interni). Il costo è sorgente, non
-memoria: si disegna al momento e si butta.
-
-**Conseguenza:** ~110 pannelli in tutto il copione, e vanno divisi — **un file per atto**, più
-uno per la cutscene iniziale, più uno per finali ed epilogo. Un `panels.js` unico da tremila
-righe è esattamente il file che questo progetto non ha mai avuto.
-
-## 7. La proprietà dei cortili diventa persistente? → **Sì. Deciso.**
-
-Stato sul turf, dentro il salvataggio, con effetto sul commercio.
-
-**Conseguenza, ed è la più importante di tutte:** **va fatta prima delle missioni, non dentro
-M5.** È l'unica cosa della campagna che cambia il mondo in modo permanente, tocca il
-salvataggio (§5.15) e i prezzi (§5.8), e M5 la usa e basta. Nel §6 era già in elenco come
-debito aperto: adesso ha un motivo e una data.
-
-## 8. Tre finali o uno? → **Tre. Deciso.**
-
-A (태워), B (틀어) e il nascosto C (지워).
-
-**Conseguenza:** **le ventiquattro chiamate radio diventano contenuto obbligatorio**, non
-facoltativo per chi sviluppa. Una delle tre condizioni del finale C è averne ascoltate venti;
-senza le chiamate, C sarebbe un premio per niente. Servono anche un flag di finale nel
-salvataggio (per la scena dopo i titoli) e le tre condizioni nascoste da tracciare.
-
-## 9. Kkachi è un sistema o è scritto a mano? → **Una tabella di righe con predicato. Deciso.**
-
-Come `WEAPONS` o `BUSINESSES`: ogni riga è una chiamata con la sua condizione (luogo, ora,
-meteo, prima volta di un evento, avanzamento della storia) e il suo testo.
-
-**Conseguenza:** il sistema serve **anche alle righe di servizio** (le dodici battute di
-salita in auto, l'uscita di prigione, le cinque stelle in cui Kkachi tace) e resterà buono per
-le attività secondarie. Si tara come tutto il resto, e va in `docs/parametri.md` quando esiste.
-
-## 10. Le missioni prima o le attività secondarie prima? → **La storia prima. Deciso.**
-
-Consegne, taxi e corse dopo. Il corridoio Seoul-Busan riceve un senso da M9 e lo tiene.
+> Index: [`README.md`](README.md). This document was the list of questions to ask the user before
+> touching the code. **Nine out of ten have an answer**, given explicitly: they stay written here
+> as decisions, with the consequences they carry. Whoever implements starts from here, not from
+> their own preferences.
 
 ---
 
-## Le tappe, adesso che le risposte ci sono
+## 1. Do the panels talk or not? → **Text only. Decided.**
 
-Confermate come piano di lavoro. Ogni tappa è provabile da sola, che è come lavora questo
-progetto (§7), e **si consegna una per volta**.
+No voices, no grunts, no speech. The panels are read.
 
-| Tappa | Cosa contiene | Si prova così |
+**Consequences to keep in mind while writing:**
+
+- **Lines must be shortened.** A dialogue that works when acted is too long when read. The
+  exchanges in the three acts are already written short on purpose; if at drawing time a panel
+  turns out full of text, the line gets cut, **the font size does not get smaller**.
+- **Kkachi can no longer be told apart by timbre**, and telling it apart matters: it's the main
+  clue to the seventh twist. It has to be done in writing — its lines don't carry a name in front
+  like the others, but the frequency dial, and they always stand alone in the panel. The radio
+  already has its static (§5.13): that stays and acts as its voice.
+- **Silence has to be written**, because it can no longer be heard. Where the script says “seven
+  seconds of static” (R4, M10) a still panel with nothing in it is needed, and it must be kept:
+  it's half the character.
+
+## 2. Can the opening cutscene be skipped? → **Yes. Decided.**
+
+Always skippable, from the first launch.
+
+**Consequence, already covered:** the three clue panels must not be lost, and they don't get lost
+on their own. Panel 11 (the mirrored photograph) **comes back in M4**, next to the real photo;
+panel 19 (the right hand in the pocket) comes back in M7 and M8; panel 26 (Kkachi's first line) is
+repeated by Kkachi itself in M4 and R4. Whoever skips the opening reaches the same reversals
+through another door. **No album to build in the menu.**
+
+## 3. How is a mission started? → **One blip for the active mission. Decided.**
+
+Just one, on the mission in progress. No list of errands on the map.
+
+**Consequence:** missions the script triggers by a place or a time (M3 at `03:20`, M6 at `14:00`)
+put the blip **where you are expected**, not where it starts — the blip is the destination, and
+the time is given by the opening panel or by Kkachi.
+
+## 4. What happens when a mission fails? → **It restarts from the last phase. Decided.**
+
+The phases are already written, numbered, under the “Playthrough” heading of each mission.
+
+**Consequences:**
+- **Cutscenes are never shown twice.** Resuming from a phase doesn't replay the panels.
+- **The two exceptions already in the script remain**, and they were written before the decision,
+  so they hold: **M9** repeats the dialogue of the stretch (it's the only possible penalty in a
+  mission made of conversation) and **M12** restarts with fewer people alive beside you, because
+  the ending counts the living.
+
+## 5. Can missions be replayed? → **still to be decided**
+
+It's the only one left, and it blocks nothing: the whole system can be implemented without an
+answer, and the answer given at the end.
+
+The proposal stays the same as before: **no** within the game in progress (it would spoil the
+story, and the save is small on purpose — §5.15), **yes** from a “Rewatch” entry in the menu that
+replays only the panels, without replaying anything. It costs a list of panels seen, in the save.
+
+## 6. How heavy is a panel? → **One panel = one function. Decided.**
+
+Like a sprite (§5.4): a function that draws onto an offscreen canvas, with shared primitives
+(silhouette, sign, rain, neon, glass, interiors). The cost is source code, not memory: drawn on the
+spot and thrown away.
+
+**Consequence:** ~110 panels in the whole script, and they must be split — **one file per act**,
+plus one for the opening cutscene, plus one for endings and epilogue. A single three-thousand-line
+`panels.js` is exactly the file this project has never had.
+
+## 7. Does yard ownership become persistent? → **Yes. Decided.**
+
+State on the turf, inside the save, with an effect on trade.
+
+**Consequence, and it's the most important of all:** **it must be done before the missions, not
+inside M5.** It's the only thing in the campaign that changes the world permanently, it touches
+the save (§5.15) and the prices (§5.8), and M5 merely uses it. It was already listed in §6 as open
+debt: now it has a reason and a date.
+
+## 8. Three endings or one? → **Three. Decided.**
+
+A (태워), B (틀어) and the hidden C (지워).
+
+**Consequence:** **the twenty-four radio calls become mandatory content**, not optional for whoever
+develops the game. One of the three conditions of ending C is having listened to twenty of them;
+without the calls, C would be a reward for nothing. Also needed: an ending flag in the save (for
+the post-credits scene) and the three hidden conditions to track.
+
+## 9. Is Kkachi a system or written by hand? → **A table of lines with predicates. Decided.**
+
+Like `WEAPONS` or `BUSINESSES`: each row is a call with its condition (place, time, weather, first
+occurrence of an event, story progress) and its text.
+
+**Consequence:** the system also serves **the service lines** (the twelve lines when getting into
+a car, getting out of prison, the five stars during which Kkachi stays quiet) and will stay useful
+for side activities. It's tuned like everything else, and goes into `docs/parametri.md` once it
+exists.
+
+## 10. Missions first or side activities first? → **The story first. Decided.**
+
+Deliveries, taxis and races afterwards. The Seoul–Busan corridor gets its meaning from M9 and
+keeps it.
+
+---
+
+## The stages, now that the answers are in
+
+Confirmed as the work plan. Each stage can be tried on its own, which is how this project works
+(§7), and **they're delivered one at a time**.
+
+| Stage | What it contains | How to try it |
 | --- | --- | --- |
-| **A** | primitive dei pannelli + **la cutscene iniziale** (28 pannelli, saltabile) | si avvia il gioco e si guarda |
-| **B** | impianto missioni: blip singolo, fasi, ripresa dall'ultima fase + **M1 e M2** | due missioni intere, una in strada e una in un interno |
-| **C** | **cortili persistenti** (nel salvataggio, con effetto sul commercio) | si prende un cortile, si esce, si ricarica, è ancora tuo |
-| **D** | Kkachi: stazione `91.45`, tabella con predicato, le otto chiamate dell'Atto I e le dodici righe di servizio | si gira per Seoul con la radio accesa |
-| **E** | Atto I completo (M3, M4) + R1 | il primo ribaltamento in mano al giocatore |
-| **F** | Atto II (M5-M8) + R2, R3 + le otto chiamate dell'Atto II | l'atto che chiede più cose nuove al motore |
-| **G** | Atto III (M9-M12) + R4 + le otto chiamate dell'Atto III e l'incontro facoltativo di Busan | il viaggio: ha bisogno di tutto quello di prima |
-| **H** | i tre finali, i titoli di coda, la scena dopo | e a quel punto la Fase 3 è chiusa |
+| **A** | panel primitives + **the opening cutscene** (28 panels, skippable) | start the game and watch |
+| **B** | mission system: single blip, phases, resume from the last phase + **M1 and M2** | two complete missions, one on the street and one indoors |
+| **C** | **persistent yards** (in the save, with an effect on trade) | take a yard, quit, reload, it's still yours |
+| **D** | Kkachi: `91.45` station, table with predicates, the eight Act I calls and the twelve service lines | drive around Seoul with the radio on |
+| **E** | complete Act I (M3, M4) + R1 | the first reversal in the player's hands |
+| **F** | Act II (M5–M8) + R2, R3 + the eight Act II calls | the act that asks the most new things of the engine |
+| **G** | Act III (M9–M12) + R4 + the eight Act III calls and the optional Busan encounter | the journey: it needs everything that came before |
+| **H** | the three endings, the end credits, the scene after | and at that point Phase 3 is closed |
 
-**Cambia una cosa rispetto alla prima stesura:** i cortili persistenti salgono in tappa C,
-prima delle missioni che li usano, per la ragione scritta al punto 7.
+**One thing changes compared with the first draft:** persistent yards move up to stage C, before
+the missions that use them, for the reason given in point 7.
 
-**E una cosa non sta nella fila:** il filo del 병원 ([`09-ospedale.md`](09-ospedale.md)) va
-agganciato alla **B**, perché si accumula per tutta la partita e alla H sarebbe tardi. Costa un
-intero nel salvataggio e nient'altro.
+**And one thing isn't in the queue:** the 병원 thread ([`09-ospedale.md`](09-ospedale.md)) must
+be hooked into **B**, because it builds up over the whole game and at H it would be too late. It
+costs one integer in the save and nothing else.
 
-**Si comincia dalla A.**
+**We start with A.**

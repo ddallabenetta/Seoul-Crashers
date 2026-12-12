@@ -1,645 +1,655 @@
-# Trappole già pagate
+# Pitfalls already paid for
 
-> §4 e §4bis del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> §4 and §4bis of the project. General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-## 4. Trappole già pagate — non reintrodurle
+## 4. Pitfalls already paid for — do not reintroduce them
 
-Ognuno di questi è costato una sessione di diagnosi. Sono tutti risolti; il commento nel
-codice spiega il perché nel punto giusto.
+Each of these cost a session of diagnosis. They are all fixed; the comment in the code
+explains the why in the right place.
 
-| Sintomo | Causa | Dove |
+| Symptom | Cause | Where |
 | --- | --- | --- |
-| L'auto accelera lentissima (22 km/h dopo 3 s) | `speed` riproiettato dal vettore velocità ogni frame: si sottraeva il ritardo del grip a ogni passo | `vehicle.js`, guardia `v._hit` |
-| Auto ammassate e girate a caso agli incroci | rimbalzo elastico costante + torque alto, sommati su 9 coppie di cerchi | `applyImpact` (restituzione in funzione dell'urto), risoluzione della sola coppia più compenetrata |
-| Metà del traffico fermo con gas a tavoletta e "libero" | al cambio arco `ai.s` non veniva riproiettato: il waypoint finiva fuori strada e l'auto si piantava, e il ramo di recupero saltava car-following e anti-ingorgo | `traffic.driveAI`, `projectS()` |
-| Traffico che si congela progressivamente | incroci senza semaforo senza regole di precedenza | `roadgraph` `claimAxis/claimT` + prenotazione in `driveAI` |
-| Auto che tagliano la curva e finiscono nel muro | velocità in svolta troppo alta | `driveAI`, target 64 e anticipo 175 px |
-| Arredo urbano in mezzo alla carreggiata | `decorateBlockEdges` posizionava i props *fuori* dall'isolato: il marciapiede è la fascia **interna** | `citygen.decorateBlockEdges` |
-| Auto parcheggiate intrappolate | i cortili perimetrali erano chiusi su quattro lati | vicoli in `fillUrbanArea` + `collectParkingSpots` accetta solo aree raggiungibili |
-| Nessuna insegna visibile | dimensioni calcolate in spazio texture (anisotropo 64×160) invece che in pixel di mondo | `scene.drawBuilding`, blocco insegne |
-| Lampione deformato in un bastone | lo sprite veniva stirato lungo il vettore di proiezione, lampada compresa | `scene.drawProp`, palo disegnato a mano |
-| Pedoni investiti a raffica | camminavano a 10 px dal cordolo e attraversavano senza guardare | `sidewalkPoint` (0.78 × SIDEWALK) + `crossingIsSafe` |
-| Traffico che appare solo lontano | spawn con anello circolare su archi scelti a caso in tutta la città | `graph.edgesNear` + `outsideView` |
-| Un isolato = un solo scatolone | i lotti "da manuale" del distretto (62–130 px) ci stanno una volta sola in un isolato da 130 px | `fillUrbanArea`, helper `lot(span)` che rapporta i lotti all'isolato |
-| Auto ferme al semaforo che rotolano all'indietro | la gravità della pendenza applicata anche da fermo e senza gas | `updateVehicle`, guardia `speed > 3 \|\| throttle` |
-| Vicoli ciechi ovunque dopo i superblocchi | un tratto che finisce dove la trasversale è stata tolta: l'AI ci fa inversioni a U | `citygen.trimDeadEnds` + lungofiume promossi ad arterie |
-| Hillshade invisibile sull'asfalto | `soft-light` non morde su colori molto scuri (#34373d) | `ground.drawRelief` usa `overlay`; la mappa, che è chiara, usa `soft-light` |
-| Modifiche che "non fanno niente" | cache euristica del browser sui moduli ES (vedi §1) | cambiare origine: `127.0.0.1` invece di `localhost` |
-| Teppista armato che non spara mai e avanza al rallentatore | teneva la distanza di tiro anche **senza** linea di tiro: restava a mirare un muro | `pedestrians` case `hostile`, `los` calcolata ogni frame: senza LOS corre a chiudere |
-| Un tap secco del mouse non spara con le automatiche | `mouse.down` è già tornato false se click e rilascio cadono nello stesso frame | `player`, il fuoco guarda `mouse.pressed \|\| (auto && mouse.down)` |
-| Quattro colpi sparati in strada non fanno mai una stella | sotto la prima stella l'heat si scaricava a 3/s: ogni sparo evaporava prima del successivo | `wanted.update`, decadimento a 0.6/s |
-| Volanti che si accumulano finché il gioco non annaspa | dopo lo sbarco la volante restava "viva" ma non contava come unità in caccia, e ne nasceva un'altra a ogni sbarco | `police.reinforce`: tetto sul **totale**, non sulle sole volanti attive; `addCop` ha il suo |
-| Una volante vuota che ti sperona | dopo `deployCrew` la macchina continuava a girare la sua AI | `police.driveCar`, uscita anticipata su `v.deployed` |
-| Muri invisibili dove c'era stato un posto di blocco | `SpatialGrid` non aveva rimozione: le transenne restavano nella griglia per sempre | `SpatialGrid.removeRect` + `police.removeBlock` |
-| I chiodi non comparivano mai in un inseguimento | si mettevano solo dopo aver piazzato *tutti* i posti di blocco previsti, e uno ogni 7 s | `police.manageObstacles`, blocchi e chiodi si alternano |
-| Il protagonista sembra un casco generico | testa grande e centrata sopra un'ellisse: da sopra restava solo una calotta scura | `getHeroSprite`: tronco trapezoidale con spalle larghe, testa piccola spostata avanti, banda rossa lungo la schiena |
-| I fari della polizia accecano in pieno giorno | `lightsOn = true` fisso sulle volanti | `police.spawnCar`, `lightsOn = game.isNight` come per il traffico |
-| Le icone della barra armi sembrano caselle vuote | le armi sono disegnate quasi nere (`#1a1c20`) su un pannello scuro | `getWeaponIcon` le schiarisce con `source-atop`, che tinge i pixel già disegnati e conserva la sagoma |
-| La barra armi finisce sotto il suggerimento «E — sali in…» | il suggerimento è ancorato a `h-62` | barra a `h - CH - 76` in `hud.drawWeaponBar` |
-| **In una prova scriptata** il colpo non colpisce mai | `player.angle` a piedi è riscritto ogni frame verso il cursore: impostarlo non serve a niente | si mira muovendo `game.input.mouse.x/y` (vedi §9) |
-| **In una prova scriptata** la mira punta altrove dopo un teletrasporto | la camera arriva smorzata, quindi la conversione mondo→schermo di un istante prima non vale più | `game.camera.snapTo(...)` e un decimo di secondo di attesa prima di mirare |
-| **In una prova scriptata** un bersaglio appena teletrasportato è immune | `pedGrid`/`vehicleGrid` sono ricostruite a ogni frame: la query lo cerca ancora dov'era | aspettare un frame dopo lo spostamento |
-| Ai piani alti le attività erano stanze vuote | i due vani scala occupano tutto il muro di fondo: cucina, frigoriferi e rastrelliere venivano scartati uno per uno | `buildFloor` calcola `f.band` (muro di fondo libero) e `f.body` (sala sotto i pianerottoli), e le piante usano solo quelle |
-| `E` sulla soglia di un negozio rubava l'auto parcheggiata dietro | due sistemi leggevano lo stesso fronte di tasto nello stesso frame | `shops.update` gira **prima** di `player.update` e pubblica `shops.near`; il giocatore salta l'entrata in auto se è pieno |
-| Il primo articolo del listino veniva comprato da solo | `E` apre il pannello e `E` compra: il fronte del tasto era ancora vivo | `ShopMenu.cooldown = 0.25` all'apertura |
-| Una granata lanciata dentro restava appesa a mezz'aria | `projectiles.update` era nel ramo saltato quando si è dentro | gli esplosivi girano sempre; a cambiare è `game.area()` su cui rimbalzano |
-| L'interno sembrava una pianta catastale, minuscola in mezzo allo schermo | zoom 1.12 e camera al seguito, come in strada | `roomZoom` (fit del piano) + camera sul centro della stanza |
-| «NaN colpi inclusi» sulla mazza in vendita | le armi da mischia non hanno `pickup` | `weaponItem` guarda `spec.infinite` prima di moltiplicare |
-| Un velivolo in volo viene sbattuto giù da niente | `vehicleGrid` è piatta: la prima berlina che passa *sotto* lo prende in pieno | `resolveVehicleCollisions`, `if (o === v \|\| airborne(o)) continue` |
-| L'aereo parcheggiato non parte, e si rompe | era ormeggiato col muso verso le cisterne invece che verso il raccordo | `airSpots`, `angle: horiz ? -PI/2 : PI`; torre e cisterne spostate fuori dal piazzale |
-| La barca ormeggiata non si muove per due secondi | muso verso terra: `resolveMarine` la respinge finché non gira | `boatSpots`, `angle: Math.PI` (al largo) |
-| Un filare di alberi in mezzo al mare | le strisce dell'Han River Park nascevano su tutte le campate, anche a ovest della costa | `generateCity`, `if (x < city.quayX) continue` |
-| Una barca che risale la costa sbatte contro il nulla | i muretti d'argine del Han partivano da x=0 e continuavano sull'acqua | argini tagliati a `city.quayX`: alla foce l'argine non c'è |
-| L'aeroporto si mangia mezza provincia | una delle quattro arterie di bordo era stata spenta dal diradamento della campagna, e la fusione degli isolati non si fermava più | `carveMesh` passo 5: i bordi della piattaforma vengono **riaccesi** prima di svuotarla |
-| Atterrare costava un terzo della fusoliera | la discesa comandata arrivava a −286 px/s, ben oltre `HARD_LANDING` | effetto suolo in `updateAircraft`: sotto i 60 px con `climb < 0` la caduta si smorza |
-| **In una prova scriptata** il velivolo non si muove | `updateDriving` riscrive `throttle`/`steer`/`climb` dall'input a ogni frame | i comandi si danno con `game.input.down.add('KeyW')` |
-| **In una prova scriptata** il giocatore muore appena teletrasportato | è finito in acqua, e a piedi in acqua si annega | teletrasportarlo sul molo, poi `enterVehicle` |
-| Metà del traffico si tampona a gas costante, dicendosi `libero` | la distanza di sicurezza era misurata **fra i centri**: per una berlina lunga 78 px la frenata cominciava a paraurti già in contatto | `traffic.senseAhead`, `gap = forward − (len + olen) / 2` |
-| Una coda si ferma da sola senza niente davanti (onde di stop-and-go) | la velocità *desiderata* veniva moltiplicata per quanto spazio mancava: chi frena troppo fa frenare di più chi ha dietro, e l'onda risale la fila | `senseAhead` restituisce un **tetto** di velocità (`lead + (gap − want) × 2.6`), non un fattore |
-| Due mezzi fermi **dentro** l'incrocio, ognuno davanti all'altro | la prenotazione del nodo veniva liberata al cambio d'arco: lì il muso è sulla strada nuova ma la coda è ancora in mezzo, e l'asse perpendicolare parte addosso | `ai.clearing`, la prenotazione si libera a distanza dal nodo |
-| Auto ferme al **verde** | prenotazione d'asse *e* semaforo sullo stesso incrocio: due arbitri, e quello dell'asse rosso non aveva ancora liberato | la prenotazione vale solo dove `!endNode.signal` |
-| Nessuno entra più in nessun incrocio | "non entrare se non esci" senza filtro di corsia contava anche il traffico fermo in senso opposto, a 38 px di lato | `boxBlocked` proietta sulla direzione d'uscita e scarta chi è oltre 34 px di lato |
-| Ognuno cede il passo a chi gli sta cedendo il passo | su maglia fitta l'uscita di un incrocio è già la coda di quello dopo: la cortesia si propaga all'indietro e non si scioglie mai | `ai.boxT`: dopo 3,5 s si entra lo stesso |
-| Una coda ferma indietreggia e si tampona da sola | `throttle` negativo a velocità nulla **è retromarcia**, non freno | `if (v.speed > 3) throttle = −1; else { throttle = 0; handbrake = true }` |
-| La manovra di sblocco sbatte le auto contro i palazzi | si indietreggiava senza guardare cosa c'è dietro | `startRecovery` controlla veicoli **e** `solidGrid` dietro; se è chiuso forza il passaggio invece di indietreggiare |
-| Auto che nascono dentro un autobus | lo spazio libero preteso allo spawn era 88 px fissi, e un autobus è lungo 158 | `spawnTrafficNear`, `54 + len/2 + GAP_STOP` |
-| Le code crescono finché non si smaltiscono più | con una distanza di sicurezza vera, 54 auto nell'anello di streaming superano la capacità degli incroci semaforizzati | `MAX_TRAFFIC` 54 → 44 (misurato: a 48 il flusso cala del 23%, a 44 del 6%) |
-| Il temporale arriva a ritroso e finisce con uno scatto | `lerp(next, weather, blend)` invece di `lerp(weather, next, blend)`: a `blend = 0` restituisce già la condizione nuova, poi per 25 s torna verso la vecchia | `daycycle.apply`, `blend` va **da `weather` a `next`** |
-| Un tramonto col temporale è viola invece che plumbeo | la nuvolosità alzava solo la forza della tinta, non ne cambiava il colore: restava quella dell'ora | `daycycle.apply`, `amb` tirata verso `SLATE` in funzione di `cloudiness` |
-| `TypeError: … reading 'dayCycle'` a ogni pedone dentro un negozio | `interiorscene` chiama `scene.drawPed` con tre argomenti, e `drawPed` ne ha preso un quarto (`game`) per la pioggia | firma cambiata in un posto solo su due: `scene.drawPed` è **condiviso** fra strada e interni, come `drawPlayer` |
-| La gente al tavolo di un 분식 apre l'ombrello | `drawPed` è lo stesso codice dentro e fuori, e leggeva `rain` senza guardare dove si trova | guardia `game.indoors` in `drawPed` |
-| L'orologio dell'HUD è un emoji che cambia da macchina a macchina | `weather.icon` usato come glifo | icone del meteo disegnate con path (`hud.drawWeatherIcon`), come tutto il resto della grafica |
-| L'asfalto resta bagnato per minuti dopo aver forzato `clear` in una prova | `setWeather` saltava alla nuova condizione ma lasciava `wet` a asciugarsi da solo (0.0016/frame) | `setWeather` porta `wet` a 0 o 1 insieme al resto |
-| Assediando la porta la polizia sparisce dopo un secondo | `prune` misura la distanza da `player.x/y`, che dentro un edificio è la pianta: tutto risulta oltre 2200 px | `police.focus`, da cui passano `prune`, gli spawn e l'elicottero |
-| Un agente di rinforzo compare fra gli scaffali del 편의점 | `addCop` faceva `game.peds.push`, e dentro `game.peds` è la gente del piano | `police.addCop`: `game.indoors ? game.pedSystem.peds : game.peds` |
-| Svuotata una cassa al terzo piano, le pattuglie corrono nell'angolo nord-ovest della mappa | `wanted.add` registrava le coordinate della pianta come ultima posizione nota | `wanted.add`: se si è dentro si registra `shops.active.shop` |
-| Le volanti escono dall'assedio a razzo e sbandano | durante l'assedio si scrive `x/y` a mano, ma `speed`/`vx`/`vy` restano quelli di prima e `traffic.update` li riprende alla lettera | `police.siegeCar` azzera velocità e comandi, `endSiege` chiama `snapToRoad` |
-| Un pedone su due viene saltato nel frame in cui un agente risale in macchina | `boardCop` è chiamata da dentro il `for…of this.peds` di `pedSystem.update` | `police._boarded`: la rimozione si rimanda al `prune` del frame dopo |
-| Il ricercato si raffredda con la motovedetta a cinquanta metri di poppa | `computeSpotted` guardava solo `cops` e `cars` | `police.computeSpotted`, terzo giro su `this.boats` |
-| La SWAT non tira quasi mai la granata | la distanza di ingaggio (120-240 px) sta quasi tutta sotto la soglia minima del lancio (200) | `police.copBehavior`, banda 190-320 px per la SWAT |
-| A cinque stelle arriva una granata ogni 2,5 s | «una sola in volo» non è un tetto di cadenza: con sei uomini della SWAT la miccia da 2,2 s diventa il periodo | `police.NADE_GAP`, 5 s di pausa per la squadra dopo ogni scoppio |
-| Una motovedetta si pianta contro un molo e non riparte | in acqua non passa nessuno a spostarla, e non c'è grafo da cui riagganciarsi | `police.driveBoat`, anti-incastro in retromarcia come per le volanti |
-| La pioggia non lava niente per quanto si aspetti | `Fx` non vede il meteo: `main` chiamava `fx.update(dt)` e basta | `fx.update(dt, game)`; `drawDecals` invece resta a un argomento, la usa anche `interiorscene` |
-| Un incendio grosso fa sparire traccianti e sangue a metà volo | 22 pozze × 26 particelle/s riempiono da sole 346 dei 420 posti di `fx` | strozzatura `26 × min(1, 10 / fires.length)` in `updateFires` |
-| Il fuoco si accatasta dov'è invece di camminare | senza distanza minima le figlie nascono dentro la madre | `projectiles.canBurn`, distanza minima `0.72 × r` |
-| I pedoni al riparo costano più della pioggia stessa | venti fermi contro un muro rifacevano la query dei solidi a ogni frame | `updatePed`, il push anti-muro vale per `shelter` solo con `targetSpeed > 0` |
-| Un posto auto resta occupato per sempre da un'auto venduta o affondata | togliere un veicolo da `game.vehicles` non libera il suo stallo | `shops.sellVehicle` e `main.onVehicleSunk`: `if (v.spot) v.spot.taken = false` |
-| Il commesso scappato è di nuovo dietro al banco alla visita dopo | `f.people` non è più lo stesso array di `f.staff`: lo splice toglieva solo dalla copia | `shops.updateInside`, `drop(f.staff, p)` e `drop(f.crowd, p)` |
-| Un buco nel muro di fondo che non porta da nessuna parte | il varco veniva aperto prima di sapere se dietro l'edificio c'è posto per un piede | `buildInterior(shop, back)`, `back` deciso da `shops.backDoorSpot` una volta sola |
-| Il meteo dopo otto ore di sonno è quello di otto ore prima | `hour = x` sposta l'orologio ma non fa girare la catena di Markov | `daycycle.advance`, passi di 5 s con `apply()` dentro il ciclo |
-| Una stella arriva dal nulla dopo essere rinato in ospedale | l'allarme silenzioso continuava a scorrere durante la morte, e la morte azzera il ricercato | `shops.updateAlarm`, uscita su `game.player.dying` |
-| Il 거래책 sparisce proprio quando ti serve | un'auto che accosta fa scappare chi ha intorno, e una guardia spaventata restava `walk` per sempre | `updatePed` rimette in `guard` chi ha `turf`; `canDeal` guarda il recinto, non lo stato |
-| Due uomini marchiati come contatto nello stesso cortile | il flag lo scrivevano sia `spawnTurf` sia il rimpiazzo, e il giocatore parlava con quello sbagliato | solo `refreshDealer` lo assegna, e spegne il precedente |
-| Una raccolta a terra dentro un muro | nessuno controllava il punto: la molotov garantita davanti alla safehouse era murata da tre fasi | `pickups.freeSpot` e `addNear` |
-| **In una prova scriptata** un incendio ammazza il giocatore fermo | il fuoco propagato cammina di ~60 px per generazione e torna addosso a chi l'ha appiccato | `pl.hp = 1e6` per lo scatto, o appiccare a più di 300 px |
-| **In una prova scriptata** «tengo premuto il mouse» non spara | `mouse.down = true` a mano non alza `mouse.pressed`, e le semiautomatiche guardano il fronte | si prova con un'arma `auto` (SMG, minigun) |
-| **In una prova scriptata** il contatto di una banda non c'è | le guardie nascono a scaglioni e a più di 300 px dal giocatore: due secondi non bastano | avvicinarsi da **fuori** dal recinto e aspettarne sette |
-| **In una prova scriptata** `player.attack(game)` esplode | la firma è `attack(game, spec)`: senza spec si legge `.melee` di `undefined` | `attack(game, WEAPONS[id])` |
-| L'ambiente copre gli spari | il rumore rosa è ~3× più forte del bianco a parità di guadagno, e i letti erano tarati a occhio: misurato, l'ambiente aveva **lo stesso rms di un colpo di pistola** | buffer rosa normalizzato in `audio.makeNoise`, guadagni dei letti scesi di 3×, e `audio-census.scene` per non rifarlo a occhio |
-| Una porta che si chiude non si sente | il suono nasceva **prima** di `camera.snapTo`, con l'ascoltatore ancora dentro la stanza: risultava a 2000 px e veniva scartato | `shops.stepOutside`, chiamata in coda alla funzione |
-| Spegnendo la radio si riaccendeva sulla stazione dopo | staccare la sorgente da un `<audio>` (`removeAttribute('src')` + `load()`) fa scattare un `error`, e il gestore lo leggeva come «stazione muta, passo alla prossima» | `radio.fail`, uscita immediata se la radio è spenta |
-| La radio suona in un `MediaElementAudioSourceNode`… muta | una sorgente di un'altra origine senza CORS **tainta** il nodo: il grafo gira, l'audio no. È la norma per gli Icecast delle emittenti | la radio **non** passa da WebAudio: `<audio>` e `el.volume` (§5.14) |
-| Una stazione «rotta» che nell'app dell'emittente funziona | è HLS (`.m3u8`) o una playlist (`.pls`): `<audio>` non le sa leggere, e senza librerie non c'è modo | `radio.usable`, filtro sull'estensione e sul codec |
-| **In una prova scriptata** l'audio non suona mai | senza gesto dell'utente il contesto resta sospeso, e sospeso vuol dire orologio fermo | `probe.mjs` passa `--autoplay-policy=no-user-gesture-required`; la scena chiama `game.audio.unlock()` |
-| **In una prova scriptata** il ricercato torna a 0 da solo | il giocatore fermo allo spawn viene investito, oppure a cinque stelle la SWAT lo ammazza in ~8 s: la morte azzera tutto | metterlo su un marciapiede (`city.hospitals[i]`) e campionare entro 7 s |
-| Il giocatore attraversa le auto e ci cammina sopra | `player.resolveCollisions` interrogava solo `area.grid` (edifici, props, limiti): i veicoli non ci sono mai stati, e in una visuale dall'alto il tetto è disegnato più in alto del marciapiede | `player.resolveVehicleCollisions`, sui tre cerchi di `collisionCircles` — **prima** dei muri, o un'auto ti spinge dentro una vetrina |
-| Espulso da un'auto con spinta di lunghezza zero | il giocatore esattamente sull'asse del veicolo: la normale è `(0,0)` e la spinta non esiste | `resolveVehicleCollisions`, ripiego sulla perpendicolare al muso (da sotto un'auto si esce di fianco) |
-| **In una prova scriptata** il giocatore non risponde a niente | il menu iniziale è ancora a schermo: `player.update` non viene chiamato finché `game.started` è falso (§5.18) | `probe.mjs` apre la pagina con `?autostart=1`; a mano si chiama `game.start(false)` |
-| **In una prova scriptata** la musica della caccia si spegne da sola a metà misura | a cinque stelle la SWAT stende il giocatore, `player.dying` diventa vero e la regia toglie il pezzo | `pl.hp = 1e6` mentre si misura, come già serviva per il ricercato |
-| Uno stacco musicale non si sente proprio dove serviva | il bus del pezzo è a zero (è lì che la musica tace): quello che ci passa dentro esce a volume zero | `music.stings`, un bus che non sfuma mai, separato da `music.bus` |
-| Il commesso in fuga cammina per sempre con `p.home` nullo (`TypeError` a ogni frame) | il passaggio in strada azzerava `gone`, e la sala toglie dal ruolino **solo** chi ha `gone` alzato: restava in due liste | `shops.updateInside`, `spillOutside` chiamata **dopo** lo splice, non dove `gone` viene alzato |
-| Metà dei marciapiedi di Seoul suona come un vicolo | il riverbero sceglieva lo spazio **contando** gli edifici vicini: un marciapiede qualunque ne ha tre a novanta pixel, ma tutti dalla stessa parte | `audio.pickSpace` conta i **lati** da cui arrivano i muri (`ALLEY_SIDES`), non gli edifici |
-| Il riverbero cambia stanza con un clic udibile | la coda di un `ConvolverNode` non si può sostituire mentre ci passa del segnale | `audio.updateSpace`: si sfuma il ritorno a zero e **solo lì** si cambia `rev.buffer` — stesso idioma di `music.direct` |
-| Passando da una stanza a un capannone il volume raddoppia invece di allargarsi | l'energia di una risposta all'impulso cresce con la sua durata | `audio.makeImpulse` normalizza ogni coda a energia uno, e `rev.normalize = false` |
-| Un riverbero che suona a molla invece che a stanza | il rumore veniva filtrato *dopo* essere stato inviluppato, non mentre decade: la coda si spegneva senza perdere brillantezza | `makeImpulse`, il passa-basso a un polo è dentro il ciclo del campione |
-| Una coda di riverbero che si sente più forte invece che più larga | lo stesso rumore nei due canali: in mono la coda collassa al centro | `makeImpulse` genera i due canali separatamente, e sfasa le prime riflessioni |
-| **In una prova scriptata** la coda misurata dura tre secondi anche in mezzo a un campo | un tamponamento a due isolati e un clacson finiscono sullo stesso bus del colpo di prova | fermare il mondo con `game.menu.open = true` (`game.paused` da solo viene ricalcolato ogni frame) e azzerare i letti sostituendo `audio.updateBeds` |
-| **In una prova scriptata** `shops.enter` non entra e `active` resta nullo | la serranda è abbassata a quell'ora, oppure il giocatore è lontano dalla porta | teletrasportarlo su `shop.x/y`, entrare a un'ora di apertura, e **spostare l'orologio dopo** |
-| **In una prova scriptata** l'interno si chiude fra un `await` e l'altro | `shops.update` gira a ogni frame e può portare fuori il giocatore | la sequenza entra-sali-agisci si fa **sincrona**, come lo snippet di §1 |
-| La metro viene disegnata come un commissariato | `city.stations` sembra il nome naturale, ma nel progetto storico contiene le stazioni di polizia | le fermate passeggeri vivono solo in `city.transitStations`; non rinominare il campo della polizia |
-| Un landmark si vede ma lo si attraversa | gli adattatori regionali aggiungono edifici dopo che `generateCity` ha già costruito le griglie | `regions.reindex` ricostruisce insieme `buildingGrid`, `solidGrid`, `propGrid` e `blockGrid` dopo l'adattamento |
-| Arrivando al COEX si nasce dentro il centro commerciale | la coordinata editoriale della stazione coincide col landmark, e `+24,+24` non basta a uscire da un volume largo 266 px | le fermate vengono agganciate alla strada e ricevono `arrivalX/Y` cercati liberi in otto direzioni fino a 120 px |
-| A Busan continua a spawnare la polizia di Seoul | `PoliceSystem`, `TrafficSystem`, `ShopSystem`, renderer, HUD e griglie trattengono tutti un riferimento alla città del costruttore | `Game.travelTo` ricostruisce **insieme** tutti i sistemi city-bound; non cambiare solo `game.city` |
-| La N Seoul Tower scompare con una seed valida | il parco la generava solo se un isolato cadeva entro il 45% del raggio del Namsan; alcune maglie non ne producono nessuno | `seoul_expansion` la garantisce per nome ed è idempotente se `citygen` l'ha già piazzata |
-| Il pannello metro di Seoul ha righe sovrapposte | 17 destinazioni in una colonna riducono la riga a 25 px, ma titolo e dettaglio ne usano 39 | sopra nove opzioni `MetroSystem.draw` usa due colonne e calcola l'altezza sul numero di righe |
-| Busan o Jeju sembrano ancora Seoul | `GroundRenderer` e `maptexture` conoscevano soltanto Han e mare occidentale, quindi una nuova topologia dati non bastava | per le regioni non-Seoul entrambi campionano `city.isWater`; non aggiungere un altro caso geografico hardcoded |
-| Busan si deforma sulla carta | una scala sola ricavata da `city.w` funziona soltanto per mondi quadrati; Busan è 6400×5600 | `maptexture` mantiene `kx` e `ky` separate per ogni geometria |
-| L'ingresso metro si vede ma nasce in acqua, dentro un landmark o sulle corsie | la coordinata della stazione è editoriale e può coincidere con un incrocio, un edificio o la costa; misurare solo la distanza dall'asse stradale ignora metà carreggiata | `regions.reindex` cerca una scala 86×58 asciutta e libera usando `roadclearance.rectIntersectsRoad`, associa `station.entrance`, poi cerca `arrivalX/Y` fuori strada attorno alla scala |
-| Un tetto sembra fuori dall'asse ma copre ancora una corsia | il grafo descrive il percorso dei veicoli, non il rettangolo asfaltato; boulevard e strade hanno larghezze diverse | ogni controllo di piazzamento usa le linee attive e la loro `width` tramite `roadclearance.js`, non soltanto nodi o archi centrali |
-| Uscendo dalla metro si riappare dentro la scala | quando l'ingresso è diventato solido, salvarne il centro come posizione esterna ha trasformato una coordinata valida in una collisione | `MetroSystem.enterStation` conserva la posizione reale del giocatore, già verificata dall'interazione |
-| Entrando in metro il giocatore viene espulso di lato | `entry` cade dentro un pilastro/arredo e il primo frame di collisione corregge il punto iniziale | ogni cambio alla pianta 1080×720 va verificato con raggio giocatore: ingresso, uscita e porta del treno liberi e percorso connesso |
-| Il sorpasso peggiora flusso e immobili | cambi facoltativi larghi (leader −40 px/s, nessun limite di gap): tutti nella corsia libera e affiancati all'incrocio. I soli cambi obbligatori non costano niente | `traffic.LANE.slower` · `noOptional` (§5.34) |
-| `ai.lane` non dice dove sta l'auto | con `OVERTAKE` è la corsia *desiderata*; quella fisica è `ai.laneF`, frazionaria, e `lanePoint`/`laneOffset` accettano frazioni | `traffic.laneLogic`, `roadgraph.laneOffset` |
-| `walkers-census` dà `dentroLamiera` > 0 (2, 46, 144, 290…) sempre per un'auto in sosta | i **rapinatori nascevano a ±26 px dal centro** dell'auto della fuga, dentro la carrozzeria; il lato più corto per uscirne dava su un muro e restavano incastrati fra muro e lamiera per tutta la rapina. Due difetti in `pushOutOfCars` lo rendevano permanente: usciva solo dal cerchio più compenetrato (i tre cerchi si sovrappongono, restano 1-2 px nel vicino) e **non toglieva la velocità contro la lamiera**, quindi `stuckT` — che misura la velocità, non lo spostamento — non scattava mai | `life.besideCar`, `pedestrians.pushOutOfCars` (§5.36) |
-| Il pedone «corre sul posto» contro un'auto e nessuna valvola scatta | `stuckT` confronta la velocità con quella voluta, e la velocità non viene mai tolta quando un muro o una lamiera ti respinge: qualunque spinta di posizione va accompagnata dall'azzeramento della componente contro | `pedestrians.pushOutOfCars` |
-| I pedoni si fermano a metà di un'arteria e tornano indietro | `startCrossing` puntava a 110 px fissi: fra due marciapiedi una via da 76 px sono ~107, un'arteria da 144 sono ~175. Non trovando un isolato entro 40 px il pedone «tornava a camminare» in mezzo alla carreggiata | `pedestrians.planCrossing` cammina lungo la normale fino al primo isolato oltre la strada (§5.36) |
-| Un pedone parte col verde alle auto | `crossingIsSafe` guardava solo le auto veloci *di fronte* e ignorava il semaforo | `pedestrians.crossingVerdict` + `roadgraph.trafficRed` |
-| Le volanti a sirena restano a 60 px/s dietro un'utilitaria | `followRoads` frenava per chiunque stesse nella propria corsia, e il traffico civile non sapeva delle sirene | sorpasso dalla corsia opposta (`police.oppositeClear`) e cortesia civile (`traffic.sirenWatch`), §5.36 |
+| The car accelerates extremely slowly (22 km/h after 3 s) | `speed` was reprojected from the velocity vector every frame: the grip lag was subtracted at every step | `vehicle.js`, `v._hit` guard |
+| Cars piled up and spun at random at junctions | constant elastic bounce + high torque, summed over 9 pairs of circles | `applyImpact` (restitution as a function of the impact), resolving only the most interpenetrated pair |
+| Half the traffic stopped with the throttle floored and "clear" | on changing edge `ai.s` wasn't reprojected: the waypoint ended up off the road and the car got stuck, and the recovery branch skipped car-following and anti-gridlock | `traffic.driveAI`, `projectS()` |
+| Traffic that gradually freezes | junctions without lights had no right-of-way rules | `roadgraph` `claimAxis/claimT` + booking in `driveAI` |
+| Cars that cut the corner and end up in the wall | cornering speed too high | `driveAI`, target 64 and look-ahead 175 px |
+| Street furniture in the middle of the carriageway | `decorateBlockEdges` placed the props *outside* the block: the pavement is the **inner** band | `citygen.decorateBlockEdges` |
+| Parked cars trapped | the perimeter yards were closed on four sides | alleys in `fillUrbanArea` + `collectParkingSpots` only accepts reachable areas |
+| No visible signs | sizes calculated in texture space (anisotropic 64×160) instead of world pixels | `scene.drawBuilding`, sign block |
+| Street lamp distorted into a stick | the sprite was stretched along the projection vector, lamp included | `scene.drawProp`, pole drawn by hand |
+| Pedestrians run over in droves | they walked 10 px from the kerb and crossed without looking | `sidewalkPoint` (0.78 × SIDEWALK) + `crossingIsSafe` |
+| Traffic that only appears far away | spawning on a circular ring over edges chosen at random across the whole city | `graph.edgesNear` + `outsideView` |
+| One block = one single big box | the district's "textbook" lots (62–130 px) fit only once in a 130 px block | `fillUrbanArea`, helper `lot(span)` that scales lots to the block |
+| Cars stopped at the lights rolling backwards | slope gravity applied even when stationary and without throttle | `updateVehicle`, guard `speed > 3 \|\| throttle` |
+| Dead ends everywhere after the superblocks | a stretch ending where the cross street was removed: the AI makes U-turns there | `citygen.trimDeadEnds` + riverside roads promoted to arterials |
+| Hillshade invisible on the tarmac | `soft-light` doesn't bite on very dark colours (#34373d) | `ground.drawRelief` uses `overlay`; the map, which is light, uses `soft-light` |
+| Changes that "do nothing" | the browser's heuristic cache on ES modules (see §1) | change origin: `127.0.0.1` instead of `localhost` |
+| Armed thug who never fires and advances in slow motion | he kept his firing distance even **without** a line of fire: he stood there aiming at a wall | `pedestrians` case `hostile`, `los` calculated every frame: without LOS he runs to close in |
+| A sharp mouse tap doesn't fire automatic weapons | `mouse.down` is already back to false if click and release fall in the same frame | `player`, firing checks `mouse.pressed \|\| (auto && mouse.down)` |
+| Four shots fired in the street never make a star | below the first star heat drained at 3/s: each shot evaporated before the next | `wanted.update`, decay at 0.6/s |
+| Squad cars piling up until the game struggles | after unloading, the squad car stayed "alive" but didn't count as a unit in the chase, and another was born at every unloading | `police.reinforce`: cap on the **total**, not just active squad cars; `addCop` has its own |
+| An empty squad car rams you | after `deployCrew` the car kept running its AI | `police.driveCar`, early exit on `v.deployed` |
+| Invisible walls where a roadblock used to be | `SpatialGrid` had no removal: barriers stayed in the grid for ever | `SpatialGrid.removeRect` + `police.removeBlock` |
+| Spikes never appeared in a chase | they were laid only after *all* the planned roadblocks were placed, and one every 7 s | `police.manageObstacles`, roadblocks and spikes alternate |
+| The protagonist looks like a generic helmet | big head centred over an ellipse: from above only a dark dome was left | `getHeroSprite`: trapezoidal torso with broad shoulders, small head shifted forward, red stripe down the back |
+| Police headlights blind you in broad daylight | `lightsOn = true` fixed on squad cars | `police.spawnCar`, `lightsOn = game.isNight` as for traffic |
+| The weapon bar's icons look like empty boxes | weapons are drawn almost black (`#1a1c20`) on a dark panel | `getWeaponIcon` lightens them with `source-atop`, which tints the pixels already drawn and keeps the silhouette |
+| The weapon bar ends up under the “E — get in…” hint | the hint is anchored at `h-62` | bar at `h - CH - 76` in `hud.drawWeaponBar` |
+| **In a scripted test** the shot never hits | on foot `player.angle` is rewritten every frame towards the cursor: setting it is pointless | you aim by moving `game.input.mouse.x/y` (see §9) |
+| **In a scripted test** the aim points elsewhere after a teleport | the camera arrives damped, so the world→screen conversion from an instant earlier no longer holds | `game.camera.snapTo(...)` and a tenth of a second's wait before aiming |
+| **In a scripted test** a target that has just been teleported is immune | `pedGrid`/`vehicleGrid` are rebuilt every frame: the query still looks for it where it was | wait one frame after moving it |
+| On the upper floors the businesses were empty rooms | the two stairwells take up the whole back wall: kitchen, fridges and racks were discarded one by one | `buildFloor` calculates `f.band` (free back wall) and `f.body` (room below the landings), and the floor plans only use those |
+| `E` on a shop's threshold stole the car parked behind | two systems read the same key edge in the same frame | `shops.update` runs **before** `player.update` and publishes `shops.near`; the player skips getting into a car if it's set |
+| The first item on the price list was bought by itself | `E` opens the panel and `E` buys: the key edge was still live | `ShopMenu.cooldown = 0.25` on opening |
+| A grenade thrown indoors stayed hanging in mid-air | `projectiles.update` was in the branch skipped when inside | explosives always run; what changes is the `game.area()` they bounce on |
+| The interior looked like a land-registry plan, tiny in the middle of the screen | zoom 1.12 and the camera following, as in the street | `roomZoom` (fit to the floor) + camera on the room's centre |
+| “NaN rounds included” on the bat for sale | melee weapons have no `pickup` | `weaponItem` checks `spec.infinite` before multiplying |
+| An aircraft in flight gets knocked down by nothing | `vehicleGrid` is flat: the first saloon passing *underneath* hits it full on | `resolveVehicleCollisions`, `if (o === v \|\| airborne(o)) continue` |
+| The parked plane won't take off, and breaks | it was parked nose towards the tanks instead of towards the taxiway | `airSpots`, `angle: horiz ? -PI/2 : PI`; tower and tanks moved off the apron |
+| The moored boat doesn't move for two seconds | nose towards land: `resolveMarine` pushes it back until it turns | `boatSpots`, `angle: Math.PI` (out to sea) |
+| A row of trees in the middle of the sea | the Han River Park strips were born on every span, even west of the coast | `generateCity`, `if (x < city.quayX) continue` |
+| A boat going up the coast hits nothing | the Han's embankment walls started at x=0 and continued over the water | embankments cut at `city.quayX`: at the estuary there's no embankment |
+| The airport swallows half a province | one of the four border arterials had been switched off by the countryside thinning, and the merging of blocks no longer stopped | `carveMesh` step 5: the platform's edges are **switched back on** before emptying it |
+| Landing cost a third of the fuselage | the commanded descent reached −286 px/s, well beyond `HARD_LANDING` | ground effect in `updateAircraft`: below 60 px with `climb < 0` the fall is damped |
+| **In a scripted test** the aircraft doesn't move | `updateDriving` rewrites `throttle`/`steer`/`climb` from the input every frame | commands are given with `game.input.down.add('KeyW')` |
+| **In a scripted test** the player dies as soon as he's teleported | he ended up in the water, and on foot in the water you drown | teleport him onto the pier, then `enterVehicle` |
+| Half the traffic rear-ends itself at constant throttle, while calling itself `libero` | the safe distance was measured **between centres**: for a 78 px saloon braking began with the bumpers already touching | `traffic.senseAhead`, `gap = forward − (len + olen) / 2` |
+| A queue stops by itself with nothing in front (stop-and-go waves) | the *desired* speed was multiplied by how much space was missing: whoever brakes too much makes the one behind brake harder, and the wave travels back up the line | `senseAhead` returns a speed **cap** (`lead + (gap − want) × 2.6`), not a factor |
+| Two vehicles stopped **inside** the junction, each in front of the other | the node booking was released on changing edge: there the nose is on the new road but the tail is still in the middle, and the perpendicular axis sets off into it | `ai.clearing`, the booking is released at a distance from the node |
+| Cars stopped on **green** | axis booking *and* traffic light on the same junction: two referees, and the one for the red axis hadn't released yet | the booking only applies where `!endNode.signal` |
+| Nobody enters any junction any more | "don't enter unless you can exit" without a lane filter also counted traffic stopped in the opposite direction, 38 px to the side | `boxBlocked` projects onto the exit direction and discards anyone more than 34 px to the side |
+| Everyone gives way to someone giving way to them | on a dense grid a junction's exit is already the queue for the next one: courtesy propagates backwards and never unwinds | `ai.boxT`: after 3.5 s you go in anyway |
+| A stationary queue backs up and rear-ends itself | negative `throttle` at zero speed **is reverse**, not braking | `if (v.speed > 3) throttle = −1; else { throttle = 0; handbrake = true }` |
+| The unjamming manoeuvre slams cars into buildings | they reversed without looking at what was behind | `startRecovery` checks vehicles **and** `solidGrid` behind; if it's blocked it forces its way through instead of reversing |
+| Cars spawning inside a bus | the free space required at spawn was a fixed 88 px, and a bus is 158 long | `spawnTrafficNear`, `54 + len/2 + GAP_STOP` |
+| Queues grow until they can no longer clear | with a real safe distance, 54 cars in the streaming ring exceed the capacity of the signalled junctions | `MAX_TRAFFIC` 54 → 44 (measured: at 48 the flow drops by 23%, at 44 by 6%) |
+| The storm arrives backwards and ends with a jolt | `lerp(next, weather, blend)` instead of `lerp(weather, next, blend)`: at `blend = 0` it already returns the new condition, then for 25 s it goes back towards the old one | `daycycle.apply`, `blend` goes **from `weather` to `next`** |
+| A stormy sunset is purple instead of leaden | cloudiness only raised the tint's strength, it didn't change its colour: it stayed the hour's | `daycycle.apply`, `amb` pulled towards `SLATE` as a function of `cloudiness` |
+| `TypeError: … reading 'dayCycle'` for every pedestrian inside a shop | `interiorscene` calls `scene.drawPed` with three arguments, and `drawPed` had gained a fourth (`game`) for the rain | signature changed in only one place out of two: `scene.drawPed` is **shared** between street and interiors, like `drawPlayer` |
+| People at a 분식 table open their umbrellas | `drawPed` is the same code inside and out, and it read `rain` without checking where it is | `game.indoors` guard in `drawPed` |
+| The HUD clock is an emoji that changes from machine to machine | `weather.icon` used as a glyph | weather icons drawn with paths (`hud.drawWeatherIcon`), like all the rest of the graphics |
+| The tarmac stays wet for minutes after forcing `clear` in a test | `setWeather` jumped to the new condition but left `wet` to dry by itself (0.0016/frame) | `setWeather` brings `wet` to 0 or 1 along with the rest |
+| Besieging the door, the police vanish after a second | `prune` measures the distance from `player.x/y`, which inside a building is the floor plan: everything comes out beyond 2200 px | `police.focus`, which `prune`, the spawns and the helicopter all go through |
+| A reinforcement officer appears among the 편의점 shelves | `addCop` did `game.peds.push`, and inside `game.peds` is the people on the floor | `police.addCop`: `game.indoors ? game.pedSystem.peds : game.peds` |
+| Having emptied a till on the third floor, the patrols race to the north-west corner of the map | `wanted.add` recorded the floor plan's coordinates as the last known position | `wanted.add`: if you're inside it records `shops.active.shop` |
+| Squad cars shoot out of the siege like rockets and skid | during the siege `x/y` are written by hand, but `speed`/`vx`/`vy` stay as before and `traffic.update` picks them up literally | `police.siegeCar` zeroes speed and controls, `endSiege` calls `snapToRoad` |
+| One pedestrian in two is skipped in the frame in which an officer gets back into his car | `boardCop` is called from inside `pedSystem.update`'s `for…of this.peds` | `police._boarded`: the removal is deferred to the next frame's `prune` |
+| Your wanted level cools with a patrol boat fifty metres off your stern | `computeSpotted` only looked at `cops` and `cars` | `police.computeSpotted`, a third pass over `this.boats` |
+| SWAT almost never throws the grenade | the engagement distance (120-240 px) lies almost entirely below the minimum throwing threshold (200) | `police.copBehavior`, band of 190-320 px for SWAT |
+| At five stars a grenade arrives every 2.5 s | “only one in flight” isn't a rate cap: with six SWAT officers the 2.2 s fuse becomes the period | `police.NADE_GAP`, a 5 s pause for the squad after each blast |
+| A patrol boat gets stuck against a pier and doesn't set off again | in the water nobody passes by to move it, and there's no graph to re-attach to | `police.driveBoat`, anti-jam in reverse as for squad cars |
+| The rain washes nothing however long you wait | `Fx` doesn't see the weather: `main` called `fx.update(dt)` and nothing else | `fx.update(dt, game)`; `drawDecals` instead keeps one argument, `interiorscene` uses it too |
+| A big fire makes tracers and blood vanish in mid-flight | 22 pools × 26 particles/s fill 346 of `fx`'s 420 slots on their own | throttle of `26 × min(1, 10 / fires.length)` in `updateFires` |
+| Fire piles up where it is instead of spreading | without a minimum distance the offspring are born inside the parent | `projectiles.canBurn`, minimum distance `0.72 × r` |
+| Pedestrians taking shelter cost more than the rain itself | twenty standing against a wall redid the solids query every frame | `updatePed`, the anti-wall push applies to `shelter` only with `targetSpeed > 0` |
+| A parking space stays taken for ever by a car that was sold or sank | removing a vehicle from `game.vehicles` doesn't free its bay | `shops.sellVehicle` and `main.onVehicleSunk`: `if (v.spot) v.spot.taken = false` |
+| The clerk who ran away is back behind the counter on the next visit | `f.people` is no longer the same array as `f.staff`: the splice only removed from the copy | `shops.updateInside`, `drop(f.staff, p)` and `drop(f.crowd, p)` |
+| A hole in the back wall that leads nowhere | the opening was made before knowing whether there was room for a foot behind the building | `buildInterior(shop, back)`, `back` decided once by `shops.backDoorSpot` |
+| The weather after eight hours' sleep is that of eight hours earlier | `hour = x` moves the clock but doesn't run the Markov chain | `daycycle.advance`, 5 s steps with `apply()` inside the loop |
+| A star arrives from nowhere after respawning in hospital | the silent alarm kept running during death, and death resets the wanted level | `shops.updateAlarm`, exit on `game.player.dying` |
+| The 거래책 vanishes just when you need him | a car pulling up makes those around it flee, and a frightened guard stayed `walk` for ever | `updatePed` puts whoever has a `turf` back into `guard`; `canDeal` checks the fence, not the state |
+| Two men marked as the contact in the same yard | the flag was written both by `spawnTurf` and by the replacement, and the player talked to the wrong one | only `refreshDealer` assigns it, and it turns off the previous one |
+| A ground pickup inside a wall | nobody checked the spot: the guaranteed molotov in front of the safehouse had been walled in for three phases | `pickups.freeSpot` and `addNear` |
+| **In a scripted test** a fire kills the stationary player | spreading fire walks ~60 px per generation and comes back at whoever started it | `pl.hp = 1e6` for the shot, or start it more than 300 px away |
+| **In a scripted test** “I hold the mouse down” doesn't fire | setting `mouse.down = true` by hand doesn't raise `mouse.pressed`, and semi-automatics look at the edge | test with an `auto` weapon (SMG, minigun) |
+| **In a scripted test** a gang's contact isn't there | guards spawn in batches and more than 300 px from the player: two seconds aren't enough | approach from **outside** the fence and wait seven |
+| **In a scripted test** `player.attack(game)` blows up | the signature is `attack(game, spec)`: without spec it reads `.melee` of `undefined` | `attack(game, WEAPONS[id])` |
+| The ambience drowns out the shots | pink noise is ~3× louder than white at equal gain, and the beds were tuned by eye: measured, the ambience had **the same rms as a pistol shot** | normalised pink buffer in `audio.makeNoise`, bed gains lowered by 3×, and `audio-census.scene` so it's not done by eye again |
+| A closing door can't be heard | the sound was born **before** `camera.snapTo`, with the listener still inside the room: it came out at 2000 px and was discarded | `shops.stepOutside`, call at the end of the function |
+| Turning the radio off turned it back on at the next station | detaching the source from an `<audio>` (`removeAttribute('src')` + `load()`) fires an `error`, and the handler read it as “silent station, move to the next” | `radio.fail`, immediate exit if the radio is off |
+| The radio plays in a `MediaElementAudioSourceNode`… silently | a cross-origin source without CORS **taints** the node: the graph runs, the audio doesn't. It's the norm for broadcasters' Icecast servers | the radio does **not** go through WebAudio: `<audio>` and `el.volume` (§5.14) |
+| A “broken” station that works in the broadcaster's app | it's HLS (`.m3u8`) or a playlist (`.pls`): `<audio>` can't read them, and without libraries there's no way | `radio.usable`, filter on extension and codec |
+| **In a scripted test** the audio never plays | without a user gesture the context stays suspended, and suspended means the clock is stopped | `probe.mjs` passes `--autoplay-policy=no-user-gesture-required`; the scene calls `game.audio.unlock()` |
+| **In a scripted test** the wanted level drops back to 0 by itself | the player standing still at the spawn gets run over, or at five stars SWAT kills him in ~8 s: death resets everything | put him on a pavement (`city.hospitals[i]`) and sample within 7 s |
+| The player passes through cars and walks on them | `player.resolveCollisions` only queried `area.grid` (buildings, props, limits): vehicles were never in it, and in a top-down view the roof is drawn higher than the pavement | `player.resolveVehicleCollisions`, on the three circles of `collisionCircles` — **before** the walls, or a car pushes you into a shop window |
+| Ejected from a car with a zero-length push | the player exactly on the vehicle's axis: the normal is `(0,0)` and the push doesn't exist | `resolveVehicleCollisions`, falling back on the perpendicular to the nose (from under a car you come out sideways) |
+| **In a scripted test** the player doesn't respond to anything | the start menu is still on screen: `player.update` isn't called while `game.started` is false (§5.18) | `probe.mjs` opens the page with `?autostart=1`; by hand you call `game.start(false)` |
+| **In a scripted test** the chase music cuts out by itself mid-bar | at five stars SWAT takes the player down, `player.dying` becomes true and the director removes the track | `pl.hp = 1e6` while measuring, as was already needed for the wanted level |
+| A musical sting can't be heard exactly where it was needed | the track's bus is at zero (that's where the music falls silent): whatever goes through it comes out at zero volume | `music.stings`, a bus that never fades, separate from `music.bus` |
+| The fleeing clerk walks for ever with a null `p.home` (`TypeError` every frame) | going out into the street reset `gone`, and the room removes from the roster **only** those with `gone` set: he stayed in two lists | `shops.updateInside`, `spillOutside` called **after** the splice, not where `gone` is set |
+| Half of Seoul's pavements sound like an alley | the reverb chose the space by **counting** nearby buildings: any pavement has three within ninety pixels, but all on the same side | `audio.pickSpace` counts the **sides** walls come from (`ALLEY_SIDES`), not the buildings |
+| The reverb changes room with an audible click | a `ConvolverNode`'s tail can't be replaced while signal is going through it | `audio.updateSpace`: the return is faded to zero and **only then** is `rev.buffer` changed — the same idiom as `music.direct` |
+| Moving from a room to a warehouse doubles the volume instead of widening it | an impulse response's energy grows with its length | `audio.makeImpulse` normalises every tail to unit energy, and `rev.normalize = false` |
+| A reverb that sounds like a spring instead of a room | the noise was filtered *after* being enveloped, not while it decays: the tail died away without losing brightness | `makeImpulse`, the one-pole low-pass is inside the per-sample loop |
+| A reverb tail that sounds louder instead of wider | the same noise in both channels: in mono the tail collapses to the centre | `makeImpulse` generates the two channels separately, and staggers the early reflections |
+| **In a scripted test** the measured tail lasts three seconds even in the middle of a field | a rear-end collision two blocks away and a horn end up on the same bus as the test shot | stop the world with `game.menu.open = true` (`game.paused` alone is recalculated every frame) and silence the beds by replacing `audio.updateBeds` |
+| **In a scripted test** `shops.enter` doesn't go in and `active` stays null | the shutter is down at that hour, or the player is far from the door | teleport him to `shop.x/y`, enter during opening hours, and **move the clock afterwards** |
+| **In a scripted test** the interior closes between one `await` and the next | `shops.update` runs every frame and can take the player out | the enter-climb-act sequence is done **synchronously**, like the snippet in §1 |
+| The metro is drawn as a police station | `city.stations` seems the natural name, but in the historical project it contains the police stations | passenger stations live only in `city.transitStations`; don't rename the police field |
+| A landmark is visible but you can walk through it | the regional adapters add buildings after `generateCity` has already built the grids | `regions.reindex` rebuilds `buildingGrid`, `solidGrid`, `propGrid` and `blockGrid` together after the adaptation |
+| Arriving at COEX you spawn inside the shopping centre | the station's editorial coordinate coincides with the landmark, and `+24,+24` isn't enough to get out of a volume 266 px wide | stations are snapped to the road and get `arrivalX/Y` searched free in eight directions up to 120 px |
+| Seoul's police keep spawning in Busan | `PoliceSystem`, `TrafficSystem`, `ShopSystem`, renderer, HUD and grids all hold a reference to the constructor's city | `Game.travelTo` rebuilds all the city-bound systems **together**; don't change only `game.city` |
+| N Seoul Tower disappears with a valid seed | the park generated it only if a block fell within 45% of Namsan's radius; some grids produce none | `seoul_expansion` guarantees it by name and is idempotent if `citygen` has already placed it |
+| Seoul's metro panel has overlapping rows | 17 destinations in one column shrink the row to 25 px, but title and detail use 39 | above nine options `MetroSystem.draw` uses two columns and calculates the height on the number of rows |
+| Busan or Jeju still look like Seoul | `GroundRenderer` and `maptexture` only knew the Han and the western sea, so a new data topology wasn't enough | for non-Seoul regions both sample `city.isWater`; don't add another hardcoded geographical case |
+| Busan is distorted on the map | a single scale derived from `city.w` only works for square worlds; Busan is 6400×5600 | `maptexture` keeps separate `kx` and `ky` for each geometry |
+| The metro entrance is visible but spawns in the water, inside a landmark or on the lanes | the station's coordinate is editorial and can coincide with a junction, a building or the coast; measuring only the distance from the road's axis ignores half the carriageway | `regions.reindex` looks for a dry, free 86×58 stairway using `roadclearance.rectIntersectsRoad`, associates `station.entrance`, then looks for `arrivalX/Y` off the road around the stairway |
+| A roof seems off the axis but still covers a lane | the graph describes the vehicles' path, not the tarmac rectangle; boulevards and streets have different widths | every placement check uses the active lines and their `width` via `roadclearance.js`, not just central nodes or edges |
+| Leaving the metro you reappear inside the stairway | once the entrance became solid, saving its centre as the outside position turned a valid coordinate into a collision | `MetroSystem.enterStation` keeps the player's real position, already verified by the interaction |
+| Entering the metro the player is ejected sideways | `entry` falls inside a pillar/furniture and the first collision frame corrects the starting point | every change to the 1080×720 floor plan must be checked with the player's radius: entrance, exit and train door free and the path connected |
+| Overtaking worsens flow and stationary cars | wide optional changes (leader −40 px/s, no gap limit): everyone in the free lane and side by side at the junction. Mandatory changes alone cost nothing | `traffic.LANE.slower` · `noOptional` (§5.34) |
+| `ai.lane` doesn't say where the car is | with `OVERTAKE` it's the *desired* lane; the physical one is `ai.laneF`, fractional, and `lanePoint`/`laneOffset` accept fractions | `traffic.laneLogic`, `roadgraph.laneOffset` |
+| `walkers-census` gives `dentroLamiera` > 0 (2, 46, 144, 290…) always for a parked car | the **robbers spawned at ±26 px from the centre** of the getaway car, inside the bodywork; the shortest way out faced a wall and they stayed stuck between wall and metal for the whole robbery. Two defects in `pushOutOfCars` made it permanent: it only got out of the most interpenetrated circle (the three circles overlap, leaving 1-2 px in the neighbour) and **didn't remove the velocity against the bodywork**, so `stuckT` — which measures velocity, not displacement — never triggered | `life.besideCar`, `pedestrians.pushOutOfCars` (§5.36) |
+| The pedestrian “runs on the spot” against a car and no valve triggers | `stuckT` compares the speed with the desired one, and the speed is never removed when a wall or bodywork pushes you back: any position push must come with zeroing the component against it | `pedestrians.pushOutOfCars` |
+| Pedestrians stop halfway across an arterial and turn back | `startCrossing` aimed at a fixed 110 px: between two pavements a 76 px street is ~107, a 144 px arterial is ~175. Not finding a block within 40 px the pedestrian “went back to walking” in the middle of the carriageway | `pedestrians.planCrossing` walks along the normal to the first block beyond the road (§5.36) |
+| A pedestrian sets off when the cars have green | `crossingIsSafe` only looked at fast cars *in front* and ignored the traffic light | `pedestrians.crossingVerdict` + `roadgraph.trafficRed` |
+| Squad cars with sirens stay at 60 px/s behind a small car | `followRoads` braked for anyone in its own lane, and civilian traffic didn't know about sirens | overtaking from the opposite lane (`police.oppositeClear`) and civilian courtesy (`traffic.sirenWatch`), §5.36 |
 
-Regola generale emersa: **prima di dare la colpa all'AI, verifica la geometria.** Quasi tutti
-gli "stalli dell'AI" erano problemi di ingombri, corsie o posizionamento.
-
----
-
-**Una guardia di un cortile tuo diventava ostile a *te* appena sparavi lì dentro.** `pedestrians.alarm` rende ostile
-chi ha `fights` entro metà raggio da chi spara (e il gangster ce l'ha), e non guardava di chi fosse il cortile: sotto una
-raffica la scorta si rivoltava o scappava. Le guardie di un cortile `held` sono ora escluse dall'allarme (§5.44).
-
-**Un percorso A* di una volante non parte dalla sua posizione ma dal nodo *davanti*.** La volante è su un arco e va
-avanti fino alla fine: partire dal nodo dietro la farebbe tornare indietro, e partire da quello davanti senza vietare l'arco
-da cui arriva produce un'inversione a U in mezzo all'incrocio. `route.solve(…, avoid)` salta quell'arco solo dal nodo di
-partenza (§5.44).
-
-**Il greedy della polizia non dice «sono bloccata»: dice «ti vedo e non arrivo».** Con una baia in mezzo la linea di vista
-c'è, la distanza non cala, e lo speronamento (`tier.ram`) punta dritto nell'acqua. Il segnale è `ai.stallT` (3,5 s senza
-guadagnare 30 px), e finché dura lo speronamento è sospeso (§5.44).
-
-**L'A* più corto non è il più veloce per chi insegue.** A Busan (strade di `netgen`, §5.41) il percorso più corto passa per
-stradine tortuose, e un'auto civile ferma su un arco di 80 px tappa la volante per dieci secondi: su sei prove per posto
-l'A* puro arrivava *dopo* il greedy che c'era prima. `route.solve(…, side)` pesa gli archi non arteriali (`CHASE.side`,
-§5.44). Il segno era una volante con `pathOn` acceso, `stallT` che sale e velocità zero, non un percorso sbagliato.
-
-**Una guardia del cortile tuo colpita da un nemico scappava.** `hurt` manda in `flee` chiunque non sappia reagire, e la
-scorta si svuotava al primo colpo: ora resta e risponde (§5.44). Nelle scene, una guardia sul bordo del cortile **schiva le
-auto** come ogni passante (2,4 s di `flee`): «tornano alla ronda» si controlla aspettando, non in un fotogramma.
-
-**In una scena, `respawnPlayer()` da solo non è una morte.** Il conto (`stats.deaths`) lo fa `onPlayerDeath()`, e le
-missioni che riprendono «dall'ultima area di servizio» (M9) lo leggono: senza, la ripresa non scatta e la prova passa per
-la ragione sbagliata (§5.43).
-
-**Un carico perso in mare restava in mezzo alla baia** (§5.43): `carry.fall` lo posava dov'era il giocatore. Ora cade sul
-punto asciutto più vicino (`carry.landNear`), per tutte le missioni.
-
-**Le miniature di `cutscene-sheet` mentono sulle sovrapposizioni.** Scalate, le righe dei pannelli sembrano accavallarsi al
-riquadro del narratore; a grandezza vera (`cutscene-panel`) no. Un difetto visto in miniatura si conferma sul pannello
-singolo prima di correggerlo (§5.43).
-
-## 4bis. Chiuso: il traffico si muoveva male
-
-**Segnalazione dell'utente:** *«il traffico si muove spesso in modo strano e fanno molti
-incidenti o ingorghi»*. **Risolto in §5.10**, dove ci sono la diagnosi completa e le misure.
-Questa sezione resta come esempio di metodo, perché è il modo in cui va affrontato il
-prossimo problema di questo tipo.
-
-**Il difetto non era nell'AI: era nella geometria** (che è la regola generale del §4). La
-distanza di sicurezza si misurava **fra i centri** dei due veicoli invece che fra le
-carrozzerie: per una berlina lunga 78 px la frenata cominciava quando i paraurti si stavano
-già toccando. Metà degli urti erano tamponamenti, e il 78% dei veicoli coinvolti si dichiarava
-`libero` un istante prima di tamponare — non stavano frenando perché non vedevano niente.
-
-**Quello che ha funzionato, come metodo:**
-
-1. **Misurare prima di toccare.** Un censimento che classifica ogni urto (tamponamento,
-   laterale, frontale, contro un solido), dice quanto è lontano dall'incrocio più vicino e
-   cosa diceva di sé il veicolo (`ai.why`) nell'istante dell'urto. È
-   `.claude/tools/scenes/traffic-census.scene`, ed è rimasto nel repo.
-2. **Guardare l'ingorgo, non il codice.** Tre volte su tre la diagnosi è arrivata portando la
-   camera sul grumo di auto ferme più grosso e leggendo lo stato di *ogni* veicolo dentro —
-   `stopDist`, `claim` del nodo, `stallT`. Il difetto che ne è uscito (la prenotazione
-   dell'incrocio liberata mentre l'auto è ancora in mezzo alla giunzione) nel sorgente non si
-   vedeva: sembrava corretta.
-3. **Misurare il flusso, non quanti sono fermi.** «Quante auto sono ferme adesso» è una
-   fotografia che peggiora *proprio quando il traffico migliora*, perché le auto sane si
-   fermano ai semafori. La misura giusta è quanta strada percorre un veicolo al minuto.
-4. **Misurare su più zone.** Qualunque modifica alla guida sposta le traiettorie e cambia lo
-   scenario: su una scena sola si finisce per tarare su un ingorgo che nasce o non nasce per
-   caso. Su cinque zone il rumore si media.
+General rule that emerged: **before blaming the AI, check the geometry.** Almost all the
+"AI stalls" were problems of footprints, lanes or positioning.
 
 ---
 
-## 4ter. Trappole della mappa unica (§5.25)
+**A guard in one of your yards turned hostile to *you* as soon as you fired in there.** `pedestrians.alarm` makes hostile
+anyone with `fights` within half the radius of the shooter (and the gangster has it), and it didn't check whose yard it was:
+under a burst the escort turned on you or ran away. Guards of a `held` yard are now excluded from the alarm (§5.44).
 
-**Traslare `piers`, `river` o `coastAt` di una regione la rende cieca.** `isWater` di Seoul,
-Busan e Jeju rilegge quei campi *dal `city`* a ogni chiamata: se li si sposta nello spazio di
-mondo, la funzione — che riceve coordinate locali — li confronta con numeri che stanno seimila
-pixel più in là e comincia a dire che il porto è asciutto e che la strada è mare. Vanno lasciati
-locali, e al mondo si danno delle copie. Lo stesso vale per `w`/`h`: `districtAt` di Jeju li usa
-per normalizzare.
+**A squad car's A* route doesn't start from its position but from the node *ahead*.** The squad car is on an edge and carries
+on to its end: starting from the node behind would make it turn back, and starting from the one ahead without forbidding the
+edge it's coming from produces a U-turn in the middle of the junction. `route.solve(…, avoid)` skips that edge only from the
+starting node (§5.44).
 
-**Un alias spostato due volte finisce altrove.** Il cortile di un isolato è anche uno dei suoi
-`yards`, il territorio di una banda è il cortile su cui è dipinto, la porta di un'officina è il
-`doorPoint` che ha generato il negozio. Una traslazione che percorra tutte le liste senza
-ricordarsi cosa ha già visto raddoppia l'offset su quegli oggetti. Il `WeakSet` in
-`korea.shiftCity` è lì per questo.
+**The police's greedy doesn't say “I'm stuck”: it says “I can see you and I can't get there”.** With a bay in between there's
+a line of sight, the distance doesn't drop, and ramming (`tier.ram`) aims straight into the water. The signal is `ai.stallT`
+(3.5 s without gaining 30 px), and while it lasts ramming is suspended (§5.44).
 
-**`marks` va traslato insieme a `segments`.** Sono le stesse coordinate lungo la linea, e i
-tratti di segnaletica non hanno un asfalto proprio: stanno sopra quello dei segmenti. Traslarne
-uno solo lascia le righe bianche, le linee gialle e le scritte 버스 di una città sparse sulla
-campagna e sul mare di un'altra, **senza un pixel di strada sotto** — e il difetto non dà
-nessun errore, perché ogni singolo pezzo è formalmente valido.
+**The shortest A* isn't the fastest for a pursuer.** In Busan (`netgen` streets, §5.41) the shortest route goes through
+winding little streets, and a civilian car stopped on an 80 px edge plugs the squad car for ten seconds: over six runs per
+spot, pure A* arrived *after* the greedy that was there before. `route.solve(…, side)` weights non-arterial edges
+(`CHASE.side`, §5.44). The sign was a squad car with `pathOn` on, `stallT` rising and zero speed, not a wrong route.
 
-**La cintura invalicabile di Seoul era il limite di *quel* mondo.** `citygen` chiude la mappa
-con quattro volumi solidi (`isBelt`) sui margini: quando Seoul era il mondo intero erano il
-bordo giocabile, adesso sono un muro invisibile fra la capitale e la campagna, ed è esattamente
-quello che questa tappa esiste per togliere. Il sintomo è una fascia verde che attraversa lo
-schermo con le auto incolonnate contro. Il limite del mondo è uno solo, e lo mettono i
-`boundaryColliders` di `regions.reindex` ai bordi della Corea.
+**A guard of your yard hit by an enemy ran away.** `hurt` sends anyone who can't react into `flee`, and the escort emptied at
+the first hit: now it stays and fights back (§5.44). In scenes, a guard on the edge of the yard **dodges cars** like any
+passer-by (2.4 s of `flee`): “they go back to their rounds” is checked by waiting, not in a single frame.
 
-**Due carreggiate che si incontrano devono sovrapporsi, non toccarsi.** Se il tratto orizzontale
-comincia sull'*asse* di quello verticale invece che sul suo bordo esterno, all'angolo resta un
-quadrante di terra grande quanto un quarto di incrocio. E l'innesto va su un'**arteria**: una
-carreggiata da 144 px attaccata a una via secondaria da 76 dà lo stesso scalino, con in più la
-corsia esterna (offset 54) che finisce fuori dall'asfalto.
+**In a scene, `respawnPlayer()` alone isn't a death.** The count (`stats.deaths`) is done by `onPlayerDeath()`, and the
+missions that resume “from the last service area” (M9) read it: without it, the resume doesn't trigger and the test passes
+for the wrong reason (§5.43).
 
-**`l.on[j]` non significa più niente dopo la fusione.** L'indice `j` individua la *j*-esima
-perpendicolare della **stessa** maglia: con le linee di tre città in un array solo punta a una
-strada di un'altra provincia. Chiunque abbia bisogno dei tratti fra due incroci deve usare
-`l.marks`, precalcolato mentre gli indici erano ancora buoni.
+**A load lost at sea stayed in the middle of the bay** (§5.43): `carry.fall` put it down where the player was. Now it falls on
+the nearest dry spot (`carry.landNear`), for all missions.
 
-**Gli id dei distretti si ripetono in tutte e tre le città.** `gangnam` a Seoul e `gangnam` a
-Busan (Haeundae) sono lo stesso id — è quello che tiene in piedi mercati, mix di popolazione e
-salvataggi. Cercare un distretto per chiave dà quindi a un isolato di Haeundae i colori di
-Gangnam: dove serve l'oggetto giusto si usa `b.districtRef`, che `korea.js` aggancia sapendo in
-quale città sta l'isolato, oppure `city.districtAt(x, y)`.
+**`cutscene-sheet`'s thumbnails lie about overlaps.** Scaled down, the panels' lines seem to overlap the narrator's box; at
+full size (`cutscene-panel`) they don't. A defect seen in a thumbnail is confirmed on the single panel before fixing it
+(§5.43).
 
-**Una griglia dinamica che si rialloca ogni frame smette di essere gratis.** `DynamicGrid.clear`
-costruiva un array nuovo di `cols × rows`: su Seoul erano 2.400 celle, sul mondo unificato sono
-28.000, due volte per frame. Il frame rate è caduto del 60% senza che nessun sistema di gioco
-fosse cambiato. Adesso si svuotano solo le celle toccate l'ultima volta.
+## 4bis. Closed: traffic moved badly
 
-**Uno slot salvato prima della mappa unica ha coordinate di un'altra mappa.** `3000/2000`
-significava «Busan, Seomyeon» e nel mondo nuovo è un cortile di Seoul. Il campo `world`
-distingue i due formati: senza, il caricamento riesce e il giocatore ricompare nel posto
-sbagliato, che è il modo peggiore di rompersi.
+**The user's report:** *“traffic often moves strangely and there are lots of accidents or
+jams”*. **Fixed in §5.10**, where the full diagnosis and the measurements are. This section
+stays as an example of method, because it's how the next problem of this kind should be
+tackled.
 
-**Il rettangolo di una città non è più un muro.** I collider di confine stanno ai limiti del
-mondo, non a quelli di ogni città: si esce da Seoul guidando. Chi assume che il giocatore sia
-sempre dentro una regione (`areaAt` può restituire `null`) va corretto, non aggirato.
+**The defect wasn't in the AI: it was in the geometry** (which is the general rule of §4). The
+safe distance was measured **between the centres** of the two vehicles instead of between the
+bodies: for a 78 px saloon, braking began when the bumpers were already touching. Half the
+collisions were rear-end collisions, and 78% of the vehicles involved declared themselves
+`libero` an instant before rear-ending — they weren't braking because they saw nothing.
 
-**Un NPC dentro un fatto non deve spaventarsi.** Ogni sparo chiama `game.alarm`, e `alarm`
-mette in fuga chiunque nel raggio: senza saltare chi è in stato `errand` (§5.26), la prima
-pallottola di una rapina scioglieva la rapina. Vale anche per il traffico — `p.panic` viene
-azzerato per chi ha un compito, come già per la divisa — o un'auto che passa vicino a un
-cortile chiudeva una guerra fra bande.
+**What worked, as a method:**
 
-**Chi viene colpito da un NPC scappa; chi viene colpito da te reagisce.** Sono due rami diversi
-di `pedestrians.hurt` e vanno tenuti in quest'ordine: prima il giocatore (che rende `hostile`),
-poi `errand` (che scrive `p.aggro` e resta nel fatto), poi il panico. Invertendoli, sparare a un
-rapinatore non lo faceva più venire verso di te.
+1. **Measure before touching.** A census that classifies every collision (rear-end, side,
+   head-on, against a solid), says how far it is from the nearest junction and what the
+   vehicle said about itself (`ai.why`) at the moment of impact. It's
+   `.claude/tools/scenes/traffic-census.scene`, and it has stayed in the repo.
+2. **Look at the jam, not the code.** Three times out of three the diagnosis came from taking
+   the camera to the biggest clump of stopped cars and reading the state of *every* vehicle in
+   it — `stopDist`, the node's `claim`, `stallT`. The defect that came out of it (the junction
+   booking released while the car is still in the middle of the junction) couldn't be seen in
+   the source: it looked correct.
+3. **Measure the flow, not how many are stopped.** “How many cars are stopped right now” is a
+   snapshot that gets worse *precisely when the traffic improves*, because healthy cars stop at
+   traffic lights. The right measure is how much road a vehicle covers per minute.
+4. **Measure over several areas.** Any change to the driving shifts the trajectories and
+   changes the scenario: on a single scene you end up tuning on a jam that forms or doesn't by
+   chance. Over five areas the noise averages out.
 
-**Un sensore lungo il doppio non vede meglio, vede sempre.** Il tastatore di riva delle
-imbarcazioni guarda avanti `130 + 0.35 × v` px. A `170 + 0.55 × v` trovava l'altra sponda del
-Han — che è largo 300 px — praticamente sempre, e le barche navigavano al 54% della velocità di
-crociera scansando una riva che non stava per toccare. La stessa trappola vale per qualunque
-raggio di percezione tarato senza guardare quanto è largo lo spazio in cui vive.
+---
 
-**Un veicolo di `life.js` va tolto da chi lo possiede, non solo dalla lista.** `protect = true`
-lo salva dallo streaming del traffico, quindi se `life` non lo rimuove da `game.vehicles` resta
-lì per il resto della partita. Vale al contrario per il giocatore: se se l'è preso lui
-(`driver === 'player'`), non si cancella e non gli si scrive addosso freno a mano e gas — un
-frame di volante piantata si sente.
+## 4ter. Pitfalls of the single map (§5.25)
 
-**`this.tmp` non è un posto solo.** `lanePoint` scrive nell'oggetto che gli passi: chi lo usa
-come scratch (`roadPointNear`) e chi ci restituisce un punto (`suspectPoint`) devono avere due
-oggetti diversi, o il secondo si ritrova le coordinate di una corsia.
+**Translating a region's `piers`, `river` or `coastAt` makes it blind.** The `isWater` of Seoul,
+Busan and Jeju re-reads those fields *from `city`* on every call: if you move them into world
+space, the function — which receives local coordinates — compares them with numbers six
+thousand pixels further on and starts saying that the port is dry and the road is sea. They
+must be left local, and the world gets copies. The same goes for `w`/`h`: Jeju's `districtAt`
+uses them to normalise.
 
-**Una lamiera ferma in carreggiata è una corsia chiusa, e la coda arriva a mezzo quartiere.**
-L'auto della fuga di una rapina (§5.26) nasceva su un punto di corsia qualunque: il traffico
-civile le frena dietro (`senseAhead` non sa che quella non riparte più) e in venti secondi
-l'incrocio a monte è bloccato. Adesso si cerca prima uno **stallo vero** fra quelli che il
-traffico usa già (`traffic.parkingSpots`, cortili e vicoli — fuori carreggiata per costruzione)
-e solo in mancanza di quello si ripiega su un **boulevard**, dove restano tre corsie. Vale per
-qualunque cosa si voglia lasciare ferma in strada.
+**An alias moved twice ends up somewhere else.** A block's yard is also one of its `yards`, a
+gang's territory is the yard it's painted on, a body shop's door is the `doorPoint` that
+generated the shop. A translation that goes through all the lists without remembering what it
+has already seen doubles the offset on those objects. The `WeakSet` in `korea.shiftCity` is
+there for that.
 
-**«Tutti tranne i miei» non è l'elenco dei nemici.** In `life.foes` l'insieme dei bersagli
-scritto per esclusione funzionava per l'incursore e per il difensore, e in una rapina — dove il
-proprio gruppo *è* `ev.crew` — metteva il complice fra i nemici: con un uomo solo in squadra,
-sé stesso. Il sorgente si legge come corretto perché il ramo sbagliato è quello che **manca**.
-L'elenco va scritto per ruolo, non per differenza, e chi cerca un bersaglio scarta sé stesso.
+**`marks` must be translated together with `segments`.** They're the same coordinates along
+the line, and the road-marking stretches have no tarmac of their own: they sit on top of the
+segments'. Translating only one leaves a city's white lines, yellow lines and 버스 lettering
+scattered over another's countryside and sea, **with not a pixel of road underneath** — and
+the defect gives no error, because every single piece is formally valid.
 
-**Chi non ha paura delle auto si fa investire.** Azzerare `p.panic` per chi è in `errand` è
-obbligatorio (senza, il traffico scioglie ogni evento), ma toglie anche l'unico riflesso che
-un pedone ha davanti a una macchina: un rapinatore che attraversa due carreggiate per arrivare
-alla vetrina finisce sotto una berlina una volta su tre. La cura non è ridargli il panico, è
-**accorciare la strada**: l'auto della fuga si cerca entro 340 px dal negozio, non 520.
+**Seoul's impassable belt was the limit of *that* world.** `citygen` closes the map with four
+solid volumes (`isBelt`) on the margins: when Seoul was the whole world they were the playable
+edge, now they're an invisible wall between the capital and the countryside, and that's
+exactly what this stage exists to remove. The symptom is a green band crossing the screen with
+cars queued up against it. There is only one world limit, and it's set by `regions.reindex`'s
+`boundaryColliders` at Korea's edges.
 
-**Uno stato non è un posto, nemmeno per le guardie di un territorio.** `startWar` pretendeva
-`state === 'guard'` e falliva a caso: basta un'auto che accosta per mandare in `flee` mezzo
-cortile, e il ritorno alla ronda è di qualche secondo. È la stessa lezione già pagata da
-`canDeal` col 거래책 (§3): si guarda **dov'è**, non come si sente.
+**Two carriageways that meet must overlap, not touch.** If the horizontal stretch starts on
+the *axis* of the vertical one instead of on its outer edge, a quadrant of ground as big as a
+quarter of a junction is left at the corner. And the connection must go onto an
+**arterial**: a 144 px carriageway attached to a 76 px minor street gives the same step, with
+the outer lane (offset 54) ending up off the tarmac as well.
 
-**`paused` è diventato una proprietà calcolata, e assegnarla adesso alza un'eccezione.** Dal
-§5.27 `game.paused` si ricava dalla modalità (`core/modes.js`). I moduli ES girano in modalità
-rigorosa, quindi un `this.paused = false` rimasto in giro non è un no-op: è un `TypeError` che
-ferma il frame. Ce n'erano quattro (costruttore, `travelTo`, `toTitle`, `update`) e sono stati
-tolti tutti; chi ne aggiunge uno per abitudine se ne accorge solo a run time.
+**`l.on[j]` no longer means anything after the merge.** The index `j` identifies the *j*-th
+perpendicular of the **same** grid: with three cities' lines in a single array it points to a
+road in another province. Anyone who needs the stretches between two junctions must use
+`l.marks`, precalculated while the indices were still good.
 
-**Il campo della larghezza di una linea stradale si chiama `width`, non `w`.** Scritto `l.w` si
-ottiene `undefined`, poi `NaN` sulle coordinate — e un veicolo creato a `NaN` **non alza niente**:
-entra nella lista, non si vede, non collide, e le prove che lo cercano per distanza rispondono
-«non c'è» invece di «è rotto». Vale per qualunque cosa si posi sul bordo di una carreggiata.
+**District ids repeat in all three cities.** `gangnam` in Seoul and `gangnam` in Busan
+(Haeundae) are the same id — it's what keeps markets, population mix and saves working.
+Looking up a district by key therefore gives a Haeundae block Gangnam's colours: where the
+right object is needed, use `b.districtRef`, which `korea.js` attaches knowing which city the
+block is in, or `city.districtAt(x, y)`.
 
-**Un attore che muore mentre sei lontano deve morire lo stesso.** `ActorSystem` ricrea il pedone
-di un personaggio ogni volta che torni: se la morte stesse sul **pedone** invece che sulla
-definizione, chiunque tu abbia ammazzato sarebbe di nuovo dietro il suo banco al secondo giro. La
-morte arriva dal bus (`pedKilled`) e sta sulla definizione. Stessa forma del problema che aveva
-`v.spot` con le auto in sosta: lo stato che conta non è dell'oggetto che va e viene.
+**A dynamic grid that is reallocated every frame stops being free.** `DynamicGrid.clear` built
+a new `cols × rows` array: on Seoul that was 2,400 cells, on the unified world it's 28,000,
+twice per frame. The frame rate fell by 60% without any game system having changed. Now only
+the cells touched last time are emptied.
 
-**`idle` non vuol dire «sta fermo», vuol dire «si è fermato un attimo».** È una sosta con un
-timer (`idleT`): scade e il pedone riprende a camminare. Un personaggio nominato nato in `idle`
-se ne andava a spasso dopo un secondo — e la prova che lo ha scoperto stava fallendo per il
-motivo *sbagliato* (confrontava le coordinate dopo che aveva già camminato), quindi la prima
-lettura è stata «asserzione fragile» invece di «bug». Chi deve restare dove lo metti va in
-**`post`** (§5.27), che ci torna se lo spostano. La lezione è doppia: leggere cosa fa davvero
-uno stato prima di riusarlo, e diffidare di una prova che passa a volte.
+**A slot saved before the single map has coordinates from another map.** `3000/2000`
+meant “Busan, Seomyeon” and in the new world it's a yard in Seoul. The `world` field
+distinguishes the two formats: without it, loading succeeds and the player reappears in the
+wrong place, which is the worst way to break.
 
-**Un personaggio scuro su un fondo scuro non è «poco contrastato»: è invisibile.** Capelli quasi
-neri più un contorno di inchiostro, su un vicolo di notte, fanno un buco nella tavola — e nel
-sorgente `#15121a` su `#171a21` si legge benissimo come «due colori diversi». Da §5.28 i capelli
-non sono mai neri e ogni figura porta un **rim chiaro sempre acceso** (`pixelkit.RIM`), che
-funziona da tutte e due le parti: stacca dal nero e si legge come bordo sul grigio. È la stessa
-trappola che nei pannelli vettoriali era costata metà tavola, ripresentata su un altro impianto.
+**A city's rectangle is no longer a wall.** The boundary colliders are at the world's limits,
+not at each city's: you leave Seoul by driving. Anyone who assumes the player is always inside
+a region (`areaAt` can return `null`) must be fixed, not worked around.
 
-**In un pannello che parla, il testo si mangia il terzo centrale.** `speech` disegna in basso e
-può arrivare a metà tavola: un personaggio centrato verticalmente finisce **dietro** la propria
-battuta. Non si scopre leggendo il codice del pannello, perché lì la figura è centrata e basta.
-Da §5.28 c'è `intro.bust()`, che tiene in un posto solo dove finisce un mezzo busto; chi
-posiziona una figura a mano in un pannello con `speech` sta per rifare quell'errore.
+**An NPC inside an event mustn't get scared.** Every shot calls `game.alarm`, and `alarm`
+puts anyone within range to flight: without skipping those in the `errand` state (§5.26), the
+first bullet of a robbery dissolved the robbery. The same goes for traffic — `p.panic` is
+zeroed for anyone with a task, as already for the uniform — or a car passing close to a yard
+would end a gang war.
 
-**Una sagoma che non arriva a terra galleggia.** Le pose disegnate in celle vanno riferite al
-**fondo** del riquadro, non alla cima: le sagome inginocchiate del funerale occupavano le righe
-10-31 di 50 e restavano sospese venti celle sopra il pavimento, leggendosi come casse. Chi
-aggiunge una posa bassa (seduta, a terra, china) parte dal fondo e sale.
+**Whoever is hit by an NPC runs away; whoever is hit by you reacts.** They are two different
+branches of `pedestrians.hurt` and must be kept in this order: first the player (which makes
+them `hostile`), then `errand` (which writes `p.aggro` and stays in the event), then panic.
+With them swapped, shooting a robber no longer made him come at you.
 
-**`imageSmoothingEnabled = false` non basta se la scala non è intera.** La pixel art si rovina
-in due modi, e uno solo si vede subito: l'interpolazione, e il fatto che con una scala
-frazionaria alcuni quadrati escono larghi *n* e altri *n+1*. `pixelkit.unitScale` arrotonda per
-difetto apposta, e le destinazioni si arrotondano a intero. Attenzione anche a giudicare uno
-screenshot ridimensionato: un pannello perfettamente netto sembra sfocato in anteprima, e si
-verifica con `probe.mjs --zoom`.
+**A sensor twice as long doesn't see better, it sees all the time.** The boats' shore feeler
+looks `130 + 0.35 × v` px ahead. At `170 + 0.55 × v` it found the other bank of the Han —
+which is 300 px wide — practically always, and boats sailed at 54% of cruising speed avoiding
+a bank they weren't about to touch. The same pitfall applies to any perception radius tuned
+without looking at how wide the space it lives in is.
 
-**Un `id` numerico che passa da JSON torna una stringa, e una `Map` non se ne accorge.**
-`shops.sealed` è indicizzata sull'indice della vetrina in `city.shops`; `Object.fromEntries`
-lo scrive `"42"` e `new Map(Object.entries(...))` lo rilegge come stringa, quindi
-`isSealed(42)` rispondeva **no** e la serranda col sigillo di perizia si riapriva al primo
-caricamento. Non si vede in nessuna prova che non passi da un salvataggio e ritorno. Chi
-serializza una `Map` con chiavi numeriche le riconverte al ripristino, sempre (§5.29).
+**A `life.js` vehicle must be removed by whoever owns it, not just from the list.** `protect = true`
+saves it from traffic streaming, so if `life` doesn't remove it from `game.vehicles` it stays
+there for the rest of the game. The opposite applies to the player: if he has taken it
+(`driver === 'player'`), it isn't deleted and handbrake and throttle aren't written onto it —
+one frame of the wheel jamming can be felt.
 
-**`shops.forceExit` non sposta il giocatore, e fuori da un negozio le coordinate di una pianta
-sono in mezzo al mare.** Chiude l'interno e basta: chi lo chiama deve mettere il giocatore da
-qualche parte, ed è quello che fa `stepOutside`. Usarlo da solo lascia Jae-min a `(240, 310)`,
-cioè nell'angolo nord-ovest della mappa, dove `updateOnFoot` lo fa annegare — e il sintomo che
-si vede è tutt'altro (una fase di missione che non risponde più, perché `pl.dying`). Vale per
-gli script di prova quanto per il codice (§5.29).
+**`this.tmp` isn't a single place.** `lanePoint` writes into the object you pass it: whoever
+uses it as scratch (`roadPointNear`) and whoever returns a point in it (`suspectPoint`) must
+have two different objects, or the second finds itself with a lane's coordinates.
 
-**Chi esce dalla porta di un negozio non diventa «sparito»: diventa un pedone di città.**
-`spillOutside` rimette `p.gone = false` e lo passa a `game.pedSystem.peds` (§5.21). Una scena
-che aspetta che qualcuno se ne vada non può quindi guardare `gone`: deve guardare se è ancora
-in `floor.people`. La rapina di M2 è rimasta appesa esattamente su questo (§5.29).
+**A stationary body in the carriageway is a closed lane, and the queue reaches halfway across
+the neighbourhood.** A robbery's getaway car (§5.26) spawned on any lane point: civilian
+traffic brakes behind it (`senseAhead` doesn't know it will never move again) and within
+twenty seconds the junction upstream is blocked. Now a **real bay** is looked for first among
+those traffic already uses (`traffic.parkingSpots`, yards and alleys — off the carriageway by
+construction), and only failing that does it fall back on a **boulevard**, where three lanes
+remain. This applies to anything you want to leave standing in the street.
 
-**Il bancone disegnato dopo la figura le arriva alla fronte.** In un pannello i mobili in primo
-piano vanno disegnati **dopo** il fondo e **prima** delle persone che ci stanno dietro. Non si
-vede nel sorgente, dove le due chiamate sembrano indipendenti: si vede a schermo, e il sintomo
-è un personaggio che diventa un cappello (§5.29).
+**“Everyone except mine” isn't the list of enemies.** In `life.foes` the set of targets
+written by exclusion worked for the raider and the defender, and in a robbery — where one's
+own group *is* `ev.crew` — it put the accomplice among the enemies: with a one-man crew,
+himself. The source reads as correct because the wrong branch is the one that's **missing**.
+The list must be written by role, not by difference, and whoever looks for a target excludes
+himself.
 
-**Un piano di negozio è chiuso quasi sempre, e una missione ci arriva a qualunque ora.** Il
-당구장 apre alle 15, il 술집 alle 17, il 노래방 alle 16: una fase che manda lì il giocatore alle
-otto del mattino trova una porta che non si apre e si pianta. Non è un caso limite — è il caso
-normale, perché l'ora la decide il giocatore. Si dichiara `shops.hold(shopId)` nel `prepare`
-della missione, che è il contrario di `seal` e sta nel salvataggio come lei (§5.29).
+**Whoever isn't afraid of cars gets run over.** Zeroing `p.panic` for those in `errand` is
+mandatory (without it, traffic dissolves every event), but it also removes the only reflex a
+pedestrian has in front of a car: a robber crossing two carriageways to reach the shop window
+ends up under a saloon one time in three. The cure isn't to give him back his panic, it's to
+**shorten the route**: the getaway car is searched for within 340 px of the shop, not 520.
 
-**Un'etichetta appoggiata a un blip schiacciato sul bordo finisce fuori dal ritaglio, o sopra il
-blip stesso.** La minimappa ha gli angoli arrotondati e i marcatori fuori vista vengono clampati:
-la distanza scritta *sotto* la punta, in un angolo, o si taglia o la copre. Va spostata **verso
-il centro** della carta e clampata anche lei, e la punta va tenuta più dentro del raggio
-dell'angolo (§5.30). Nel sorgente le due chiamate sembrano innocue: si vede solo a schermo, e
-solo con la meta nell'angolo giusto.
+**A state isn't a place, not even for a territory's guards.** `startWar` required
+`state === 'guard'` and failed at random: a car pulling up is enough to send half the yard
+into `flee`, and the return to the rounds takes a few seconds. It's the same lesson already
+paid for by `canDeal` with the 거래책 (§3): you look at **where he is**, not how he feels.
 
-**Un percorso disegnato fra due nodi del grafo parte all'indietro se il primo nodo è alle
-spalle.** L'incrocio più vicino al giocatore può essere quello appena superato, e quello più
-vicino alla meta può stare oltre la porta: la carta mostra due segmenti che tornano indietro e
-sembrano un errore di pathfinding, mentre l'A* ha ragione. Si tagliano i due capi confrontando
-le distanze (`route.build`, §5.30).
+**`paused` has become a computed property, and assigning it now throws an exception.** Since
+§5.27 `game.paused` is derived from the mode (`core/modes.js`). ES modules run in strict mode,
+so a leftover `this.paused = false` isn't a no-op: it's a `TypeError` that stops the frame.
+There were four of them (constructor, `travelTo`, `toTitle`, `update`) and they've all been
+removed; anyone who adds one out of habit only notices at run time.
 
-**Un `emit` in fondo a un callback che ha un `return` anticipato non parte mai per metà dei
-casi.** `Game.onEnterVehicle` usciva prima dell'`emit` quando l'auto era vuota — il ramo serviva
-a non denunciare il furto di una macchina parcheggiata, che è una regola del **ricercato**, non
-dell'evento. Conseguenza: salire sulla berlina del padre, ferma e vuota davanti al portone, non
-faceva partire M1, mentre rubarne una in corsa sì. La condizione va annidata, e l'`emit` resta
-l'ultima riga come in tutti gli altri callback (§5.27). Vale la pena rileggerli con questo occhio
-ogni volta che se ne aggiunge uno.
+**The width field of a road line is called `width`, not `w`.** Writing `l.w` gives
+`undefined`, then `NaN` on the coordinates — and a vehicle created at `NaN` **raises
+nothing**: it goes into the list, isn't visible, doesn't collide, and the tests that look for
+it by distance answer “it isn't there” instead of “it's broken”. This applies to anything
+placed on the edge of a carriageway.
 
-**Una scena che manda l'evento a mano prova l'ascoltatore, non la catena.**
-`game.emit('enterVehicle', {})` in `missioni-run.scene` faceva avanzare la fase e passava con i
-colori, mentre in gioco nessuno mandava quell'evento. Un fatto del mondo si prova **facendolo
-succedere** — qui salendo davvero su un'auto vuota — o l'asserzione verifica il pezzo che non si
-è rotto.
+**An actor who dies while you're far away must die all the same.** `ActorSystem` recreates a
+character's pedestrian every time you come back: if death were on the **pedestrian** instead
+of the definition, anyone you'd killed would be back behind their counter the second time
+round. Death arrives from the bus (`pedKilled`) and lives on the definition. Same shape as the
+problem `v.spot` had with parked cars: the state that matters doesn't belong to the object
+that comes and goes.
 
-**Quello che è dipinto per terra sta dentro un tile in cache, e non cambia da solo.** Il tag di
-un cortile che passa di mano (§5.31) resta del colore di prima finché la cache dei tile non gira
-— cioè finché non si attraversa mezza città e i 96 tile non si esauriscono. Nel sorgente la
-`claim` sembra completa: si vede solo a schermo, e solo tornando indietro di due isolati. Chi
-tocca il disegno del terreno butta i tile che il rettangolo tocca
-(`ground.invalidateRect`), non tutta la cache — e vale per qualunque cosa `ground.js` disegni in
-funzione di uno stato di partita.
+**`idle` doesn't mean “stays still”, it means “has stopped for a moment”.** It's a pause with
+a timer (`idleT`): it expires and the pedestrian starts walking again. A named character born
+in `idle` wandered off after a second — and the test that discovered it was failing for the
+*wrong* reason (it compared the coordinates after he'd already walked), so the first reading
+was “fragile assertion” instead of “bug”. Whoever must stay where you put them goes into
+**`post`** (§5.27), which goes back there if moved. The lesson is twofold: read what a state
+really does before reusing it, and distrust a test that passes sometimes.
 
-**«Della tua banda» non è «tuo», e confonderli regala una rendita.** I territori del 백호파
-nascono dalla seed, quindi legare la proprietà del giocatore a `t.gang === 'baekho'` gli mette in
-mano cinque cortili al primo minuto di partita — e smentisce l'Atto I, che è la storia di una
-banda che *non* gli obbedisce ancora. Tuo è quello che ti sei preso, e serve un campo suo
-(`t.held`, §5.31). Vale anche al contrario: una guerra fra NPC può portare un cortile al 백호파
-senza che tu ci fossi, e quello è della banda.
+**A dark character on a dark background isn't “low contrast”: it's invisible.** Almost-black
+hair plus an ink outline, in an alley at night, makes a hole in the sheet — and in the source
+`#15121a` on `#171a21` reads perfectly well as “two different colours”. Since §5.28 hair is
+never black and every figure has a **light rim, always on** (`pixelkit.RIM`), which works both
+ways: it stands out from black and reads as an edge on grey. It's the same pitfall that had
+cost half a sheet in the vector panels, turning up again on another framework.
 
-**Una finestra temporale che non si azzera mai è una condizione sempre falsa.** Le dodici righe
-di salita in macchina di 까치 (§5.32) valgono solo entro dodici secondi da quando Kkachi torna a
-poter parlare, e il cronometro partiva già scaduto: incrementato a ogni frame e mai rimesso a
-zero, non era «da quanto è salito» ma «da quando gira il gioco». Risultato: nel sorgente la
-tabella è completa, le dodici righe sono scritte, e a schermo non ne esce **nessuna**, per
-sempre e senza un errore da nessuna parte. Il momento in cui azzerare non è un evento del bus —
-la portiera e la manopola sono due porte per la stessa cosa — ma **il fronte di salita della
-condizione stessa** (`canSpeak` che passa da falso a vero), che si legge nel ramo `else` senza
-iscriversi a niente.
+**In a speaking panel, the text eats the middle third.** `speech` draws at the bottom and can
+reach halfway up the sheet: a vertically centred character ends up **behind** their own line.
+You don't find out by reading the panel's code, because there the figure is simply centred.
+Since §5.28 there's `intro.bust()`, which keeps in one place where a half bust ends; whoever
+positions a figure by hand in a panel with `speech` is about to repeat that mistake.
 
-**`drawParagraph` vuole la baseline della prima riga, non il bordo alto del blocco.** Costruire
-l'altezza di un riquadro come «padding + testata + altezza del testo» dà una scatola che sembra
-giusta nel sorgente e ha l'ultima riga fuori dal fondo, insieme a tutto quello che ci si voleva
-mettere sotto (§5.32: la banda del fruscio finiva sull'asfalto). L'altezza torna solo partendo
-dalla baseline dell'**ultima** riga e aggiungendo discendenti e margine — e si vede in uno
-screenshot ritagliato sul riquadro, mai nel codice.
+**A silhouette that doesn't reach the ground floats.** Poses drawn in cells must be referred
+to the **bottom** of the frame, not the top: the kneeling silhouettes at the funeral occupied
+rows 10-31 of 50 and stayed suspended twenty cells above the floor, reading as crates. Whoever
+adds a low pose (seated, on the ground, bent over) starts from the bottom and works up.
 
-**Uno stato «arrivato» sopravvive alla fase che lo ha messo.** L'auto che ritira la busta in M3
-arriva *davanti al minimarket*, quindi ha `ai.arrived` alzato: la fase dopo — il pedinamento —
-la trovava già arrivata **alla torre di Gangnam** e finiva nel frame in cui cominciava. A schermo
-sembrava che la scena non esistesse, e nel sorgente le due fasi sono corrette tutte e due. Chi
-passa un veicolo (o qualunque oggetto con uno stato) da una fase all'altra lo **riapparecchia**
-in `enter`, o eredita anche la conclusione di quella prima.
+**`imageSmoothingEnabled = false` isn't enough if the scale isn't whole.** Pixel art gets
+ruined in two ways, and only one is visible straight away: interpolation, and the fact that
+with a fractional scale some squares come out *n* wide and others *n+1*. `pixelkit.unitScale`
+rounds down on purpose, and destinations are rounded to whole numbers. Be careful too when
+judging a resized screenshot: a perfectly sharp panel looks blurred in a preview, and you check
+it with `probe.mjs --zoom`.
 
-**Un agguato che nasce quando comincia la fase non c'è quando arrivi.** I sei uomini del molo 7
-nascevano in `enter`: morendo, la fase rientrava, ne metteva sei nuovi attorno a un piazzale
-vuoto, e lo streaming se li portava via (`gone`) mentre il giocatore era in corsia. Al ritorno la
-sparatoria si chiudeva **da sola** — la condizione «ne resta in piedi al più uno» era vera senza
-che avesse sparato un colpo. Quello che dipende dalla presenza del giocatore va acceso quando il
-giocatore è lì, e messo in pausa quando si allontana. Vale per tutte le scene di città: lo
-streaming è più veloce di te.
+**A numeric `id` that goes through JSON comes back a string, and a `Map` doesn't notice.**
+`shops.sealed` is indexed on the shopfront's index in `city.shops`; `Object.fromEntries`
+writes it as `"42"` and `new Map(Object.entries(...))` reads it back as a string, so
+`isSealed(42)` answered **no** and the shutter with the appraisal seal reopened at the first
+load. It doesn't show in any test that doesn't go through a save and back. Whoever serialises
+a `Map` with numeric keys converts them back on restoring, always (§5.29).
 
-**«Ha meno vita di prima» non vuol dire «gliel'hai fatta tu».** Il pedinamento leggeva
-`v.hp < v.maxHp` come «l'hai urtata», e il traffico civile tampona chiunque (§5.10): una prova
-headless si è chiusa con «ti ha visto» mentre il giocatore era fermo a duecento metri. Un danno
-va attribuito, e il modo più economico è guardare **dove sei** quando succede.
+**`shops.forceExit` doesn't move the player, and outside a shop the coordinates of a floor
+plan are in the middle of the sea.** It just closes the interior: whoever calls it must put
+the player somewhere, and that's what `stepOutside` does. Using it alone leaves Jae-min at
+`(240, 310)`, that is in the north-west corner of the map, where `updateOnFoot` drowns him —
+and the visible symptom is something else entirely (a mission phase that no longer responds,
+because of `pl.dying`). This applies to test scripts as much as to the code (§5.29).
 
-**Il giocatore riscrive lo zoom a ogni frame.** `player.update` chiama `setZoomTarget` sempre
-(velocità, mirino del fucile), quindi una scena che vuole allargare la camera per sette secondi
-la vede richiudersi nel frame dopo — e nel sorgente la riga della scena è lì, giusta. Serve un
-**blocco** (`camera.holdZoom`), non una scrittura più insistente.
+**Whoever goes out through a shop's door doesn't become “gone”: they become a city
+pedestrian.** `spillOutside` sets `p.gone = false` again and passes them to
+`game.pedSystem.peds` (§5.21). A scene waiting for someone to leave can't therefore look at
+`gone`: it must look at whether they're still in `floor.people`. M2's robbery hung on exactly
+this (§5.29).
 
-**Una figura a piedi in fondo al pannello è una figura che non c'è.** Il riquadro delle battute
-(`panelkit.speech`) cresce con il testo e si prende il terzo basso della tavola, il narratore i
-due quinti in alto a sinistra: un personaggio disegnato con `groundY` sul bordo di sotto finisce
-sotto il gradiente e sparisce. Peggio: con cinque voci il riquadro **esce dal pannello** e la
-prima riga finisce oltre il bordo di sopra. Si guarda con `cutscene-panel.scene`, non si indovina
-— e quando non ci sta, si taglia la battuta o si divide la tavola in due (§5.33).
+**The counter drawn after the figure reaches up to its forehead.** In a panel, foreground
+furniture must be drawn **after** the background and **before** the people standing behind it.
+It doesn't show in the source, where the two calls seem independent: it shows on screen, and
+the symptom is a character turning into a hat (§5.29).
 
-**Dentro un negozio `police.update` non gira, e con lui ogni cronometro che ci vive.** La barra del
-fermo (`arresting`/`bustT`) restava congelata a metà mentre si era al riparo, e riprendeva da dov'era
-all'uscita (§5.35). Vale per qualunque stato di polizia che si aggiorna in `update` e non in `siege`:
-quello che deve smettere di contare entrando da una porta va azzerato **in `siege`**.
+**A shop floor is almost always closed, and a mission gets there at any hour.** The 당구장
+opens at 15:00, the 술집 at 17:00, the 노래방 at 16:00: a phase that sends the player there at
+eight in the morning finds a door that won't open and gets stuck. It isn't an edge case — it's
+the normal case, because the player decides the time. You declare `shops.hold(shopId)` in the
+mission's `prepare`, which is the opposite of `seal` and goes in the save like it (§5.29).
 
-**`followRoads` non porta a una destinazione ferma.** Sceglie a ogni incrocio l'arco che *avvicina di
-più* al bersaglio: regge un inseguimento (il bersaglio si avvicina da sé) ma su un punto fermo una
-volante su due girava attorno all'isolato. Per mandarla in un posto si passa il **nodo dopo di un A\***
-(`police.escortWaypoint`, ricalcolato solo quando cambia arco) e non il posto (§5.35).
+**A label resting on a blip squashed against the edge ends up outside the clip, or on top of
+the blip itself.** The minimap has rounded corners and off-screen markers are clamped: the
+distance written *under* the arrow, in a corner, either gets cut or covers it. It must be moved
+**towards the centre** of the map and clamped too, and the arrow must be kept further in than
+the corner's radius (§5.30). In the source the two calls look harmless: it only shows on
+screen, and only with the destination in the right corner.
 
-**Una modalità con `playerRuns: false` non ferma niente da sola.** `mode.playerRuns` non lo legge
-nessuno per conto suo: chi vuole il giocatore fermo mentre il mondo gira deve gatare a mano
-`player.update` e **ogni sistema che consuma tasti** (negozi, metro, cortili, missioni) — in
-`main.update` lo fa `live` (§5.35). Un tasto che resta vivo è una porta che si apre sotto le manette.
+**A route drawn between two graph nodes starts backwards if the first node is behind you.**
+The junction nearest the player may be the one just passed, and the one nearest the
+destination may be beyond the door: the map shows two segments going back that look like a
+pathfinding error, while A* is right. The two ends are trimmed by comparing distances
+(`route.build`, §5.30).
 
-**Una scena che campiona «ogni mezzo secondo» con `floor(t/500) > tr.length` campiona ogni decimo.**
-Il contatore recupera finché non raggiunge l'orologio, quindi dopo una pausa (una fase che comincia)
-sembra di vedere un agente che cammina a 8 px/s: è un'illusione dello script, non del gioco.
-**Un'aggiunta in coda può spostare una missione.** M4 cerca il prop `crane` più vicino all'ufficio
-del molo: una gru nuova con lo stesso tipo cambia il bersaglio. Le gru del §5.39 sono `harborcrane`.
+**An `emit` at the end of a callback with an early `return` never fires in half the cases.**
+`Game.onEnterVehicle` exited before the `emit` when the car was empty — the branch was there
+so as not to report the theft of a parked car, which is a rule of the **wanted level**, not of
+the event. Consequence: getting into the father's saloon, parked and empty in front of the
+front door, didn't start M1, while stealing a moving one did. The condition must be nested,
+and the `emit` stays the last line as in all the other callbacks (§5.27). It's worth rereading
+them with this in mind every time one is added.
 
-**`queryRect` dice «c'è un edificio» e non è vero.** Restituisce i candidati delle *celle*, non chi
-sovrappone: il test esatto va rifatto sul risultato (`blocklife.hasSolid`). E contare i prop
-solidi come «già occupato» salta i campi di Jeju (ci sono `ac_unit` dei cortili, che nei campi si
-tolgono); un `turf` può coprire un intero molo, quindi si vieta solo il suo centro (§5.39).
-**Un `x1` di area è già fuori dall'area.** `areaAt` è aperto a destra (`x < x1`), quindi
-`districtAt(7200, y)` risponde campagna: campionare il bordo esatto di Seoul dipingeva una
-riga verde larga un passo di campionamento. Per leggere il distretto del bordo si clampa a `x1 - 1`
-(§5.38).
+**A scene that sends the event by hand tests the listener, not the chain.**
+`game.emit('enterVehicle', {})` in `missioni-run.scene` advanced the phase and passed with
+flying colours, while in the game nobody sent that event. A fact of the world is tested **by
+making it happen** — here by really getting into an empty car — or the assertion checks the
+piece that didn't break.
 
-**Uno smoothstep non è un raccordo.** Parte con derivata zero: se la città scende di 0,09 px/px
-sul bordo e la campagna la prosegue piatta, l'hillshade disegna una striscia chiara e una parete
-scura. Il raccordo di quota deve continuare la pendenza uscente (`korea.elevationAt`, §5.38).
+**Whatever is painted on the ground lives in a cached tile, and doesn't change by itself.** The
+tag of a yard that changes hands (§5.31) stays the old colour until the tile cache turns over —
+that is, until you cross half the city and the 96 tiles run out. In the source the `claim`
+looks complete: it only shows on screen, and only by going back two blocks. Whoever touches
+the ground drawing throws away the tiles the rectangle touches (`ground.invalidateRect`), not
+the whole cache — and this applies to anything `ground.js` draws depending on game state.
 
-**Un `createLinearGradient(left, …)` per tile è un mare a scacchi.** Il gradiente va ancorato a
-un'ascissa del mondo (`SEA_X0`), non al bordo del tile che si sta disegnando (§5.38).
+**“Of your gang” isn't “yours”, and confusing them gives away an income.** The 백호파's
+territories are born from the seed, so tying the player's ownership to
+`t.gang === 'baekho'` hands him five yards in the first minute of play — and contradicts Act I,
+which is the story of a gang that *doesn't* obey him yet. Yours is what you've taken, and it
+needs a field of its own (`t.held`, §5.31). The reverse applies too: a war between NPCs can
+bring a yard to the 백호파 without you having been there, and that belongs to the gang.
 
-**Accorciare una via non è allungarla.** `regions.reindex` scarta gli edifici che toccano i
-`segments`: allungare un segmento per far stare una testata faceva sparire edifici. Le testate si
-dipingono (`ground.drawTestata`), non si aggiungono alla carreggiata (§5.38).
+**A time window that is never reset is a condition that is always false.** 까치's twelve
+getting-in-the-car lines (§5.32) only apply within twelve seconds of Kkachi being able to speak
+again, and the stopwatch started already expired: incremented every frame and never reset, it
+wasn't “since he got in” but “since the game has been running”. Result: in the source the table
+is complete, the twelve lines are written, and on screen **none** of them ever comes out, for
+ever and without an error anywhere. The moment to reset isn't a bus event — the car door and the
+dial are two doors to the same thing — but **the rising edge of the condition itself**
+(`canSpeak` going from false to true), which is read in the `else` branch without subscribing
+to anything.
+
+**`drawParagraph` wants the baseline of the first line, not the top edge of the block.** Building
+a box's height as “padding + header + text height” gives a box that looks right in the source
+and has its last line hanging out of the bottom, along with everything you wanted to put under
+it (§5.32: the static band ended up on the tarmac). The height only adds up by starting from
+the baseline of the **last** line and adding descenders and margin — and it shows in a
+screenshot cropped to the box, never in the code.
+
+**An “arrived” state survives the phase that set it.** The car that collects the envelope in M3
+arrives *in front of the convenience store*, so it has `ai.arrived` set: the next phase — the
+tailing — found it already arrived **at the Gangnam tower** and ended in the frame it started.
+On screen it looked as though the scene didn't exist, and in the source both phases are
+correct. Whoever passes a vehicle (or any object with a state) from one phase to the next
+**resets** it in `enter`, or also inherits the previous phase's conclusion.
+
+**An ambush that spawns when the phase starts isn't there when you arrive.** The six men at
+pier 7 spawned in `enter`: on dying, the phase re-entered, put six new ones around an empty
+yard, and streaming took them away (`gone`) while the player was in a lane. On the way back the
+gunfight ended **by itself** — the condition “at most one left standing” was true without him
+having fired a shot. Whatever depends on the player's presence must be switched on when the
+player is there, and paused when he moves away. This applies to all city scenes: streaming is
+faster than you.
+
+**“It has less health than before” doesn't mean “you did it”.** The tailing read
+`v.hp < v.maxHp` as “you bumped it”, and civilian traffic rear-ends anyone (§5.10): a headless
+test ended with “it saw you” while the player was standing still two hundred metres away. Damage
+must be attributed, and the cheapest way is to look at **where you are** when it happens.
+
+**The player rewrites the zoom every frame.** `player.update` always calls `setZoomTarget`
+(speed, the rifle's scope), so a scene that wants to widen the camera for seven seconds sees it
+close again the next frame — and in the source the scene's line is there, correct. It needs a
+**lock** (`camera.holdZoom`), not a more insistent write.
+
+**A figure on foot at the bottom of the panel is a figure that isn't there.** The dialogue box
+(`panelkit.speech`) grows with the text and takes the bottom third of the sheet, the narrator
+the top-left two fifths: a character drawn with `groundY` on the bottom edge ends up under the
+gradient and disappears. Worse: with five voices the box **comes out of the panel** and the
+first line ends up beyond the top edge. You look with `cutscene-panel.scene`, you don't guess —
+and when it doesn't fit, you cut the line or split the sheet in two (§5.33).
+
+**Inside a shop `police.update` doesn't run, and neither does any stopwatch that lives in it.**
+The arrest bar (`arresting`/`bustT`) stayed frozen halfway while you were under cover, and
+resumed from where it was on leaving (§5.35). This applies to any police state updated in
+`update` and not in `siege`: whatever must stop counting when you go through a door must be
+reset **in `siege`**.
+
+**`followRoads` doesn't lead to a fixed destination.** At every junction it chooses the edge that
+*brings it closest* to the target: it holds up in a chase (the target comes closer by itself)
+but on a fixed point one squad car in two circled the block. To send it somewhere you pass the
+**next node of an A\*** (`police.escortWaypoint`, recalculated only when it changes edge), not
+the place (§5.35).
+
+**A mode with `playerRuns: false` doesn't stop anything by itself.** Nobody reads
+`mode.playerRuns` on their own: whoever wants the player stopped while the world runs must gate
+`player.update` by hand **and every system that consumes keys** (shops, metro, yards,
+missions) — in `main.update` this is done by `live` (§5.35). A key that stays live is a door
+opening under the handcuffs.
+
+**A scene that samples “every half second” with `floor(t/500) > tr.length` samples every tenth.**
+The counter catches up until it reaches the clock, so after a pause (a phase starting) you seem
+to see an officer walking at 8 px/s: it's an illusion of the script, not of the game.
+**An addition at the end can move a mission.** M4 looks for the `crane` prop nearest the pier's
+office: a new crane of the same type changes the target. §5.39's cranes are `harborcrane`.
+
+**`queryRect` says “there's a building” and it isn't true.** It returns the *cells'* candidates,
+not what overlaps: the exact test must be redone on the result (`blocklife.hasSolid`). And
+counting solid props as “already taken” skips Jeju's fields (there are the yards' `ac_unit`s,
+which are removed in the fields); a `turf` can cover a whole pier, so only its centre is
+forbidden (§5.39).
+**An area's `x1` is already outside the area.** `areaAt` is open on the right (`x < x1`), so
+`districtAt(7200, y)` answers countryside: sampling Seoul's exact edge painted a green line one
+sampling step wide. To read the edge's district you clamp to `x1 - 1` (§5.38).
+
+**A smoothstep isn't a blend.** It starts with zero derivative: if the city descends by
+0.09 px/px at the edge and the countryside continues it flat, the hillshade draws a light strip
+and a dark wall. The height blend must continue the outgoing slope (`korea.elevationAt`, §5.38).
+
+**One `createLinearGradient(left, …)` per tile is a chequered sea.** The gradient must be
+anchored to a world x coordinate (`SEA_X0`), not to the edge of the tile being drawn (§5.38).
+
+**Shortening a street isn't lengthening it.** `regions.reindex` discards buildings that touch
+the `segments`: lengthening a segment to fit a dead-end head made buildings disappear. Heads are
+painted (`ground.drawTestata`), not added to the carriageway (§5.38).
 
 
-**Busan e Jeju: ponti, landmark e gradini (§5.41).** Un ponte è terra per `isWater` (le auto
-non affondano) ma `isNavigable`/`underDeck` lasciano passare le barche fra i piloni: chi scrive codice per
-barche usa `isNavigable`, non `isWater`, o una barca non passa sotto il ponte. Un landmark vicino alla riva va
-riservato prima di `carveBlocks` o `reindex` lancia «Landmark sulla carreggiata». Un tracciato libero
-che taglia in diagonale una griglia ne sovrappone le strade: attaccarlo a una sua linea (`exactEnd`).
-Gradini di `staircase` più piccoli della somma delle mezze carreggiate sovrappongono gli asfalti.
-**`teleport` di una scena esce dal negozio, e il punto di piano non compare.** Una prova che porta il
-giocatore su un faldone, su Jo o su un punto di una pianta con la stessa funzione con cui lo porta in
-strada lo **fa uscire** (`shops.leave`): il suggerimento non c'è e `p.run` gira lo stesso, quindi la
-prova dice `true` su un'azione che nessuno vedrebbe. Dentro si cambia `pl.x/y` e si fa `camera.snapTo`
+**Busan and Jeju: bridges, landmarks and steps (§5.41).** A bridge is land for `isWater` (cars
+don't sink) but `isNavigable`/`underDeck` let boats pass between the pylons: whoever writes code for
+boats uses `isNavigable`, not `isWater`, or a boat won't pass under the bridge. A landmark near the shore must be
+reserved before `carveBlocks`, or `reindex` throws “Landmark on the carriageway”. A free-form route
+cutting diagonally across a grid overlaps its streets: attach it to one of its lines (`exactEnd`).
+`staircase` steps smaller than the sum of the half carriageways overlap the tarmacs.
+**A scene's `teleport` leaves the shop, and the floor point doesn't appear.** A test that takes the
+player to a file, to Jo or to a point on a floor plan with the same function it uses to take him into
+the street **takes him out** (`shops.leave`): the hint isn't there and `p.run` runs anyway, so the
+test says `true` about an action nobody would see. Inside, you change `pl.x/y` and call `camera.snapTo`
 (§5.40, `atto-2.scene`).
 
-**Un indirizzo di `places.js` non ha la normale della porta.** `{ shop, id, level, x, y }`: `nx`/`ny`
-stanno su `addr.shop`. `addr.nx` è `undefined` e `x + nx * 18` è `NaN`, che il teletrasporto accetta
-senza lamentarsi — e il giocatore finisce dove non c'è niente (§5.40).
+**A `places.js` address doesn't have the door's normal.** `{ shop, id, level, x, y }`: `nx`/`ny`
+are on `addr.shop`. `addr.nx` is `undefined` and `x + nx * 18` is `NaN`, which the teleport accepts
+without complaining — and the player ends up where there's nothing (§5.40).
 
-**Una fase di soli pannelli si chiama come le dai.** `panelPhase('m6-chiusura', …)` è la fase
-`m6/m6-chiusura`, non `m6/chiusura`: una scena che aspetta il nome «giusto» resta ferma e il
-`finoA` scade senza dire perché.
+**A panels-only phase is called whatever you name it.** `panelPhase('m6-chiusura', …)` is the phase
+`m6/m6-chiusura`, not `m6/chiusura`: a scene waiting for the “right” name stays stuck and the
+`finoA` expires without saying why.
 
-**Una chiamata di 까치 che deve uscire in una prova viene rubata da un'altra.** La tabella è una
-priorità, e basta che piova (`a1-pioggia`) o sia notte perché la chiamata che si sta provando non parta.
-Per provarne una sola si segnano le altre come `done` (§5.40).
+**A 까치 call that must come out in a test gets stolen by another.** The table is a priority list,
+and all it takes is rain (`a1-pioggia`) or night for the call being tested not to start. To test a
+single one, mark the others as `done` (§5.40).
 
-**Una definizione di attore nata in una missione finita non sopravvive a un caricamento.** `prepare`
-gira solo per la missione in corso: Jo, definita da M2, dopo un salvataggio non c'era più e il banco
-tornava a un commesso qualunque. Chi deve esserci **dopo** la sua missione si ridefinisce da sé in
+**An actor definition born in a finished mission doesn't survive a load.** `prepare` only runs for
+the current mission: Jo, defined by M2, was no longer there after a save and the counter went back to
+an ordinary clerk. Whoever must be there **after** their mission redefines themselves in
 `missions.afterRestore` (§5.40).
 
-**`moored` + `protect` sopravvive a `clearWorld`.** Un'auto della storia che deve sparire con un
-caricamento (le tre del cortile di M5) è solo `protect`: `moored` la farebbe restare in `game.vehicles`
-attraverso ogni partita nuova e ogni ricarica.
+**`moored` + `protect` survives `clearWorld`.** A story car that must disappear with a load (the
+three in M5's yard) is only `protect`: `moored` would make it stay in `game.vehicles` through every
+new game and every reload.
 
-**`figure(..., 'seat', { crop })` con un `crop` piccolo è una testa sola.** Il corpo comincia alla cella
-24: `crop: 26` per un bambino seduto dà una faccia che galleggia, `crop: 46` dà busto e gambe. E sotto il
-60% del pannello c'è il riquadro delle battute (§5.33).
+**`figure(..., 'seat', { crop })` with a small `crop` is just a head.** The body starts at cell 24:
+`crop: 26` for a seated child gives a floating face, `crop: 46` gives torso and legs. And below 60%
+of the panel is the dialogue box (§5.33).
 
-**`put()` scarta in silenzio quello che tocca un mobile già messo.** Il divisorio fra le due celle di M7
-sparì perché era attaccato alla sbarra della fronte (`pad(o, 2)` sovrapposto): a schermo c'era una cella
-sola, e nessun errore. Si mettono per primi i pezzi lunghi, e il secondo si ferma due pixel prima (§5.42).
+**`put()` silently discards whatever touches a piece of furniture already placed.** The partition
+between M7's two cells disappeared because it was attached to the front's bar (`pad(o, 2)`
+overlapping): on screen there was a single cell, and no error. Long pieces go first, and the second
+stops two pixels short (§5.42).
 
-**`shop.district` non è il distretto che legge il giocatore.** L'etichetta con cui la generazione marca una
-vetrina e `districtAt` (quella dell'HUD) si separano sui bordi: la prima porta «di Myeongdong» stava a
-Hongdae. Chi manda in un quartiere e lo scrive a schermo passa `visible: true` a `findShop` (§5.42).
+**`shop.district` isn't the district the player reads.** The label generation stamps on a shopfront
+and `districtAt` (the HUD's) diverge at the edges: the first “Myeongdong” door was in Hongdae.
+Whoever sends the player to a neighbourhood and writes it on screen passes `visible: true` to
+`findShop` (§5.42).
 
-**`actors.restore` azzera `d.ped` di chi è nato durante il caricamento.** Un attore d'interno definito dalla
-fase mentre `missions.restore` rientra (Byeon) ha il pedone sul piano ma `actors.get(id)` dice `null`: una
-prova guarda `floor.people`, non `actors.get` (§5.42).
+**`actors.restore` zeroes the `d.ped` of whoever was born during the load.** An interior actor
+defined by the phase while `missions.restore` re-enters (Byeon) has the pedestrian on the floor but
+`actors.get(id)` says `null`: a test looks at `floor.people`, not `actors.get` (§5.42).
 
-**Un pedone `goto` che arriva lascia `p.goto` com'è.** `goto.arrived` è il modo in cui la missione sa che ci
-è arrivato: azzerarlo all'arrivo (la prima versione lo faceva) vuol dire che nessuno lo vede mai, e la fase
-resta ad aspettare un pedone fermo (§5.42).
+**A `goto` pedestrian who arrives leaves `p.goto` as it is.** `goto.arrived` is how the mission knows
+he has arrived: zeroing it on arrival (the first version did) means nobody ever sees it, and the phase
+keeps waiting for a pedestrian who's standing still (§5.42).
 
-**`shops.snapshot` ignora le chiavi non numeriche della cache.** Le stanze della storia stanno sotto
-`stage:<id>` o sotto un id inventato (`m7-cella`) e si rifanno da sole: scriverle nel salvataggio vorrebbe
-dire un'altra pianta per ogni vetrina (§5.42).
+**`shops.snapshot` ignores the cache's non-numeric keys.** The story's rooms live under `stage:<id>`
+or under an invented id (`m7-cella`) and rebuild themselves: writing them into the save would mean
+another floor plan for every shopfront (§5.42).
 
-**Un attore d'interno che deve camminare si incastra nell'arredo.** `shops.updateNpc` va dritto verso `home`
-e i solidi lo spingono soltanto, non lo fanno girare. Nel cortile di M8 c'è una cassa proprio fra Dulchae e la
-porta: restava fermo lì dietro, e la cassa faceva anche da riparo ai colpi. Chi deve attraversare una pianta va
-portato **a tappe** (`m8`, fase `fuori`) (§5.46).
+**An interior actor who has to walk gets stuck in the furniture.** `shops.updateNpc` goes straight
+towards `home` and solids only push him, they don't make him turn. In M8's courtyard there's a crate
+right between Dulchae and the door: he stayed stuck behind it, and the crate also acted as cover from
+shots. Whoever has to cross a floor plan must be led **in stages** (`m8`, phase `fuori`) (§5.46).
 
-**La morte di un attore se ne va con `undefine`.** `actors.snapshot` salva solo le definizioni che esistono,
-quindi un'occasione che toglie il suo personaggio a scena finita perde anche il fatto che sia morto. Quello che
-deve sopravvivere va in un flag della storia (`story/dulchae.js`) (§5.46).
+**An actor's death goes away with `undefine`.** `actors.snapshot` only saves the definitions that
+exist, so an occasion that removes its character once the scene is over also loses the fact that he
+died. Whatever must survive goes into a story flag (`story/dulchae.js`) (§5.46).
 
-**Il generatore di effetti non tiene un suono costante.** ElevenLabs con `loop: true` dà un anello che chiude
-pulito, ma *dentro* può fare quello che vuole: il V8 al minimo aveva una sgasata a 1,6 s (picco 0,5 su un fondo
-0,04), la sgommata 1,6 s di silenzio in mezzo. All'orecchio di chi non ascolta, cioè nostro, non si vede: si
-guarda l'inviluppo prima di tenerlo (rework audio).
+**The effects generator doesn't hold a constant sound.** ElevenLabs with `loop: true` gives a loop that
+closes cleanly, but *inside* it can do what it likes: the idling V8 had a rev at 1.6 s (peak 0.5 on a
+0.04 floor), the wheelspin 1.6 s of silence in the middle. To the ear of someone who doesn't listen,
+that is ours, it doesn't show: you look at the envelope before keeping it (audio rework).
 
 ```bash
 python3 -c "import subprocess,numpy as n,sys; x=n.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ac','1','-f','f32le','-'],capture_output=True).stdout,'f4'); w=4410; e=n.sqrt((x[:len(x)//w*w].reshape(-1,w)**2).mean(1)); print(' '.join(f'{v:.3f}' for v in e))" file.mp3
 ```
 
-**Il generatore dà muti certi colpi brevi.** Un clic di menu e il bip di una mina da 0,5 s sono usciti a
-picco 0,00, e `sfx-prep` li avrebbe «normalizzati» a rumore di fondo amplificato: l'inviluppo si guarda
-**prima** di preparare. Un colpo dove il suono arriva tardi (la stella in su a 0,8 s, dentro un file da 1 s)
-va rifatto con «starting immediately» nel prompt (rework audio A5).
+**The generator makes certain short hits silent.** A menu click and a 0.5 s mine beep came out at
+peak 0.00, and `sfx-prep` would have “normalised” them into amplified background noise: the envelope
+is checked **before** preparing. A hit where the sound arrives late (the star up at 0.8 s, inside a
+1 s file) must be redone with “starting immediately” in the prompt (audio rework A5).
 
-**Misurare un colpo coi campioni richiede di staccare anche le voci di passaggio** (`A._pass`): non sono
-letti, e il motore delle auto vicine alzava il fondo di 0,005 rms solo nella corsa coi campioni, cioè
-proprio la differenza che si cercava (A4, `persone-census.scene`).
+**Measuring a hit with the samples also requires disconnecting the pass-by voices** (`A._pass`): they
+aren't beds, and the engines of nearby cars raised the floor by 0.005 rms only in the run with the
+samples, that is exactly the difference being looked for (A4, `persone-census.scene`).
 
-**Il piano free di ElevenLabs ha un tetto al minuto.** Lanciare ventuno nodi da due take ciascuno ne fa partire
-dodici e rifiuta gli altri (`free_user`, nulla addebitato): si lancia a gruppi di 5-7 e si aspetta il giro prima
-del successivo (rework audio).
+**ElevenLabs' free plan has a per-minute cap.** Launching twenty-one nodes of two takes each starts
+twelve and refuses the others (`free_user`, nothing charged): launch in groups of 5-7 and wait for the
+round to finish before the next (audio rework).
 
-**Un campione registrato pesa più del sintetico allo stesso rms.** Un urto di lamiera vero dura 1,6 s contro i
-0,3 del rumore filtrato, e un tamponamento fra due auto in coda accanto alla telecamera bastava a raddoppiare il
-fondo misurato in strada. I colpi frequenti e piccoli (paraurti, clacson del traffico) vanno tenuti molto sotto i
-grandi: `impact` scala con `forza^0.9`, non in modo lineare (rework audio).
+**A recorded sample weighs more than a synthetic one at the same rms.** A real metal impact lasts
+1.6 s against the 0.3 of filtered noise, and a rear-end collision between two queued cars next to the
+camera was enough to double the floor measured in the street. Frequent, small hits (bumpers, traffic
+horns) must be kept well below the big ones: `impact` scales with `force^0.9`, not linearly (audio
+rework).
 
-**`node --check file.js` non vede tutti gli errori di un modulo.** Senza `package.json` un `.js` viene letto
-come script, e gli errori che esistono solo nei moduli passano: una `const` dichiarata due volte nello stesso
-metodo dava `0` al controllo e una pagina ferma al caricamento (il probe va in timeout al boot, senza dire
-perché). L'hook `check-js.mjs` ora passa il file da stdin con `--input-type=module`; a mano,
-`node --check --input-type=module < file.js` (rework audio A3).
+**`node --check file.js` doesn't see all of a module's errors.** Without `package.json` a `.js` is
+read as a script, and errors that only exist in modules get through: a `const` declared twice in the
+same method gave `0` on the check and a page stuck on loading (the probe times out at boot, without
+saying why). The `check-js.mjs` hook now passes the file on stdin with `--input-type=module`; by hand,
+`node --check --input-type=module < file.js` (audio rework A3).
 
-**Una rampa al 14% è un muro per i mezzi lenti** (§5.53). `vehicle.MAX_SLOPE` tronca la pendenza a 0,14 e
-`SLOPE_G` 780 la rende 109 px/s² contro: più dell'accelerazione di un trattore (105). La prima versione del
-cavalcavia (smoothstep, rampe da 420) li lasciava fermi a metà salita con la coda dietro. Chi disegna una
-rampa o un passo guardi `accel` del mezzo più lento (`tractor`), non quella della berlina.
+**A 14% ramp is a wall for slow vehicles** (§5.53). `vehicle.MAX_SLOPE` truncates the slope at 0.14 and
+`SLOPE_G` 780 makes it 109 px/s² against: more than a tractor's acceleration (105). The first version
+of the overpass (smoothstep, 420 px ramps) left them stopped halfway up with a queue behind. Whoever
+designs a ramp or a pass should look at the `accel` of the slowest vehicle (`tractor`), not the
+saloon's.
 
-**Un'entità sull'impalcato non va confrontata per `level` ma per `lz`** (§5.53). Al piede della rampa chi è
-già salito (`level` 1, `lz` 2) e chi lo segue ancora a terra devono urtarsi: filtrare per livello li faceva
-compenetrare. `sameLevel` confronta le quote.
+**An entity on the deck must be compared by `lz`, not by `level`** (§5.53). At the foot of the ramp,
+whoever has already climbed (`level` 1, `lz` 2) and whoever is following still on the ground must
+collide: filtering by level made them interpenetrate. `sameLevel` compares heights.
 
-**Il soft-light su una carta scura la imbianca tutta** (§5.55). Il rilievo della texture vecchia, steso in
-soft-light, schiariva strade e isolati come una nebbia: sulla carta a tasselli ombre e luci sono due veli
-separati. E **a mappa aperta il mondo è fermo**: `route.update` non gira, e la carta lo chiama da sé, o un punto
-appena messo resta senza itinerario fino alla chiusura.
+**Soft-light on a dark map turns it all white** (§5.55). The old texture's relief, laid in soft-light,
+lightened streets and blocks like a fog: on the tiled map shadows and highlights are two separate veils.
+And **with the map open the world is stopped**: `route.update` doesn't run, and the map calls it by
+itself, or a point just placed stays without a route until it's closed.

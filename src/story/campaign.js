@@ -1,9 +1,9 @@
-// La campagna: chi c'è, in che ordine, e da dove comincia.
+// The campaign: who is in it, in what order, and where it starts.
 //
-// È l'unico file che conosce **tutte** le missioni. Il motore
-// (`core/missions.js`) non ne conosce nessuna e una missione non conosce quella
-// dopo: la catena sta qui, che è il posto in cui si legge in tre righe l'ordine
-// dei dodici capitoli — e l'unico da cambiare quando ne arriva uno nuovo.
+// It is the only file that knows **all** the missions. The engine
+// (`core/missions.js`) knows none of them and a mission doesn't know the one
+// after it: the chain lives here, the place where you can read in three lines the order
+// of the twelve chapters — and the only one to change when a new one arrives.
 import { M1 } from './m1.js';
 import { M2 } from './m2.js';
 import { M3 } from './m3.js';
@@ -26,33 +26,33 @@ import { attachTerminale } from './terminale.js';
 const CAMPAGNA = [M1, M2, M3, M4, R1, M5, M6, R2, M7, M8, R3, M9, M10];
 
 /**
- * Cosa parte quando finisce cosa. **L'Atto I si susseguono tutte e cinque**, e
- * l'ora di appuntamento non è un'eccezione a questa fila: M3 comincia quando
- * finisce M2 e poi *aspetta le quattro* dentro di sé (`ctx.waitUntil`), che è la
- * decisione 3 di `storia/08-domande-aperte.md` — il blip porta dove si aspetta,
- * l'ora la dice il pannello.
+ * What starts when what ends. **Act I runs all five back to back**, and
+ * the appointment time is no exception to this queue: M3 starts when
+ * M2 ends and then *waits for four o'clock* internally (`ctx.waitUntil`), which is
+ * decision 3 in `storia/08-domande-aperte.md` — the blip leads to where you wait,
+ * the panel gives the time.
  *
- * **L'Atto II comincia dove l'Atto I finisce** (`r1` → `m5`) e finisce con R3, dopo M7 e
- * M8 (tappa T8, §5.42). L'Atto III comincia da M9, e la catena si allunga con una riga.
+ * **Act II starts where Act I ends** (`r1` → `m5`) and ends with R3, after M7 and
+ * M8 (stage T8, §5.42). Act III starts from M9, and the chain grows by one line.
  *
- * Il raccordo R1 sta in questa tabella come le missioni: è una missione con una
- * fase sola e tre pannelli, e fare altrimenti vorrebbe dire un secondo impianto
- * per quattro scene.
+ * The R1 bridge sits in this table like the missions: it is a mission with a
+ * single phase and three panels, and doing otherwise would mean a second system
+ * for four scenes.
  */
 const DOPO = { m1: 'm2', m2: 'm3', m3: 'm4', m4: 'r1', r1: 'm5', m5: 'm6', m6: 'r2', r2: 'm7', m7: 'm8', m8: 'r3', r3: 'm9', m9: 'm10' };
 
 export function registerCampaign(game) {
   for (const m of CAMPAGNA) game.missions.register(m);
-  // Il filo del 병원 non è una missione e non sta nella catena: si accumula per
-  // conto suo a ogni morte, dalla prima all'ultima (`09-ospedale.md`).
+  // The 병원 thread is not a mission and is not in the chain: it accumulates on
+  // its own with every death, from the first to the last (`09-ospedale.md`).
   attachHospital(game);
-  // E nemmeno 까치: le sue ventiquattro chiamate non sono missioni e non hanno un
-  // ordine: sono una tabella di predicati che guarda il mondo (`07-radio-kkachi.md`).
+  // Nor is 까치: the twenty-four radio calls are not missions and have no
+  // order: they are a table of predicates watching the world (`07-radio-kkachi.md`).
   attachKkachi(game);
-  // Le «visite che cambiano» non sono missioni e non hanno un ordine: un personaggio
-  // che c'è sempre e risponde in modo diverso (`07-radio-kkachi.md`).
+  // The “visits that change” are not missions and have no order: a character
+  // who is always there and answers differently (`07-radio-kkachi.md`).
   attachVisite(game);
-  // Il conto delle occasioni su Dulchae (finale C), e la sala d'attesa di Busan, che è la seconda.
+  // The tally of chances at Dulchae (ending C), and the Busan waiting room, which is the second one.
   attachDulchae(game);
   attachTerminale(game);
   game.on('missionDone', (id) => {
@@ -62,12 +62,12 @@ export function registerCampaign(game) {
 }
 
 /**
- * Si comincia. Lo chiama `Game.playIntro` quando i ventotto pannelli dell'apertura
- * finiscono — saltati o guardati che siano — perché M1 **è** quello che viene
- * dopo l'apertura (`02-cutscene-iniziale.md`, «il passaggio di consegne»).
+ * Here we go. `Game.playIntro` calls it when the twenty-eight panels of the opening
+ * end — skipped or watched — because M1 **is** what comes
+ * after the opening (`02-cutscene-iniziale.md`, “the handover”).
  *
- * Non lo chiama «Continua» né «Carica»: lì la storia è già a un certo punto, e a
- * rimetterla dov'era pensa `missions.restore` (`core/save.js`).
+ * Neither “Continue” nor “Load game” calls it: there the story is already at some point, and
+ * `missions.restore` (`core/save.js`) puts it back where it was.
  */
 export function beginCampaign(game) {
   game.missions.start('m1', game);

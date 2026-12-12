@@ -1,77 +1,72 @@
-# Le cuciture della mappa
+# The map's seams
 
-> §5.38 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.38 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.38 — Tappa T9a del rework: dove la città finisce, la mappa deve finire bene
+### 5.38 — Stage T9a of the rework: where the city ends, the map must end well
 
-Un audit a schermo (26 punti più sei di dettaglio) ha trovato sei famiglie di cuciture
-sbagliate fra le tre città, la campagna e il bordo del mondo. Nessuna è un bug di logica:
-tutte erano visibili solo guardando. **La maglia di Seoul e l'rng principale non sono stati
-toccati**: `game.city.stats`, i vicoli ciechi (25, stesse coordinate) e un hash di edifici,
-prop, negozi, nodi, isolati e territori dentro Seoul sono identici prima e dopo.
+An on-screen audit (26 points plus six close-ups) found six families of wrong seams between the three
+cities, the countryside and the edge of the world. None is a logic bug: all were visible only by looking.
+**Seoul's grid and the main rng were not touched**: `game.city.stats`, the dead ends (25, same coordinates)
+and a hash of buildings, props, shops, nodes, blocks and territories inside Seoul are identical before and
+after.
 
-## Cosa c'era e cosa è stato fatto
+## What was there and what was done
 
-- **70 spuntoni fantasma** (`korea.accorciaStrade`). Le linee di Seoul e Busan arrivavano al
-  bordo della propria mappa (100..7100), ma il grafo si ferma all'ultimo incrocio: restavano
-  138-172 px di asfalto senza strisce e non guidabili, che finivano in terra nuda. Un passo
-  dopo `finishGraph` e prima di `roadIndex` taglia ogni estremo, **senza rng**: se il nodo ha un
-  arco verso l'esterno non si tocca (innesto dell'autostrada); se è un vicolo cieco l'asfalto
-  si ferma `TESTATA_LUNGHEZZA` (44 px) oltre il nodo; se è un incrocio con uno spuntone oltre,
-  si taglia al bordo dell'incrocio.
-- **Testate dei vicoli ciechi** (`korea.testate`, disegno in `ground.drawTestata`): barriera
-  new-jersey con catarifrangenti e fascia a chevron giallo-neri. Per le vie che si fermavano già
-  sul nodo (Busan, Jeju) si dipinge anche un apron fino alla barriera, **senza** allungare il
-  segmento (allungarlo avrebbe fatto sparire edifici in `regions.reindex`). **Per T9c**: se una via
-  diventa provinciale, `rimuoviTestata(city, nodo)` toglie la testata di quel nodo (poi
-  `ground.invalidateRect`) e il segmento va allungato a mano.
-- **Accessi al lungofiume** (`korea.accessiFiume`, `ground.drawAccessoFiume`): 18 spuntoni
-  finivano sull'argine del Han senza ponte (citygen li fa arrivare apposta «fino all'argine»).
-  Adesso sono una piazzetta lastricata con colonnine, senza strisce: non guidabile, e si vede.
-- **Fascia scura attorno a Seoul**. Due cause. (1) `drawGroundBase` interpolava quattro angoli
-  per tile: il degradé dal fondo scuro dei distretti al verde era largo un tile e partiva da una
-  riga dritta. Ora `drawGroundField` campiona un campo continuo della distanza dal bordo (17×17
-  per tile, campioni sui bordi come l'hillshade) con rampa che comincia `GROUND_RIM` px **dentro**
-  la città, dove finiscono gli isolati. (2) Sul lato est l'**hillshade** saturava: `korea.elevationAt`
-  raccordava la quota con uno smoothstep a derivata zero (plateau di colpo dopo una discesa di
-  0,09 px/px → striscia chiara a x=7200 e parete scura). Ora la quota si continua con la
-  pendenza del bordo (`EDGE_BLEND` 1300) e `reliefAttenuation` smorza il rilievo vicino al bordo.
-  `drawCountryside` dirada le macchie su `GROUND_BLEND*0,8`.
-- **Revisione dopo la prima consegna.** (a) La fascia grigia sul bordo non era solo colore: era
-  terra nuda di Seoul, 250 px di «piazzale». Ora il suolo diventa prato pieno 130 px dentro il
-  confine (`GROUND_RIM` 260), i terreni di campagna sono più chiari (`#4d5d33` e simili in
-  `countryDistricts`, solo Busan/Jeju/corridoio: la palette di Seoul non cambia) e lungo il bordo
-  città c'è una **siepe** dipinta (`ground.drawSiepi`), che salta strade, isolati e acqua. Il
-  rilievo vicino al bordo scende al 10% (`RELIEF_EDGE_MIN`). (b) Le auto fuori strada: chi inverte la
-  marcia in fondo a un vicolo cieco **sborda** dal nodo di ~100 px (via da 76) o ~160 (arteria),
-  misurato; la prima versione tagliava l'asfalto a 44 px e le auto finivano sull'erba. Ora
-  l'asfalto copre il giro (`w + TESTATA_LUNGHEZZA`) e la barriera sta dopo; lo stesso sborno esisteva
-  già prima, nascosto dallo spuntone. (c) I campi di campagna sono sfalsati dentro la cella (a passo
-  fisso facevano una scacchiera) e `fillOutside` riempie un `Path2D` solo (i rettangoli
-  sovrapposti con alpha disegnavano una griglia di righe scure). (d) Il mare oltre il limite nord
-  usa lo stesso degradé di Seoul, quindi non c'è più il rettangolo di tinta diversa.
-- **Cucitura nell'acqua alla foce del Han**: `drawRegionalWater` escludeva Seoul anche dal
-  confronto terra/acqua, quindi il bordo del rettangolo era una riva finta (la riga di schiuma
-  verticale). Ora la battigia si decide sulla maschera intera e si salta solo dentro Seoul; il
-  colore del fiume sfuma in quello del mare su `BLEND_FOCE` (260 px) e la riva passa da banchina
-  a sabbia.
-- **Raccordo dell'autostrada**: all'uscita di Seoul non c'è incrocio, ma le strisce si
-  interrompevano per ~160 px (padding da incrocio). La linea d'uscita parte ora da `exit.y - w/2`
-  e le sue strisce combaciano con quelle di Seoul. Il «doppio bianco vs giallo» dell'audit era
-  solo l'antialiasing a 0,45× di due righe da 2 px; la larghezza 132/144 a Busan non produce
-  nessun gradino visibile (l'angolo sborda a filo), quindi non è stata cambiata.
-- **Bordi del mondo** (aggiunta di scopo). La mappa smetteva un tile oltre il limite: la camera
-  mostrava un rettangolo nero a ovest, est e sud. `getTile` ora disegna fino a 8 tile oltre; il
-  mare oltre il limite è quello vero (`isWater` si prolunga con i valori del bordo: `korea.isWater`
-  clampa le coordinate fuori mondo), senza il gradino di tinta di `fillOutside`, che adesso scurisce
-  solo la terra. Il limite fisico (`isBoundary`, 64 px) è segnato da **boe** sul mare, come già
-  dal tratteggio nel bosco. Il degradé del mare occidentale parte da un'ascissa fissa (`SEA_X0`):
-  prima ripartiva a ogni tile e il mare si leggeva a scacchi. La camera non si ferma prima del bordo:
-  non serve più, perché oltre il bordo c'è sempre qualcosa di credibile.
+- **70 ghost stubs** (`korea.accorciaStrade`). Seoul's and Busan's lines ran to the edge of their own map
+  (100..7100), but the graph stops at the last junction: 138–172 px of tarmac remained without markings and
+  not drivable, ending in bare earth. A pass after `finishGraph` and before `roadIndex` trims every end,
+  **without rng**: if the node has an edge going outwards it isn't touched (the expressway connection); if
+  it's a dead end the tarmac stops `TESTATA_LUNGHEZZA` (44 px) beyond the node; if it's a junction with a
+  stub beyond it, it's cut at the edge of the junction.
+- **Dead-end caps** (`korea.testate`, drawn in `ground.drawTestata`): a New Jersey barrier with reflectors
+  and a yellow-and-black chevron band. For streets that already stopped at the node (Busan, Jeju) an apron is
+  also painted up to the barrier, **without** lengthening the segment (lengthening it would have made
+  buildings disappear in `regions.reindex`). **For T9c**: if a street becomes a provincial road,
+  `rimuoviTestata(city, nodo)` removes that node's cap (then `ground.invalidateRect`) and the segment must be
+  lengthened by hand.
+- **Riverside access points** (`korea.accessiFiume`, `ground.drawAccessoFiume`): 18 stubs ended on the Han
+  embankment without a bridge (citygen brings them “up to the embankment” on purpose). Now they're a small
+  paved square with bollards, without markings: not drivable, and it shows.
+- **Dark band around Seoul**. Two causes. (1) `drawGroundBase` interpolated four corners per tile: the
+  gradient from the districts' dark ground to the green was a tile wide and started from a straight line.
+  Now `drawGroundField` samples a continuous field of the distance from the edge (17×17 per tile, samples on
+  the edges like the hillshade) with a ramp that starts `GROUND_RIM` px **inside** the city, where the blocks
+  end. (2) On the east side the **hillshade** saturated: `korea.elevationAt` blended the elevation with a
+  zero-derivative smoothstep (a sudden plateau after a 0.09 px/px descent → a light stripe at x=7200 and a
+  dark wall). Now the elevation continues with the edge's slope (`EDGE_BLEND` 1300) and
+  `reliefAttenuation` damps the relief near the edge. `drawCountryside` thins out the patches over
+  `GROUND_BLEND*0.8`.
+- **Revision after the first delivery.** (a) The grey band at the edge wasn't just colour: it was Seoul's
+  bare earth, 250 px of “forecourt”. Now the ground becomes full lawn 130 px inside the border (`GROUND_RIM`
+  260), the countryside soils are lighter (`#4d5d33` and the like in `countryDistricts`, only
+  Busan/Jeju/corridor: Seoul's palette doesn't change) and along the city edge there's a painted **hedge**
+  (`ground.drawSiepi`), which skips roads, blocks and water. The relief near the edge drops to 10%
+  (`RELIEF_EDGE_MIN`). (b) Cars off the road: whoever turns round at the end of a dead end **overshoots** the
+  node by ~100 px (76-wide street) or ~160 (arterial), measured; the first version cut the tarmac at 44 px
+  and cars ended up on the grass. Now the tarmac covers the turn (`w + TESTATA_LUNGHEZZA`) and the barrier
+  comes after it; the same overshoot already existed before, hidden by the stub. (c) The countryside fields
+  are staggered within the cell (at a fixed step they made a chessboard) and `fillOutside` fills a single
+  `Path2D` (the overlapping rectangles with alpha drew a grid of dark lines). (d) The sea beyond the
+  northern limit uses the same gradient as Seoul, so the rectangle of a different tint is gone.
+- **Seam in the water at the mouth of the Han**: `drawRegionalWater` also excluded Seoul from the land/water
+  comparison, so the edge of the rectangle was a fake shore (the vertical line of foam). Now the shoreline is
+  decided on the whole mask and only skipped inside Seoul; the river's colour fades into the sea's over
+  `BLEND_FOCE` (260 px) and the bank goes from quay to sand.
+- **Expressway link**: at the exit from Seoul there's no junction, but the markings broke off for ~160 px
+  (junction padding). The exit line now starts from `exit.y - w/2` and its markings line up with Seoul's.
+  The audit's “double white vs yellow” was just the antialiasing at 0.45× of two 2 px lines; the 132/144
+  width in Busan produces no visible step (the corner overshoots flush), so it wasn't changed.
+- **Edges of the world** (added to the scope). The map stopped one tile beyond the limit: the camera showed a
+  black rectangle to the west, east and south. `getTile` now draws up to 8 tiles beyond; the sea beyond the
+  limit is the real one (`isWater` extends with the edge values: `korea.isWater` clamps out-of-world
+  coordinates), without the tint step of `fillOutside`, which now only darkens land. The physical limit
+  (`isBoundary`, 64 px) is marked by **buoys** at sea, as it already was by the dashed line in the woods.
+  The western sea's gradient starts from a fixed x (`SEA_X0`): before, it restarted on every tile and the sea
+  read as a chequerboard. The camera doesn't stop before the edge: it's no longer needed, because beyond the
+  edge there's always something believable.
 
-## Verifica
+## Check
 
-`korea-census` (invarianti a 0, `segnaleticaSenzaAsfalto` compreso), `impianto-campagna` `[]`,
-`missioni-run` e `atto-1` senza `false`, vicoli ciechi 25 → 25, traffico in due coppie di run
-contemporanee entro il rumore. Screenshot prima/dopo di C01-C04, C08, C15, C18, C20 e dei bordi
-(B01-B14).
+`korea-census` (invariants at 0, `segnaleticaSenzaAsfalto` included), `impianto-campagna` `[]`,
+`missioni-run` and `atto-1` with no `false`, dead ends 25 → 25, traffic in two pairs of simultaneous runs
+within the noise. Before/after screenshots of C01–C04, C08, C15, C18, C20 and of the edges (B01–B14).

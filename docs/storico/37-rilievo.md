@@ -1,27 +1,27 @@
-# Il rilievo che si sente
+# Relief you can feel
 
-> §5.48 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: [§5.2](01-urbanistica-e-rilievo.md) (il campo di quota) e [§5.47](36-isolati-vari.md).
+> §5.48 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: [§5.2](01-urbanistica-e-rilievo.md) (the elevation field) and [§5.47](36-isolati-vari.md).
 
-### 5.48 — Tappa 2 della mappa più varia
+### 5.48 — Stage 2 of the more varied map
 
-Il campo di quota c'era già (§5.2), ma a schermo non si leggeva. Quattro interventi:
+The elevation field already existed (§5.2), but it couldn't be read on screen. Four changes:
 
-- **Ponti sul Han con un impalcato vero** (`citygen.raiseBridges`, `BRIDGE_DECK` 30, `BRIDGE_RAMP` 300,
-  `BRIDGE_SIDE` 60). In fondo a `generateCity` `city.elevationAt` viene avvolta: sulle verticali dei ponti
-  la quota sale dalla riva all'impalcato con una rampa, e ai lati cala come la scarpata di un terrapieno.
-  La fisica della pendenza la sente da sola (si rallenta salendo, si prende velocità scendendo), e
-  l'ombreggiatura la disegna. Sull'acqua `ground.js` mette l'ombra dell'impalcato e le testate in cemento
-  dei piloni ogni 120 px. `korea.elevationAt` chiama la funzione della regione a ogni campione, quindi
-  l'avvolgimento vale anche nel mondo unico.
-- **Ombreggiatura più forte** (`RELIEF_SLOPE` 0.062 → 0.042, `RELIEF_GAIN` 58) e **fascia di quota**
-  (`RELIEF_HEIGHT` 18): le alture si schiariscono e i fondovalle si scuriscono anche dove il versante è dolce.
-- **Muri di contenimento** (`ground.drawTerraces`, `TERRACE_MIN` 9): un isolato è un ripiano alla quota del
-  suo centro; dove la strada oltre un lato se ne stacca di più di 9, sul marciapiede corre un muro di
-  pietra con l'ombra dal lato basso. Solo pittura: non ferma nessuno.
-- **Due colline nuove** in `districts.HILLS`: 인왕산 a nord-ovest del centro e 대모산 a sud di Gangnam.
-  Diventano parchi come le altre (`onHill`) e le strade che le attraversano salgono davvero.
+- **Bridges over the Han with a real deck** (`citygen.raiseBridges`, `BRIDGE_DECK` 30, `BRIDGE_RAMP` 300,
+  `BRIDGE_SIDE` 60). At the end of `generateCity`, `city.elevationAt` is wrapped: along the bridges'
+  verticals the elevation rises from the bank to the deck on a ramp, and drops at the sides like the slope
+  of an embankment. The slope physics feels it on its own (you slow down climbing and pick up speed going
+  down), and the shading draws it. Over the water `ground.js` adds the deck's shadow and the concrete pier
+  heads every 120 px. `korea.elevationAt` calls the region's function for every sample, so the wrapping
+  also holds in the single world.
+- **Stronger shading** (`RELIEF_SLOPE` 0.062 → 0.042, `RELIEF_GAIN` 58) and an **elevation band**
+  (`RELIEF_HEIGHT` 18): high ground gets lighter and valley floors darker even where the slope is gentle.
+- **Retaining walls** (`ground.drawTerraces`, `TERRACE_MIN` 9): a block is a terrace at the elevation of
+  its centre; where the road beyond one side drops away from it by more than 9, a stone wall runs along the
+  pavement with its shadow on the low side. Paint only: it stops nobody.
+- **Two new hills** in `districts.HILLS`: 인왕산 north-west of the centre and 대모산 south of Gangnam.
+  They become parks like the others (`onHill`) and the roads that cross them really climb.
 
-Rimasto fuori: il **salto sui dossi**. Il campo di quota è morbido (pendenza mediana 4 %, p99 22 %) e non ha
-creste abbastanza secche da far staccare un'auto; servirebbero rampe disegnate apposta, ed è una scelta di
-gioco da fare con l'utente.
+Left out: **jumping over bumps**. The elevation field is soft (median slope 4%, p99 22%) and has no crests
+sharp enough to lift a car off the ground; it would need purpose-built ramps, and that's a gameplay choice
+to make with the user.

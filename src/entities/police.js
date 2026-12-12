@@ -1,28 +1,28 @@
-// Polizia (Fase 2, tappa B): pattuglie, volanti, speronamenti, posti di blocco,
-// chiodi, SWAT ed elicottero con riflettore.
+// Police (Phase 2, stage B): patrols, squad cars, ramming, roadblocks,
+// spike strips, SWAT and a helicopter with a searchlight.
 //
-// Tre scelte che spiegano tutto il file:
+// Three choices explain the whole file:
 //
-// 1. **Le unità sono le entità che ci sono già.** Un poliziotto è un pedone di tipo
-//    `cop` in `game.peds` con lo stato `duty`: eredita gratis steering, pendenza,
-//    collisioni, sangue e ragdoll. Una volante è un veicolo in `game.vehicles` con
-//    `driver === 'cop'`: la fisica gliela fa girare `traffic.update` come a tutti
-//    gli altri, qui si scrivono solo gas e sterzo.
-// 2. **Greedy da vicino, A* da lontano** (§5.44). A ogni incrocio si sceglie l'arco che
-//    avvicina di più all'obiettivo. Su una maglia ortogonale porta a destinazione quasi
-//    sempre, costa una decina di confronti, e quando sbaglia c'è l'anti-incastro che
-//    manovra in retromarcia. Ma davanti a un fiume, a una baia o a un vicolo cieco il
-//    greedy si pianta nel minimo locale: lì (`CHASE`) la volante segue un percorso A*
-//    sul grafo, ricalcolato a soglie e a scaglioni, e torna al greedy appena è vicina.
-// 3. **Il posto di blocco è geometria che esiste già.** Volanti ferme di traverso
-//    più due transenne `vehicleOnly`: fermano le ruote, lasciano passare i piedi e i
-//    proiettili. Identiche alle scalinate, e i ponti sul Han sono il posto giusto
-//    dove metterle perché sono gli unici passaggi obbligati della mappa.
-// 4. **Dentro un negozio la caccia non si ferma, si sposta sulla porta.** Il
-//    ricercato resta congelato (la porta non è un nascondiglio, §5.8), ma le unità
-//    continuano ad arrivare e si dispongono attorno all'uscita: `siege` è la sola
-//    parte di questo file che gira mentre la città è ferma, e per farlo muove le
-//    unità da sé (vedi lì il perché).
+// 1. **The units are the entities that already exist.** An officer is a pedestrian of type
+//    `cop` in `game.peds` with the `duty` state: they inherit steering, slope,
+//    collisions, blood and ragdoll for free. A squad car is a vehicle in `game.vehicles` with
+//    `driver === 'cop'`: `traffic.update` runs its physics like everyone
+//    else's, and here only throttle and steering are written.
+// 2. **Greedy up close, A* from afar** (§5.44). At every junction the edge that
+//    gets closest to the target is chosen. On an orthogonal grid it reaches the destination almost
+//    always, costs a dozen comparisons, and when it gets it wrong the anti-stuck
+//    logic reverses out. But in front of a river, a bay or a dead end the
+//    greedy gets stuck in the local minimum: there (`CHASE`) the squad car follows an A* route
+//    on the graph, recomputed at thresholds and in staggered turns, and goes back to greedy as soon as it's close.
+// 3. **The roadblock is geometry that already exists.** Stationary squad cars across the road
+//    plus two `vehicleOnly` barriers: they stop wheels and let feet and
+//    bullets through. Identical to stairways, and the bridges over the Han are the right place
+//    to put them because they're the only bottlenecks on the map.
+// 4. **Inside a shop the hunt doesn't stop, it moves to the door.** The
+//    wanted level stays frozen (the door isn't a hiding place, §5.8), but units
+//    keep arriving and gather around the exit: `siege` is the only
+//    part of this file that runs while the city is stopped, and to do so it moves the
+//    units itself (see there for why).
 import { createVehicle } from './vehicle.js';
 import { createPed } from './pedestrians.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
@@ -33,7 +33,7 @@ import { WEAPONS, shoot, hasLineOfSight } from './weapons.js';
 import { angleDiff, clamp, damp, dist, pointSegment } from '../core/math.js';
 import { BoatNav } from './boatnav.js';
 
-// Cosa scende in strada a ogni livello di ricercato.
+// What takes to the streets at each wanted level.
 const TIERS = [
   { cars: 0, cops: 0 },
   { cars: 0, cops: 3, weapon: 'pistol' },
@@ -43,55 +43,55 @@ const TIERS = [
   { cars: 3, cops: 2, swat: 2, weapon: 'smg', ram: true, driveby: true, blocks: 3, spikes: 2, chopper: true },
 ];
 
-// A che distanza una pattuglia ti riconosce. Serve la linea di vista: dietro un
-// palazzo non ti vede nessuno, ed è così che si semina la polizia.
+// How far away a patrol recognises you. Line of sight is needed: behind a
+// building nobody sees you, and that's how you shake off the police.
 const SEE_FOOT = 470;
 const SEE_CAR = 640;
 const COP_FIRE_RANGE = 340;
 
-// Riflettore dell'elicottero.
+// The helicopter's searchlight.
 const BEAM_R = 118;
 const CHOPPER_Z = 210;
 const CHOPPER_HP = 260;
 
 const MAX_COPS = 10;
 
-// Commissariati: entro questo raggio le unità nuove partono da lì invece che da un
-// punto a caso dell'anello. Più largo di così e la volante ci mette mezzo minuto ad
-// arrivare, più stretto e nell'inseguimento medio il commissariato non si usa mai.
+// Police stations: within this radius new units set off from there instead of from a
+// random point on the ring. Wider than this and the squad car takes half a minute to
+// arrive; narrower and in the average chase the station is never used.
 const STATION_REACH = 1600;
 
-// Equipaggio sbarcato che risale in macchina. `RECALL_FAR` è la distanza oltre la
-// quale un giocatore in auto non lo si prende più a piedi; `RECALL_LOST` i secondi
-// senza contatto dopo i quali si rinuncia comunque.
+// Disembarked crew getting back in the car. `RECALL_FAR` is the distance beyond
+// which a player in a car can no longer be caught on foot; `RECALL_LOST` the seconds
+// without contact after which they give up anyway.
 const RECALL_FAR = 750;
 const RECALL_LOST = 5;
-const RECALL_R = 260;    // chi è più lontano ha già preso un'altra strada
+const RECALL_R = 260;    // whoever is farther away has already gone another way
 const BOARD_R = 30;
 const RECALL_GIVEUP = 12;
 
-// Motovedette (경비정): quante al massimo, e da che stella in su.
+// Patrol boats (경비정): how many at most, and from which star upwards.
 const MAX_BOATS = 2;
 const MARINE_LEVEL = 3;
 
-// Granate della SWAT. Sotto i 200 px si prenderebbe in pieno anche chi la tira,
-// sopra i 430 non arriva; una ogni 9 s per agente, e mai due in volo insieme.
-// `NADE_GAP` è la pausa che la squadra si prende dopo uno scoppio, e non è un
-// doppione del tetto per agente: a cinque stelle in strada ci sono fino a sei
-// uomini della SWAT, e con la sola regola "una in volo" ne arrivava una ogni 2,5 s
-// (misurato) — che è esattamente la condanna senza uscita che si voleva evitare.
+// SWAT grenades. Under 200 px the thrower would be caught in the blast too,
+// over 430 it doesn't reach; one every 9 s per officer, and never two in the air at once.
+// `NADE_GAP` is the pause the squad takes after a blast, and it isn't a
+// duplicate of the per-officer cap: at five stars there are up to six
+// SWAT men in the street, and with only the "one in the air" rule one arrived every 2.5 s
+// (measured) — which is exactly the inescapable death sentence we wanted to avoid.
 const NADE_MIN = 200;
 const NADE_MAX = 430;
 
-// Arresto. La divisa ammanetta invece di sparare in due situazioni sole: il
-// giocatore è **a mani vuote o con una mazza** — sparare a chi non ha una bocca
-// da fuoco non è quello che fa una pattuglia — oppure è quasi a terra, e allora
-// il fermo è la strada corta. In tutti gli altri casi si spara come prima.
+// Arrest. The uniform handcuffs instead of shooting in only two situations: the
+// player is **empty-handed or holding a bat** — shooting someone without a
+// firearm isn't what a patrol does — or is almost down, and then
+// the arrest is the short way. In every other case they shoot as before.
 //
-// Sopra le tre stelle non arresta più nessuno: a quel punto in strada ci sono
-// speronamenti, chiodi e SWAT, e fermarsi ad ammanettare sarebbe un passo
-// indietro nell'escalation. È anche l'unico modo di rendere l'arresto una scelta
-// del giocatore: mettere via la pistola con una stella è una resa, con cinque no.
+// Above three stars nobody arrests any more: by then the street has
+// ramming, spike strips and SWAT, and stopping to handcuff would be a step
+// back in the escalation. It's also the only way to make arrest a choice
+// for the player: putting the gun away at one star is surrendering, at five it isn't.
 const BUST_R = 46;
 const BUST_TIME = 1.4;
 const BUST_HP = 25;
@@ -99,27 +99,27 @@ const ARREST_LEVEL = 3;
 const NADE_CD = 9;
 const NADE_GAP = 5;
 
-// Chiodi: quanti veicoli AI si controllano per frame, e fin dove. Uno alla volta
-// sarebbe troppo rado (a 250 px/s una striscia larga 22 px si attraversa in 0,09 s),
-// tutti sarebbero un test per veicolo per frame per una cosa che capita due volte
-// a partita. Si guarda una fetta a rotazione, e solo dove il giocatore può vedere.
+// Spike strips: how many AI vehicles are checked per frame, and how far out. One at a time
+// would be too sparse (at 250 px/s a 22 px strip is crossed in 0.09 s);
+// all of them would be a test per vehicle per frame for something that happens twice
+// a game. A rotating slice is checked, and only where the player can see.
 const SPIKE_WATCH = 700;
 const SPIKE_SLICE = 6;
 
-// Inseguimento su percorso (§5.44). Spegnere `on` riporta al greedy puro di prima.
+// Route-following chase (§5.44). Turning `on` off restores the old pure greedy.
 export const CHASE = {
   on: true,
-  near: 520,      // sotto questa distanza (e senza stallo) si guida a vista, come sempre
-  moved: 160,     // il bersaglio si è spostato di tanto dall'ultimo calcolo: si rifà
-  every: 1.0,     // secondi massimi fra due calcoli della stessa volante
-  perFrame: 1,    // calcoli A* concessi a tutta la polizia in un frame: mai a grappolo
-  stall: 3.5,     // secondi senza avvicinarsi di 30 px: il greedy è in un minimo locale
-  // Peso delle vie non arteriali nell'A*: il più corto a Busan passa per stradine tortuose in cui
-  // un'auto ferma tappa tutto, e lì il greedy (che resta sulle vie larghe) arrivava prima.
+  near: 520,      // below this distance (and without a stall) drive by sight, as always
+  moved: 160,     // the target has moved this far since the last computation: redo it
+  every: 1.0,     // maximum seconds between two computations for the same squad car
+  perFrame: 1,    // A* computations allowed for the whole police force in one frame: never in bursts
+  stall: 3.5,     // seconds without getting 30 px closer: the greedy is in a local minimum
+  // Weight of non-arterial streets in the A*: the shortest way in Busan goes through winding lanes where
+  // one stationary car blocks everything, and there the greedy (which stays on the wide streets) arrived first.
   side: 1.6,
 };
 
-/** True se il punto è fuori dal rettangolo inquadrato (con margine). */
+/** True if the point is outside the framed rectangle (with margin). */
 function outsideView(game, x, y, margin = 60) {
   const b = game.camera.bounds(margin);
   return x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h;
@@ -132,7 +132,7 @@ export class PoliceSystem {
     this.cops = [];
     this.cars = [];
     this.boats = [];
-    // La rotta per acqua delle motovedette (§5.43): senza, davanti a una penisola si piantano.
+    // The patrol boats' water route (§5.43): without it, they get stuck in front of a peninsula.
     this.nav = new BoatNav(city);
     this.blocks = [];
     this.spikes = [];
@@ -142,13 +142,13 @@ export class PoliceSystem {
     this.spawnT = 0;
     this.blockT = 0;
     this.boatT = 0;
-    this.offT = 0;      // da quanto il giocatore è fuori dalla portata della strada
-    this.nade = null;   // la granata della SWAT in volo: una per tutta la squadra
+    this.offT = 0;      // how long the player has been out of the road's reach
+    this.nade = null;   // the SWAT grenade in the air: one for the whole squad
     this.nadeCd = 0;
     this.siegeDoor = null;
     this.siegeEdge = null;
-    // Arresto in corso: `arresting` è la condizione del frame (la legge anche
-    // `copBehavior`), `bustT` il cronometro con cui l'agente ti tiene fermo.
+    // Arrest in progress: `arresting` is the frame's condition (`copBehavior`
+    // reads it too), `bustT` the timer with which the officer holds you down.
     this.arresting = false;
     this.bustT = 0;
     this._bustCd = 0;
@@ -156,7 +156,7 @@ export class PoliceSystem {
     this._boarded = [];
     this.tmp = {};
     this._solves = 0;
-    // Misure del costo dell'A* (leggono le scene): solo contatori, niente allocazioni.
+    // A* cost measurements (read by the scenes): counters only, no allocations.
     this.chaseStats = { n: 0, ms: 0, peak: 0, frameMs: 0, framePeak: 0 };
   }
 
@@ -165,19 +165,19 @@ export class PoliceSystem {
   }
 
   /**
-   * Punto verso cui lavora la polizia. È il giocatore, tranne mentre lui è dentro
-   * un edificio: lì le sue coordinate sono quelle della pianta (200-470 px) e in
-   * città cadono nell'angolo nord-ovest della mappa. Chiunque legga `player.x/y`
-   * per decidere *dove andare* deve passare di qui.
+   * The point the police work towards. It's the player, except while they're inside
+   * a building: there their coordinates are those of the floor plan (200-470 px), and in
+   * the city they fall into the map's north-west corner. Anyone who reads `player.x/y`
+   * to decide *where to go* must go through here.
    */
   focus(game) {
     return this.siegeDoor || game.player;
   }
 
-  // --- ciclo -----------------------------------------------------------------
+  // --- loop ------------------------------------------------------------------
   update(dt, game) {
-    // Si è appena usciti da una porta assediata: le volanti vanno rimesse in
-    // carreggiata prima che `traffic.update` torni a integrarne la fisica.
+    // We've just come out of a besieged door: the squad cars must be put back
+    // on the carriageway before `traffic.update` resumes integrating their physics.
     if (this.siegeDoor) this.endSiege(game);
     this._level = game.wanted.level;
     const tier = this.tier;
@@ -208,28 +208,28 @@ export class PoliceSystem {
   }
 
   /**
-   * Arresto. Non è un'unità nuova né uno stato nuovo: è la stessa divisa che, in
-   * due situazioni sole, smette di sparare e chiude la distanza. Il cronometro
-   * sta qui e non sull'agente perché la condizione è del giocatore — che si
-   * arrenda o no non dipende da *quale* pattuglia gli è addosso.
+   * Arrest. It's neither a new unit nor a new state: it's the same uniform that, in
+   * only two situations, stops shooting and closes the distance. The timer
+   * lives here and not on the officer because the condition belongs to the player — whether they
+   * surrender or not doesn't depend on *which* patrol is on them.
    *
-   * Si spezza in cinque modi, e sono tutti azioni: allontanarsi, salire in
-   * macchina, tirare fuori una bocca da fuoco, stendere l'agente, **o menare**.
-   * È quello che rende il fermo una scelta e non un incidente.
+   * It breaks in five ways, and they're all actions: walking away, getting into
+   * a car, drawing a firearm, knocking the officer down, **or hitting out**.
+   * That's what makes the arrest a choice and not an accident.
    *
-   * L'ultimo è arrivato dopo (§5.21): `WEAPONS[].melee` non distingue fra *avere*
-   * una mazza e *usarla*, e la divisa provava ad ammanettare anche chi gliela
-   * stava tirando in testa. La differenza sta in `player.swingT` — un cronometro
-   * che dura poco più di una mazzata: chi continua a colpire resta uno a cui
-   * sparare, chi si ferma torna uno da portare in centrale in un secondo. I pugni
-   * non contano, perché chi tira cazzotti è comunque disarmato.
+   * The last one came later (§5.21): `WEAPONS[].melee` doesn't distinguish between *having*
+   * a bat and *using* it, and the uniform tried to handcuff even someone who was
+   * swinging it at their head. The difference lies in `player.swingT` — a timer
+   * that lasts a little longer than a swing: whoever keeps hitting stays someone to
+   * shoot at, whoever stops goes back to being someone to take to the station in a second. Fists
+   * don't count, because whoever throws punches is unarmed anyway.
    */
   updateArrest(dt, game) {
     const pl = game.player;
     const w = game.wanted;
     this._bustCd = Math.max(0, this._bustCd - dt);
-    // Le manette sono già chiuse: la barra non c'è più e l'agente non ha niente
-    // da stringere. Il resto lo fa `entities/arrest.js`.
+    // The handcuffs are already closed: the bar is gone and the officer has nothing
+    // left to tighten. `entities/arrest.js` does the rest.
     if (game.arrest.active) {
       this.arresting = false;
       this.bustT = 0;
@@ -249,35 +249,35 @@ export class PoliceSystem {
       if (d < nearD) { nearD = d; near = p; }
     }
     if (!near) {
-      // Si perde il contatto più in fretta di quanto lo si guadagni: due passi
-      // indietro devono bastare a togliersi dalle mani di un agente.
+      // Contact is lost faster than it's gained: two steps
+      // back must be enough to get out of an officer's hands.
       this.bustT = Math.max(0, this.bustT - dt * 2);
       return;
     }
     if (this.bustT === 0 && this._bustCd === 0) {
       this._bustCd = 6;
-      game.hud.toast('«Fermo! Mani in alto»', 2);
+      game.hud.toast('“Freeze! Hands up!”', 2);
       game.audio?.ui('deny');
     }
     this.bustT += dt;
     if (this.bustT >= BUST_TIME) {
       this.bustT = 0;
-      // L'agente più vicino è quello che ti accompagna. Se la sequenza non può
-      // partire (non succede, ma `bustPlayer` resta il punto unico di chiusura)
-      // si chiude subito come prima.
+      // The nearest officer is the one who escorts you. If the sequence can't
+      // start (it doesn't happen, but `bustPlayer` remains the single closing point)
+      // it closes immediately as before.
       if (!game.arrest.start(game, near)) game.bustPlayer();
     }
   }
 
-  /** Quanto manca alle manette, in [0,1]. La disegna l'HUD. */
+  /** How close the handcuffs are, in [0,1]. The HUD draws it. */
   get bustProgress() {
     return this.arresting ? Math.min(1, this.bustT / BUST_TIME) : 0;
   }
 
-  /** Unità perse per strada: morti, despawnate dallo streaming, o troppo lontane. */
+  /** Units lost along the way: dead, despawned by streaming, or too far away. */
   prune(game) {
     const f = this.focus(game);
-    // Chi è risalito in macchina il frame scorso (vedi `boardCop`).
+    // Whoever got back in the car last frame (see `boardCop`).
     if (this._boarded.length) {
       const list = game.pedSystem.peds;
       for (const p of this._boarded) {
@@ -309,42 +309,42 @@ export class PoliceSystem {
         this.boats.splice(i, 1);
       }
     }
-    // La granata in volo è una sola per tutta la squadra: finché non è scoppiata
-    // (o non è sparita dietro una porta) nessun altro ne tira una, e dopo lo
-    // scoppio la squadra si prende `NADE_GAP` secondi di solo piombo.
+    // There's only one grenade in the air for the whole squad: until it has exploded
+    // (or vanished behind a door) nobody else throws one, and after the
+    // blast the squad takes `NADE_GAP` seconds of lead only.
     if (this.nade && !game.projectiles.items.includes(this.nade)) {
       this.nade = null;
       this.nadeCd = NADE_GAP;
     }
   }
 
-  // --- assedio della porta ---------------------------------------------------
+  // --- door siege ------------------------------------------------------------
   /**
-   * Gira **al posto di** `update` mentre il giocatore è dentro un negozio, ed è
-   * l'unico pezzo di città che continua a muoversi. Tre cose la rendono diversa
-   * dal ciclo normale, e sono tutte obbligate:
+   * Runs **instead of** `update` while the player is inside a shop, and it's
+   * the only piece of city that keeps moving. Three things make it different
+   * from the normal loop, and they're all forced:
    *
-   * - **Il riferimento è la porta**, non il giocatore (vedi `focus`).
-   * - **Le unità le muove questo metodo.** Dentro un edificio `traffic.update` non
-   *   gira (nessuno integra la fisica delle volanti) e `game.peds` è stato
-   *   scambiato con la gente del piano (nessuno chiama `updatePed` sugli agenti):
-   *   senza questo, arriverebbero rinforzi che restano immobili dove sono nati.
-   *   Lo steering è elementare — punto e velocità, nessuna collisione, nessun
-   *   grafo — perché il giocatore non sta guardando e la città *non deve* tornare
-   *   a girare per il minuto che passa a comprare munizioni.
-   * - **`outsideView` non vuol dire niente**: la camera inquadra la stanza, quindi
-   *   qualunque punto della città è "fuori vista". Il criterio diventa la distanza
-   *   dalla porta, e sta in `spawnCar`/`spawnFootCop`.
+   * - **The reference is the door**, not the player (see `focus`).
+   * - **This method moves the units.** Inside a building `traffic.update` doesn't
+   *   run (nobody integrates the squad cars' physics) and `game.peds` has been
+   *   swapped with the people on the floor (nobody calls `updatePed` on the officers):
+   *   without this, reinforcements would arrive and stay motionless where they spawned.
+   *   The steering is elementary — point and speed, no collisions, no
+   *   graph — because the player isn't watching and the city *must not* start
+   *   running again for the minute spent buying ammo.
+   * - **`outsideView` means nothing**: the camera frames the room, so
+   *   any point in the city is "out of view". The criterion becomes distance
+   *   from the door, and it lives in `spawnCar`/`spawnFootCop`.
    *
-   * Il ricercato invece resta congelato: `wanted.update` non gira nemmeno qui,
-   * altrimenti la porta diventerebbe il nascondiglio che §5.8 non vuole.
+   * The wanted level, instead, stays frozen: `wanted.update` doesn't run here either,
+   * or the door would become the hiding place §5.8 doesn't want.
    */
   siege(dt, game) {
     const shop = game.shops.active && game.shops.active.shop;
     if (!shop) return;
-    // Dentro un negozio `update` non gira, e con lui `updateArrest`: senza questa
-    // riga la barra del fermo restava congelata a metà (e con lei l'autosave).
-    // Entrare in un negozio è una fuga a tutti gli effetti.
+    // Inside a shop `update` doesn't run, and neither does `updateArrest`: without this
+    // line the arrest bar stayed frozen halfway (and the autosave with it).
+    // Entering a shop is an escape in every respect.
     this.arresting = false;
     this.bustT = 0;
     if (this.siegeDoor !== shop) {
@@ -363,8 +363,8 @@ export class PoliceSystem {
     this.prune(game);
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
-      // Più lento del ciclo normale: da fuori non si vede niente, e riempire la
-      // strada di divise mentre compri sarebbe una punizione per aver aperto un menu.
+      // Slower than the normal loop: nothing can be seen from inside, and filling the
+      // street with uniforms while you shop would be a punishment for opening a menu.
       this.spawnT = 1.4;
       this.reinforce(game, tier);
     }
@@ -373,7 +373,7 @@ export class PoliceSystem {
     this.updateChopper(dt, game, tier);
   }
 
-  /** La strada davanti alla porta: è lì che si mettono le volanti. */
+  /** The street in front of the door: that's where the squad cars go. */
   planSiege(shop) {
     const near = this.city.graph.edgesNear(shop.x, shop.y, 620);
     let best = null;
@@ -387,10 +387,10 @@ export class PoliceSystem {
 
   siegeCop(p, dt, shop) {
     if (p.siegeA === undefined) {
-      // Attorno alla porta ma dal lato della strada: `shop.nx/ny` è la normale
-      // uscente della vetrina, e un agente piazzato dentro il palazzo non lo
-      // vedrebbe nessuno. Fra 60 e 220 px: più vicino si esce addosso a uno, più
-      // lontano non si legge come un'attesa.
+      // Around the door but on the street side: `shop.nx/ny` is the shopfront's
+      // outward normal, and an officer placed inside the building would be seen
+      // by nobody. Between 60 and 220 px: closer and you walk out into one, farther
+      // and it doesn't read as waiting.
       p.siegeA = Math.atan2(shop.ny, shop.nx) + (Math.random() - 0.5) * 2.6;
       p.siegeR = 60 + Math.random() * 160;
     }
@@ -416,8 +416,8 @@ export class PoliceSystem {
     let ty;
     let ta;
     if (se) {
-      // In fila sulla carreggiata, a cavallo della porta e nei due sensi: uscire e
-      // trovarne una di traverso sul marciapiede sarebbe la stessa scena, ma sbagliata.
+      // In a line on the carriageway, straddling the door and in both directions: walking out and
+      // finding one across the pavement would be the same scene, but wrong.
       const e = se.edge;
       const dir = i % 2 ? -1 : 1;
       const s0 = dir > 0 ? se.t * e.len : (1 - se.t) * e.len;
@@ -437,13 +437,13 @@ export class PoliceSystem {
       v.y += (dy / d) * sp * dt;
     }
     v.angle = d > 44 ? Math.atan2(dy, dx) : ta;
-    // La fisica non gira: azzerare velocità e comandi è quello che impedisce alla
-    // volante di ripartire con lo slancio dell'assedio quando la città riparte.
+    // The physics isn't running: zeroing speed and controls is what stops the
+    // squad car from setting off with the siege's momentum when the city restarts.
     v.vx = 0; v.vy = 0; v.speed = 0; v.slip = 0;
     v.throttle = 0; v.steer = 0; v.handbrake = true;
   }
 
-  /** Si torna in strada: le volanti si riagganciano alla corsia su cui sono ferme. */
+  /** Back to the street: the squad cars latch back onto the lane they're stopped on. */
   endSiege(game) {
     this.siegeDoor = null;
     this.siegeEdge = null;
@@ -457,28 +457,28 @@ export class PoliceSystem {
     for (const p of this.cops) p.siegeA = undefined;
   }
 
-  /** Rimette in pari il numero di unità previsto dal livello. */
+  /** Brings the number of units back up to what the level calls for. */
   reinforce(game, tier) {
-    // Le volanti che hanno già sbarcato l'equipaggio non contano più come unità
-    // in caccia: altrimenti bastano due sbarchi e non arriva più nessuno.
+    // Squad cars that have already disembarked their crew no longer count as units
+    // on the hunt: otherwise two disembarkations would be enough and nobody else would arrive.
     const alive = this.cars.filter((v) => !v.dead && !v.deployed);
-    // Il tetto sul totale conta anche le volanti vuote: restando fermo in mezzo
-    // alla strada se ne accumulerebbero all'infinito, una per ogni sbarco.
+    // The cap on the total also counts empty squad cars: standing still in the middle
+    // of the street they'd pile up endlessly, one for every disembarkation.
     if (alive.length < tier.cars && this.cars.length < tier.cars + 3) {
       const swatQuota = tier.swat || 0;
       const swatOut = alive.filter((v) => v.kind === 'swat').length;
       this.spawnCar(game, swatOut < swatQuota ? 'swat' : 'police', tier);
       return;
     }
-    // I poliziotti a piedi hanno senso solo se il giocatore è a piedi: dietro a
-    // un'auto in corsa non arriverebbero mai, e resterebbero fermi a ingombrare.
+    // Officers on foot only make sense if the player is on foot: behind
+    // a speeding car they'd never arrive, and would stand around getting in the way.
     const onFootHunt = game.player.onFoot || this.cops.length < 2;
     if (onFootHunt && this.cops.length < Math.min(MAX_COPS, tier.cops + tier.cars)) {
       this.spawnFootCop(game, tier);
     }
   }
 
-  /** Cessato allarme: le unità in vista se ne vanno da sole, le altre spariscono. */
+  /** All clear: units in view leave on their own, the others vanish. */
   standDown(game, hard = false) {
     this.arresting = false;
     this.bustT = 0;
@@ -487,12 +487,12 @@ export class PoliceSystem {
     this.spikes.length = 0;
     for (const v of this.cars) this.dropVehicle(v, game, !hard);
     this.cars.length = 0;
-    // Le motovedette spariscono sempre: una lasciata alla deriva in mezzo al Han
-    // non se la riprende nessuno e resta lì per tutta la partita.
+    // Patrol boats always vanish: one left adrift in the middle of the Han
+    // is never picked up by anyone and stays there for the whole game.
     for (const v of this.boats) this.dropVehicle(v, game, false);
     this.boats.length = 0;
-    // Il tempo d'attesa fra due motovedette è di una caccia sola: una seconda corsa in barca non parte
-    // quattro secondi dopo l'inizio per colpa di quella di prima (§5.43).
+    // The wait between two patrol boats belongs to a single hunt: a second boat chase doesn't start
+    // four seconds after it begins because of the previous one (§5.43).
     this.boatT = 0;
     for (const p of this.cops) {
       p.state = 'walk';
@@ -511,14 +511,14 @@ export class PoliceSystem {
   }
 
   /**
-   * Toglie una volante dal controllo della polizia. Se `leave` è vero resta in
-   * strada come relitto/auto abbandonata, altrimenti la si rimuove del tutto.
+   * Takes a squad car out of police control. If `leave` is true it stays in
+   * the street as a wreck/abandoned car, otherwise it's removed entirely.
    */
   dropVehicle(v, game, leave = true) {
     v.siren = false;
     v.copUnit = false;
-    // `deployed` va spento con l'unità: chi era stato richiamato a bordo
-    // continuerebbe a camminare verso una macchina che non è più di nessuno.
+    // `deployed` must be switched off with the unit: anyone recalled on board
+    // would keep walking towards a car that no longer belongs to anyone.
     v.recall = false;
     v.deployed = false;
     for (const p of this.cops) if (p.board === v) p.board = null;
@@ -533,7 +533,7 @@ export class PoliceSystem {
     }
   }
 
-  /** Il giocatore ha rubato una volante: l'unità è persa, l'agente scende. */
+  /** The player has stolen a squad car: the unit is lost, the officer gets out. */
   releaseVehicle(v, game) {
     const i = this.cars.indexOf(v);
     if (i >= 0) this.cars.splice(i, 1);
@@ -544,14 +544,14 @@ export class PoliceSystem {
     v.recall = false;
     v.deployed = false;
     for (const p of this.cops) if (p.board === v) p.board = null;
-    // Da una motovedetta l'equipaggio non "sbarca": finisce a mare, e due agenti
-    // che camminano sull'acqua sarebbero peggio di due agenti che spariscono.
+    // From a patrol boat the crew doesn't "disembark": they end up in the water, and two officers
+    // walking on water would be worse than two officers vanishing.
     if (v.crew > 0 && !VEHICLE_TYPES[v.kind].marine) this.deployCrew(v, game, true);
     else v.crew = 0;
   }
 
   // --- spawn -----------------------------------------------------------------
-  /** Commissariato più vicino a un punto, se la città ne ha uno. */
+  /** Nearest police station to a point, if the city has one. */
   nearestStation(x, y) {
     let best = null;
     let bestD = Infinity;
@@ -563,12 +563,12 @@ export class PoliceSystem {
   }
 
   /**
-   * Una volante in più. Se c'è un commissariato entro `STATION_REACH` parte da lì:
-   * è quello che rende credibile *da dove* arriva la polizia, invece di farla
-   * comparire su un arco a caso dell'anello attorno al giocatore. Se attorno al
-   * commissariato non c'è un punto buono (troppo addosso, o in campo visivo) si
-   * ricade sull'anello di prima — che resta il comportamento in campagna, dove
-   * commissariati non ce ne sono.
+   * One more squad car. If there's a station within `STATION_REACH` it sets off from there:
+   * that's what makes *where* the police come from believable, instead of having them
+   * appear on a random arc of the ring around the player. If there's no good point around the
+   * station (too close, or in the field of view) it falls back
+   * on the old ring — which remains the behaviour in the countryside, where there are
+   * no stations.
    */
   spawnCar(game, kind, tier) {
     const f = this.focus(game);
@@ -580,7 +580,7 @@ export class PoliceSystem {
     return this.trySpawnCar(game, kind, tier, this.city.graph.edgesNear(f.x, f.y, 1500));
   }
 
-  /** `accept(pt, edge, dir)`, se c'è, scarta i punti che non vanno bene a chi chiama. */
+  /** `accept(pt, edge, dir)`, if present, discards the points the caller doesn't like. */
   trySpawnCar(game, kind, tier, near, accept = null, opts = null) {
     const attempts = (opts && opts.attempts) || 24;
     const minD = (opts && opts.minD) || 520;
@@ -596,10 +596,10 @@ export class PoliceSystem {
       const s = rng.range(20, Math.max(24, edge.len - 20));
       const pt = lanePoint(edge, dir, lane, s, this.tmp);
       const d = dist(pt.x, pt.y, f.x, f.y);
-      // Non troppo addosso (comparirebbe a vista) né troppo lontana (non arriva mai).
+      // Not too close (it would appear in view) nor too far (it never arrives).
       if (d < minD || d > maxD) continue;
-      // Sotto assedio la camera inquadra una stanza: `outsideView` direbbe di sì
-      // ovunque, e la distanza dalla porta è l'unico criterio che resta.
+      // Under siege the camera frames a room: `outsideView` would say yes
+      // everywhere, and distance from the door is the only criterion left.
       if (!this.siegeDoor && !outsideView(game, pt.x, pt.y, margin)) continue;
       let clear = true;
       for (const o of game.vehicles) {
@@ -615,9 +615,9 @@ export class PoliceSystem {
       v.protect = true;
       v.lightsOn = game.isNight;
       v.crew = kind === 'swat' ? 3 : 2;
-      // La SWAT è passata al fucile d'assalto con la tappa C: se il giocatore
-      // arriva a cinque stelle con la minigun, dall'altra parte non può esserci
-      // ancora la stessa SMG di due stelle fa.
+      // SWAT switched to the assault rifle with stage C: if the player
+      // reaches five stars with the minigun, the other side can't still have
+      // the same SMG as two stars ago.
       v.copWeapon = kind === 'swat' ? 'rifle' : (tier.weapon || 'pistol');
       v.copAi = { edge, dir, lane, s, jamT: 0, recoverT: 0, recoverSteer: 1, fireT: 0.6 };
       game.vehicles.push(v);
@@ -631,8 +631,8 @@ export class PoliceSystem {
     const graph = this.city.graph;
     const w = game.wanted;
     const rng = this.rng;
-    // Arrivano da dove ti hanno visto l'ultima volta, non da dove sei adesso —
-    // e sotto assedio "l'ultima volta" è la porta in cui sei sparito.
+    // They come from where they last saw you, not from where you are now —
+    // and under siege "last time" is the door you vanished through.
     const f = this.focus(game);
     const from = this.siegeDoor || { x: w.lastX, y: w.lastY };
     const near = graph.edgesNear(from.x, from.y, 900);
@@ -654,8 +654,8 @@ export class PoliceSystem {
   }
 
   addCop(game, x, y, kind = 'cop', weapon = 'pistol') {
-    // Tetto duro: i posti di blocco portano agenti propri, e senza un limite
-    // complessivo un inseguimento lungo riempirebbe la strada di divise.
+    // Hard cap: roadblocks bring their own officers, and without an overall
+    // limit a long chase would fill the street with uniforms.
     if (this.cops.length >= MAX_COPS + 6) return null;
     const p = createPed(kind, x, y, this.rng);
     p.cop = true;
@@ -666,14 +666,14 @@ export class PoliceSystem {
     p.fireT = this.rng.range(0.2, 1);
     p.nadeT = this.rng.range(3, NADE_CD);
     p.board = null;
-    // Mentre il giocatore è dentro un negozio `game.peds` è la gente del piano
-    // (§5.8): un agente spinto lì comparirebbe fra gli scaffali del 편의점.
+    // While the player is inside a shop `game.peds` is the people on the floor
+    // (§5.8): an officer pushed there would appear among the shelves of the 편의점.
     (game.indoors ? game.pedSystem.peds : game.peds).push(p);
     this.cops.push(p);
     return p;
   }
 
-  /** L'equipaggio scende dalla volante e continua a piedi. */
+  /** The crew gets out of the squad car and continues on foot. */
   deployCrew(v, game, panic = false) {
     const spec = VEHICLE_TYPES[v.kind];
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
@@ -696,10 +696,10 @@ export class PoliceSystem {
     v.deployed = true;
   }
 
-  // --- poliziotti a piedi ----------------------------------------------------
+  // --- officers on foot ------------------------------------------------------
   /**
-   * Chiamata da `pedestrians.updatePed` per ogni agente in servizio: restituisce
-   * dove andare e quanto forte. Sparare lo fa direttamente qui, come per i teppisti.
+   * Called by `pedestrians.updatePed` for every officer on duty: it returns
+   * where to go and how hard. Shooting is done directly here, as for the thugs.
    */
   copBehavior(p, dt, game) {
     const pl = game.player;
@@ -707,12 +707,12 @@ export class PoliceSystem {
     p.fireT -= dt;
     p.nadeT -= dt;
 
-    // Manette addosso: nessuno spara più, e l'agente che accompagna ha un ordine
-    // suo (`entities/arrest.js`).
+    // Handcuffs on: nobody shoots any more, and the escorting officer has an order
+    // of their own (`entities/arrest.js`).
     if (game.arrest.active) return game.arrest.copOrder(p, game);
 
-    // Richiamato a bordo: torna alla sua volante e ci sale. Ha la precedenza su
-    // tutto il resto, altrimenti bastava un colpo sparato a farlo tornare indietro.
+    // Recalled on board: goes back to their squad car and gets in. It takes priority over
+    // everything else, otherwise a single shot fired was enough to make them turn back.
     if (p.board) {
       const v = p.board;
       if (v.dead || !v.deployed || w.level === 0) p.board = null;
@@ -725,7 +725,7 @@ export class PoliceSystem {
     }
 
     if (w.level === 0 || pl.dying) {
-      // Cessato allarme: si rimette a camminare per i fatti suoi.
+      // All clear: goes back to walking about their own business.
       return { x: p.x + Math.cos(p.angle) * 70, y: p.y + Math.sin(p.angle) * 70, speed: p.baseSpeed * 0.7 };
     }
 
@@ -734,17 +734,17 @@ export class PoliceSystem {
     const los = d < SEE_FOOT * this.visionScale(game) && hasLineOfSight(game, p.x, p.y, pl.x, pl.y);
 
     if (los) {
-      // Fermo invece che fuoco: chiude la distanza e basta. Vale solo per la
-      // divisa — la SWAT non ammanetta nessuno (vedi `updateArrest`).
+      // Arrest instead of fire: they just close the distance. It only applies to the
+      // uniform — SWAT doesn't handcuff anyone (see `updateArrest`).
       if (this.arresting && p.kind === 'cop') {
         p.angle = Math.atan2(pl.y - p.y, pl.x - p.x);
         return { x: pl.x, y: pl.y, speed: p.baseSpeed * (d > 90 ? 1.9 : 1.15) };
       }
       const aim = Math.atan2(pl.y - p.y, pl.x - p.x);
-      // Granata della SWAT: è la risposta di livello 5 a un giocatore che si è
-      // imboscato dietro un riparo e non si muove più. Vuole distanza (sotto i
-      // 200 px salterebbe in aria anche chi la tira) e **una sola in volo per
-      // tutta la squadra**: due insieme sono una condanna senza uscita.
+      // SWAT grenade: it's the level-5 answer to a player who has
+      // holed up behind cover and won't move any more. It needs distance (under
+      // 200 px the thrower would be blown up too) and **only one in the air for
+      // the whole squad**: two together are an inescapable death sentence.
       if (p.kind === 'swat' && this._level >= 5 && !this.nade && this.nadeCd <= 0 &&
           p.nadeT <= 0 && d > NADE_MIN && d < NADE_MAX && !pl.dying) {
         p.nadeT = NADE_CD + Math.random() * 2;
@@ -753,7 +753,7 @@ export class PoliceSystem {
           game, p, WEAPONS.grenade,
           p.x + Math.cos(aim) * 14, p.y + Math.sin(aim) * 14, aim, d
         );
-        game.hud.toast('Granata in arrivo', 1.6);
+        game.hud.toast('Grenade incoming', 1.6);
         game.audio?.throwItem(p.x, p.y);
         return { x: p.x, y: p.y, speed: 0 };
       }
@@ -762,11 +762,11 @@ export class PoliceSystem {
         p.angle = aim;
         shoot(game, p, spec, p.x + Math.cos(aim) * 13, p.y + Math.sin(aim) * 13, aim, { spreadMul: 2.6 });
       }
-      // Distanza di ingaggio: se sei troppo vicino arretrano, se sei lontano avanzano.
-      // La SWAT la tiene più larga di un agente in divisa: col fucile d'assalto ci
-      // arriva lo stesso, e senza quello stacco la finestra della granata non
-      // esisterebbe (misurato: parcheggiati fra 120 e 240 px ne tiravano una ogni
-      // 40 s, perché chi era pronto era sempre troppo vicino).
+      // Engagement distance: if you're too close they back off, if you're far they advance.
+      // SWAT keeps it wider than a uniformed officer: with the assault rifle they
+      // reach you anyway, and without that gap the grenade window wouldn't
+      // exist (measured: parked between 120 and 240 px they threw one every
+      // 40 s, because whoever was ready was always too close).
       const swat = p.kind === 'swat';
       const push = d < (swat ? 190 : 120) ? -1 : d > (swat ? 320 : 240) ? 1 : 0;
       if (push === 0) return { x: p.x, y: p.y, speed: 0 };
@@ -776,11 +776,11 @@ export class PoliceSystem {
         speed: p.baseSpeed * 1.35,
       };
     }
-    // Non ti vedono: rastrellano l'ultima posizione nota.
+    // They can't see you: they comb the last known position.
     return { x: w.lastX, y: w.lastY, speed: p.baseSpeed * 1.9 };
   }
 
-  // --- volanti ---------------------------------------------------------------
+  // --- squad cars ------------------------------------------------------------
   driveCar(v, dt, game) {
     if (v.dead || v.driver !== 'cop') return;
     const ai = v.copAi;
@@ -794,9 +794,9 @@ export class PoliceSystem {
       return;
     }
 
-    // Sbarcato l'equipaggio la volante resta ferma coi lampeggianti accesi: una
-    // volante *vuota* che continua a speronare non si spiega (§4). Non è però più
-    // per sempre — vedi `manageDeployed`.
+    // Once the crew has disembarked the squad car stays stationary with its lights flashing: an
+    // *empty* squad car that keeps ramming can't be explained (§4). It's no longer
+    // forever, though — see `manageDeployed`.
     if (v.deployed) {
       v.throttle = 0;
       v.steer = 0;
@@ -820,8 +820,8 @@ export class PoliceSystem {
     const los = d < SEE_CAR * this.visionScale(game) && hasLineOfSight(game, v.x, v.y, pl.x, pl.y);
     const tier = this.tier;
 
-    // Sbarco: il giocatore è a piedi e siamo addosso. Da qui in poi è un problema
-    // dei due agenti, la volante resta ferma coi lampeggianti accesi.
+    // Disembarking: the player is on foot and we're on top of them. From here on it's the two
+    // officers' problem; the squad car stays stationary with its lights flashing.
     if (v.crew > 0 && pl.onFoot && !pl.dying && los && d < 230) {
       v.throttle = -1;
       v.steer = 0;
@@ -830,15 +830,15 @@ export class PoliceSystem {
     }
 
     const stalled = this.chaseProgress(ai, dt, d);
-    // Speronare in linea d'aria attraverso una baia non è un inseguimento: se non si
-    // avvicina da secondi, il percorso vince sulla mira.
+    // Ramming in a straight line across a bay isn't a chase: if it hasn't
+    // got closer for seconds, the route wins over the aim.
     if (tier.ram && !pl.onFoot && los && d < 460 && !(CHASE.on && stalled)) {
-      // Speronamento: si punta dove sarà, non dove è.
+      // Ramming: aim where they'll be, not where they are.
       const aim = Math.atan2(pl.y + pl.vy * 0.3 - v.y, pl.x + pl.vx * 0.3 - v.x);
       v.steer = clamp(angleDiff(v.angle, aim) * 2.6, -1, 1);
       v.throttle = 1;
       v.handbrake = false;
-      ai.edge = null; // alla fine dello speronamento si riaggancia da capo
+      ai.edge = null; // at the end of the ramming it latches on again from scratch
     } else {
       this.chasePath(v, dt, game, tx, ty, d, stalled);
       this.followRoads(v, dt, game, tx, ty);
@@ -854,7 +854,7 @@ export class PoliceSystem {
       });
     }
 
-    // Anti-incastro, come per il traffico civile: fermo senza motivo -> retromarcia.
+    // Anti-stuck, as for civilian traffic: stationary for no reason -> reverse.
     if (Math.abs(v.speed) < 12) {
       ai.jamT += dt;
       if (ai.jamT > 1.6) {
@@ -868,17 +868,17 @@ export class PoliceSystem {
   }
 
   /**
-   * La volante che porta via il giocatore (`entities/arrest.js`). Tre stati e
-   * nessuna caccia: `approach` va al ciglio della strada e frena prima di
-   * arrivarci (una volante che frena sulla testa di chi deve caricare non è una
-   * scena), `hold` sta ferma con la sirena accesa, `leave` si butta nel traffico
-   * lungo la strada su cui è. La guida è `followRoads` com'è — i freni davanti a
-   * chi è fermo, l'anti-incastro — quello che cambia è solo il bersaglio.
+   * The squad car that takes the player away (`entities/arrest.js`). Three states and
+   * no hunt: `approach` goes to the kerb and brakes before
+   * getting there (a squad car braking on top of the person it has to pick up isn't a
+   * scene), `hold` stays still with the siren on, `leave` merges into traffic
+   * along the road it's on. The driving is `followRoads` as it is — brakes behind
+   * stationary vehicles, anti-stuck — only the target changes.
    */
   driveEscort(v, dt, game) {
     const e = v.escort;
     const ai = v.copAi;
-    ai.path = null;   // la scorta ha il suo A* (`escortWaypoint`)
+    ai.path = null;   // the escort has its own A* (`escortWaypoint`)
     if (e.state === 'hold') {
       v.throttle = 0;
       v.steer = 0;
@@ -900,13 +900,13 @@ export class PoliceSystem {
       this.followRoads(v, dt, game, to.x, to.y);
       const d = dist(v.x, v.y, e.x, e.y);
       e.minD = Math.min(e.minD, d);
-      // Si ferma sul punto di carico (già fuori dall'incrocio, `arrest.stopPoint`).
+      // It stops at the pick-up point (already outside the junction, `arrest.stopPoint`).
       const want = clamp((d - 60) * 2, 0, 300);
       if (want < 240) {
         const diff = want - v.speed;
         v.throttle = diff > 6 ? clamp(diff / 60, 0.2, 1) : clamp(diff / 50, -1, -0.1);
       }
-      // Arrivata, o passata oltre il punto più vicino senza essersi fermata.
+      // Arrived, or gone past the nearest point without stopping.
       if ((Math.abs(v.speed) < 14 && d < 190) || (e.minD < 160 && d > e.minD + 30)) {
         e.state = 'hold';
         return;
@@ -925,13 +925,13 @@ export class PoliceSystem {
   }
 
   /**
-   * Dove punta la volante che va a prendere il giocatore. `followRoads` sceglie a
-   * ogni incrocio l'arco che *avvicina di più* al bersaglio, ed è un greedy che
-   * regge un inseguimento (il bersaglio è lì e si avvicina) ma non una destinazione
-   * ferma: misurato, una volante su due girava attorno all'isolato. Qui il
-   * bersaglio è **il nodo dopo** su un A* (lo stesso dell'itinerario, §5.30), che
-   * si ricalcola solo quando la volante cambia arco — una manciata di volte per
-   * tutta la scena.
+   * Where the squad car coming to pick up the player aims. `followRoads` chooses at
+   * every junction the edge that *gets closest* to the target, and it's a greedy that
+   * holds up in a chase (the target is there and getting closer) but not for a stationary
+   * destination: measured, one squad car in two circled the block. Here the
+   * target is **the next node** on an A* (the same as the route planner's, §5.30), which
+   * is only recomputed when the squad car changes edge — a handful of times for
+   * the whole scene.
    */
   escortWaypoint(v, game) {
     const e = v.escort;
@@ -949,14 +949,14 @@ export class PoliceSystem {
   }
 
   /**
-   * Equipaggio che risale in macchina. Due sole ragioni per richiamarlo: il
-   * giocatore è risalito in auto e se n'è andato (a piedi non lo prendi più), o
-   * l'hanno perso di vista da qualche secondo. Il richiamo non è istantaneo — gli
-   * agenti tornano a piedi alla loro volante, e chi è troppo lontano non torna.
+   * Crew getting back in the car. Only two reasons to recall them: the
+   * player got back in a car and left (on foot you'll never catch them), or
+   * they've lost sight of them for a few seconds. The recall isn't instant — the
+   * officers walk back to their squad car, and whoever is too far away doesn't come back.
    *
-   * **Se non risale nessuno la volante non riparte.** Una volante vuota che ti
-   * sperona è la trappola già pagata in §4, e riaprirla per far ripartire prima
-   * l'inseguimento sarebbe un pessimo affare.
+   * **If nobody gets back in, the squad car doesn't set off.** An empty squad car
+   * ramming you is the trap already paid for in §4, and reopening it to restart
+   * the chase sooner would be a terrible deal.
    */
   manageDeployed(v, dt, game) {
     const ai = v.copAi;
@@ -973,7 +973,7 @@ export class PoliceSystem {
         crew.push(p);
         if (crew.length >= (v.kind === 'swat' ? 3 : 2)) break;
       }
-      // Nessuno abbastanza vicino: la volante resta dov'è e ci si riprova dopo.
+      // Nobody close enough: the squad car stays where it is and we try again later.
       if (!crew.length) { ai.lostT = 0; return; }
       for (const p of crew) p.board = v;
       v.recall = true;
@@ -997,16 +997,16 @@ export class PoliceSystem {
     }
   }
 
-  /** Un agente sale a bordo: sparisce dalla strada e torna equipaggio. */
+  /** An officer gets on board: they vanish from the street and become crew again. */
   boardCop(p, v, game) {
     v.crew++;
     p.board = null;
-    p.gone = true;   // chi tiene un riferimento (posti di blocco, raggi) lo scarta
+    p.gone = true;   // whoever holds a reference (roadblocks, beams) discards it
     const i = this.cops.indexOf(p);
     if (i >= 0) this.cops.splice(i, 1);
-    // Toglierlo da `peds` adesso vorrebbe dire tagliare l'array su cui
-    // `pedSystem.update` sta iterando proprio in questo istante: si rimanda al
-    // `prune` del frame dopo, e per un frame lo si vede fermo alla portiera.
+    // Removing them from `peds` now would mean cutting the array
+    // `pedSystem.update` is iterating over at this very moment: it's put off to the
+    // next frame's `prune`, and for one frame they're seen standing at the car door.
     this._boarded.push(p);
   }
 
@@ -1014,7 +1014,7 @@ export class PoliceSystem {
     const ai = v.copAi;
     const graph = this.city.graph;
     if (!ai.edge && !this.snapToRoad(v)) {
-      // Nessuna strada nei paraggi: si punta dritti al bersaglio.
+      // No road nearby: aim straight at the target.
       const aim = Math.atan2(ty - v.y, tx - v.x);
       v.steer = clamp(angleDiff(v.angle, aim) * 2.4, -1, 1);
       v.throttle = 0.8;
@@ -1029,9 +1029,9 @@ export class PoliceSystem {
     };
     project();
 
-    // Al nodo si prende l'arco che avvicina di più all'obiettivo. La riproiezione
-    // di `s` sul nuovo arco è obbligatoria: senza, il waypoint finisce fuori strada
-    // e la volante si pianta (è la trappola già pagata dal traffico civile).
+    // At the node the edge that gets closest to the target is taken. Reprojecting
+    // `s` onto the new edge is mandatory: without it, the waypoint ends up off the road
+    // and the squad car gets stuck (it's the trap civilian traffic already paid for).
     if (ai.s > ai.edge.len - 40) {
       const node = graph.nodeById(ai.dir > 0 ? ai.edge.b : ai.edge.a);
       const next = this.chooseEdge(node, ai.edge, tx, ty, ai.path);
@@ -1063,20 +1063,20 @@ export class PoliceSystem {
     }
 
     v.steer = clamp(heading * 2.4, -1, 1);
-    // I semafori non li guardano: è metà del carattere di un inseguimento.
+    // They don't look at traffic lights: it's half the character of a chase.
     let target = ai.edge.arterial ? 330 : 260;
     if (Math.abs(heading) > 0.5) target = Math.min(target, 110);
 
-    // Chi è fermo davanti si evita, ma senza la prudenza del traffico civile: la
-    // distanza si misura **fra i paraurti** come nel traffico (§4 dell'HANDOFF),
-    // altrimenti per una volante lunga 82 px il freno arriva a contatto avvenuto.
+    // Whoever is stopped ahead is avoided, but without civilian traffic's caution: the
+    // distance is measured **between bumpers** as in traffic (§4 of the HANDOFF),
+    // otherwise for an 82 px squad car the brake arrives after contact.
     const cos = Math.cos(v.angle), sin = Math.sin(v.angle);
     const spec = VEHICLE_TYPES[v.kind];
     const probe = 34 + Math.abs(v.speed) * 0.4;
     const reach = spec.len * 0.5 + probe;
     let blocked = false;
-    // Dall'altra parte dell'ostacolo: dove si sta passando (bias negativo = a sinistra),
-    // l'ostacolo sta a destra, a `-bias` px dall'asse della volante.
+    // On the other side of the obstacle: where we're passing (negative bias = to the left),
+    // the obstacle is on the right, at `-bias` px from the squad car's axis.
     let beside = false;
     for (const o of game.vehicleGrid.queryCircle(v.x + cos * reach * 0.5, v.y + sin * reach * 0.5, reach * 0.5 + 40)) {
       if (o === v || o.driver === 'player') continue;
@@ -1086,10 +1086,10 @@ export class PoliceSystem {
       if (forward > 0 && gap < probe && Math.abs(side) < 26) blocked = true;
       if (ai.bias < -8 && Math.abs(side + ai.bias) < 24 && gap < probe && forward > -(spec.len + VEHICLE_TYPES[o.kind].len) * 0.5 - 12) beside = true;
     }
-    // Sorpasso (§5.36): chi sta davanti in corsia non si aspetta, si supera dalla corsia
-    // opposta — ma solo se laggiù non c'è nessuno per tutto il tratto che serve. Gli altri
-    // (civili) intanto si scostano e rallentano (`traffic.sirenWatch`); se la corsia
-    // opposta è occupata resta il vecchio freno a 60.
+    // Overtaking (§5.36): whoever is ahead in the lane isn't waited for, they're overtaken from the
+    // opposite lane — but only if nobody's there for the whole stretch needed. The others
+    // (civilians) meanwhile pull over and slow down (`traffic.sirenWatch`); if the opposite
+    // lane is taken, the old brake at 60 remains.
     let wantBias = 0;
     if (YIELD.on && (blocked || beside)) {
       const lane = laneOffset(ai.edge, ai.lane);
@@ -1108,7 +1108,7 @@ export class PoliceSystem {
     v.handbrake = false;
   }
 
-  /** Il waypoint davanti al muso, spostato di lato mentre si supera (`ai.bias`, px a destra). */
+  /** The waypoint ahead of the nose, shifted sideways while overtaking (`ai.bias`, px to the right). */
   wayPoint(ai, look) {
     const wp = lanePoint(ai.edge, ai.dir, ai.lane, ai.s + look, this.tmp);
     if (ai.bias) {
@@ -1119,10 +1119,10 @@ export class PoliceSystem {
   }
 
   /**
-   * La corsia opposta (a `bias` px dall'asse, negativo = sinistra) è libera per tutto il
-   * tratto del sorpasso? Si guarda un po' più avanti di quanto serva e si restringe di
-   * 4 px la fascia di ogni veicolo: l'ostacolo che si sta superando, in corsia, sta a
-   * un'ampiezza di distanza e non conta.
+   * Is the opposite lane (at `bias` px from the axis, negative = left) clear for the whole
+   * overtaking stretch? It looks a bit further ahead than needed and narrows each
+   * vehicle's band by 4 px: the obstacle being overtaken, in the lane, is
+   * a width away and doesn't count.
    */
   oppositeClear(v, spec, cos, sin, game, bias) {
     const reach = spec.len * 0.5 + 170 + Math.abs(v.speed) * 0.75;
@@ -1138,24 +1138,24 @@ export class PoliceSystem {
   }
 
   /**
-   * Quanto la volante si è avvicinata. Ritorna true quando da `CHASE.stall` secondi
-   * non guadagna 30 px: il segno di un minimo locale (fiume, baia, vicolo cieco), che
-   * a vista d'occhio è «ti vedo, sei lì, e non arrivo».
+   * How much closer the squad car has got. Returns true when for `CHASE.stall` seconds
+   * it hasn't gained 30 px: the sign of a local minimum (river, bay, dead end), which
+   * to the naked eye is “I see you, you're there, and I can't get there”.
    */
   chaseProgress(ai, dt, d) {
     if (ai.bestD === undefined || d < ai.bestD - 30) { ai.bestD = d; ai.stallT = 0; }
     else ai.stallT = (ai.stallT || 0) + dt;
-    // Un bersaglio che scappa fa crescere `d` senza che la volante sia incastrata.
+    // A fleeing target makes `d` grow without the squad car being stuck.
     if (d > ai.bestD + 260) { ai.bestD = d; ai.stallT = 0; }
     return ai.stallT > CHASE.stall;
   }
 
   /**
-   * Tiene aggiornato `ai.path`, la fila di nodi A* verso il bersaglio, o lo toglie.
-   * Si accende da lontano o in stallo e si spegne (con isteresi) vicino: da vicino la
-   * guida diretta di sempre è più reattiva, e un percorso rifatto ogni secondo su
-   * un bersaglio che si muove non aggiunge niente. Il calcolo è **a scaglioni**: a
-   * ogni volante un orologio sfasato, e `perFrame` calcoli per tutta la polizia.
+   * Keeps `ai.path`, the row of A* nodes towards the target, up to date, or removes it.
+   * It switches on from afar or in a stall and switches off (with hysteresis) up close: up close the
+   * usual direct driving is more responsive, and a route redone every second towards
+   * a moving target adds nothing. The computation is **staggered**: each
+   * squad car has an offset clock, and `perFrame` computations for the whole police force.
    */
   chasePath(v, dt, game, tx, ty, d, stalled) {
     const ai = v.copAi;
@@ -1178,18 +1178,18 @@ export class PoliceSystem {
     const graph = this.city.graph;
     const start = graph.nodeById(ai.dir > 0 ? ai.edge.b : ai.edge.a);
     const goal = graph.nearestNode(tx, ty);
-    // `avoid`: dal nodo davanti non si rientra per l'arco da cui si arriva (niente U).
+    // `avoid`: from the node ahead you don't come back along the edge you arrived on (no U-turn).
     const buf = ai.pathBuf || (ai.pathBuf = []);
     const ids = game.route.solve(graph, start, goal, ai.edge, buf, CHASE.side);
     const cs = this.chaseStats;
     const ms = performance.now() - t0;
     cs.n++; cs.ms += ms; cs.frameMs += ms;
     if (ms > cs.peak) cs.peak = ms;
-    // Meta in un'altra componente (Jeju, un'isola): `ids` è null, resta il greedy e si riprova.
+    // Destination in another component (Jeju, an island): `ids` is null, greedy stays and we retry.
     ai.path = { ids, gx: tx, gy: ty, stale: false };
   }
 
-  /** Arco più sensato verso il bersaglio, evitando l'inversione a U. */
+  /** Most sensible edge towards the target, avoiding a U-turn. */
   chooseEdge(node, fromEdge, tx, ty, path = null) {
     if (path && path.ids) {
       const ids = path.ids;
@@ -1203,7 +1203,7 @@ export class PoliceSystem {
           }
         }
       }
-      // Fuori dal percorso (un urto, una sterzata): si rifà al prossimo giro.
+      // Off the route (a crash, a swerve): redo it next round.
       if (i < 0) path.stale = true;
     }
     let best = null;
@@ -1218,7 +1218,7 @@ export class PoliceSystem {
     return best ? { edge: best.edge, dir: best.dir } : null;
   }
 
-  /** Riaggancia il veicolo alla corsia più compatibile col muso. */
+  /** Latches the vehicle back onto the lane most compatible with its nose. */
   snapToRoad(v) {
     const near = this.city.graph.edgesNear(v.x, v.y, 280);
     if (!near.length) return false;
@@ -1243,10 +1243,10 @@ export class PoliceSystem {
     return true;
   }
 
-  // --- posti di blocco e chiodi ----------------------------------------------
+  // --- roadblocks and spike strips -------------------------------------------
   manageObstacles(dt, game, tier) {
     this.blockT -= dt;
-    // Ripulisce quello che il giocatore si è lasciato alle spalle.
+    // Clears away what the player has left behind.
     const pl = game.player;
     for (let i = this.blocks.length - 1; i >= 0; i--) {
       const b = this.blocks[i];
@@ -1263,8 +1263,8 @@ export class PoliceSystem {
     }
     if (this.blockT > 0) return;
     this.blockT = 7;
-    // Si alternano: mettendo prima tutti i blocchi, i chiodi non arriverebbero
-    // mai a comparire in un inseguimento di durata normale.
+    // They alternate: placing all the roadblocks first, the spike strips would never
+    // get to appear in a chase of normal length.
     this._altBlock = !this._altBlock;
     const wantBlock = (tier.blocks || 0) > this.blocks.length;
     const wantSpike = (tier.spikes || 0) > this.spikes.length;
@@ -1273,8 +1273,8 @@ export class PoliceSystem {
   }
 
   /**
-   * Punto di posa davanti al giocatore: si guarda dove sta andando, non dove è.
-   * I ponti sul Han hanno la precedenza — sono gli unici passaggi obbligati.
+   * Placement point ahead of the player: look at where they're going, not where they are.
+   * The bridges over the Han take priority — they're the only bottlenecks.
    */
   findAheadEdge(game, reach, minGap) {
     const pl = game.player;
@@ -1309,13 +1309,13 @@ export class PoliceSystem {
     const edge = this.findAheadEdge(game, 1150, 620);
     if (!edge) return null;
     const vertical = edge.axis === 'v';
-    // Posa a metà del tratto, dove la carreggiata è dritta di sicuro.
+    // Placed halfway along the stretch, where the carriageway is sure to be straight.
     const px = (edge.ax + edge.bx) / 2;
     const py = (edge.ay + edge.by) / 2;
     const half = edge.width / 2;
     const block = { x: px, y: py, vertical, cars: [], barriers: [], t: 0 };
 
-    // Volanti di traverso: una basta su una strada normale, due su un boulevard.
+    // Squad cars across the road: one is enough on a normal street, two on a boulevard.
     const slots = edge.arterial ? [-0.26, 0.26] : [0];
     for (const s of slots) {
       const cx = vertical ? px + half * 2 * s : px;
@@ -1331,7 +1331,7 @@ export class PoliceSystem {
       block.cars.push(v);
     }
 
-    // Transenne agli estremi della carreggiata: `vehicleOnly`, come le scalinate.
+    // Barriers at the ends of the carriageway: `vehicleOnly`, like stairways.
     for (const s of [-1, 1]) {
       const bx = vertical ? px + s * (half - 12) - 12 : px - 12;
       const by = vertical ? py - 12 : py + s * (half - 12) - 12;
@@ -1340,7 +1340,7 @@ export class PoliceSystem {
       block.barriers.push(barrier);
     }
 
-    // Due agenti al riparo dietro il blocco, dal lato opposto al giocatore.
+    // Two officers in cover behind the roadblock, on the side opposite the player.
     const away = Math.sign((vertical ? py - game.player.y : px - game.player.x)) || 1;
     for (const s of [-1, 1]) {
       const cx = vertical ? px + s * 34 : px + away * 40;
@@ -1349,7 +1349,7 @@ export class PoliceSystem {
     }
 
     this.blocks.push(block);
-    game.hud.toast('Posto di blocco davanti a te', 2.4);
+    game.hud.toast('Roadblock ahead', 2.4);
     return block;
   }
 
@@ -1380,17 +1380,17 @@ export class PoliceSystem {
     strip.cy = py;
     strip.t = 0;
     this.spikes.push(strip);
-    game.hud.toast('Chiodi sull\'asfalto', 2.2);
+    game.hud.toast('Spikes on the road', 2.2);
     return strip;
   }
 
   /**
-   * Chi passa sui chiodi buca. Il mezzo del giocatore si controlla ogni frame; il
-   * traffico civile **a rotazione**, una fetta per frame e solo nei paraggi (un
-   * test per veicolo per frame costerebbe più di quanto rende, e una gomma a terra
-   * fuori campo non la guarda nessuno). Con un campionamento così rado il centro
-   * del veicolo salterebbe la striscia una volta su due: si guardano i due assi
-   * oltre al centro, che è poi dove stanno davvero le gomme.
+   * Whoever drives over the spikes gets a puncture. The player's vehicle is checked every frame;
+   * civilian traffic **in rotation**, one slice per frame and only nearby (a
+   * test per vehicle per frame would cost more than it's worth, and a flat tyre
+   * off-screen is seen by nobody). With such sparse sampling the vehicle's centre
+   * would skip the strip one time in two: the two axles are checked
+   * as well as the centre, which is where the tyres actually are.
    */
   updateSpikes(dt, game) {
     if (!this.spikes.length) return;
@@ -1427,17 +1427,17 @@ export class PoliceSystem {
       game.fx.addSparks(v.x, v.y, -v.vx, -v.vy, isPlayer ? 12 : 6);
       if (isPlayer) {
         game.camera.addShake(7);
-        game.hud.toast('Gomme a terra', 2.6);
+        game.hud.toast('Tyres blown', 2.6);
       }
       break;
     }
   }
 
-  // --- acqua e cielo ---------------------------------------------------------
+  // --- water and sky ---------------------------------------------------------
   /**
-   * Il giocatore è su qualcosa che la strada non raggiunge? In volo o in barca
-   * volanti, blocchi e chiodi non contano niente: è la sola ragione per cui
-   * l'elicottero si alza già a tre stelle e per cui esistono le motovedette.
+   * Is the player on something the road can't reach? In the air or on a boat
+   * squad cars, roadblocks and spike strips count for nothing: it's the only reason
+   * the helicopter goes up as early as three stars and why patrol boats exist.
    */
   offRoad(game) {
     const pl = game.player;
@@ -1450,11 +1450,11 @@ export class PoliceSystem {
   }
 
   /**
-   * Motovedette (경비정). Dalle tre stelle in su e solo se il giocatore è in acqua
-   * o su una barca: in mare non c'è grafo da seguire, quindi l'inseguimento è
-   * diretto e la fisica è già quella delle imbarcazioni (`vehicle.resolveMarine`).
-   * Tetto duro a due — un branco di scafi in un fiume largo 300 px non lascia
-   * scampo, ed è la stessa ragione per cui le volanti sono tre.
+   * Patrol boats (경비정). From three stars up and only if the player is in the water
+   * or on a boat: at sea there's no graph to follow, so the chase is
+   * direct and the physics is already the boats' (`vehicle.resolveMarine`).
+   * Hard cap of two — a pack of hulls in a 300 px wide river leaves no
+   * escape, and it's the same reason there are three squad cars.
    */
   updateMarine(dt, game, tier) {
     const want = this._level >= MARINE_LEVEL && this.offRoad(game)
@@ -1484,16 +1484,16 @@ export class PoliceSystem {
       if (d < bestD) { bestD = d; pier = p; }
     }
     if (!pier || bestD > 3200) return null;
-    // Accanto alla testata del molo, ma **in acqua**: un mezzo marino nato sul
-    // cemento resta lì a farsi respingere finché non gira il muso (§4).
+    // Next to the head of the pier, but **in the water**: a marine vehicle born on
+    // concrete stays there being pushed back until it turns its nose (§4).
     const cx = pier.x + pier.w / 2;
     const cy = pier.y + pier.h / 2;
     const reach = Math.max(pier.w, pier.h) * 0.6 + 70;
     let spot = null;
     let spotD = Infinity;
-    // Anelli sempre più larghi attorno al molo: su una costa con la terra da un lato (Busan, §5.43) il
-    // primo anello cade tutto a terra o a meno di trecento passi dal giocatore, e il tentativo costava
-    // quattro secondi — quelli in cui una motovedetta dietro di te dovrebbe già esserci.
+    // Ever wider rings around the pier: on a coast with land on one side (Busan, §5.43) the
+    // first ring falls entirely on land or within three hundred paces of the player, and the attempt cost
+    // four seconds — the ones in which a patrol boat should already be behind you.
     for (const extra of [0, 150, 320, 560]) {
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI) / 6;
@@ -1520,14 +1520,14 @@ export class PoliceSystem {
     v.copAi = { edge: null, dir: 1, lane: 0, s: 0, jamT: 0, recoverT: 0, recoverSteer: 1, fireT: 1.2 };
     game.vehicles.push(v);
     this.boats.push(v);
-    game.hud.toast('경비정 — motovedetta in arrivo', 2.6);
+    game.hud.toast('경비정 — patrol boat incoming', 2.6);
     return v;
   }
 
   /**
-   * Guida di una motovedetta: inseguimento diretto, niente grafo. Non sperona —
-   * uno scafo che ti affonda in mezzo al Han è una morte senza appello, e il
-   * mestiere della motovedetta è tenerti sotto tiro finché non tocchi terra.
+   * Patrol boat driving: direct chase, no graph. It doesn't ram —
+   * a hull sinking you in the middle of the Han is a death with no appeal, and the
+   * patrol boat's job is to keep you in its sights until you touch land.
    */
   driveBoat(v, dt, game) {
     if (v.dead || v.driver !== 'cop') return;
@@ -1535,8 +1535,8 @@ export class PoliceSystem {
     const pl = game.player;
     ai.fireT -= dt;
 
-    // Anti-incastro, come per le volanti: una motovedetta che si pianta contro un
-    // molo ci resta per sempre — in acqua non passa nessuno a spostarla.
+    // Anti-stuck, as for squad cars: a patrol boat that gets stuck against a
+    // pier stays there forever — on the water nobody passes by to move it.
     if (ai.recoverT > 0) {
       ai.recoverT -= dt;
       v.throttle = -0.8;
@@ -1546,21 +1546,21 @@ export class PoliceSystem {
     }
 
     const d = dist(v.x, v.y, pl.x, pl.y);
-    // **Da che parte girare** (§5.43): in linea retta se l'acqua è libera, altrimenti verso il punto
-    // della rotta per mare. Si riguarda ogni 0,6 s per scafo, e non a ogni frame.
+    // **Which way to turn** (§5.43): in a straight line if the water is clear, otherwise towards the
+    // point on the sea route. It's rechecked every 0.6 s per hull, not every frame.
     ai.navT = (ai.navT || 0) - dt;
     if (ai.navT <= 0) {
       ai.navT = 0.45 + Math.random() * 0.3;
       ai.way = this.nav.clear(v.x, v.y, pl.x, pl.y) ? null : this.nav.way(this.city.areaAt ? this.city.areaAt(pl.x, pl.y) : null, v.x, v.y, pl.x, pl.y);
     }
-    // **Gomma elastica**: una motovedetta (355) è più lenta di un motoscafo (400), e a un giocatore che
-    // taglia bene le curve si stacca di mille passi in dieci secondi — una corsa che nessuno vede.
-    // Oltre cinquecento passi lo scafo guadagna fino al 30%; a distanza di tiro torna normale.
+    // **Rubber band**: a patrol boat (355) is slower than a speedboat (400), and a player who
+    // cuts corners well pulls a thousand paces ahead in ten seconds — a race nobody sees.
+    // Beyond five hundred paces the hull gains up to 30%; within firing range it goes back to normal.
     v.pace = 1 + clamp((d - 520) / 1600, 0, 0.3);
     const way = ai.way && dist(v.x, v.y, ai.way.x, ai.way.y) > 40 ? ai.way : null;
     const aim = way ? Math.atan2(way.y - v.y, way.x - v.x) : Math.atan2(pl.y - v.y, pl.x - v.x);
     v.steer = clamp(angleDiff(v.angle, aim) * 2.2, -1, 1);
-    // Con una rotta da seguire si corre: il «tenersi a distanza» vale solo quando lo si vede.
+    // With a route to follow it races: “keeping its distance” only applies when it can see you.
     v.throttle = way ? (Math.abs(angleDiff(v.angle, aim)) > 1.3 ? 0.4 : 1) : d > 300 ? 1 : d > 170 ? 0.3 : -0.35;
     v.handbrake = false;
 
@@ -1585,19 +1585,19 @@ export class PoliceSystem {
     }
   }
 
-  // --- elicottero ------------------------------------------------------------
+  // --- helicopter ------------------------------------------------------------
   updateChopper(dt, game, tier) {
     const c = this.chopper;
-    // In volo o in barca l'elicottero è l'unica unità che ti segue davvero: da
-    // roba di cinque stelle diventa roba di tre. La memoria di qualche secondo
-    // (`offT`) serve a non farlo sparire ogni volta che una barca tocca la riva.
+    // In the air or on a boat the helicopter is the only unit that really follows you: from
+    // five-star stuff it becomes three-star stuff. A memory of a few seconds
+    // (`offT`) keeps it from vanishing every time a boat touches the shore.
     this.offT = this.offRoad(game) ? 6 : Math.max(0, this.offT - dt);
     const wanted = tier.chopper || (this._level >= MARINE_LEVEL && this.offT > 0);
     if (!wanted) {
       if (c) this.chopper = null;
       return;
     }
-    // Sotto assedio la porta è l'unico riferimento valido: `player.x/y` è la pianta.
+    // Under siege the door is the only valid reference: `player.x/y` is the floor plan.
     const f = this.focus(game);
     if (!c) {
       this.chopperCd -= dt;
@@ -1607,14 +1607,14 @@ export class PoliceSystem {
         beamX: f.x, beamY: f.y, lit: false,
         hp: CHOPPER_HP, fireT: 3, t: 0,
       };
-      game.hud.toast('Elicottero in arrivo', 2.6);
+      game.hud.toast('Helicopter incoming', 2.6);
       return;
     }
 
     const pl = game.player;
     c.t += dt;
-    // Orbita larga sopra il giocatore, con ritardo: un inseguimento perfetto
-    // sarebbe una scatola incollata alla camera.
+    // Wide orbit above the player, with a lag: a perfect chase
+    // would be a box glued to the camera.
     const orbit = 120;
     const tx = f.x + Math.cos(c.t * 0.42) * orbit;
     const ty = f.y + Math.sin(c.t * 0.42) * orbit;
@@ -1623,8 +1623,8 @@ export class PoliceSystem {
     const heading = Math.atan2(ty - c.y, tx - c.x);
     if (Math.hypot(tx - c.x, ty - c.y) > 24) c.angle = heading;
 
-    // Il riflettore insegue più lento del velivolo: si può uscire dal cono. Sotto
-    // assedio non c'è niente da illuminare: il giocatore è sotto un tetto.
+    // The searchlight follows more slowly than the aircraft: you can get out of the cone. Under
+    // siege there's nothing to light up: the player is under a roof.
     c.beamX = damp(c.beamX, f.x, 0.62, dt);
     c.beamY = damp(c.beamY, f.y, 0.62, dt);
     c.lit = !this.siegeDoor && !pl.dying && dist(pl.x, pl.y, c.beamX, c.beamY) < BEAM_R;
@@ -1639,9 +1639,9 @@ export class PoliceSystem {
   }
 
   /**
-   * Raffica dall'alto. Non passa dal raycast: il tiratore è a 210 px di quota, e
-   * un raggio radente tirato sul piano si pianterebbe nel primo palazzo in mezzo.
-   * Si tira a stima attorno al bersaglio, e chi è troppo vicino al centro incassa.
+   * A burst from above. It doesn't go through the raycast: the shooter is at an altitude of 210 px, and
+   * a grazing ray cast on the plane would hit the first building in the way.
+   * It fires by estimate around the target, and whoever is too close to the centre takes it.
    */
   chopperBurst(game, c) {
     const pl = game.player;
@@ -1663,7 +1663,7 @@ export class PoliceSystem {
     game.alarm(pl.x, pl.y, 320, null);
   }
 
-  /** Danno all'elicottero (dal raycast delle armi). */
+  /** Damage to the helicopter (from the weapons' raycast). */
   damageChopper(dmg, game) {
     const c = this.chopper;
     if (!c) return;
@@ -1674,20 +1674,20 @@ export class PoliceSystem {
     game.fx.addExplosion(c.x, c.y);
     game.camera.addShake(22);
     game.audio?.explosion(c.x, c.y, 1.3);
-    game.hud.toast('Elicottero abbattuto', 3);
+    game.hud.toast('Helicopter down', 3);
     game.stats.choppers = (game.stats.choppers || 0) + 1;
     this.chopper = null;
     this.chopperCd = 40;
     game.wanted.report('copKill', game);
   }
 
-  // --- avvistamento ----------------------------------------------------------
+  // --- spotting --------------------------------------------------------------
   /**
-   * Quanto lontano vede una pattuglia adesso. Al buio e sotto l'acqua si vede
-   * meno, ed è quello che dà un senso di gioco al ciclo giorno-notte: seminare
-   * una caccia di notte con la pioggia è davvero più facile, non solo più bello.
-   * Il riflettore dell'elicottero però resta assoluto — è fatto apposta per
-   * vedere di notte, e togliergli quel privilegio lo renderebbe un ornamento.
+   * How far a patrol can see now. In the dark and in the rain you see
+   * less, and that's what gives the day-night cycle a gameplay meaning: shaking off
+   * a hunt at night in the rain really is easier, not just prettier.
+   * The helicopter's searchlight, however, stays absolute — it's made precisely to
+   * see at night, and taking that privilege away would make it an ornament.
    */
   visionScale(game) {
     const dc = game.dayCycle;
@@ -1712,8 +1712,8 @@ export class PoliceSystem {
       if (dist(v.x, v.y, pl.x, pl.y) > car) continue;
       if (hasLineOfSight(game, v.x, v.y, pl.x, pl.y)) return true;
     }
-    // Anche la motovedetta ha due occhi: senza questa riga il ricercato si
-    // raffredda mentre te la ritrovi a cinquanta metri di poppa.
+    // The patrol boat has two eyes too: without this line the wanted level
+    // cools down while you find it fifty metres off your stern.
     for (const v of this.boats) {
       if (v.dead) continue;
       if (dist(v.x, v.y, pl.x, pl.y) > car) continue;
@@ -1722,7 +1722,7 @@ export class PoliceSystem {
     return false;
   }
 
-  /** Numero di unità in campo, per il pannello di debug. */
+  /** Number of units in the field, for the debug panel. */
   get unitCount() {
     return this.cops.length + this.cars.length + this.boats.length + (this.chopper ? 1 : 0);
   }

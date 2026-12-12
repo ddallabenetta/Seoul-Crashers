@@ -1,5 +1,5 @@
-// Generazione procedurale (deterministica) di Seoul: strade, fiume Han, isolati,
-// edifici estrusi, container, arredo urbano, rilievo del terreno.
+// Procedural (deterministic) generation of Seoul: roads, the Han river, blocks,
+// extruded buildings, containers, street furniture, terrain relief.
 import { Rng } from '../core/rng.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { clamp, smoothstep } from '../core/math.js';
@@ -10,43 +10,43 @@ import {
 import { buildRoadGraph } from './roadgraph.js';
 import { BUSINESSES, DISTRICT_MIX } from './interiors.js';
 
-// La Seoul allargata conserva le stesse distanze stradali in pixel, ma cresce in
-// entrambe le direzioni: 7200² è 1,78 volte la superficie della mappa originale
-// (5400²). Le coordinate normalizzate di distretti, Han e rilievi restano quindi
-// compatibili, mentre maglia, isolati e contenuto procedurale riempiono davvero
-// il territorio nuovo invece di lasciare una cornice vuota.
+// The enlarged Seoul keeps the same road distances in pixels, but grows in
+// both directions: 7200² is 1.78 times the area of the original map
+// (5400²). The normalised coordinates of districts, the Han and the relief therefore stay
+// compatible, while the grid, blocks and procedural content really fill
+// the new territory instead of leaving an empty frame.
 export const WORLD = { w: 7200, h: 7200, margin: 200 };
-export const SIDEWALK = 20; // profondità marciapiede attorno a ogni isolato
-// Sotto questa "urbanità" (vedi `makeUrbanity`) non c'è più città: restano le
-// provinciali e i campi. È la soglia che dà la sagoma a Seoul.
+export const SIDEWALK = 20; // pavement depth around each block
+// Below this “urbanity” (see `makeUrbanity`) there's no more city: what remains are
+// provincial roads and fields. It's the threshold that gives Seoul its outline.
 const RURAL_U = 0.26;
-// Larghezza della banchina fra l'ultima strada e l'acqua, sulla costa ovest.
+// Width of the embankment between the last road and the water, on the west coast.
 const QUAY_W = 128;
-// Probabilità di una campata larga fra due vie secondarie (`genLines`).
+// Probability of a wide span between two side streets (`genLines`).
 const WIDE_SPAN = 0.24;
-// Quanto l'orientamento del quartiere sbilancia i superblocchi verso un asse
-// (`carveMesh`): 0 li rende indifferenti all'asse, 1 li toglie da uno solo.
+// How much the neighbourhood's orientation biases superblocks towards one axis
+// (`carveMesh`): 0 makes them indifferent to the axis, 1 removes them from one only.
 const GRAIN = 0.85;
-// Moltiplica la probabilità di disassamento dei distretti: con la sola `jog` su
-// tutta Seoul ne nascevano uno o tre, e la scacchiera restava intatta.
+// Multiplies the districts' probability of offset: with `jog` alone across
+// the whole of Seoul one to three were born, and the chequerboard stayed intact.
 const JOG_BOOST = 1.9;
-// Probabilità che un isolato urbano grande diventi composto (`splitComposite`).
+// Probability that a large urban block becomes composite (`splitComposite`).
 const COMPOSITE = 0.36;
-// Lato massimo della parte aperta: su un isolato enorme un parcheggio di 700 px è un deserto.
+// Maximum side of the open part: on a huge block a 700 px car park is a desert.
 const OPEN_MAX = 340;
-// Quota dell'impalcato dei ponti sul Han e lunghezza della rampa sulle rive (§5.48).
+// Height of the Han bridges' deck and length of the ramp on the banks (§5.48).
 const BRIDGE_DECK = 30;
 const BRIDGE_RAMP = 300;
 const BRIDGE_SIDE = 60;
 
 // ---------------------------------------------------------------------------
-// RILIEVO
+// RELIEF
 // ---------------------------------------------------------------------------
-// Campo di quota deterministico, campionabile ovunque e senza allocazioni: lo
-// usano il hillshade del terreno, l'altezza di proiezione dei volumi e la fisica
-// delle salite. Il terreno *disegnato* resta in pianta (deformarlo vorrebbe dire
-// rinunciare alla cache dei tile): il rilievo si legge dall'ombreggiatura e da
-// quanto i palazzi si "aprono".
+// Deterministic altitude field, sampleable anywhere and with no allocations: it's
+// used by the terrain hillshade, the volumes' projection height and the physics
+// of slopes. The *drawn* ground stays in plan (deforming it would mean
+// giving up the tile cache): relief reads from the shading and from
+// how much the buildings “open up”.
 
 function hashNoise(x, y, s) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s, 2246822519);
@@ -68,7 +68,7 @@ function valueNoise(x, y, s) {
   return top + (bot - top) * v;
 }
 
-/** Quota del terreno: 0 sull'acqua, ~34 in pianura, fino a ~150 sui rilievi. */
+/** Ground altitude: 0 on the water, ~34 on the plain, up to ~150 on the heights. */
 export function makeElevation(w, h, seed, seaX = SEA.x1 * w) {
   const ry0 = RIVER.y0 * h;
   const ry1 = RIVER.y1 * h;
@@ -78,9 +78,9 @@ export function makeElevation(w, h, seed, seaX = SEA.x1 * w) {
     x: k.x * w, y: k.y * h, r: k.r * w * 2.8, h: k.h ?? 110,
   }));
   return function elevationAt(x, y) {
-    // **Tutta** l'acqua è quota zero — il Han e il mare a ovest — e il terreno sale
-    // allontanandosi dalla riva più vicina. È questo, più le cupole dei rilievi, a
-    // dare alla mappa un profilo geografico invece di un bordo quadrato.
+    // **All** water is at altitude zero — the Han and the sea to the west — and the ground rises
+    // moving away from the nearest shore. That, plus the domes of the relief, is what
+    // gives the map a geographic profile instead of a square edge.
     const dr = y < ry0 ? ry0 - y : y > ry1 ? y - ry1 : 0;
     const d = Math.min(dr, x - seaX);
     if (d <= 0) return 0;
@@ -97,10 +97,10 @@ export function makeElevation(w, h, seed, seaX = SEA.x1 * w) {
 }
 
 /**
- * Quanto un punto è "città", da 0 a 1. Le quattro centrali urbane sono cupole che
- * si sommano, il rumore ne sfrangia il bordo: quello che resta sotto `RURAL_U` non
- * riceve la maglia fitta e diventa campagna. È l'unico posto in cui è deciso *dove*
- * finisce Seoul — a valle nessuno sa niente di forme, si legge solo questo campo.
+ * How much a point is “city”, from 0 to 1. The four urban centres are domes that
+ * add up, and noise frays their edge: whatever stays below `RURAL_U` doesn't
+ * get the dense grid and becomes countryside. It's the only place where it's decided *where*
+ * Seoul ends — downstream nobody knows anything about shapes, only this field is read.
  */
 export function makeUrbanity(w, h, seed) {
   const cores = URBAN_BLOBS.map((b) => ({ x: b.x * w, y: b.y * h, r: b.r * w }));
@@ -109,25 +109,25 @@ export function makeUrbanity(w, h, seed) {
     let u = 0;
     for (const c of cores) {
       const dn = Math.hypot(x - c.x, y - c.y) / c.r;
-      // Profilo volutamente piatto: `smoothstep(1 - dn)` da solo si spegne quasi
-      // subito e lascerebbe città solo attorno al centro esatto di ogni macchia.
+      // Deliberately flat profile: `smoothstep(1 - dn)` on its own fades almost
+      // at once and would leave city only around the exact centre of each patch.
       if (dn < 1) u += smoothstep(clamp((1 - dn) * 1.9, 0, 1));
     }
-    // Rumore a bassa frequenza e ampiezza contenuta: serve a sfrangiare il bordo,
-    // non a bucare la città. Con più ampiezza nascono risaie in mezzo a Gangnam.
+    // Low-frequency, low-amplitude noise: it's for fraying the edge,
+    // not for punching holes in the city. With more amplitude paddy fields appear in the middle of Gangnam.
     u += (valueNoise(x / 950, y / 950, s) - 0.5) * 0.34;
     return u < 0 ? 0 : u > 1 ? 1 : u;
   };
 }
 
 // ---------------------------------------------------------------------------
-// MAGLIA STRADALE
+// ROAD GRID
 // ---------------------------------------------------------------------------
 
 /**
- * Parametri di maglia lungo un asse. Il passo globale segue il distretto **più
- * fitto** attraversato dalla linea: una maglia fitta si può diradare togliendo
- * tratti (superblocchi), una larga non si può infittire a posteriori.
+ * Grid parameters along an axis. The global step follows the **densest**
+ * district the line crosses: a dense grid can be thinned by removing
+ * stretches (superblocks), a wide one can't be made denser afterwards.
  */
 function meshAt(n, axis) {
   const probes = [0.12, 0.28, 0.44, 0.74, 0.9];
@@ -143,7 +143,7 @@ function meshAt(n, axis) {
   return { lo, hi, jog: jog / probes.length };
 }
 
-/** Genera l'asse stradale: linee con centro, larghezza e flag arteriale. */
+/** Generates the road axis: lines with centre, width and arterial flag. */
 function genLines(rng, extent, margin, axis) {
   const lines = [];
   let pos = margin;
@@ -154,15 +154,15 @@ function genLines(rng, extent, margin, axis) {
     lines.push({ c: pos + width / 2, width, arterial, segments: [], on: null });
     const m = meshAt(pos / extent, axis);
     let step = rng.range(m.lo, m.hi);
-    // Ritmo irregolare: ogni tanto una campata larga. Con passi tutti simili nelle
-    // due direzioni gli isolati venivano quadrati; la campata larga dà isolati
-    // lunghi e lascia il varco che serve a un disassamento.
+    // Irregular rhythm: every so often a wide span. With all steps alike in the
+    // two directions blocks came out square; the wide span gives long
+    // blocks and leaves the gap an offset needs.
     if (!arterial && rng.chance(WIDE_SPAN)) step *= rng.range(1.55, 1.9);
     pos += width + (arterial ? step * 1.24 : step);
     i++;
   }
-  // Chiude la maglia con un'ultima arteria perimetrale. Le linee che le finirebbero
-  // addosso vengono tolte: una cella di larghezza zero produce isolati degeneri.
+  // Closes the grid with a last perimeter arterial. The lines that would end up
+  // on top of it are removed: a zero-width cell produces degenerate blocks.
   const pc = extent - margin - 72;
   while (lines.length && lines[lines.length - 1].c + lines[lines.length - 1].width / 2 > pc - 162) lines.pop();
   lines.push({ c: pc, width: 144, arterial: true, segments: [], on: null });
@@ -170,27 +170,27 @@ function genLines(rng, extent, margin, axis) {
 }
 
 /**
- * Disassamenti: una via secondaria si interrompe a una certa quota e riprende
- * spostata di lato. Non serve un caso speciale nella geometria: basta affiancarle
- * una gemella e spegnere l'una dove l'altra è accesa (vedi `carveMesh`). Serve
- * spazio per due isolati decenti, quindi succede solo dove la maglia è larga.
+ * Offsets: a side street breaks off at a certain point and resumes
+ * shifted sideways. No special case is needed in the geometry: it's enough to place a
+ * twin beside it and switch one off where the other is on (see `carveMesh`). It needs
+ * room for two decent blocks, so it only happens where the grid is wide.
  */
 function planDoglegs(rng, lines, extent, axis, forbid) {
   const plans = [];
-  const takenGaps = new Set(); // un varco ospita una sola gemella
-  const MIN_BLOCK = 62; // i due isolati che restano ai lati della gemella
+  const takenGaps = new Set(); // a gap hosts a single twin
+  const MIN_BLOCK = 62; // the two blocks left on either side of the twin
   for (let i = 1; i < lines.length - 1; i++) {
     const l = lines[i];
     if (l.arterial) continue;
     if (!rng.chance(Math.min(0.85, meshAt(l.c / extent, axis).jog * JOG_BOOST))) continue;
     const gapNext = lines[i + 1].c - lines[i + 1].width / 2 - (l.c + l.width / 2);
     const gapPrev = l.c - l.width / 2 - (lines[i - 1].c + lines[i - 1].width / 2);
-    // Si prova prima il lato più largo, poi l'altro.
+    // The wider side is tried first, then the other.
     for (const dir of gapNext >= gapPrev ? [1, -1] : [-1, 1]) {
       const gi = dir > 0 ? i : i - 1;
       const gap = dir > 0 ? gapNext : gapPrev;
-      // La gemella lascia due isolati: largo `off - width` da una parte e `gap - off`
-      // dall'altra. Sotto questa soglia resterebbero fessure, non isolati.
+      // The twin leaves two blocks: `off - width` wide on one side and `gap - off`
+      // on the other. Below this threshold slits would remain, not blocks.
       if (gap < l.width + MIN_BLOCK * 2 || takenGaps.has(gi)) continue;
       const off = dir * rng.range(l.width + MIN_BLOCK, gap - MIN_BLOCK);
       if (forbid && forbid(l.c + off)) continue;
@@ -203,27 +203,27 @@ function planDoglegs(rng, lines, extent, axis, forbid) {
 }
 
 /**
- * Decide, cella per cella, dove ogni linea *esiste davvero*: superblocchi,
- * disassamenti e interruzione sul fiume. `l.on[j]` vale per il tratto compreso
- * fra la perpendicolare j e la j+1; da qui derivano segmenti, isolati e grafo.
+ * Decides, cell by cell, where each line *really exists*: superblocks,
+ * offsets and the break at the river. `l.on[j]` applies to the stretch between
+ * perpendicular j and j+1; segments, blocks and the graph derive from here.
  */
 function carveMesh(rng, city, W, H) {
   const grainSeed = (city.seed >> 7) & 0xffff;
   const ry0 = city.river.y0;
   const ry1 = city.river.y1;
 
-  // 1) Gemelle dei disassamenti: entrano nell'array prima di allocare le celle,
-  //    la quota del salto è in coordinate di mondo perché gli indici slittano.
+  // 1) Offset twins: they enter the array before the cells are allocated,
+  //    the jump's position is in world coordinates because the indices shift.
   const splits = [];
-  // Una trasversale non può finire dentro il Han: il varco fra le due rive è
-  // largo abbastanza da tentare il generatore.
+  // A cross street can't end inside the Han: the gap between the two banks is
+  // wide enough to tempt the generator.
   const inRiver = (c) => c > ry0 - 60 && c < ry1 + 60;
   for (const axis of ['v', 'h']) {
     const lines = axis === 'v' ? city.vLines : city.hLines;
     const perp = axis === 'v' ? city.hLines : city.vLines;
     const extent = axis === 'v' ? W : H;
-    // Il salto avviene su un'arteria: è lì che succede in una città vera, e le
-    // arterie sono le uniche linee continue, quindi la gemella non nasce cieca.
+    // The jump happens on an arterial: that's where it happens in a real city, and the
+    // arterials are the only continuous lines, so the twin isn't born blind.
     const hinges = perp.filter((p) => p.arterial && p.c > extent * 0.25 && p.c < extent * 0.75);
     if (!hinges.length) continue;
     for (const p of planDoglegs(rng, lines, extent, axis, axis === 'h' ? inRiver : null)) {
@@ -238,9 +238,9 @@ function carveMesh(rng, city, W, H) {
 
   const cellCenter = (perp, j) => (perp[j].c + perp[j + 1].c) / 2;
 
-  // Le gemelle dei disassamenti hanno appena spostato tutti gli indici: da qui in
-  // poi l'ordine delle linee è definitivo, ed è l'unico momento in cui ha senso
-  // scegliere le campate di aeroporto e porto.
+  // The offset twins have just shifted all the indices: from here
+  // on the order of the lines is final, and it's the only moment when it makes sense
+  // to choose the airport and port spans.
   let riverCell = -1;
   for (let j = 0; j < city.hLines.length - 1; j++) {
     if (city.hLines[j].c < ry0 && city.hLines[j + 1].c > ry1) riverCell = j;
@@ -251,7 +251,7 @@ function carveMesh(rng, city, W, H) {
     const docks = DISTRICT_BY_ID.docks;
     city.airport = planPlatform(city, coast, gimpo.seed.y * H, 2, riverCell);
     city.port = planPlatform(city, coast, docks.seed.y * H, 1, riverCell);
-    // Se le due campate si sovrappongono vince l'aeroporto: il porto scende di una.
+    // If the two spans overlap the airport wins: the port moves down one.
     if (city.airport && city.port && city.port.j0 < city.airport.j1 && city.port.j1 > city.airport.j0) {
       city.port = null;
     }
@@ -264,8 +264,8 @@ function carveMesh(rng, city, W, H) {
     let art = 0;
     for (const l of lines) {
       l.on = new Array(cells).fill(true);
-      // Le linee `keep` sono continue per definizione: lungomare, argini e ponti.
-      // Sono le stesse che tengono insieme il grafo quando tutto il resto si dirada.
+      // `keep` lines are continuous by definition: seafront, embankments and bridges.
+      // They're the same ones that hold the graph together when everything else thins out.
       const artIdx = l.arterial ? art++ : -1;
       if (l.keep) continue;
       let j = 0;
@@ -275,31 +275,31 @@ function carveMesh(rng, city, W, H) {
         const cy = axis === 'v' ? mid : l.c;
         const u = city.urbanAt(cx, cy);
         if (u < RURAL_U) {
-          // Fuori città sopravvive **una provinciale ogni due arterie** più qualche
-          // strada bianca. È questo che toglie il reticolo dalla campagna: senza,
-          // la maglia arriva identica fino al bordo mappa e Seoul non ha una forma.
+          // Outside the city **one provincial road every two arterials** survives, plus a few
+          // dirt roads. That's what removes the grid from the countryside: without it,
+          // the grid reaches the map's edge unchanged and Seoul has no shape.
           l.on[j] = l.arterial ? artIdx % 2 === 0 : rng.chance(0.06);
           j++;
           continue;
         }
         if (l.arterial) { j++; continue; }
-        // Superblocchi: la probabilità è campionata sul distretto della cella, così
-        // Gangnam e i moli si diradano davvero e Hongdae resta fitta.
+        // Superblocks: the probability is sampled on the cell's district, so
+        // Gangnam and the docks really thin out and Hongdae stays dense.
         const d = districtAtNorm(cx / W, cy / H);
-        // La periferia si dirada per gradi: senza questo il confine fra città e
-        // campagna sarebbe una riga netta, che dall'alto si legge come un errore.
-        // Ogni quartiere ha una "grana": dove le vie si spengono di preferenza su
-        // un asse solo, gli isolati si fondono in fila e diventano strisce lunghe
-        // invece di quadrati più grandi. La grana è un campo di rumore, non rng:
-        // non sposta niente a valle.
+        // The outskirts thin out by degrees: without this the border between city and
+        // countryside would be a sharp line, which from above reads as a mistake.
+        // Each neighbourhood has a “grain”: where streets switch off preferably on
+        // a single axis, blocks merge in a row and become long strips
+        // instead of larger squares. The grain is a noise field, not rng:
+        // it doesn't move anything downstream.
         const grain = clamp((valueNoise(cx / 1700, cy / 1700, grainSeed) - 0.5) * 3.2, -1, 1) * GRAIN;
-        const along = axis === 'v' ? grain : -grain; // > 0: quest'asse è quello che si spegne
+        const along = axis === 'v' ? grain : -grain; // > 0: this axis is the one that switches off
         const base = d.grid.superblock + (RURAL_U + 0.34 - u) * 0.9;
         const p = clamp(along > 0 ? base + 0.42 * along : base * (1 + along), 0, 0.9);
         if (rng.chance(p)) {
           const run = rng.chance(0.3) ? 2 : 1;
           for (let k = 0; k < run && j + k < cells; k++) l.on[j + k] = false;
-          j += run + 1; // almeno una cella di strada prima del buco successivo
+          j += run + 1; // at least one cell of road before the next hole
         } else {
           j++;
         }
@@ -307,7 +307,7 @@ function carveMesh(rng, city, W, H) {
     }
   }
 
-  // 2) Metà linea per ogni gemella del disassamento.
+  // 2) Half a line for each offset twin.
   for (const s of splits) {
     const perp = s.axis === 'v' ? city.hLines : city.vLines;
     for (let j = 0; j < s.head.on.length; j++) {
@@ -318,30 +318,30 @@ function carveMesh(rng, city, W, H) {
   }
   city.doglegs = splits.length;
 
-  // 3) Il fiume: solo i ponti attraversano la cella che lo contiene.
+  // 3) The river: only bridges cross the cell that contains it.
   if (riverCell >= 0) {
     for (const l of city.vLines) l.on[riverCell] = !!l.isBridge;
   }
   city.riverCell = riverCell;
 
-  // 4) Il mare: a ovest del lungomare non passa più niente. Il lungomare è già
-  //    stato promosso ad arteria (come gli argini del Han) proprio perché nessuna
-  //    trasversale finisca cieca sulla battigia.
+  // 4) The sea: west of the seafront nothing passes any more. The seafront has already
+  //    been promoted to arterial (like the Han's embankments) precisely so that no
+  //    cross street ends blind on the shoreline.
   city.coastIdx = coast;
   if (coast > 0) {
     for (let i = 0; i < coast; i++) city.vLines[i].on.fill(false);
     for (const l of city.hLines) l.on.fill(false, 0, coast);
   }
 
-  // 5) Aeroporto e porto: due piattaforme grandi quanto una campata fra arterie.
-  //    Non sono un caso speciale della geometria — si spegne quello che c'è dentro
-  //    e la fusione degli isolati restituisce da sola un unico rettangolo, chiuso
-  //    dalle quattro arterie che lo bordano.
+  // 5) Airport and port: two platforms as large as a span between arterials.
+  //    They aren't a special case of the geometry — what's inside is switched off
+  //    and the block merge by itself returns a single rectangle, closed
+  //    by the four arterials that border it.
   for (const r of [city.airport, city.port]) {
     if (!r) continue;
-    // Le quattro arterie di bordo vanno riaccese: se il diradamento della campagna
-    // ne ha spenta una, la fusione degli isolati non si ferma più lì e la
-    // piattaforma si mangia mezza provincia.
+    // The four border arterials must be switched back on: if the countryside thinning
+    // switched one off, the block merge no longer stops there and the
+    // platform swallows half a province.
     city.vLines[r.i0].on.fill(true, r.j0, r.j1);
     city.vLines[r.i1].on.fill(true, r.j0, r.j1);
     city.hLines[r.j0].on.fill(true, r.i0, r.i1);
@@ -352,10 +352,10 @@ function carveMesh(rng, city, W, H) {
 }
 
 /**
- * Sceglie la campata fra arterie che ospiterà una piattaforma (aeroporto, porto).
- * `bands` dice quante campate prendere in verticale: una pista vuole lunghezza,
- * un terminal vuole anche profondità. Restituisce indici di linea, non coordinate:
- * le coordinate si ricavano dopo, quando le larghezze sono definitive.
+ * Picks the span between arterials that will host a platform (airport, port).
+ * `bands` says how many spans to take vertically: a runway wants length,
+ * a terminal wants depth too. It returns line indices, not coordinates:
+ * the coordinates are derived later, when the widths are final.
  */
 function planPlatform(city, i0, nearY, bands, avoidCell) {
   const vArt = [];
@@ -370,8 +370,8 @@ function planPlatform(city, i0, nearY, bands, avoidCell) {
   for (let n = 1; n < hArt.length - bands; n++) {
     const j0 = hArt[n - 1];
     const j1 = hArt[n - 1 + bands];
-    // Una piattaforma non può inghiottire la cella del fiume: lì non ci sono
-    // isolati da fondere e il rettangolo si spezzerebbe in due.
+    // A platform can't swallow the river's cell: there are no
+    // blocks to merge there and the rectangle would break in two.
     if (avoidCell >= 0 && avoidCell >= j0 && avoidCell < j1) continue;
     const mid = (city.hLines[j0].c + city.hLines[j1].c) / 2;
     const d = Math.abs(mid - nearY);
@@ -382,10 +382,10 @@ function planPlatform(city, i0, nearY, bands, avoidCell) {
 }
 
 /**
- * Niente vicoli ciechi: un tratto che finisce dove non passa nessuna trasversale
- * costringerebbe l'AI a inversioni a U. Si accorcia fino al primo vero incrocio,
- * iterando perché accorciare una linea può lasciarne cieca un'altra. I monconi
- * verso il bordo mappa restano: lì c'è la cintura invalicabile.
+ * No dead ends: a stretch that ends where no cross street passes
+ * would force the AI into U-turns. It's shortened up to the first real junction,
+ * iterating because shortening one line can leave another blind. The stubs
+ * towards the map's edge stay: there's the impassable belt there.
  */
 function trimDeadEnds(city) {
   const axes = [
@@ -422,7 +422,7 @@ function trimDeadEnds(city) {
   }
 }
 
-/** Ricostruisce i tratti percorribili di ogni linea a partire da `on`. */
+/** Rebuilds each line's drivable stretches from `on`. */
 function buildSegments(lines, perp, lo, hi) {
   for (const l of lines) {
     l.segments.length = 0;
@@ -443,7 +443,7 @@ function lineSpan(l) {
   return { a: l.c - l.width / 2, b: l.c + l.width / 2 };
 }
 
-/** Suddivide una lunghezza in lotti di dimensione variabile. */
+/** Splits a length into plots of variable size. */
 function splitStrip(rng, start, length, minLot, maxLot) {
   const out = [];
   let p = 0;
@@ -478,14 +478,14 @@ function makeBuilding(rng, district, x, y, w, h, opts = {}) {
     district: district.id,
     solid: true,
     signs: [],
-    // Lati che danno sulla strada: servono alle insegne e, dalla fase 3, a sapere
-    // dove può stare la porta di un negozio.
+    // Sides facing the road: they're needed for signs and, since phase 3, to know
+    // where a shop's door can be.
     edges: opts.streetEdges || [],
     landmark: !!opts.landmark,
-    ac: rng.int(0, 3), // unità di condizionamento sul tetto
-    water: rng.chance(0.2), // serbatoio d'acqua
+    ac: rng.int(0, 3), // air-conditioning unit on the roof
+    water: rng.chance(0.2), // water tank
   };
-  // Insegne verticali sulle facciate che guardano la strada.
+  // Vertical signs on the façades facing the road.
   const sd = opts.signChance ?? district.signDensity;
   if (b.h3d > 30) {
     for (const edge of opts.streetEdges || []) {
@@ -505,13 +505,13 @@ function makeBuilding(rng, district, x, y, w, h, opts = {}) {
 }
 
 /**
- * Riempie un isolato urbano. Gli isolati larghi vengono attraversati da un vicolo
- * (골목): non è una strada del grafo, è una fessura di asfalto che spezza il
- * blocco unico e si vede benissimo dall'alto.
+ * Fills an urban block. Wide blocks are crossed by an alley
+ * (골목): it isn't a graph road, it's a slit of asphalt that breaks up the
+ * single block and shows very clearly from above.
  */
 function fillUrbanBlock(rng, city, block, district) {
-  // Sugli isolati stretti — la fila di negozi lasciata da un disassamento — il
-  // marciapiede si assottiglia invece di mangiarsi tutto lo spazio edificabile.
+  // On narrow blocks — the row of shops left by an offset — the
+  // pavement gets thinner instead of eating up all the buildable space.
   const pad = Math.min(SIDEWALK, Math.max(7, (Math.min(block.w, block.h) - 46) / 2));
   const area = {
     x: block.x + pad,
@@ -525,8 +525,8 @@ function fillUrbanBlock(rng, city, block, district) {
     const aw = rng.range(38, 54);
     if (area.w >= area.h) {
       const cut = area.x + area.w * rng.range(0.34, 0.66) - aw / 2;
-      // `through`: va da strada a strada. È l'unico varco che può diventare una
-      // scalinata senza tagliare fuori i parcheggi del cortile.
+      // `through`: it goes from road to road. It's the only gap that can become a
+      // stairway without cutting off the courtyard's parking.
       const alley = { x: cut, y: block.y, w: aw, h: block.h, through: true };
       block.yards.push(alley);
       fillUrbanArea(rng, city, block, district, { x: area.x, y: area.y, w: cut - area.x - 4, h: area.h });
@@ -552,11 +552,11 @@ function fillUrbanArea(rng, city, block, district, area) {
 
   const { minLot, maxLot, gapChance } = district.block;
   const perimeterMode = bw > 150 && bh > 150 && rng.chance(0.88);
-  // I lotti si stringono con l'isolato: su un blocco fitto i lotti "da manuale"
-  // ci starebbero una volta sola e il risultato sarebbe uno scatolone al posto di
-  // una fila di negozi. Sui blocchi larghi il vincolo non morde.
-  // Il pavimento a 34/46 evita che una striscia stretta venga affettata in lastre
-  // sottili: lì serve una fila sola di edifici, profonda quanto l'isolato.
+  // Plots shrink with the block: on a dense block the “textbook” plots
+  // would fit only once and the result would be a big box instead of
+  // a row of shops. On wide blocks the constraint doesn't bite.
+  // The floor at 34/46 prevents a narrow strip from being sliced into thin
+  // slabs: there a single row of buildings is needed, as deep as the block.
   const lot = (span) => [
     Math.min(minLot, Math.max(span * 0.32, 34)),
     Math.min(maxLot, Math.max(span * 0.55, 46)),
@@ -582,8 +582,8 @@ function fillUrbanArea(rng, city, block, district, area) {
     const depthL = rng.range(56, Math.max(62, Math.min(118, bw * 0.4)));
     const depthR = rng.range(56, Math.max(62, Math.min(118, bw * 0.4)));
     const hasCourtyard = bh - depthT - depthB - 4 > minLot * 0.7;
-    // Senza spazio per un cortile le due fasce si dividono tutto l'isolato: la
-    // striscia rimasta in mezzo sarebbe solo marciapiede vuoto.
+    // With no room for a courtyard the two bands share the whole block: the
+    // strip left in the middle would be just empty pavement.
     if (!hasCourtyard) {
       depthT = bh * 0.5 - 2;
       depthB = bh - depthT - 4;
@@ -591,7 +591,7 @@ function fillUrbanArea(rng, city, block, district, area) {
     const innerY = by + depthT + 2;
     const innerH = bh - depthT - depthB - 4;
 
-    // Le quattro strisce perimetrali, ognuna suddivisa in lotti.
+    // The four perimeter strips, each split into plots.
     const [wLo, wHi] = lot(bw);
     const [iLo, iHi] = lot(innerH);
     const strips = [
@@ -605,8 +605,8 @@ function fillUrbanArea(rng, city, block, district, area) {
       );
     }
 
-    // Uno o due lotti restano vuoti: sono i vicoli (골목) che portano al cortile.
-    // Senza di loro le auto parcheggiate all'interno sarebbero inaccessibili.
+    // One or two plots stay empty: they're the alleys (골목) leading to the courtyard.
+    // Without them the cars parked inside would be inaccessible.
     const alleyMap = new Map();
     if (hasCourtyard) {
       const count = rng.chance(0.35) ? 2 : 1;
@@ -626,7 +626,7 @@ function fillUrbanArea(rng, city, block, district, area) {
       strip.lots.forEach((lot, li) => {
         const [x, y, w, h] = strip.rect(lot);
         if (li === alleyIdx) {
-          // Vicolo: asfalto passante, nessun edificio.
+          // Alley: through asphalt, no building.
           const narrow = Math.min(w, h) === w ? { x, y, w: Math.min(w, 58), h } : { x, y, w, h: Math.min(h, 58) };
           block.yards.push(narrow);
           block.alleys.push(narrow);
@@ -637,7 +637,7 @@ function fillUrbanArea(rng, city, block, district, area) {
     });
 
     if (hasCourtyard) {
-      // Cortile interno: parcheggio, generatori, cassonetti.
+      // Inner courtyard: parking, generators, bins.
       const cy = { x: bx + depthL + 2, y: innerY, w: bw - depthL - depthR - 4, h: innerH };
       if (cy.w > 30) {
         block.yards.push(cy);
@@ -646,7 +646,7 @@ function fillUrbanArea(rng, city, block, district, area) {
       }
     }
   } else {
-    // Isolato piccolo: griglia piena.
+    // Small block: full grid.
     const [cLo, cHi] = lot(bw);
     const [rLo, rHi] = lot(bh);
     const cols = splitStrip(rng, bx, bw, cLo, cHi);
@@ -665,25 +665,25 @@ function fillUrbanArea(rng, city, block, district, area) {
 }
 
 /**
- * Isolato composto: il rettangolo della maglia si divide in due o tre rettangoli
- * senza strada in mezzo, e uno di loro non è costruito — un giardino, un
- * parcheggio, una piazza. Dall'alto gli edifici disegnano una L o una fascia, e
- * l'isolato smette di essere un quadrato pieno. Restano tutti rettangoli: fra due
- * pezzi c'è il marciapiede di entrambi, cioè un passaggio pedonale.
+ * Composite block: the grid's rectangle is split into two or three rectangles
+ * with no road in between, and one of them isn't built on — a garden, a
+ * car park, a square. From above the buildings draw an L or a band, and
+ * the block stops being a full square. They all stay rectangles: between two
+ * pieces there's both their pavements, that is a pedestrian passage.
  */
 function splitComposite(rng, x, y, w, h) {
   const use = rng.pick(['park', 'park', 'parking', 'plaza']);
   const open = (r) => ({ ...r, type: use === 'park' ? 'park' : 'urban', use: use === 'park' ? null : use });
   const built = (r) => ({ ...r, type: 'urban', use: null });
   if (rng.chance(0.6)) {
-    // Angolo: l'aperto prende un angolo, il costruito gli gira attorno a L.
+    // Corner: the open part takes a corner, the built part wraps round it in an L.
     const ow = Math.min(OPEN_MAX, Math.max(130, w * rng.range(0.36, 0.5)));
     const oh = Math.min(OPEN_MAX, Math.max(130, h * rng.range(0.36, 0.55)));
     const left = rng.chance(0.5);
     const top = rng.chance(0.5);
     const ox = left ? x : x + w - ow;
     const oy = top ? y : y + h - oh;
-    // Il braccio lungo della L è sul lato lungo dell'isolato.
+    // The L's long arm is on the block's long side.
     if (w >= h) {
       return [
         open({ x: ox, y: oy, w: ow, h: oh }),
@@ -697,7 +697,7 @@ function splitComposite(rng, x, y, w, h) {
       built({ x: left ? x + ow : x, y, w: w - ow, h }),
     ];
   }
-  // Fascia: l'aperto prende un lato intero, sul lato lungo dell'isolato.
+  // Band: the open part takes a whole side, on the block's long side.
   if (w >= h) {
     const oh = Math.min(OPEN_MAX, Math.max(120, h * rng.range(0.32, 0.45)));
     const top = rng.chance(0.5);
@@ -714,18 +714,18 @@ function splitComposite(rng, x, y, w, h) {
   ];
 }
 
-/** Parcheggio a raso (주차장): un piazzale con gli stalli, aperto sulla strada. */
+/** Surface car park (주차장): a lot with bays, open onto the road. */
 function fillParkingBlock(rng, city, block) {
   const lot = { x: block.x + SIDEWALK, y: block.y + SIDEWALK, w: block.w - SIDEWALK * 2, h: block.h - SIDEWALK * 2 };
   if (lot.w < 40 || lot.h < 40) return;
   block.yards.push(lot);
   block.courtyard = lot;
   block.reachable = true;
-  // Il gabbiotto del custode, in un angolo.
+  // The attendant's booth, in a corner.
   city.props.push({ type: 'kiosk', x: lot.x + 20, y: lot.y + 20, rot: 0, z: 40, solid: true, r: 18, word: '주차', accent: '#ffd24a' });
 }
 
-/** Piazza lastricata: alberi in filare lungo il bordo e panchine sotto. */
+/** Paved square: trees in a row along the edge and benches beneath. */
 function fillPlazaBlock(rng, city, block, district) {
   const m = SIDEWALK + 16;
   const x0 = block.x + m, y0 = block.y + m;
@@ -755,7 +755,7 @@ function fillPlazaBlock(rng, city, block, district) {
   }
 }
 
-/** Moli e magazzini: pochi volumi enormi, file di container, gru. */
+/** Piers and warehouses: a few huge volumes, rows of containers, cranes. */
 function fillDockBlock(rng, city, block, district) {
   const bx = block.x + SIDEWALK;
   const by = block.y + SIDEWALK;
@@ -765,7 +765,7 @@ function fillDockBlock(rng, city, block, district) {
 
   const mode = rng.next();
   if (mode < 0.3) {
-    // Magazzino unico con tetto a shed.
+    // Single warehouse with a sawtooth roof.
     const w = bw * rng.range(0.62, 0.95);
     const h = bh * rng.range(0.6, 0.92);
     const x = bx + (bw - w) / 2;
@@ -780,7 +780,7 @@ function fillDockBlock(rng, city, block, district) {
     );
     block.yards.push({ x: bx, y: by, w: bw, h: bh });
   } else if (mode < 0.82) {
-    // Piazzale container.
+    // Container yard.
     block.yards.push({ x: bx, y: by, w: bw, h: bh });
     const cw = 40, cl = 92;
     const cols = Math.floor(bw / (cw + 12));
@@ -815,7 +815,7 @@ function fillDockBlock(rng, city, block, district) {
     }
   } else {
     block.yards.push({ x: bx, y: by, w: bw, h: bh });
-    // Piazzale vuoto con cisterne.
+    // Empty yard with tanks.
     const n = rng.int(2, 5);
     for (let i = 0; i < n; i++) {
       const r = rng.range(26, 46);
@@ -829,7 +829,7 @@ function fillDockBlock(rng, city, block, district) {
   }
 }
 
-/** Namsan: collina boscosa, sentieri e N Seoul Tower. */
+/** Namsan: wooded hill, paths and N Seoul Tower. */
 function fillParkBlock(rng, city, block, district, isTowerBlock) {
   block.yards.push({ x: block.x, y: block.y, w: block.w, h: block.h });
   const n = Math.floor((block.w * block.h) / 5200);
@@ -866,11 +866,11 @@ function fillParkBlock(rng, city, block, district, isTowerBlock) {
 }
 
 /**
- * Campagna (경기도): campi, serre e cascine. Un isolato rurale è enorme — nasce
- * dalla fusione di parecchie celle senza strade — quindi non si riempie di lotti:
- * si divide in appezzamenti, e solo qualcuno di questi è costruito. I campi non
- * sono edifici né cortili: sono un elenco a parte (`block.fields`) che il terreno
- * disegna, perché non devono né fermare nessuno né entrare negli indici dei solidi.
+ * Countryside (경기도): fields, greenhouses and farmhouses. A rural block is huge — it's born
+ * from merging many cells without roads — so it isn't filled with plots:
+ * it's divided into fields, and only some of these are built on. Fields aren't
+ * buildings or courtyards: they're a separate list (`block.fields`) the ground
+ * draws, because they must neither stop anyone nor enter the solids' indices.
  */
 function fillRuralBlock(rng, city, block, district) {
   const pad = 14;
@@ -895,7 +895,7 @@ function fillRuralBlock(rng, city, block, district) {
       const roll = rng.next();
 
       if (roll < 0.13 && fw > 110 && fh > 90) {
-        // Cascina: casa bassa più un fienile, staccati e non allineati.
+        // Farmhouse: low house plus a barn, separate and not aligned.
         const hw = rng.range(52, Math.min(96, fw * 0.5));
         const hh = rng.range(44, Math.min(80, fh * 0.5));
         city.buildings.push(makeBuilding(rng, district, fx + rng.range(4, fw - hw - 4), fy + rng.range(4, fh - hh - 4), hw, hh, {
@@ -909,8 +909,8 @@ function fillRuralBlock(rng, city, block, district) {
         city.props.push({ type: 'silo', x: fx + fw - 22, y: fy + 24, rot: 0, z: 74, solid: true, r: 16 });
         block.yards.push({ x: fx, y: fy + fh * 0.5, w: fw, h: fh * 0.5 });
       } else if (roll < 0.30 && fw > 130 && fh > 70) {
-        // Serre (비닐하우스): file di tunnel in plastica, il segno più riconoscibile
-        // della campagna coreana vista dall'alto.
+        // Greenhouses (비닐하우스): rows of plastic tunnels, the most recognisable sign
+        // of the Korean countryside seen from above.
         const n = Math.min(5, Math.max(2, Math.floor(fh / 38)));
         const gh = Math.min(26, fh / n - 8);
         for (let k = 0; k < n; k++) {
@@ -923,7 +923,7 @@ function fillRuralBlock(rng, city, block, district) {
           x: fx, y: fy, w: fw, h: fh,
           crop: rng.int(0, 3),
           rows: rng.chance(0.5),
-          wet: rng.chance(0.45), // risaia allagata
+          wet: rng.chance(0.45), // flooded paddy field
         });
         if (rng.chance(0.4)) {
           city.props.push({
@@ -937,15 +937,15 @@ function fillRuralBlock(rng, city, block, district) {
 }
 
 /**
- * Aeroporto di Gimpo. Pista, raccordo e piazzale non sono edifici: sono superfici
- * dipinte (`city.runways` / `city.aprons`), come le strisce pedonali — così non
- * fermano niente e non entrano nell'ordinamento radiale. Quello che si vede in
- * volume è il terminal, la torre e gli hangar.
+ * Gimpo airport. Runway, taxiway and apron aren't buildings: they're painted
+ * surfaces (`city.runways` / `city.aprons`), like zebra crossings — so they don't
+ * stop anything and don't enter the radial sort. What's seen as a
+ * volume is the terminal, the tower and the hangars.
  */
 function fillAirportBlock(rng, city, block, district) {
   const horiz = block.w >= block.h;
-  const L = horiz ? block.w : block.h; // lunghezza, lungo la pista
-  const D = horiz ? block.h : block.w; // profondità, dal lato pista al terminal
+  const L = horiz ? block.w : block.h; // length, along the runway
+  const D = horiz ? block.h : block.w; // depth, from the runway side to the terminal
   const at = (u, v, uw, vh) => (horiz
     ? { x: block.x + u, y: block.y + v, w: uw, h: vh }
     : { x: block.x + v, y: block.y + u, w: vh, h: uw });
@@ -956,16 +956,16 @@ function fillAirportBlock(rng, city, block, district) {
   city.runways.push({ ...rw, horiz, name: horiz ? '14R/32L' : '18/36' });
   const tw = at(rwOff + 30, D * 0.32, rwLen - 60, Math.min(46, D * 0.09));
   city.taxiways.push({ ...tw, horiz });
-  // Due raccordi che collegano pista e piazzale: senza, l'aereo parcheggiato
-  // sembra atterrato in mezzo al prato.
+  // Two taxiways connecting runway and apron: without them, the parked plane
+  // looks as if it landed in the middle of the lawn.
   for (const t of [0.16, 0.74]) {
     city.taxiways.push({ ...at(rwOff + rwLen * t, D * 0.16, 44, D * 0.2), horiz: !horiz });
   }
   const apron = at(rwOff + 40, D * 0.44, rwLen * 0.72, D * 0.26);
   city.aprons.push(apron);
 
-  // Piazzole: una fila lungo il piazzale. Gli aerei ci vengono messi al boot
-  // (`traffic.placeSpecialVehicles`), non qui: la generazione non conosce i veicoli.
+  // Stands: a row along the apron. Planes are put there at boot
+  // (`traffic.placeSpecialVehicles`), not here: generation doesn't know about vehicles.
   const slots = Math.max(3, Math.floor((horiz ? apron.w : apron.h) / 190));
   for (let i = 0; i < slots; i++) {
     const t = (i + 0.5) / slots;
@@ -973,17 +973,17 @@ function fillAirportBlock(rng, city, block, district) {
     const sy = horiz ? apron.y + apron.h * 0.5 : apron.y + apron.h * t;
     city.airSpots.push({
       x: sx, y: sy,
-      angle: horiz ? -Math.PI / 2 : Math.PI, // muso verso il raccordo
+      angle: horiz ? -Math.PI / 2 : Math.PI, // nose towards the taxiway
       kind: i % 3 === 1 ? 'heli' : 'plane',
     });
   }
 
-  // Terminal, torre di controllo, hangar: tutto sul lato lontano dalla pista.
+  // Terminal, control tower, hangars: all on the side away from the runway.
   const term = at(rwOff + rwLen * 0.24, D * 0.76, rwLen * 0.44, Math.max(60, D * 0.17));
   city.buildings.push(makeBuilding(rng, district, term.x, term.y, term.w, term.h, {
     style: 'glass', h3d: 62, color: '#7f8b96', signChance: 0,
   }));
-  city.landmarks.push({ name: 'Aeroporto di Gimpo', hangul: '김포공항', x: term.x + term.w / 2, y: term.y + term.h / 2 });
+  city.landmarks.push({ name: 'Gimpo Airport', hangul: '김포공항', x: term.x + term.w / 2, y: term.y + term.h / 2 });
   const tower = at(rwOff + rwLen * 0.2, D * 0.78, 46, 46);
   city.buildings.push(makeBuilding(rng, district, tower.x, tower.y, tower.w, tower.h, {
     style: 'tower', h3d: 172, color: '#9aa3ad', signChance: 0,
@@ -994,7 +994,7 @@ function fillAirportBlock(rng, city, block, district) {
       style: 'warehouse', h3d: rng.int(52, 68), signChance: 0,
     }));
   }
-  // Manica a vento e fari: due segni che dicono "qui si vola" anche da lontano.
+  // Windsock and beacons: two signs that say “flying happens here” even from far away.
   for (const t of [0.08, 0.92]) {
     const p = at(rwOff + rwLen * t, D * 0.26, 0, 0);
     city.props.push({ type: 'windsock', x: p.x, y: p.y, rot: 0, z: 62, solid: false, r: 9 });
@@ -1007,9 +1007,9 @@ function fillAirportBlock(rng, city, block, district) {
 }
 
 /**
- * Porto di Incheon: piazzale container, capannoni, gru. I moli veri (`city.piers`)
- * escono dalla banchina verso il mare e nascono in `generateCity`, perché vivono
- * *fuori* dall'isolato — a ovest del lungomare non ci sono più celle.
+ * Incheon port: container yard, sheds, cranes. The real piers (`city.piers`)
+ * go out from the embankment towards the sea and are born in `generateCity`, because they live
+ * *outside* the block — west of the seafront there are no more cells.
  */
 function fillPortBlock(rng, city, block, district) {
   const bx = block.x + SIDEWALK;
@@ -1018,7 +1018,7 @@ function fillPortBlock(rng, city, block, district) {
   const bh = block.h - SIDEWALK * 2;
   block.yards.push({ x: bx, y: by, w: bw, h: bh });
 
-  // Capannoni doganali sul lato di terra, container e gru verso l'acqua.
+  // Customs sheds on the land side, containers and cranes towards the water.
   const shedW = Math.min(230, bw * 0.22);
   for (let i = 0; i < 3; i++) {
     const y = by + bh * (0.12 + i * 0.3);
@@ -1050,16 +1050,16 @@ function fillPortBlock(rng, city, block, district) {
       rot: Math.PI / 2, z: 168, solid: true, r: 28,
     });
   }
-  city.landmarks.push({ name: 'Terminal container', hangul: '컨테이너 터미널', x: bx + bw * 0.4, y: by + bh / 2 });
+  city.landmarks.push({ name: 'Container terminal', hangul: '컨테이너 터미널', x: bx + bw * 0.4, y: by + bh / 2 });
 }
 
-/** Arredo urbano lungo i bordi di un isolato. */
+/** Street furniture along a block's edges. */
 function decorateBlockEdges(rng, city, block, district) {
   const step = 132;
-  // Il marciapiede è la fascia interna dell'isolato: l'arredo va lì, non sull'asfalto.
-  // Chioschi e distributori arrivano a 18 px di raggio: al centro della fascia
-  // da 20 px restavano fisicamente sull'asfalto. Il centro va sul margine
-  // interno del marciapiede, con tutto l'ingombro fuori dalla carreggiata.
+  // The pavement is the block's inner band: furniture goes there, not on the asphalt.
+  // Kiosks and vending machines reach an 18 px radius: at the centre of the
+  // 20 px band they physically stayed on the asphalt. The centre goes on the
+  // pavement's inner margin, with the whole footprint off the carriageway.
   const m = SIDEWALK;
   const edges = [
     { x0: block.x, y0: block.y + m, dx: 1, dy: 0, len: block.w },
@@ -1095,7 +1095,7 @@ function decorateBlockEdges(rng, city, block, district) {
   }
 }
 
-/** Props nei cortili: cassonetti, generatori, pallet, auto abbandonate. */
+/** Courtyard props: bins, generators, pallets, abandoned cars. */
 function decorateYards(rng, city, block) {
   for (const y of block.yards) {
     const n = Math.floor((y.w * y.h) / 9000);
@@ -1112,17 +1112,17 @@ function decorateYards(rng, city, block) {
 }
 
 // ---------------------------------------------------------------------------
-// NEGOZI E ATTIVITÀ
+// SHOPS AND BUSINESSES
 // ---------------------------------------------------------------------------
-// Tutto quello che segue gira **dopo** la generazione e con un rng suo: una sola
-// `rng.*` in più sulla sequenza principale ridisegnerebbe l'intera città (vedi
-// HANDOFF, determinismo). Qui si decide solo *chi* sta dietro a una facciata già
-// disegnata — la pianta degli interni nasce a runtime, alla prima visita.
+// Everything that follows runs **after** generation and with its own rng: a single
+// extra `rng.*` on the main sequence would redraw the entire city (see
+// HANDOFF, determinism). Here only *who* is behind an already drawn façade
+// is decided — the interior floor plan is born at runtime, on the first visit.
 
 const OUTWARD = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
-const DOOR_OUT = 11; // quanto la porta sporge dalla facciata, sul marciapiede
+const DOOR_OUT = 11; // how far the door juts out from the façade, onto the pavement
 
-/** Punto d'ingresso sul lato `edge` di un edificio, già sul marciapiede. */
+/** Entry point on a building's `edge` side, already on the pavement. */
 function doorPoint(b, edge) {
   const [nx, ny] = OUTWARD[edge];
   const cx = edge === 'left' ? b.x : edge === 'right' ? b.x + b.w : b.x + b.w / 2;
@@ -1130,7 +1130,7 @@ function doorPoint(b, edge) {
   return { x: cx + nx * DOOR_OUT, y: cy + ny * DOOR_OUT, nx, ny, edge };
 }
 
-/** Un edificio può ospitare un'attività solo se ha una facciata sulla strada. */
+/** A building can host a business only if it has a façade on the street. */
 function shopCandidate(b) {
   return b.edges && b.edges.length > 0 && !b.landmark && !b.flat
     && b.w >= 40 && b.h >= 40 && b.style !== 'container';
@@ -1138,8 +1138,8 @@ function shopCandidate(b) {
 
 function makeShop(city, rng, b, edge, groundId, mix) {
   const door = doorPoint(b, edge);
-  // Quanti piani: l'altezza del volume, non un tiro di dado. Un palazzo di Gangnam
-  // ha davvero quattro insegne in colonna, una casetta di Hongdae ne ha una.
+  // How many floors: the volume's height, not a dice roll. A Gangnam building
+  // really has four signs in a column, a little Hongdae house has one.
   const levels = clamp(1 + Math.floor((b.h3d - 30) / 46), 1, 4);
   const biz = [groundId];
   for (let i = 1; i < levels; i++) biz.push(rng.pick(mix.upper));
@@ -1164,8 +1164,8 @@ function makeShop(city, rng, b, edge, groundId, mix) {
 function placeShops(city) {
   const rng = new Rng((city.seed ^ 0x5e0c1) >>> 0);
   city.shops = [];
-  // Una porta ogni 80 px: due vetrine attaccate diventerebbero un suggerimento
-  // illeggibile e una fila di insegne sovrapposte.
+  // One door every 80 px: two shopfronts side by side would become an unreadable
+  // hint and a row of overlapping signs.
   const doors = new SpatialGrid(city.w, city.h, 160);
   const near = [];
 
@@ -1182,8 +1182,8 @@ function placeShops(city) {
     doors.insertRect({ x: door.x - 1, y: door.y - 1, w: 2, h: 2, px: shop.x, py: shop.y });
   }
 
-  // L'ospedale del distretto diventa un posto in cui si entra davvero: la corsia
-  // c'era già come punto di risveglio, mancava la porta.
+  // The district hospital becomes a place you really enter: the ward
+  // was already there as a respawn point, the door was missing.
   for (const hsp of city.hospitals) {
     let best = null;
     let bestD = Infinity;
@@ -1196,7 +1196,7 @@ function placeShops(city) {
     const mix = DISTRICT_MIX[best.district] || DISTRICT_MIX.hongdae;
     if (best.shop) retitle(best.shop, 'clinic');
     else makeShop(city, rng, best, rng.pick(best.edges), 'clinic', mix);
-    // Il blip (e il risveglio dopo la morte) si spostano sulla porta.
+    // The blip (and the respawn after death) move to the door.
     hsp.x = best.shop.x;
     hsp.y = best.shop.y;
     hsp.shop = best.shop;
@@ -1205,7 +1205,7 @@ function placeShops(city) {
   ensurePawnShops(city, rng);
 }
 
-/** Cambia il mestiere del piano terra di una vetrina già piazzata. */
+/** Changes the trade of the ground floor of an already placed shopfront. */
 function retitle(shop, id) {
   const biz = BUSINESSES[id];
   shop.biz[0] = id;
@@ -1215,19 +1215,19 @@ function retitle(shop, id) {
 }
 
 /**
- * Un banco dei pegni per distretto. `shops.MARKETS` dà a ognuno dei sette
- * quartieri una percentuale di ricompra sua — 0,34 al porto, 0,50 a Gangnam — ma
- * `pawn` era una voce del mix come le altre e il caso ne lasciava tre distretti
- * senza. Le tre righe più caratterizzate della tabella (armi a 0,68 e auto a 1,35
- * al porto, munizioni a 1,40 in campagna) si potevano toccare solo attraverso il
- * prezzo dell'officina, e il mercato non si vedeva tutto (§6).
+ * One pawnshop per district. `shops.MARKETS` gives each of the seven
+ * neighbourhoods its own buy-back percentage — 0.34 at the port, 0.50 in Gangnam — but
+ * `pawn` was a mix entry like the others and chance left three districts
+ * without one. The three most distinctive rows of the table (weapons at 0.68 and cars at 1.35
+ * at the port, ammo at 1.40 in the countryside) could only be reached through the
+ * garage's price, and the market couldn't all be seen (§6).
  *
- * Stessa forma delle officine e della clinica: si guarda cosa è già uscito dal
- * caso e **si riempie solo il buco**, così un distretto che ne ha già tre resta
- * com'è. Prima si prova a cambiare mestiere a una vetrina esistente: una porta in
- * più vuol dire un'insegna in più su una facciata che ne aveva già la sua.
- * Cliniche e 총포상 sono intoccabili — sono le due attività di cui il distretto
- * non può restare senza.
+ * Same shape as the garages and the clinic: we look at what has already come out of
+ * chance and **only fill the gap**, so a district that already has three stays
+ * as it is. First we try to change the trade of an existing shopfront: an extra door
+ * means an extra sign on a façade that already had its own.
+ * Clinics and 총포상 are untouchable — they're the two businesses a district
+ * can't be left without.
  */
 function ensurePawnShops(city, rng) {
   const have = new Set();
@@ -1244,8 +1244,8 @@ function ensurePawnShops(city, rng) {
       if (dd < bestD) { bestD = dd; shop = s; }
     }
     if (shop) { retitle(shop, 'pawn'); continue; }
-    // Nessuna vetrina convertibile in tutto il distretto (succede in campagna e
-    // all'aeroporto, dove le case sono poche): se ne apre una.
+    // No convertible shopfront in the whole district (it happens in the countryside and
+    // at the airport, where houses are few): one is opened.
     let b = null;
     bestD = Infinity;
     for (const q of city.buildings) {
@@ -1258,11 +1258,11 @@ function ensurePawnShops(city, rng) {
 }
 
 /**
- * Officine di verniciatura (도색), una per distretto. La piazzola è **sulla strada**,
- * davanti a una saracinesca: i cortili interni sarebbero il posto giusto ma in tutta
- * Seoul ce ne sono undici, e solo quattro abbastanza larghi per una macchina.
- * Una per distretto è il compromesso: di più e il ricercato diventa una formalità,
- * di meno e ci si arriva con quattro stelle attaccate al paraurti.
+ * Paint shops (도색), one per district. The bay is **on the street**,
+ * in front of a shutter: inner courtyards would be the right place but in the whole of
+ * Seoul there are eleven, and only four wide enough for a car.
+ * One per district is the compromise: more and the wanted level becomes a formality,
+ * fewer and you get there with four stars attached to your bumper.
  */
 const BAY = { len: 56, wid: 78 };
 
@@ -1277,7 +1277,7 @@ function placeGarages(city) {
     for (const b of city.buildings) {
       if (!shopCandidate(b) || b.shop || b.garage) continue;
       for (const edge of b.edges) {
-        // La saracinesca deve starci: sul lato corto di un negozietto non entra.
+        // The shutter has to fit: on a small shop's short side it doesn't.
         const span = edge === 'top' || edge === 'bottom' ? b.w : b.h;
         if (span < BAY.wid + 8) continue;
         const dd = (b.x + b.w / 2 - dx) ** 2 + (b.y + b.h / 2 - dy) ** 2;
@@ -1304,11 +1304,11 @@ function placeGarages(city) {
 }
 
 // ---------------------------------------------------------------------------
-// TERRITORI DELLE BANDE
+// GANG TERRITORIES
 // ---------------------------------------------------------------------------
-// Come le vetrine: girano dopo la generazione, con un rng loro, e leggono solo
-// dati già prodotti. Un territorio non è geometria nuova — è un cortile, un
-// piazzale o un capannone che già esistevano, con un padrone e un tag a terra.
+// Like the shopfronts: they run after generation, with their own rng, and read only
+// data already produced. A territory isn't new geometry — it's a courtyard, a
+// yard or a shed that already existed, with an owner and a tag on the ground.
 
 const TURF_ANCHORS = [
   { gang: 'baekho', district: 'hongdae' },
@@ -1319,26 +1319,26 @@ const TURF_ANCHORS = [
   { gang: 'baekho', district: 'itaewon' },
 ];
 
-// Come si chiama il posto. Dipende da *cosa* è, non da dove il piano voleva
-// metterlo: il distretto preferito spesso non ha cortili buoni e la ricerca
-// finisce altrove, e un "cortile dietro il club" in mezzo ai container stona.
+// What the place is called. It depends on *what* it is, not on where the plan wanted
+// to put it: the preferred district often has no good courtyards and the search
+// ends up elsewhere, and a “yard behind the club” in the middle of containers jars.
 const TURF_PLACES = {
-  urban: ['Il cortile dietro il club', 'Il vicolo dei debiti', 'Il retro del mercato'],
-  dock: ['Magazzino 7', 'Il piazzale dei container'],
-  port: ['Magazzino 7', 'La banchina nord'],
-  rural: ['Il capannone sulla provinciale', 'Il deposito fra i campi'],
+  urban: ['The yard behind the club', 'Debt Alley', 'Behind the market'],
+  dock: ['Warehouse 7', 'The container yard'],
+  port: ['Warehouse 7', 'The north quay'],
+  rural: ['The shed on the county road', 'The depot among the fields'],
 };
 
 function placeTurfs(city) {
   const rng = new Rng((city.seed ^ 0x9a11d) >>> 0);
   city.turfs = [];
 
-  // Candidati: spazi già chiusi e già scomodi da attraversare. Un affare losco
-  // vuole un posto dove non passa nessuno, non una piazza.
+  // Candidates: spaces already enclosed and already awkward to cross. Shady business
+  // wants a place nobody passes through, not a square.
   const spots = [];
   for (const b of city.blocks) {
-    // Parcheggi e piazze degli isolati composti sono aperti sulla strada: il piazzale
-    // grande vincerebbe la gara dell'area, e una banda si prenderebbe un posto pubblico.
+    // The car parks and squares of composite blocks are open onto the road: the big
+    // yard would win the area contest, and a gang would take a public place.
     if (b.turf || b.type === 'airport' || b.use) continue;
     if (b.type === 'urban') {
       if (b.courtyard && b.courtyard.w > 110 && b.courtyard.h > 80) spots.push({ block: b, area: b.courtyard });
@@ -1348,11 +1348,11 @@ function placeTurfs(city) {
         }
       }
     } else if (b.type === 'dock' || b.type === 'port' || b.type === 'rural') {
-      // In campagna basta l'aia di una cascina: con la grana dei quartieri (§5.47)
-      // Gyeonggi può restare senza un solo piazzale da moli, e la banda finirebbe in città.
+      // In the countryside a farmhouse's yard is enough: with the neighbourhoods' grain (§5.47)
+      // Gyeonggi can be left without a single dock-type yard, and the gang would end up in town.
       const [mw, mh] = b.type === 'rural' ? [100, 74] : [200, 150];
       for (const y of b.yards) {
-        // Un isolato rurale attraversa più distretti: le sue aie sono tutte candidate.
+        // A rural block spans several districts: all its farmyards are candidates.
         if (y.w > mw && y.h > mh) { spots.push({ block: b, area: y }); if (b.type !== 'rural') break; }
       }
     }
@@ -1364,24 +1364,24 @@ function placeTurfs(city) {
     if (!g || !d) continue;
     const ax = d.seed.x * city.w;
     const ay = d.seed.y * city.h;
-    // Il distretto giusto viene prima della distanza: una banda che tiene i moli
-    // non può ritrovarsi con un cortile di Gangnam perché era due metri più vicino.
-    // Solo se in quel distretto non c'è proprio niente si allarga la ricerca.
+    // The right district comes before distance: a gang that holds the docks
+    // can't end up with a Gangnam courtyard because it was two metres closer.
+    // Only if there's really nothing in that district is the search widened.
     let best = null;
-    // 2: isolato e cortile nel distretto; 1: almeno il cortile; 0: il più vicino.
+    // 2: block and courtyard in the district; 1: at least the courtyard; 0: the nearest.
     for (const strict of [2, 1, 0]) {
       let bestD = Infinity;
       for (const s of spots) {
         if (s.taken) continue;
         const cx = s.area.x + s.area.w / 2;
         const cy = s.area.y + s.area.h / 2;
-        // Conta dove sta il cortile, non il centro dell'isolato: un isolato rurale
-        // enorme è "di Gyeonggi" anche quando il suo piazzale cade già nei moli.
+        // What counts is where the courtyard is, not the block's centre: a huge rural
+        // block is “Gyeonggi's” even when its yard already falls in the docks.
         const here = districtAtNorm(cx / city.w, cy / city.h).id === a.district;
         if (strict === 2 && (s.block.district !== a.district || !here)) continue;
         if (strict === 1 && !here) continue;
-        // A parità di distanza vince lo spazio più grande: in un fazzoletto di
-        // cento pixel non ci sta né il tag a terra né chi dovrebbe difenderlo.
+        // At equal distance the largest space wins: in a patch of a
+        // hundred pixels neither the tag on the ground nor whoever should defend it fits.
         const dd = ((cx - ax) ** 2 + (cy - ay) ** 2) / (1 + (s.area.w * s.area.h) / 26000);
         if (dd < bestD) { bestD = dd; best = s; }
       }
@@ -1401,8 +1401,8 @@ function placeTurfs(city) {
     best.block.turf = turf;
     city.turfs.push(turf);
 
-    // L'arredo è quello che rende leggibile il traffico losco: fusti, casse
-    // accatastate, un faro puntato verso l'ingresso e un bidone che brucia.
+    // The furniture is what makes the shady trade readable: drums, stacked
+    // crates, a floodlight pointed at the entrance and a burning bin.
     const n = 3 + rng.int(0, 3);
     for (let i = 0; i < n; i++) {
       const px = area.x + rng.range(18, Math.max(19, area.w - 18));
@@ -1417,12 +1417,12 @@ function placeTurfs(city) {
 }
 
 /**
- * I ponti sul Han hanno un impalcato vero (§5.48): sull'acqua la quota è zero, e un
- * ponte a quota zero si legge come una strada dipinta sul fiume. Qui la quota dei
- * ponti sale con una rampa dalla riva fino a `BRIDGE_DECK` sopra l'acqua: la
- * fisica della pendenza la sente (si rallenta salendo, si prende velocità
- * scendendo), l'ombreggiatura la disegna, e la scena ci appoggia l'ombra sull'acqua.
- * Va fatto in fondo: prima della maglia non si sa dove stanno i ponti.
+ * The Han bridges have a real deck (§5.48): on the water the altitude is zero, and a
+ * bridge at altitude zero reads as a road painted on the river. Here the bridges'
+ * altitude rises with a ramp from the bank up to `BRIDGE_DECK` above the water: the
+ * slope physics feels it (you slow down going up, pick up speed
+ * going down), the shading draws it, and the scene lays the shadow on the water.
+ * It must be done at the end: before the grid it isn't known where the bridges are.
  */
 function raiseBridges(city) {
   const base = city.elevationAt;
@@ -1437,8 +1437,8 @@ function raiseBridges(city) {
     for (const s of spans) {
       const out = x < s.x0 ? s.x0 - x : x > s.x1 ? x - s.x1 : 0;
       if (out > BRIDGE_SIDE) continue;
-      // Rampa morbida dalla quota della riva a quella dell'impalcato; ai lati della
-      // rampa la quota cala in `BRIDGE_SIDE` px, come la scarpata di un terrapieno.
+      // Soft ramp from the bank's altitude to the deck's; at the sides of the
+      // ramp the altitude drops within `BRIDGE_SIDE` px, like an embankment's slope.
       const d = Math.min(y - y0, y1 - y);
       const t = smoothstep(clamp(d / BRIDGE_RAMP, 0, 1)) * (y > r.y0 && y < r.y1 ? (out ? 0 : 1) : smoothstep(1 - out / BRIDGE_SIDE));
       return Math.max(e, e + (BRIDGE_DECK - e) * t);
@@ -1462,13 +1462,13 @@ export function generateCity(seed = 20260730) {
     landmarks: [],
     crosswalks: [],
     intersections: [],
-    // Superfici dipinte dell'aeroporto e del porto: non sono volumi né solidi.
+    // The airport's and port's painted surfaces: they're neither volumes nor solids.
     runways: [],
     taxiways: [],
     aprons: [],
     helipads: [],
     piers: [],
-    // Dove nascono velivoli e imbarcazioni (li mette il traffico al boot).
+    // Where aircraft and boats spawn (traffic places them at boot).
     airSpots: [],
     boatSpots: [],
   };
@@ -1479,15 +1479,15 @@ export function generateCity(seed = 20260730) {
   city.vLines = genLines(rng, W, M, 'v');
   city.hLines = genLines(rng, H, M, 'h');
 
-  // --- Fiume Han + ponti -----------------------------------------------------
+  // --- Han river + bridges ---------------------------------------------------
   const ry0 = RIVER.y0 * H;
   const ry1 = RIVER.y1 * H;
   city.hLines = city.hLines.filter((l) => l.c + l.width / 2 < ry0 - 30 || l.c - l.width / 2 > ry1 + 30);
   city.river = { y0: ry0, y1: ry1, bridges: [] };
 
-  // Le due strade che costeggiano il Han sono lungofiume, quindi arterie: continue
-  // per definizione. Senza questo le arterie verticali finirebbero contro l'argine
-  // in un punto dove un superblocco ha tolto la trasversale — vicolo cieco.
+  // The two roads running along the Han are riverside roads, hence arterials: continuous
+  // by definition. Without this the vertical arterials would end against the embankment
+  // at a point where a superblock removed the cross street — a dead end.
   {
     const above = city.hLines.filter((l) => l.c < ry0);
     const below = city.hLines.filter((l) => l.c > ry1);
@@ -1498,16 +1498,16 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Mare (서해) e lungomare ------------------------------------------------
-  // Stesso meccanismo degli argini del Han: la prima strada al di qua dell'acqua
-  // diventa arteria, così è continua e nessuna trasversale finisce cieca sulla
-  // battigia. A ovest di lei, in `carveMesh`, non resta più niente.
+  // --- Sea (서해) and seafront ------------------------------------------------
+  // Same mechanism as the Han's embankments: the first road on this side of the water
+  // becomes an arterial, so it's continuous and no cross street ends blind on the
+  // shoreline. West of it, in `carveMesh`, nothing is left.
   {
     const seaX = SEA.x1 * W;
     let coast = null;
     for (const l of city.vLines) {
-      // 72 = mezza arteria: la linea sta per essere allargata, e il conto va fatto
-      // sulla larghezza che avrà, non su quella che ha.
+      // 72 = half an arterial: the line is about to be widened, and the sum must be done
+      // on the width it will have, not on the one it has.
       if (l.c - 72 > seaX) { coast = l; break; }
     }
     if (coast) {
@@ -1515,15 +1515,15 @@ export function generateCity(seed = 20260730) {
       coast.width = 144;
       coast.keep = true;
       city.coastLine = coast;
-      city.quayX = coast.c - coast.width / 2;     // bordo strada lato acqua
-      city.waterX = city.quayX - QUAY_W;          // dove comincia il mare "pieno"
+      city.quayX = coast.c - coast.width / 2;     // road edge on the water side
+      city.waterX = city.quayX - QUAY_W;          // where the “full” sea begins
     } else {
       city.quayX = 0;
       city.waterX = -1;
     }
   }
 
-  // Tre ponti: ovest, centro, est, scelti tra le arterie verticali.
+  // Three bridges: west, centre, east, chosen among the vertical arterials.
   const arterials = city.vLines.filter((l) => l.arterial && l.c > city.quayX);
   for (const frac of [0.32, 0.58, 0.86]) {
     let best = null;
@@ -1536,16 +1536,16 @@ export function generateCity(seed = 20260730) {
     if (best) best.isBridge = true;
   }
 
-  // --- Maglia: superblocchi, disassamenti, interruzione sul fiume -------------
+  // --- Grid: superblocks, offsets, break at the river ------------------------
   carveMesh(rng, city, W, H);
   trimDeadEnds(city);
   for (const l of city.vLines) {
     if (l.isBridge) city.river.bridges.push({ x: l.c, w: l.width });
   }
 
-  // Le campate di aeroporto e porto in coordinate di mondo. Vanno lette adesso:
-  // prima le larghezze non erano definitive, dopo servono a decidere il tipo di
-  // isolato che la fusione greedy sta per produrre.
+  // The airport and port spans in world coordinates. They must be read now:
+  // before, the widths weren't final; afterwards, they're needed to decide the type of
+  // block the greedy merge is about to produce.
   for (const r of [city.airport, city.port]) {
     if (!r) continue;
     r.x = city.vLines[r.i0].c + city.vLines[r.i0].width / 2;
@@ -1557,8 +1557,8 @@ export function generateCity(seed = 20260730) {
 
   buildSegments(city.vLines, city.hLines, M * 0.5, H - M * 0.5);
   buildSegments(city.hLines, city.vLines, M * 0.5, W - M * 0.5);
-  // Le verticali non-ponte arrivano fino all'argine, non all'ultima trasversale:
-  // altrimenti il lungofiume resterebbe senza strade.
+  // The non-bridge verticals reach the embankment, not the last cross street:
+  // otherwise the riverside would be left without roads.
   for (const l of city.vLines) {
     if (l.isBridge) continue;
     for (const s of l.segments) {
@@ -1567,7 +1567,7 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Isolati ---------------------------------------------------------------
+  // --- Blocks ----------------------------------------------------------------
   const vSpans = city.vLines.map(lineSpan);
   const hSpans = city.hLines.map(lineSpan);
   const NV = city.vLines.length;
@@ -1577,7 +1577,7 @@ export function generateCity(seed = 20260730) {
   const used = new Uint8Array(cellsX * cellsY);
   const at = (i, j) => j * cellsX + i;
 
-  // La cella che contiene il fiume non genera isolati e non si fonde con le altre.
+  // The cell containing the river generates no blocks and doesn't merge with the others.
   for (let j = 0; j < cellsY; j++) {
     if (city.hLines[j].c < ry1 && city.hLines[j + 1].c > ry0) {
       for (let i = 0; i < cellsX; i++) used[at(i, j)] = 1;
@@ -1590,24 +1590,24 @@ export function generateCity(seed = 20260730) {
   const peaks = HILLS.map((k) => ({ x: k.x * W, y: k.y * H, r: k.r * W }));
   let towerAssigned = false;
 
-  // La cella a ovest del lungomare è mare: niente isolati, come per il fiume.
+  // The cell west of the seafront is sea: no blocks, as for the river.
   if (city.coastIdx > 0) {
     for (let j = 0; j < cellsY; j++) {
       for (let i = 0; i < city.coastIdx; i++) used[at(i, j)] = 1;
     }
   }
 
-  // Fusione greedy delle celle senza strada in isolati **rettangolari**: restando
-  // rettangoli non serve toccare collisioni, tile o pedoni. L'ordine di crescita
-  // parte dal lato corto: crescere sempre prima in orizzontale trasformava la
-  // fessura lasciata da un disassamento in una striscia lunga mezza città.
+  // Greedy merge of cells without roads into **rectangular** blocks: staying
+  // rectangles, there's no need to touch collisions, tiles or pedestrians. The growth order
+  // starts from the short side: always growing horizontally first turned the
+  // slit left by an offset into a strip half the city long.
   for (let j = 0; j < cellsY; j++) {
     for (let i = 0; i < cellsX; i++) {
       if (used[at(i, j)]) continue;
       let i1 = i;
       let j1 = j;
 
-      // Annettere la colonna `c` richiede che sia libera su tutte le righe già prese.
+      // Annexing column `c` requires it to be free on all the rows already taken.
       const canRight = (c) => {
         for (let r = j; r <= j1; r++) {
           if (used[at(c, r)] || city.vLines[c].on[r]) return false;
@@ -1657,10 +1657,10 @@ export function generateCity(seed = 20260730) {
       if (inside(city.airport, cx, cy)) type = 'airport';
       else if (inside(city.port, cx, cy)) type = 'port';
       else if (onHill) type = 'park';
-      // Ritaglio troppo stretto anche per una fila di negozi: fazzoletto verde
-      // (쌈지공원), che è quello che ci starebbe davvero.
+      // Cut too narrow even for a row of shops: a pocket park
+      // (쌈지공원), which is what would really fit there.
       else if (w < 64 || h < 64) type = 'park';
-      // Fuori città l'isolato non è un isolato: è campagna, e ogni tanto un bosco.
+      // Outside the city the block isn't a block: it's countryside, and now and then a wood.
       else if (u < RURAL_U) type = rng.chance(0.16) ? 'park' : 'rural';
       else if (district.id === 'docks' && (nearRiver || rng.chance(0.55))) type = 'dock';
       else if (rng.chance(0.045)) type = 'park';
@@ -1684,8 +1684,8 @@ export function generateCity(seed = 20260730) {
           fillParkBlock(rng, city, block, district, isTower);
         }
 
-        // Lampioni, panchine e chioschi vogliono un marciapiede: sulla pista, in
-        // mezzo alle risaie e sul piazzale container non ci sono marciapiedi.
+        // Streetlights, benches and kiosks want a pavement: on the runway, in
+        // the middle of the paddy fields and on the container yard there are no pavements.
         if (type !== 'airport' && type !== 'rural') decorateBlockEdges(rng, city, block, district);
         if (type !== 'airport' && use !== 'plaza') decorateYards(rng, city, block);
       };
@@ -1698,7 +1698,7 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Han River Park: la fascia tra l'ultima strada e l'argine --------------
+  // --- Han River Park: the band between the last road and the embankment ----
   {
     const above = city.hLines.filter((l) => l.c < ry0);
     const below = city.hLines.filter((l) => l.c > ry1);
@@ -1719,8 +1719,8 @@ export function generateCity(seed = 20260730) {
         const x = vSpans[i].b;
         const w = vSpans[i + 1].a - x;
         if (w < 45) continue;
-        // Il lungofiume finisce dove comincia il mare: senza questa riga il Han
-        // Park continua sull'acqua e ci si ritrova un filare di alberi al largo.
+        // The riverside ends where the sea begins: without this line the Han
+        // Park continues onto the water and you find a row of trees offshore.
         if (x < city.quayX) continue;
         const district = districtAtNorm((x + w / 2) / W, (strip.y + strip.h / 2) / H);
         const block = {
@@ -1734,18 +1734,18 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Costa, moli e ormeggi -------------------------------------------------
-  // La battigia è ondulata (`coastAt`) ma **sempre a ovest di `waterX`**: la maglia
-  // stradale è già stata tagliata su quel valore, e una costa che sconfinasse a est
-  // annegherebbe il lungomare. I moli sono terra dentro l'acqua, quindi `isWater`
-  // deve conoscerli: è l'unica eccezione oltre ai ponti.
+  // --- Coast, piers and moorings ---------------------------------------------
+  // The shoreline is wavy (`coastAt`) but **always west of `waterX`**: the road
+  // grid has already been cut on that value, and a coast straying east
+  // would drown the seafront. Piers are land inside the water, so `isWater`
+  // must know about them: it's the only exception besides bridges.
   if (city.waterX > 0) {
     const cs = (seed >> 3) & 0xffff;
-    // La battigia oscilla parecchio — fino a mezzo chilometro di piana di marea
-    // (갯벌) fra l'acqua e la banchina. È l'unico bordo davvero irregolare della
-    // mappa, e va tenuto **sempre a ovest di `waterX`**: la maglia stradale è già
-    // stata tagliata su quel valore, e una costa che sconfinasse annegherebbe il
-    // lungomare.
+    // The shoreline swings a lot — up to half a kilometre of tidal flat
+    // (갯벌) between the water and the embankment. It's the only truly irregular edge of the
+    // map, and it must be kept **always west of `waterX`**: the road grid has already
+    // been cut on that value, and a coast that strayed would drown the
+    // seafront.
     city.coastAt = (y) => city.waterX - 40 - 520 * valueNoise(y / 620, 11.5, cs);
 
     const band = city.port
@@ -1757,12 +1757,12 @@ export function generateCity(seed = 20260730) {
       const len = rng.range(260, 420);
       const wid = rng.range(76, 108);
       const py = band.y0 + (band.y1 - band.y0) * t - wid / 2;
-      // Il molo parte dalla banchina e arriva `len` px dentro l'acqua: la battigia
-      // qui può essere lontana mezzo chilometro, quindi la lunghezza si misura da lei.
+      // The pier starts from the embankment and reaches `len` px into the water: the shoreline
+      // here can be half a kilometre away, so the length is measured from it.
       const shore = city.coastAt(py + wid / 2);
       const pier = { x: shore - len, y: py, w: len + (city.quayX - shore), h: wid, index: i };
       city.piers.push(pier);
-      // Bitte lungo il molo e una gru ogni tanto: senza, è una lingua di cemento.
+      // Bollards along the pier and a crane now and then: without them, it's a tongue of concrete.
       const bolls = Math.floor(pier.w / 90);
       for (let k = 1; k < bolls; k++) {
         city.props.push({ type: 'bollard', x: pier.x + k * 90, y: pier.y + 8, rot: 0, z: 16, solid: false, r: 7 });
@@ -1771,18 +1771,18 @@ export function generateCity(seed = 20260730) {
       if (rng.chance(0.6)) {
         city.props.push({ type: 'crane', x: pier.x + pier.w * 0.4, y: pier.y + pier.h / 2, rot: 0, z: 150, solid: true, r: 26 });
       }
-      // Ormeggi: due imbarcazioni per molo, una per lato, in acqua vera.
+      // Moorings: two boats per pier, one each side, in real water.
       for (const side of [-1, 1]) {
         city.boatSpots.push({
           x: pier.x + len * 0.45,
           y: pier.y + (side < 0 ? -36 : pier.h + 36),
-          angle: Math.PI, // muso al largo: ormeggiata verso terra non parte
+          angle: Math.PI, // nose out to sea: moored facing land it won't set off
           kind: i % 2 ? 'ferry' : 'boat',
         });
       }
     }
 
-    // Banchina: bitte e casse lungo tutto il lungomare, non solo al porto.
+    // Embankment: bollards and crates along the whole seafront, not only at the port.
     for (let y = M + 200; y < H - M - 200; y += 260) {
       city.props.push({ type: 'bollard', x: city.quayX - 26, y, rot: 0, z: 16, solid: false, r: 7 });
       if (rng.chance(0.35)) {
@@ -1791,9 +1791,9 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // Scali fluviali sul Han: pontili corti da cui si prende una barca senza dover
-  // arrivare fino al porto. Il fiume attraversa tutta la mappa, ed è la scorciatoia
-  // più veloce che esista fra le due sponde.
+  // River landings on the Han: short jetties from which you take a boat without having to
+  // go all the way to the port. The river crosses the whole map, and it's the quickest
+  // shortcut there is between the two banks.
   for (const frac of [0.34, 0.62, 0.86]) {
     const px = frac * W;
     if (px < city.quayX + 200) continue;
@@ -1808,7 +1808,7 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // Eliporti: uno sul piazzale dell'aeroporto, uno al porto, uno sul lungofiume.
+  // Heliports: one on the airport apron, one at the port, one on the riverside.
   if (city.airport) {
     city.helipads.push({ x: city.airport.x + city.airport.w * 0.86, y: city.airport.y + city.airport.h * 0.55, r: 46 });
   }
@@ -1818,9 +1818,9 @@ export function generateCity(seed = 20260730) {
     city.airSpots.push({ x: pad.x, y: pad.y, angle: -Math.PI / 2, kind: 'heli' });
   }
 
-  // --- Attraversamenti pedonali e incroci ------------------------------------
-  // Solo sui rami che esistono davvero: dopo i superblocchi molti nodi della
-  // maglia sono diventati incroci a T o non esistono più.
+  // --- Pedestrian crossings and junctions -----------------------------------
+  // Only on the branches that really exist: after the superblocks many nodes of the
+  // grid have become T-junctions or no longer exist.
   for (let i = 0; i < NV; i++) {
     for (let j = 0; j < NH; j++) {
       const v = city.vLines[i], hl = city.hLines[j];
@@ -1835,7 +1835,7 @@ export function generateCity(seed = 20260730) {
         arterial: v.arterial && hl.arterial,
         vi: i, hi: j,
       });
-      // Strisce sui quattro rami dell'incrocio.
+      // Stripes on the junction's four branches.
       const off = 8;
       if (up) city.crosswalks.push({ x: v.c, y: hl.c - hl.width / 2 - off, w: v.width, h: 16, horiz: true });
       if (down) city.crosswalks.push({ x: v.c, y: hl.c + hl.width / 2 + off, w: v.width, h: 16, horiz: true });
@@ -1844,16 +1844,16 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Scalinate (계단) ------------------------------------------------------
-  // Una scalinata non è geometria nuova: è un vicolo passante troppo ripido per
-  // le auto. Stessa fessura di prima più un solido `vehicleOnly`, che ferma le
-  // ruote e lascia passare i piedi — la scorciatoia con cui si semina chi ti
-  // insegue. Solo i vicoli `through` sono candidati: quelli di cortile portano ai
-  // parcheggi, murarli lascerebbe le auto in sosta senza uscita.
-  // Soglia bassa di proposito: i vicoli passanti in tutta la città sono 14, e
-  // sopra il 3% ne restano 6. Il collo di bottiglia è il numero di varchi, non la
-  // pendenza — per averne di più va toccato `fillUrbanBlock`, che però consuma
-  // rng diverso e ridisegna tutta la città.
+  // --- Stairways (계단) -------------------------------------------------------
+  // A stairway isn't new geometry: it's a through alley too steep for
+  // cars. Same slit as before plus a `vehicleOnly` solid, which stops
+  // wheels and lets feet through — the shortcut for shaking off whoever is
+  // chasing you. Only `through` alleys are candidates: courtyard ones lead to the
+  // parking, walling them would leave the parked cars with no way out.
+  // Deliberately low threshold: there are 14 through alleys in the whole city, and
+  // above 3% only 6 remain. The bottleneck is the number of gaps, not the
+  // slope — to have more, `fillUrbanBlock` must be touched, which however consumes
+  // different rng and redraws the whole city.
   const STAIR_GRADE = 0.018;
   city.stairs = [];
   for (const b of city.blocks) {
@@ -1875,9 +1875,9 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Ospedali --------------------------------------------------------------
-  // Uno per distretto, sul marciapiede dell'isolato grande più vicino al centro:
-  // è il punto in cui ci si risveglia dopo un pestaggio finito male.
+  // --- Hospitals -------------------------------------------------------------
+  // One per district, on the pavement of the large block nearest the centre:
+  // it's the point where you wake up after a beating gone wrong.
   city.hospitals = [];
   for (const d of DISTRICTS) {
     const cx = d.seed.x * W;
@@ -1885,8 +1885,8 @@ export function generateCity(seed = 20260730) {
     let best = null;
     let bestD = Infinity;
     for (const b of city.blocks) {
-      // Una corsia vuole un edificio con una porta sulla strada: in mezzo ai campi
-      // e sulla pista non ce n'è, e chi muore lì si sveglia nel distretto vicino.
+      // A ward needs a building with a door on the street: in the middle of the fields
+      // and on the runway there's none, and whoever dies there wakes up in the neighbouring district.
       if (b.district !== d.id || b.type !== 'urban') continue;
       if (b.w < 150 || b.h < 150) continue;
       const dd = (b.x + b.w / 2 - cx) ** 2 + (b.y + b.h / 2 - cy) ** 2;
@@ -1902,12 +1902,12 @@ export function generateCity(seed = 20260730) {
     });
   }
 
-  // --- Commissariati ---------------------------------------------------------
-  // Stesso metodo degli ospedali, e per la stessa ragione: si sceglie fra isolati
-  // che esistono già, quindi **non si pesca un solo numero dall'rng** e la città
-  // resta identica a quella collaudata. Uno per distretto urbano — dove non ci
-  // sono isolati di città (campagna, aeroporto) non ce n'è nessuno, e la polizia
-  // arriva da fuori come faceva prima.
+  // --- Police stations -------------------------------------------------------
+  // Same method as the hospitals, and for the same reason: they're chosen among blocks
+  // that already exist, so **not a single number is drawn from the rng** and the city
+  // stays identical to the tested one. One per urban district — where there are no
+  // city blocks (countryside, airport) there are none, and the police
+  // come from outside as they did before.
   city.stations = [];
   for (const d of DISTRICTS) {
     const hsp = city.hospitals.find((h) => h.district === d.id);
@@ -1920,15 +1920,15 @@ export function generateCity(seed = 20260730) {
       if (b.w < 150 || b.h < 150) continue;
       const bx = b.x + b.w / 2;
       const by = b.y + b.h / 2;
-      // Lontano dall'ospedale: due blip a due passi sulla minimappa sono un blip solo.
+      // Far from the hospital: two blips two steps apart on the minimap are a single blip.
       if (hsp && (bx - hsp.x) ** 2 + (by - hsp.y) ** 2 < 420 * 420) continue;
       const dd = (bx - cx) ** 2 + (by - cy) ** 2;
       if (dd < bestD) { bestD = dd; best = b; }
     }
     if (!best) continue;
     best.station = true;
-    // Sul marciapiede a sud, mentre l'ospedale sta su quello a nord: quando i due
-    // finiscono sullo stesso isolato restano comunque due posti diversi.
+    // On the south pavement, while the hospital is on the north one: when the two
+    // end up on the same block they still stay two different places.
     city.stations.push({
       x: best.x + best.w / 2,
       y: best.y + best.h - SIDEWALK * 0.78,
@@ -1937,13 +1937,13 @@ export function generateCity(seed = 20260730) {
     });
   }
 
-  // --- Negozi, attività ai piani e officine ----------------------------------
+  // --- Shops, businesses on the floors and garages ---------------------------
   placeShops(city);
   placeGarages(city);
-  // Deve girare prima degli indici spaziali: aggiunge props.
+  // It must run before the spatial indices: it adds props.
   placeTurfs(city);
 
-  // --- Parapetti dei ponti (volumi bassi, estrusi come i muri) ---------------
+  // --- Bridge parapets (low volumes, extruded like walls) --------------------
   for (const b of city.river.bridges) {
     const rw = 10;
     for (const side of [-1, 1]) {
@@ -1957,7 +1957,7 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Argini del fiume: muretti continui, interrotti solo dai ponti ---------
+  // --- River embankments: continuous low walls, broken only by bridges -------
   {
     const gates = city.river.bridges
       .map((b) => ({ a: b.x - b.w / 2 - 2, b: b.x + b.w / 2 + 2 }))
@@ -1972,8 +1972,8 @@ export function generateCity(seed = 20260730) {
       }
       if (cursor < W) pieces.push([cursor, W]);
       for (let [a, b] of pieces) {
-        // Alla foce l'argine non c'è: il Han si apre nel mare. Senza questo taglio
-        // il muretto continua sull'acqua e una barca che risale la costa ci sbatte.
+        // At the mouth there's no embankment: the Han opens into the sea. Without this cut
+        // the low wall continues onto the water and a boat going up the coast hits it.
         a = Math.max(a, city.quayX);
         if (b - a < 8) continue;
         city.buildings.push({
@@ -1986,7 +1986,7 @@ export function generateCity(seed = 20260730) {
     }
   }
 
-  // --- Cintura invalicabile ai margini della mappa ---------------------------
+  // --- Impassable belt at the map's margins ---------------------------------
   const belt = 90;
   const edges = [
     { x: -belt, y: -belt, w: W + belt * 2, h: belt + M * 0.4 },
@@ -2002,16 +2002,16 @@ export function generateCity(seed = 20260730) {
     });
   }
 
-  // --- Quota dei volumi ------------------------------------------------------
-  // Calcolata una volta sola: `buildingShadow` la mette in cache assieme ad h3d,
-  // se la ricalcolassimo a runtime ombra e volume divergerebbero. I muri lunghi
-  // (argini, cintura, parapetti) restano a zero: il loro centro non significa nulla.
+  // --- Volume elevation ------------------------------------------------------
+  // Computed only once: `buildingShadow` caches it together with h3d,
+  // if we recomputed it at runtime shadow and volume would diverge. Long walls
+  // (embankments, belt, parapets) stay at zero: their centre means nothing.
   for (const b of city.buildings) {
     if (b.flat) continue;
     b.elev = city.elevationAt(b.x + b.w / 2, b.y + b.h / 2);
   }
 
-  // --- Indici spaziali -------------------------------------------------------
+  // --- Spatial indices -------------------------------------------------------
   city.buildingGrid = new SpatialGrid(W, H, 300);
   for (const b of city.buildings) city.buildingGrid.insertRect(b);
 
@@ -2024,17 +2024,17 @@ export function generateCity(seed = 20260730) {
     if (!p.solid) continue;
     city.solidGrid.insertRect({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2, prop: p, solid: true });
   }
-  // Solidi `vehicleOnly`: fermano i veicoli, non i pedoni né i proiettili. Chi
-  // interroga la griglia a piedi deve saltarli (player.js, pedestrians.js).
+  // `vehicleOnly` solids: they stop vehicles, not pedestrians or bullets. Whoever
+  // queries the grid on foot must skip them (player.js, pedestrians.js).
   for (const s of city.stairs) city.solidGrid.insertRect(s);
 
   city.blockGrid = new SpatialGrid(W, H, 400);
   for (const b of city.blocks) city.blockGrid.insertRect(b);
 
-  // --- Grafo stradale --------------------------------------------------------
+  // --- Road graph ------------------------------------------------------------
   city.graph = buildRoadGraph(city);
 
-  // --- API di interrogazione -------------------------------------------------
+  // --- Query API --------------------------------------------------------------
   city.districtAt = (x, y) => districtAtNorm(x / W, y / H);
 
   const onSegment = (l, p) => {
@@ -2055,10 +2055,10 @@ export function generateCity(seed = 20260730) {
   if (!city.coastAt) city.coastAt = () => -1e9;
 
   /**
-   * Acqua navigabile: il Han e il mare a ovest. Ponti e moli sono le due sole
-   * eccezioni — sopra ci si cammina e ci si guida. Ci passano il rilevamento di
-   * annegamento, la fisica delle imbarcazioni e il disegno del terreno, quindi
-   * deve restare senza allocazioni.
+   * Navigable water: the Han and the sea to the west. Bridges and piers are the only two
+   * exceptions — you walk and drive on them. Drowning detection,
+   * boat physics and terrain drawing go through it, so it
+   * must stay allocation-free.
    */
   city.isWater = (x, y) => {
     const inRiver = y > ry0 && y < ry1;
@@ -2073,7 +2073,7 @@ export function generateCity(seed = 20260730) {
     return true;
   };
 
-  // Punto di partenza: davanti alla safehouse a Hongdae, su un incrocio.
+  // Starting point: in front of the safehouse in Hongdae, on a junction.
   const hong = DISTRICTS.find((d) => d.id === 'hongdae');
   let spawnNode = city.graph.usableNodes[0];
   let bestD = Infinity;

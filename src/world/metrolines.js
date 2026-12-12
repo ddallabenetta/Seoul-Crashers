@@ -1,5 +1,5 @@
-// Colori e sigle delle linee, come sui cartelli veri: il pallino sul palo davanti
-// all'accesso è l'unica cosa che si legge da lontano, e a Seoul il colore è la linea.
+// Line colours and codes, as on the real signs: the dot on the post in front of
+// the entrance is the only thing readable from afar, and in Seoul the colour is the line.
 const SEOUL = {
   1: '#0052a4', 2: '#00a84d', 3: '#ef7c1c', 4: '#00a5de', 5: '#996cac', 6: '#cd7c2f',
   7: '#747f00', 8: '#e6186c', 9: '#bdb092', AREX: '#0090d2', 'Gyeongui-Jungang': '#77c4a3',
@@ -11,7 +11,7 @@ const LABEL = {
   'Suin-Bundang': '수인', SRT: 'SRT', Donghae: '동해', Gimhae: '김해',
 };
 
-/** Colore e sigla della prima linea di una fermata. Jeju non ha metro: le sue linee sono autobus. */
+/** Colour and code of a stop's first line. Jeju has no metro: its lines are buses. */
 export function metroLine(region, line) {
   const id = String(line || '');
   if (region === 'jeju') return { color: '#3d9a4f', label: '버스' };

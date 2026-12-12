@@ -1,212 +1,209 @@
-# La scelta, i finali, l'epilogo
+# The choice, the endings, the epilogue
 
-> Indice: [`README.md`](README.md). Viene da: [`05-atto-3.md`](05-atto-3.md), fine di M12.
-> **Spoiler totali.**
-
----
-
-## La scelta
-
-Ventesimo piano, notte, temporale. Sul tavolo tre cose, e il pannello le nomina una per una
-prima di chiedere qualsiasi cosa — perché la scelta è fra queste, e chi non sa cosa sta
-guardando non sta scegliendo:
-
-> Narratore: `Il registro del quartiere, rimesso insieme: i nove oggetti di Jo e i nove di`
-> `Nam, in fila. Trent'anni di chi deve cosa a chi.`
-> `Il fascicolo di Yoon Ha-eun: diciassette anni di indagini.`
-> `Il calendario delle firme di Jeju: dodici anni di una mano tenuta al caldo.`
-
-Per accendere c'è solo quello che c'è sul tavolo: **l'accendino è uno dei nove oggetti del
-registro**, quello che Jo Ok-bun pesava in mano al primo pannello di M2. Chi è tornato da lei
-dopo M6 ha in tasca **quello inciso** ([`07-radio-kkachi.md`](07-radio-kkachi.md), «le visite
-che cambiano») e brucia il registro con l'accendino che Dong-hyeok ha impegnato il giorno che
-si è preso il bambino. Meccanicamente non cambia niente; è l'unica cosa che cambia
-nell'immagine.
-
-Il gioco si ferma e mette tre righe. **Nessuna è marcata come quella giusta**, nessuna ha un
-punteggio, e il pannello non dice cosa comporta nessuna delle tre.
-
-> **태워** — Bruciare.
-> **틀어** — Trasmettere.
-> **지워** — Cancellare una riga sola. *(compare solo alle condizioni sotto)*
-
-Chi non sceglie entro un minuto reale: Ryu rimette gli occhiali, dice «Come pensavo», e il
-gioco prende **태워** — perché non scegliere è la stessa cosa che dimenticare, ed è il tema.
+> Index: [`README.md`](README.md). Comes from: [`05-atto-3.md`](05-atto-3.md), end of M12.
+> **Full spoilers.**
 
 ---
 
-## Finale A · 태워 — «Il fuoco» (finale predefinito)
+## The choice
 
-Jae-min brucia il registro. Tutti i debiti di trent'anni finiscono in un cestino di metallo al
-ventesimo piano, davanti a un uomo che gli sta spiegando che è esattamente quello che voleva.
+Twentieth floor, night, thunderstorm. Three things on the desk, and the panel names them one by
+one before asking anything — because the choice is between these, and whoever doesn't know what
+they are looking at isn't choosing:
 
-**Sei pannelli.**
+> Narrator: `The neighbourhood ledger, put back together: Jo's nine objects and Nam's nine,`
+> `in a row. Thirty years of who owes what to whom.`
+> `Yoon Ha-eun's file: seventeen years of investigations.`
+> `The Jeju calendar of signatures: twelve years of a hand kept warm.`
 
-1. Le carte che prendono fuoco nel cestino. La luce arancione sul vetro, e fuori il temporale.
-2. Ryu che guarda il fuoco **e non lo spegne**. È la sua tesi, messa in atto da un altro.
-   > Ryu: «Ecco. Non ha fatto altro che il mio lavoro, con più stile.»
-3. Hongdae all'alba: le gru sono ferme.
-   > Narratore: `Per demolire bisogna sapere di chi è. Nessuno lo sa più: ci vorranno anni di`
-   > `cause. Il quartiere ha comprato altro tempo. Di nuovo.`
-4. Jo Ok-bun sulla sua sedia in mezzo alla strada, che chiede a Jae-min cosa c'è scritto sul
-   cartello nuovo. Lui le dice: `sospensione dei lavori`. Lei annuisce.
-   > Jo: «E i miei scaffali?»
-   > Jae-min: «Non ci sono più.»
-   > Jo: «Allora non c'è più niente da ricordare.» *(pausa)* «Va bene. Adesso non deve più
-   > pagare nessuno.»
-5. Chun-sik che apre il 당구장 come tutti i martedì. Il tavolo con tre tazze. **Ne riempie
-   due.**
-6. Jae-min in piedi in mezzo a Hongdae, con la gente che passa. Ha ancora il bomber. Sulla
-   schiena, la banda rossa. Nessuno sa più di chi sia.
+To light anything there's only what's on the desk: **the lighter is one of the nine objects in
+the ledger**, the one Jo Ok-bun was weighing in her hand in the first panel of M2. Whoever went
+back to her after M6 has **the engraved one** in their pocket
+([`07-radio-kkachi.md`](07-radio-kkachi.md), “the visits that change”) and burns the ledger with
+the lighter Dong-hyeok pawned the day he took the child. Mechanically nothing changes; it's the
+only thing that changes in the picture.
 
-> Narratore: `Nel quartiere non deve più niente nessuno. E nessuno si ricorda perché.`
+The game stops and shows three lines. **None is marked as the right one**, none has a score, and
+the panel doesn't say what any of the three leads to.
 
----
+> **태워** — Burn.
+> **틀어** — Broadcast.
+> **지워** — Erase a single line. *(appears only under the conditions below)*
 
-## Finale B · 틀어 — «La trasmissione»
-
-Jae-min porta tutto al 피시방 e lo dà a Mi-rae, che lo manda in onda **sulla frequenza di
-Kkachi**: 91.45, per undici ore, a ciclo continuo, con la voce che il quartiere conosce.
-
-**Sette pannelli.**
-
-1. Il 피시방, i nove dischi, il ventilatore da tavolo, Mi-rae che collega un cavo.
-   > Mi-rae: «Undici ore per leggerlo tutto. Poi ricomincia da capo.»
-   > Jae-min: «E quando lo spegniamo?»
-   > Mi-rae: «Quando lo ha sentito qualcuno che conta. Cioè mai. Cioè lo lasciamo acceso.»
-2. Il quadrante di una radio in un taxi. Poi in un 편의점. Poi in un'officina. Poi in cento
-   posti insieme: **tutta la città sulla stessa frequenza**, che è l'unica volta in cui succede.
-3. La voce di Dong-hyeok che legge i nomi: chi deve, quanto, e a chi. Uno per uno, per undici
-   ore. Fra i nomi c'è anche il suo.
-4. Le conseguenze, in un pannello solo diviso in sei riquadri: Ryu portato via da una macchina
-   della procura (e che si toglie gli occhiali mentre sale, cioè: sta dicendo la verità a
-   qualcuno che non sentiremo); Pyo Man-deok arrestato; Nam Ji-uk che parte per il Giappone;
-   **Chun-sik arrestato**; il 백호파 sciolto; la perizia di Hongdae annullata.
-5. Ha-eun in aula, che testimonia contro il proprio comando, con davanti i diciassette
-   faldoni. Non guadagna niente. È la sola persona del gioco che finisce dove voleva.
-6. Jae-min in una stanza di commissariato che firma una dichiarazione. Il gioco mostra la
-   firma di sfuggita: `서재민`. **Non si capisce quale dei due l'abbia scritta**, ed è voluto.
-7. Hongdae un anno dopo: le insegne ci sono ancora, mezze strade sono chiuse, il mercato è
-   riaperto, il 전당포 no.
-
-> Narratore: `Adesso si sa tutto. Costava trentun arresti e non si poteva pagare in nessun
-> altro modo.`
+Whoever doesn't choose within one real minute: Ryu puts his glasses back on, says “As I thought”,
+and the game takes **태워** — because not choosing is the same as forgetting, and that's the theme.
 
 ---
 
-## Finale C · 지워 — «Una riga sola» *(nascosto)*
+## Ending A · 태워 — “The fire” (default ending)
 
-**Condizioni** — compare solo se il giocatore ha fatto tutte e tre queste cose, e nessuna è
-segnalata dal gioco:
+Jae-min burns the ledger. All the debts of thirty years end up in a metal bin on the twentieth
+floor, in front of a man who is explaining to him that this is exactly what he wanted.
 
-1. ha ascoltato almeno **venti delle ventiquattro chiamate radio facoltative**
+**Six panels.**
+
+1. The papers catching fire in the bin. The orange light on the glass, and the thunderstorm outside.
+2. Ryu watching the fire **and not putting it out**. It's his thesis, carried out by someone else.
+   > Ryu: “There. You've only done my job, with more style.”
+3. Hongdae at dawn: the cranes are standing still.
+   > Narrator: `To demolish you have to know who owns it. Nobody knows any more: it will take years`
+   > `of lawsuits. The neighbourhood has bought more time. Again.`
+4. Jo Ok-bun on her chair in the middle of the street, asking Jae-min what the new sign says. He
+   tells her: `works suspended`. She nods.
+   > Jo: “And my shelves?”
+   > Jae-min: “They're gone.”
+   > Jo: “Then there's nothing left to remember.” *(pause)* “All right. Now nobody has to pay
+   > any more.”
+5. Chun-sik opening the 당구장 like every Tuesday. The table with three cups. **He fills two.**
+6. Jae-min standing in the middle of Hongdae, with people walking past. He still has the bomber
+   jacket. On the back, the red stripe. Nobody knows whose it is any more.
+
+> Narrator: `In the neighbourhood nobody owes anything any more. And nobody remembers why.`
+
+---
+
+## Ending B · 틀어 — “The broadcast”
+
+Jae-min takes everything to the 피시방 and gives it to Mi-rae, who puts it on air **on Kkachi's
+frequency**: 91.45, for eleven hours, on a continuous loop, in the voice the neighbourhood knows.
+
+**Seven panels.**
+
+1. The 피시방, the nine disks, the desk fan, Mi-rae plugging in a cable.
+   > Mi-rae: “Eleven hours to read all of it. Then it starts again from the top.”
+   > Jae-min: “And when do we switch it off?”
+   > Mi-rae: “When someone who matters has heard it. So never. So we leave it on.”
+2. The dial of a radio in a taxi. Then in a 편의점. Then in a garage. Then in a hundred places at
+   once: **the whole city on the same frequency**, which is the only time it ever happens.
+3. Dong-hyeok's voice reading the names: who owes, how much, and to whom. One by one, for eleven
+   hours. His own name is among them.
+4. The consequences, in a single panel split into six frames: Ryu taken away in a prosecutor's
+   car (and taking his glasses off as he gets in — that is, he's telling the truth to someone we
+   won't hear); Pyo Man-deok arrested; Nam Ji-uk leaving for Japan; **Chun-sik arrested**; the
+   백호파 disbanded; the Hongdae appraisal annulled.
+5. Ha-eun in court, testifying against her own command, with the seventeen binders in front of
+   her. She gains nothing. She's the only person in the game who ends up where she wanted.
+6. Jae-min in a police station room signing a statement. The game shows the signature in
+   passing: `서재민`. **You can't tell which of the two wrote it**, and that's deliberate.
+7. Hongdae a year later: the signs are still there, half the streets are closed, the market has
+   reopened, the 전당포 hasn't.
+
+> Narrator: `Now everything is known. It cost thirty-one arrests and couldn't be paid for any
+> other way.`
+
+---
+
+## Ending C · 지워 — “A single line” *(hidden)*
+
+**Conditions** — it appears only if the player has done all three of these things, and none of
+them is flagged by the game:
+
+1. listened to at least **twenty of the twenty-four optional radio calls**
    ([`07-radio-kkachi.md`](07-radio-kkachi.md));
-2. è tornato dal 전당포 di Jo Ok-bun **dopo M6** e le ha fatto «la domanda giusta»: chiederle
-   di 구만기 dicendole che quel nome è inciso sul suo orologio. È la sola domanda del gioco
-   che il giocatore deve comporre da solo, ed è composta di due cose che ha già in mano;
-3. **non ha ucciso Dulchae** in nessuna delle tre occasioni in cui il gioco lo rende possibile
-   (M8, l'assedio di M12, e l'incontro facoltativo di Busan).
+2. gone back to Jo Ok-bun's 전당포 **after M6** and asked her “the right question”: asking her
+   about 구만기 and telling her that name is engraved on his watch. It's the only question in the
+   game the player has to compose by himself, and it's made of two things he already has in hand;
+3. **not killed Dulchae** in any of the three chances the game makes it possible (M8, the M12
+   siege, and the optional encounter in Busan).
 
-**Cosa fa** — Jae-min non brucia e non trasmette. Prende dal registro **una pagina sola**,
-quella del 1992 con la riga `구만기 · 유아 1 · 백호 인수`, e la strappa. Poi va al comune,
-mette in mano a un impiegato la cartellina di Jeju e chiede la cancellazione di un nome dal
-registro di famiglia: il proprio. Il nome `서재민` resta a uno solo dei due, e non a lui.
+**What it does** — Jae-min doesn't burn and doesn't broadcast. From the ledger he takes **a single
+page**, the 1992 one with the line `구만기 · 유아 1 · 백호 인수`, and tears it out. Then he goes to the
+district office, puts the Jeju folder in a clerk's hands and asks for one name to be removed from
+the family register: his own. The name `서재민` stays with only one of the two, and not with him.
 
-**Cinque pannelli.**
+**Five panels.**
 
-1. Uno sportello comunale. Un numerino di carta: `A-112`. Trentacinque minuti di attesa in un
-   pannello fermo.
-2. La ricevuta.
-3. Dulchae seduto su un muretto davanti al 피시방, con in mano un documento in cui adesso c'è
-   un uomo solo.
-   > Dulchae: «Perché?»
-   > Jae-min: «Perché tu quel nome lo hai portato dodici anni e io zero. È tuo. Io ho l'altra
-   > cosa.»
-   > Dulchae: «Quale?»
-   > Jae-min: «Mi ricordo la cucina.»
-   > *(nota)* Dulchae in quella cucina non c'era.
-4. I due seduti sullo stesso muretto, che non parlano. **Nessuno dei due ha le mani in tasca.**
-5. Il registro, intero, riportato a Jo Ok-bun in una cassetta della frutta. Lei ci mette le
-   mani dentro e comincia a rimetterlo in ordine per peso.
+1. A council counter. A paper queue ticket: `A-112`. Thirty-five minutes of waiting in a still
+   panel.
+2. The receipt.
+3. Dulchae sitting on a low wall in front of the 피시방, holding a document in which there is now
+   only one man.
+   > Dulchae: “Why?”
+   > Jae-min: “Because you've carried that name for twelve years and I've carried it for none.
+   > It's yours. I've got the other thing.”
+   > Dulchae: “What?”
+   > Jae-min: “I remember the kitchen.”
+   > *(note)* Dulchae wasn't in that kitchen.
+4. The two of them sitting on the same wall, not talking. **Neither has his hands in his pockets.**
+5. The ledger, whole, brought back to Jo Ok-bun in a fruit crate. She puts her hands into it and
+   starts putting it back in order by weight.
 
-> Narratore: `Un uomo senza nome, in un quartiere che ha ancora tutti i suoi conti aperti.`
+> Narrator: `A man with no name, in a neighbourhood that still has all its accounts open.`
 
-*(È il finale più duro da ottenere e il meno spettacolare da guardare, ed è giusto così: il
-gioco premia chi ha ascoltato, con qualcosa che non si può raccontare a nessuno.)*
-
----
-
-## I titoli di coda
-
-I titoli scorrono **sopra la città viva**, cioè esattamente la scena che il menu iniziale già
-fa girare dietro il titolo (§5.18: traffico, pedoni, luci). Non un video, non uno sfondo:
-Seoul che continua senza il giocatore. La camera va in giro da sola per i sette distretti e
-poi scende lungo la Gyeongbu.
-
-In sottofondo, **una sola volta e piano**, la canzone leggera degli anni Novanta che si sente
-per tre secondi nella cutscene iniziale, pannello 26.
-
-Ogni tanto, fra i nomi, una riga di stato che dipende dalla partita:
-
-> `Bande ancora in piedi: 2 su 4.`
-> `Persone morte in questa storia: 61.`
-> `Volte in cui Seo Jae-min si è svegliato in ospedale: 17.`
-> `Chiamate a cui non ha risposto: 4.`
+*(It's the hardest ending to get and the least spectacular to watch, and that's right: the game
+rewards whoever listened, with something that can't be told to anyone.)*
 
 ---
 
-## Dopo i titoli — «2세대» (Seconda generazione)
+## The end credits
 
-**Quattro pannelli. Tre in tutti i finali, il quarto cambia.**
+The credits roll **over the living city**, which is exactly the scene the main menu already runs
+behind the title (§5.18: traffic, pedestrians, lights). Not a video, not a backdrop: Seoul
+carrying on without the player. The camera wanders on its own through the seven districts and
+then heads down the Gyeongbu.
 
-**1 ·** Il 피시방, di notte, vuoto. L'armadio con i nove dischi. Il ventilatore che gira.
-**2 ·** Un monitor con la forma d'onda che si muove. Nessuno nella stanza.
-**3 ·** Il quadrante di una radio in una macchina qualunque, guidata da qualcuno che non
-vediamo, che scorre le stazioni e si ferma da sola fra 91.4 e 91.5.
+In the background, **once and quietly**, the light nineties song heard for three seconds in the
+opening cutscene, panel 26.
 
-> *(nota)* Nello specchietto si vede una spalla sola, e sulla spalla la banda rossa.
+Every so often, among the names, a status line that depends on the playthrough:
 
-*(È il bomber, e chi lo porta non ha ancora un nome — non lo avrà. Il giubbotto è passato dal
-padre a Jae-min nella cutscene iniziale, in M8 si è scoperto che ce n'erano due, in M12 Dulchae
-ha lasciato il suo piegato su una transenna, e adesso lo porta qualcuno che nel gioco non è mai
-comparso. È l'oggetto-tema ([`00-soggetto.md`](00-soggetto.md), §3), e questo pannello è il
-posto in cui il titolo della scena — «seconda generazione» — smette di essere un modo di dire.
-La spalla si vede per un secondo e non la commenta nessuno.)*
-
-**4 · La voce che risponde**, e cambia col finale:
-
-- **Dopo A (태워):** è la voce di **Jo Ok-bun**. Ha quarantun anni di roba in testa e adesso
-  qualcuno la sta registrando.
-  > Jo: «Passo pesante a destra. Scarpa nuova. So chi sei.»
-- **Dopo B (틀어):** è la voce di **Mi-rae**, giovane, che ha smesso di far parlare l'archivio
-  e ci parla lei.
-  > Mi-rae: «Sei più vecchio della foto.»
-- **Dopo C (지워):** è **la voce di Jae-min**. Non registrata: *rimontata*. Dice una frase che
-  il giocatore gli ha già sentito dire, con la sua stessa cadenza, e la dice **a una domanda
-  che non ha mai sentito**.
-  > «Non ho detto niente di sbagliato, quindi non è quella la domanda.»
+> `Gangs still standing: 2 of 4.`
+> `People who died in this story: 61.`
+> `Times Seo Jae-min woke up in hospital: 17.`
+> `Calls he didn't answer: 4.`
 
 ---
 
-## L'ultimo pannello del gioco
+## After the credits — “2세대” (Second generation)
 
-**Nero.** Nessuna immagine. Solo audio: fruscio di banda, e una voce che conta in coreano,
-lenta.
+**Four panels. Three in every ending, the fourth changes.**
+
+**1 ·** The 피시방, at night, empty. The cabinet with the nine disks. The fan turning.
+**2 ·** A monitor with the waveform moving. Nobody in the room.
+**3 ·** The dial of a radio in some car, driven by someone we don't see, scrolling through the
+stations and stopping by itself between 91.4 and 91.5.
+
+> *(note)* In the mirror you see a single shoulder, and on the shoulder the red stripe.
+
+*(It's the bomber jacket, and whoever is wearing it doesn't have a name yet — and never will. The
+jacket went from the father to Jae-min in the opening cutscene, in M8 it turned out there were
+two, in M12 Dulchae left his folded on a barrier, and now it's worn by someone who has never
+appeared in the game. It's the theme object ([`00-soggetto.md`](00-soggetto.md), §3), and this
+panel is where the scene's title — “second generation” — stops being a figure of speech. The
+shoulder is seen for one second and nobody comments on it.)*
+
+**4 · The voice that answers**, which changes with the ending:
+
+- **After A (태워):** it's **Jo Ok-bun**'s voice. She has forty-one years of stuff in her head and
+  now someone is recording it.
+  > Jo: “Heavy step on the right. New shoe. I know who you are.”
+- **After B (틀어):** it's **Mi-rae**'s voice, young, who has stopped making the archive talk and
+  talks into it herself.
+  > Mi-rae: “You're older than in the photo.”
+- **After C (지워):** it's **Jae-min's voice**. Not recorded: *re-edited*. It says a line the player
+  has already heard him say, with his own cadence, and says it **in answer to a question it has
+  never heard**.
+  > “I didn't say anything wrong, so that's not the question.”
+
+---
+
+## The last panel of the game
+
+**Black.** No image. Audio only: band static, and a voice counting in Korean, slowly.
 
 `공. 하나. 하나. 넷. 아홉.`
 
-È il pannello 1 della cutscene iniziale, identico, con **due cose cambiate**: la voce non è
-più quella di una donna sconosciuta, e alla terza ripetizione, sotto, **il cane non abbaia**.
+It's panel 1 of the opening cutscene, identical, with **two things changed**: the voice is no
+longer that of an unknown woman, and on the third repetition, underneath, **the dog doesn't bark**.
 
 ---
 
-## Poggia su / Chiederebbe
+## Relies on / Would need
 
-**Poggia su** — attract mode del menu con la città viva (§5.18) · statistiche di partita già
-raccolte dall'HUD e dal salvataggio (§5.15) · musica e stacchi (§5.19) · ospedale e conteggio
-dei risvegli (§5.16).
+**Relies on** — the menu's attract mode with the living city (§5.18) · playthrough statistics
+already collected by the HUD and the save (§5.15) · music and stings (§5.19) · hospital and the
+count of awakenings (§5.16).
 
-**Chiederebbe** — un pannello con opzioni (la scelta finale è l'unico momento del gioco in cui
-si sceglie con un tasto invece che con una pistola) · un flag di finale nel salvataggio, per
-la scena dopo i titoli · tre condizioni nascoste da tracciare per il finale C · la camera dei
-titoli che gira da sola per la mappa.
+**Would need** — a panel with options (the final choice is the only moment in the game where you
+choose with a key instead of a gun) · an ending flag in the save, for the post-credits scene ·
+three hidden conditions to track for ending C · the credits camera wandering the map on its own.

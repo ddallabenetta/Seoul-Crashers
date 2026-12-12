@@ -1,4 +1,4 @@
-// Jae-min Seo: a piedi o al volante. Un solo stato commuta tutto il controllo.
+// Jae-min Seo: on foot or at the wheel. A single state switches all the controls.
 import { circleRectPush, clamp, approachAngle, damp, dist } from '../core/math.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { vehicleDoorPoint, updateVehicle, collisionCircles, airborne } from './vehicle.js';
@@ -9,41 +9,41 @@ const WALK = 74;
 const SPRINT = 126;
 const RADIUS = 9;
 const ENTER_RANGE = 78;
-// Investimento: sotto questa velocità di avvicinamento la lamiera spinge e basta
-// (è il paraurti che ti sposta al semaforo), sopra fa male. 70 px/s sono 21 km/h,
-// e il danno cresce fino a stendere: a 120 km/h (400 px/s) sono 99 punti.
+// Being run over: below this approach speed the bodywork just pushes
+// (it's the bumper shoving you at the traffic light), above it, it hurts. 70 px/s is 21 km/h,
+// and the damage grows until it knocks you down: at 120 km/h (400 px/s) it's 99 points.
 const RUNOVER_SPEED = 70;
 const RUNOVER_DMG = 0.3;
-// Un urto ogni mezzo secondo: senza, un'auto che ti trascina contro un muro
-// applicherebbe il danno sessanta volte al secondo.
+// One hit every half second: without it, a car dragging you against a wall
+// would apply the damage sixty times a second.
 const RUNOVER_GAP = 0.5;
-// Tempo a terra prima di risvegliarsi all'ospedale.
+// Time on the ground before waking up in hospital.
 const DEATH_TIME = 2.8;
-// Un tasto per fila della barra armi: ripremendolo si scorre la fila.
+// One key per row of the weapon bar: pressing it again scrolls the row.
 const WEAPON_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
-// Quanto la camera si sposta verso il mirino col fucile di precisione, e il tetto
-// oltre il quale non va: senza tetto il punto fisso fra camera e cursore scappa via.
+// How far the camera moves towards the reticle with the sniper rifle, and the cap
+// beyond which it doesn't go: without a cap the fixed point between camera and cursor runs away.
 const SCOPE_LEAD = 0.5;
 const SCOPE_MAX = 300;
-// Calore delle canne, e vale solo per le armi con `spinUp` (oggi la sola minigun):
-// una SMG che si inceppa non la vuole nessuno. `HEAT_TIME` è la raffica continua
-// che si può tenere prima dell'inceppamento — 4,5 s, cioè un centinaio di colpi
-// sui 600 del nastro: le raffiche lunghe restano possibili, svuotare il nastro
-// tutto di fila no. `HEAT_OK` è la soglia sotto cui riparte, `HEAT_GRACE` il
-// respiro prima che cominci a raffreddare (senza, raffredda mentre spara).
+// Barrel heat, and it applies only to weapons with `spinUp` (today only the minigun):
+// nobody wants an SMG that jams. `HEAT_TIME` is the continuous burst
+// you can hold before it jams — 4.5 s, that is about a hundred rounds
+// out of the belt's 600: long bursts stay possible, emptying the whole belt
+// in one go doesn't. `HEAT_OK` is the threshold below which it starts again, `HEAT_GRACE` the
+// breather before it starts cooling (without it, it cools while firing).
 const HEAT_TIME = 4.5;
 const HEAT_COOL = 0.16;
 const HEAT_OK = 0.35;
 const HEAT_GRACE = 0.35;
-// Quanto scivola il passo sull'asfalto bagnato: con `wet` a 1 il tempo di
-// dimezzamento della velocità passa da 0.055 a 0.088 s, cioè 2,4 px di spazio
-// d'arresto in più (3,8 → 6,2) e 0,11 s in più per fermarsi. Volutamente poco: il
-// combattimento a piedi è mira col mouse più passo laterale, e un protagonista
-// che pattina lo cancella. A 0.8 lo spazio d'arresto raddoppiava e si sentiva.
+// How much the step slides on wet asphalt: with `wet` at 1 the speed's
+// half-life goes from 0.055 to 0.088 s, that is 2.4 px more stopping
+// distance (3.8 → 6.2) and 0.11 s more to stop. Deliberately little:
+// combat on foot is mouse aim plus side-stepping, and a protagonist
+// who skates cancels it. At 0.8 the stopping distance doubled and you could feel it.
 const WET_SLIDE = 0.6;
-// Quanto dura, dopo una mazzata, l'essere «uno che sta menando» invece di «uno
-// che ha una mazza». Poco più di una cadenza (0,52 s per la mazza): chi continua
-// a colpire resta in resistenza, chi si ferma torna ammanettabile in un secondo.
+// How long, after a blow, you remain “someone who is beating people” instead of “someone
+// who has a bat”. Just over one swing interval (0.52 s for the bat): whoever keeps
+// hitting stays resisting, whoever stops becomes cuffable again within a second.
 const SWING_RESIST = 1.4;
 
 export class Player {
@@ -55,11 +55,11 @@ export class Player {
   }
 
   /**
-   * Lo stato con cui comincia una partita. Sta in un metodo e non nel costruttore
-   * perché «Nuova partita» e «Esci al titolo» (§5.21) devono rimettere Jae-min
-   * com'era al boot **senza ricostruirlo**: scena, HUD, polizia e salvataggio
-   * tengono tutti un riferimento a *questo* giocatore, e sostituirlo lascerebbe
-   * in giro un protagonista fantasma che nessuno disegna più.
+   * The state a game starts with. It's in a method and not in the constructor
+   * because “New game” and “Quit to title” (§5.21) must put Jae-min back
+   * as he was at boot **without rebuilding him**: scene, HUD, police and saving
+   * all hold a reference to *this* player, and replacing him would leave
+   * a ghost protagonist around that nobody draws any more.
    */
   reset(x, y) {
     this.x = x;
@@ -74,13 +74,13 @@ export class Player {
     this.enterCooldown = 0;
     this.stamina = 1;
     this.district = null;
-    // Contanti e guardaroba (fase 3): si spendono nei negozi, si rifanno svuotando
-    // le casse. L'abito cambia solo il colore del bomber (vedi `HERO_OUTFITS`).
+    // Cash and wardrobe (phase 3): spent in shops, replenished by emptying
+    // tills. The outfit changes only the colour of the bomber jacket (see `HERO_OUTFITS`).
     this.money = 60000;
     this.outfit = 0;
 
-    // Arsenale. Si parte con i pugni e una pistola: il resto si raccoglie in giro,
-    // e alla morte resta solo quello che non si può perdere.
+    // Arsenal. You start with fists and a pistol: the rest is picked up around,
+    // and on death only what can't be lost remains.
     this.owned = new Set(['fists', 'pistol']);
     this.ammo = { pistol: 60, smg: 0 };
     this.weapon = 'pistol';
@@ -92,15 +92,15 @@ export class Player {
     this.dying = false;
     this.deathT = 0;
     this.carHitT = 0;
-    // Da quanto si sta menando con un ferro in mano: lo legge `police.updateArrest`.
+    // How long you've been beating people with a weapon in hand: `police.updateArrest` reads it.
     this.swingT = 0;
-    // Tappa C: rotazione delle canne della minigun, mirino del fucile di precisione,
-    // e il lampo della barra armi quando si cambia arma.
+    // Stage C: the minigun's barrel spin, the sniper rifle's scope,
+    // and the weapon bar flash when you change weapon.
     this.spin = 0;
     this.scoping = false;
     this.weaponT = 0;
-    // Calore delle canne (0..1) e inceppamento: li legge l'HUD, li scrive solo
-    // `attack` e il raffreddamento qui sotto.
+    // Barrel heat (0..1) and jamming: the HUD reads them, only
+    // `attack` and the cooling below write them.
     this.heat = 0;
     this.overheated = false;
     this.heatCd = 0;
@@ -110,7 +110,7 @@ export class Player {
     return WEAPONS[this.weapon];
   }
 
-  /** Colpi rimasti per l'arma corrente; Infinity per pugni e mazza. */
+  /** Rounds left for the current weapon; Infinity for fists and bat. */
   get shots() {
     const s = this.spec;
     return s.infinite ? Infinity : (this.ammo[s.id] || 0);
@@ -128,7 +128,7 @@ export class Player {
     this.swingT = Math.max(0, this.swingT - dt);
     this.updateHeat(dt, game);
 
-    // Il puntatore vale sempre: da fermo, in corsa e al volante.
+    // The pointer always applies: standing, running and at the wheel.
     const m = game.camera.screenToWorld(game.input.mouse.x, game.input.mouse.y);
     this.aimX = m.x;
     this.aimY = m.y;
@@ -145,8 +145,8 @@ export class Player {
     if (this.onFoot) this.updateOnFoot(dt, game);
     else this.updateDriving(dt, game);
 
-    // Dentro un negozio le coordinate sono quelle della pianta, non della città:
-    // chiedere il distretto qui darebbe un cartello a ogni passo.
+    // Inside a shop the coordinates are the floor plan's, not the city's:
+    // asking for the district here would give a sign at every step.
     if (game.indoors) return;
     const d = game.city.districtAt(this.x, this.y);
     if (d !== this.district) {
@@ -157,11 +157,11 @@ export class Player {
   }
 
   /**
-   * Le canne si raffreddano da ferme, non mentre sparano: senza il respiro di
-   * `HEAT_GRACE` il calore che sale e quello che scende si annullerebbero e il
-   * nastro finirebbe prima dell'inceppamento. Sopra 1 la canna si pianta e non
-   * riparte finché non è scesa sotto `HEAT_OK` — e nel frattempo le canne
-   * rallentano, così il mirino dice che l'arma non è pronta invece di mentire.
+   * The barrels cool when idle, not while firing: without the breather of
+   * `HEAT_GRACE` the heat rising and falling would cancel out and the
+   * belt would run out before jamming. Above 1 the barrel seizes and doesn't
+   * start again until it has dropped below `HEAT_OK` — and meanwhile the barrels
+   * slow down, so the reticle says the weapon isn't ready instead of lying.
    */
   updateHeat(dt, game) {
     this.heatCd = Math.max(0, this.heatCd - dt);
@@ -170,7 +170,7 @@ export class Player {
     }
     if (!this.overheated && this.heat >= 1) {
       this.overheated = true;
-      game.hud.toast('Canne surriscaldate — lascia raffreddare', 1.8);
+      game.hud.toast('Barrels overheated — let them cool down', 1.8);
       game.fx.addSmoke(this.x, this.y, 7, 1.2);
       game.audio?.dryFire(this.x, this.y);
     } else if (this.overheated) {
@@ -180,9 +180,9 @@ export class Player {
   }
 
   /**
-   * Barra armi: tasti 1-6 (una fila per tasto, ripremendo si scorre la fila) e
-   * rotella su tutto l'arsenale posseduto. Con undici armi i tasti singoli non
-   * bastano più, e la sola rotella vorrebbe dieci scatti per cambiare idea.
+   * Weapon bar: keys 1-6 (one row per key, pressing again scrolls the row) and
+   * wheel over the whole arsenal owned. With eleven weapons single keys are
+   * no longer enough, and the wheel alone would take ten clicks to change your mind.
    */
   selectWeapon(game) {
     const input = game.input;
@@ -190,14 +190,14 @@ export class Player {
       if (!input.wasPressed(WEAPON_KEYS[i])) continue;
       const row = WEAPON_SLOTS[i].filter((id) => this.owned.has(id));
       if (!row.length) {
-        game.hud.toast(`${WEAPONS[WEAPON_SLOTS[i][0]].label}: non ce l'hai`, 1.3);
+        game.hud.toast(`${WEAPONS[WEAPON_SLOTS[i][0]].label}: you don't have it`, 1.3);
         game.audio?.ui('deny');
         continue;
       }
-      // Se l'arma in mano non è di questa fila, indexOf dà -1 e si parte dalla prima.
+      // If the weapon in hand isn't from this row, indexOf gives -1 and we start from the first.
       this.setWeapon(row[(row.indexOf(this.weapon) + 1) % row.length]);
-      // Lo scatto della barra sta qui e non in `setWeapon`: è il suono del *tasto*,
-      // e una raccolta a terra che cambia l'arma in mano non deve produrlo.
+      // The bar's click is here and not in `setWeapon`: it's the sound of the *key*,
+      // and a pick-up from the ground that changes the weapon in hand must not produce it.
       game.audio?.weaponSwitch();
     }
     if (input.mouse.wheel) {
@@ -211,8 +211,8 @@ export class Player {
   setWeapon(id) {
     if (!id || id === this.weapon) return;
     this.weapon = id;
-    this.weaponT = 1.8; // la barra armi si accende: con undici armi serve
-    this.spin = 0;      // la minigun riparte da ferma
+    this.weaponT = 1.8; // the weapon bar lights up: with eleven weapons it's needed
+    this.spin = 0;      // the minigun starts again from rest
     this.fireCd = Math.max(this.fireCd, 0.12);
   }
 
@@ -234,9 +234,9 @@ export class Player {
     else this.stamina = Math.min(1, this.stamina + dt * 0.3);
     const canSprint = sprinting && this.stamina > 0.02 && !spec0.heavy;
     let target = canSprint ? SPRINT : WALK;
-    // Con la minigun in braccio si cammina, punto: è il prezzo di 600 colpi.
+    // With the minigun in your arms you walk, full stop: it's the price of 600 rounds.
     if (spec0.heavy) target *= spec0.heavy;
-    // La pendenza si sente anche a piedi: in salita si arranca, in discesa si corre.
+    // Slope is felt on foot too: uphill you trudge, downhill you run.
     if (mv.len > 0.05 && game.city.elevationAt && !game.indoors) {
       const el = game.city.elevationAt;
       const p = 30;
@@ -248,9 +248,9 @@ export class Player {
 
     const tvx = mv.x * target;
     const tvy = mv.y * target;
-    // Sul bagnato le suole tengono meno: si parte e ci si ferma con un filo di
-    // ritardo in più. Dentro un negozio il pavimento è asciutto, qualunque tempo
-    // faccia fuori.
+    // On the wet, soles grip less: you start and stop with a touch more
+    // delay. Inside a shop the floor is dry, whatever the weather
+    // outside.
     const wet = game.indoors ? 0 : game.dayCycle.wet;
     const grip = 0.055 * (1 + wet * WET_SLIDE);
     this.vx = damp(this.vx, tvx, grip, dt);
@@ -259,39 +259,39 @@ export class Player {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // A piedi si guarda sempre il cursore: camminare di lato tenendo il mirino
-    // addosso a qualcuno è metà del combattimento in una visuale dall'alto.
+    // On foot you always face the cursor: walking sideways keeping the reticle
+    // on someone is half of combat in a top-down view.
     this.angle = approachAngle(this.angle, this.aimAngle, 18 * dt);
     this.animT += mv.len > 0.05 ? this.speed * dt * 0.16 : dt * 1.2;
 
     this.resolveCollisions(game, dt);
 
-    // Il mare e il Han sono un confine vero, non uno sfondo: a piedi si annega.
-    // Il controllo va saltato dentro un edificio — le coordinate di una pianta
-    // sono piccole e cadrebbero tutte dentro il mare, all'angolo nord-ovest.
+    // The sea and the Han are a real border, not a backdrop: on foot you drown.
+    // The check must be skipped inside a building — a floor plan's coordinates
+    // are small and would all fall in the sea, in the north-west corner.
     if (!game.indoors && game.city.isWater(this.x, this.y)) {
       game.fx.addSplash?.(this.x, this.y);
-      game.hud.toast('Sei finito in acqua', 2.4);
+      game.hud.toast('You ended up in the water', 2.4);
       this.die(game);
       return;
     }
 
-    // Sulla soglia di un negozio `E` entra, non ruba l'auto parcheggiata dietro:
-    // la porta ha un raggio molto più stretto, quindi vince lei.
+    // On a shop's threshold `E` enters, it doesn't steal the car parked behind:
+    // the door has a much tighter radius, so it wins.
     if (input.wasPressed('KeyE') && this.enterCooldown <= 0 && !game.shops?.near) {
       const v = this.findNearbyVehicle(game);
       if (v) this.enterVehicle(v, game);
     }
 
-    // Anche per le automatiche vale il fronte del click: un tap secco che comincia
-    // e finisce dentro lo stesso frame deve sparare lo stesso.
+    // For automatics too the click's edge counts: a sharp tap that starts
+    // and ends within the same frame must fire all the same.
     const spec = this.spec;
     const held = input.mouse.pressed || ((spec.melee || spec.auto) && input.mouse.down);
 
-    // Minigun: le canne devono arrivare in giro prima che parta il primo colpo, e
-    // rallentano da sole appena molli il grilletto. È tutto il carattere dell'arma.
-    // Da inceppata rallentano comunque: rimettere in giro le canne è il secondo
-    // pezzo della penalità, dopo l'attesa.
+    // Minigun: the barrels must spin up before the first round goes, and
+    // slow down by themselves as soon as you release the trigger. It's the weapon's whole character.
+    // When jammed they slow down anyway: spinning the barrels up again is the second
+    // part of the penalty, after the wait.
     if (spec.spinUp) {
       const up = input.mouse.down && !this.overheated;
       this.spin = clamp(this.spin + (up ? dt / spec.spinUp : -dt / (spec.spinUp * 0.7)), 0, 1);
@@ -299,16 +299,16 @@ export class Player {
       this.spin = Math.max(0, this.spin - dt * 2);
     }
 
-    // Mirino del fucile di precisione (tasto destro): allarga il campo invece di
-    // stringerlo — a 1900 px di gittata il bersaglio è fuori schermo, non lontano.
+    // Sniper rifle scope (right button): it widens the field instead of
+    // narrowing it — at 1,900 px of range the target is off screen, not far away.
     this.scoping = !!spec.scope && input.mouse.right;
 
     if (held && this.fireCd <= 0 && !this.overheated && (!spec.spinUp || this.spin >= 1)) {
       this.attack(game, spec);
     }
 
-    // In ogni interno l'inquadratura contiene tutta la pianta: negozi e stazioni
-    // hanno dimensioni diverse, quindi ciascun sistema calcola il proprio zoom.
+    // In every interior the framing contains the whole floor plan: shops and stations
+    // have different sizes, so each system computes its own zoom.
     const base = game.metro?.inside
       ? game.metro.roomZoom(game.camera)
       : game.indoors ? game.shops.roomZoom(game.camera) : 1.12;
@@ -316,14 +316,14 @@ export class Player {
   }
 
   /**
-   * Dove guarda la camera. Normalmente il giocatore; col mirino si sposta verso il
-   * cursore, ma di poco e con un tetto: la posizione del cursore in coordinate mondo
-   * dipende dalla camera, quindi senza limite le due si rincorrerebbero.
+   * Where the camera looks. Normally the player; with the scope it moves towards the
+   * cursor, but only a little and with a cap: the cursor's position in world coordinates
+   * depends on the camera, so without a limit the two would chase each other.
    */
   cameraTarget(game) {
-    // Interno: la camera inquadra il piano e resta ferma. È la scelta classica per
-    // gli interni dall'alto, e qui serve anche a non far scorrere i muri sotto il
-    // naso ogni volta che si fa un passo.
+    // Interior: the camera frames the floor and stays still. It's the classic choice for
+    // top-down interiors, and here it also serves to keep the walls from sliding under your
+    // nose every time you take a step.
     if (game && game.indoors) {
       const f = game.interiorFloor;
       return { x: f.w / 2, y: f.h / 2, vx: 0, vy: 0 };
@@ -340,16 +340,16 @@ export class Player {
     return { x: this.x + ox, y: this.y + oy, vx: 0, vy: 0 };
   }
 
-  /** Un colpo dell'arma corrente, dalla posizione attuale verso il cursore. */
+  /** One shot of the current weapon, from the current position towards the cursor. */
   attack(game, spec) {
     if (spec.melee) {
       this.fireCd = spec.rate;
-      // Con un ferro in mano *e in movimento* non ti si ammanetta: la divisa
-      // legge questo cronometro (§5.21). Coi pugni no — chi tira cazzotti resta
-      // uno da portare in centrale, non uno a cui sparare.
+      // With a weapon in hand *and moving* you can't be cuffed: the uniform
+      // reads this stopwatch (§5.21). Not with fists — whoever throws punches stays
+      // someone to take to the station, not someone to shoot.
       if (spec.id !== 'fists') this.swingT = SWING_RESIST;
-      // Una mazzata a vuoto non è un reato: la centrale se ne accorge solo se
-      // qualcosa (o qualcuno) l'ha incassata.
+      // A swing at thin air isn't a crime: dispatch only notices if
+      // something (or someone) took it.
       if (meleeSwing(game, this, spec, this.x, this.y, this.angle)) {
         game.wanted?.report('brawl', game);
       }
@@ -362,39 +362,39 @@ export class Player {
     }
     if (this.shots <= 0) {
       this.fireCd = 0.3;
-      game.hud.toast(`${spec.label}: caricatore vuoto`, 1.2);
+      game.hud.toast(`${spec.label}: magazine empty`, 1.2);
       game.audio?.dryFire(this.x, this.y);
       return;
     }
     this.fireCd = spec.rate;
     this.ammo[spec.id]--;
-    // Il calore si conta a colpi, non a secondi di grilletto: così `HEAT_TIME`
-    // resta la raffica utile qualunque cadenza abbia l'arma, e finire le munizioni
-    // interrompe anche il surriscaldamento.
+    // Heat is counted in rounds, not in seconds of trigger: that way `HEAT_TIME`
+    // stays the useful burst whatever the weapon's rate of fire, and running out of ammo
+    // also stops the overheating.
     if (spec.spinUp) {
       this.heat = Math.min(1.15, this.heat + spec.rate / HEAT_TIME);
       this.heatCd = HEAT_GRACE;
     }
     game.wanted?.report('gunshot', game);
     const ang = assistAim(game, this.x, this.y, this.angle, spec.range, this);
-    // Un fucile di precisione sparato all'anca è un fucile di precisione sprecato.
+    // A sniper rifle fired from the hip is a sniper rifle wasted.
     const spreadMul = spec.scope && !this.scoping ? 9 : 1;
     shoot(game, this, spec, this.x + Math.cos(ang) * 15, this.y + Math.sin(ang) * 15, ang, { spreadMul });
     game.camera.addShake(spec.shake);
-    // Il rinculo si vede: il personaggio arretra di poco.
+    // Recoil is visible: the character steps back slightly.
     this.vx -= Math.cos(ang) * spec.shake * 7;
     this.vy -= Math.sin(ang) * spec.shake * 7;
   }
 
   /**
-   * Esplosivi. Le mine si posano dietro di sé (o si sganciano dalla coda dell'auto),
-   * il resto vola verso il cursore: la gittata del lancio è la distanza del mirino,
-   * quindi si mira dove si vuole che cada.
+   * Explosives. Mines are laid behind you (or dropped from the car's tail),
+   * the rest flies towards the cursor: the throwing range is the reticle's distance,
+   * so you aim where you want it to land.
    */
   useThrown(game, spec, vehicle = null) {
     if (this.shots <= 0) {
       this.fireCd = 0.35;
-      game.hud.toast(`${spec.label}: finite`, 1.2);
+      game.hud.toast(`${spec.label}: none left`, 1.2);
       game.audio?.dryFire(this.x, this.y);
       return;
     }
@@ -404,13 +404,13 @@ export class Player {
     const sin = Math.sin(this.angle);
 
     if (spec.placed) {
-      // Dall'auto la mina cade dalla coda: seminarla dietro di sé in corsa è mezzo
-      // motivo per averla.
+      // From a car the mine drops from the tail: sowing it behind you at speed is half
+      // the reason for having it.
       const back = vehicle ? 46 : 16;
       const bx = (vehicle ? vehicle.x : this.x) - cos * back;
       const by = (vehicle ? vehicle.y : this.y) - sin * back;
       game.projectiles.place(game, this, spec, bx, by);
-      game.hud.toast('mina posata — si arma quando ti allontani', 1.8);
+      game.hud.toast('mine placed — it arms once you move away', 1.8);
       game.audio?.beep(bx, by);
       return;
     }
@@ -422,8 +422,8 @@ export class Player {
     game.projectiles.throwItem(game, this, spec, ox, oy, ang, reach);
     game.audio?.throwItem(ox, oy);
     game.camera.addShake(spec.shake * 0.35);
-    // Una molotov che vola in mezzo alla strada la vede tutto l'isolato, e non la si
-    // scambia per una lite finita male: pesa il doppio di uno sparo.
+    // A molotov flying through the middle of the street is seen by the whole block, and nobody
+    // mistakes it for a quarrel gone wrong: it weighs twice a gunshot.
     game.wanted?.report('blast', game);
     game.alarm(ox, oy, 300, this);
   }
@@ -439,7 +439,7 @@ export class Player {
     v.throttle = input.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']);
     v.steer = input.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']);
     if (vspec.air) {
-      // In volo lo spazio non è il freno a mano: è la cloche. Shift scende.
+      // In flight space isn't the handbrake: it's the joystick. Shift descends.
       v.climb = (input.isDown('Space') ? 1 : 0)
         - (input.isDown('ShiftLeft') || input.isDown('ShiftRight') ? 1 : 0);
       v.handbrake = false;
@@ -447,7 +447,7 @@ export class Player {
       v.handbrake = input.isDown('Space');
     }
 
-    // La fisica del mezzo del giocatore gira qui: il sistema del traffico lo salta.
+    // The player's vehicle physics runs here: the traffic system skips it.
     updateVehicle(v, dt, game);
 
     this.x = v.x;
@@ -459,7 +459,7 @@ export class Player {
     this.vy = v.vy;
 
     if (input.wasPressed('KeyE') && this.enterCooldown <= 0) {
-      if (v.z > 8) game.hud.toast('Prima atterra (Shift per scendere)', 1.6);
+      if (v.z > 8) game.hud.toast('Land first (Shift to descend)', 1.6);
       else this.exitVehicle(game);
     }
     if (input.wasPressed('KeyH')) {
@@ -467,9 +467,9 @@ export class Player {
       game.emit('honk', v);
     }
 
-    // Drive-by: dal finestrino si usano solo le armi che si tengono con una mano
-    // (`driveby: false` esclude fucile, sniper e minigun), e si mira peggio quanto
-    // più si va forte. Molotov e mine invece dall'auto ci stanno benissimo.
+    // Drive-by: from the window only weapons held with one hand can be used
+    // (`driveby: false` excludes shotgun, sniper and minigun), and aim gets worse the
+    // faster you go. Molotovs and mines, on the other hand, work very well from a car.
     const gun = this.spec;
     if (!gun.melee && gun.driveby !== false) {
       const held = input.mouse.pressed || (gun.auto && input.mouse.down);
@@ -482,7 +482,7 @@ export class Player {
     this.spin = 0;
 
     const frac = Math.min(1, Math.abs(v.speed) / vspec.topSpeed);
-    // In quota la camera si allarga: senza, si vola alla cieca sopra i tetti.
+    // At altitude the camera widens: without it, you fly blind over the rooftops.
     const alt = vspec.air ? Math.min(1, v.z / vspec.ceiling) * 0.34 : 0;
     game.camera.setZoomTarget(1.0 - frac * 0.16 - alt);
 
@@ -492,7 +492,7 @@ export class Player {
   driveBy(game, spec, v) {
     if (this.shots <= 0) {
       this.fireCd = 0.4;
-      game.hud.toast(`${spec.label}: caricatore vuoto`, 1.2);
+      game.hud.toast(`${spec.label}: magazine empty`, 1.2);
       game.audio?.dryFire(v.x, v.y);
       return;
     }
@@ -509,16 +509,16 @@ export class Player {
   }
 
   resolveCollisions(game, dt = 0) {
-    // Le lamiere per prime e i muri dopo: se l'ordine fosse rovesciato, un'auto
-    // che ti stringe contro una vetrina ti spingerebbe *dentro* la vetrina, che
-    // è l'unico dei due modi di restare incastrato che si vede a schermo.
+    // Bodywork first and walls after: if the order were reversed, a car
+    // squeezing you against a shopfront would push you *into* the shopfront, which
+    // is the only one of the two ways of getting stuck that shows on screen.
     this.resolveVehicleCollisions(game, dt);
-    // `game.area()` è la città o la pianta del piano in cui si è entrati: muri e
-    // limiti hanno la stessa forma, quindi qui non serve sapere dove siamo.
+    // `game.area()` is the city or the floor plan of the floor you've entered: walls and
+    // limits have the same shape, so here we don't need to know where we are.
     const area = game.area();
     const solids = area.grid.queryRect(this.x - 30, this.y - 30, 60, 60);
     for (const s of solids) {
-      if (s.vehicleOnly) continue; // le scalinate si salgono a piedi
+      if (s.vehicleOnly) continue; // stairways are climbed on foot
       const push = circleRectPush(this.x, this.y, RADIUS, s);
       if (!push) continue;
       this.x += push.nx * push.depth;
@@ -529,7 +529,7 @@ export class Player {
         this.vy -= push.ny * vn;
       }
     }
-    // Cavalcavia (§5.53): a piedi si sale dalla rampa come in macchina.
+    // Overpasses (§5.53): on foot you go up the ramp as by car.
     const ovs = !game.indoors && game.city.overpasses;
     if (ovs && ovs.length) {
       const ov = this.ov = updateLevel(ovs, this);
@@ -552,31 +552,31 @@ export class Player {
   }
 
   /**
-   * La carrozzeria è solida anche a piedi. Senza, il giocatore attraversava le
-   * auto: in una visuale dall'alto, dove il tetto è disegnato più in alto del
-   * marciapiede, sembrava camminarci sopra. La sagoma è la stessa terna di cerchi
-   * con cui i veicoli si urtano fra loro (`collisionCircles`) e non l'ingombro
-   * rettangolare: di quello, una berlina in diagonale sporgerebbe con gli angoli.
+   * Bodywork is solid on foot too. Without it, the player went through
+   * cars: in a top-down view, where the roof is drawn higher than the
+   * pavement, they seemed to walk over them. The outline is the same trio of circles
+   * vehicles use to hit each other (`collisionCircles`) and not the rectangular
+   * footprint: with that, a saloon at a diagonal would stick out at the corners.
    *
-   * Da fermo spinge, in corsa investe: sono la stessa collisione letta due volte,
-   * perché una lamiera che ti sposta e basta a 100 km/h è peggio di una che ti
-   * attraversa — dice che l'urto non conta.
+   * Standing still it pushes, moving it runs you over: they're the same collision read twice,
+   * because bodywork that just moves you at 100 km/h is worse than one that
+   * goes through you — it says the impact doesn't count.
    */
   resolveVehicleCollisions(game, dt) {
     this.carHitT = Math.max(0, this.carHitT - dt);
-    // Dentro un negozio `vehicleGrid` è vuota per costruzione: la guardia serve
-    // solo al primo frame, prima che `main` l'abbia costruita.
+    // Inside a shop `vehicleGrid` is empty by construction: the guard is needed
+    // only on the first frame, before `main` has built it.
     if (game.indoors || !game.vehicleGrid) return;
     for (const v of game.vehicleGrid.queryCircle(this.x, this.y, 150)) {
-      // Un velivolo in volo passa sopra la testa: la griglia è piatta e non sa
-      // niente di quota (§4).
+      // An aircraft in flight passes overhead: the grid is flat and knows
+      // nothing about altitude (§4).
       if (v === this.vehicle || airborne(v) || !sameLevel(this, v)) continue;
       const spec = VEHICLE_TYPES[v.kind];
       const reach = spec.len * 0.5 + spec.wid * 0.46 + RADIUS;
       if ((v.x - this.x) ** 2 + (v.y - this.y) ** 2 > reach * reach) continue;
 
-      // Solo il cerchio più compenetrato viene risolto: sommare i tre spara via
-      // il giocatore, ed è la stessa ragione per cui lo fa la fisica dei veicoli.
+      // Only the most interpenetrated circle is resolved: summing the three shoots
+      // the player away, and it's the same reason the vehicle physics does it.
       let best = null;
       for (const c of collisionCircles(v, spec)) {
         const dx = this.x - c.x;
@@ -585,9 +585,9 @@ export class Player {
         const d2 = dx * dx + dy * dy;
         if (d2 > minD * minD) continue;
         const d = Math.sqrt(d2);
-        // Piedi esattamente sull'asse del veicolo (un mezzo che ti compare
-        // addosso): la normale sarebbe di lunghezza zero e la spinta non
-        // esisterebbe. Da sotto un'auto si esce di fianco, è il lato corto.
+        // Feet exactly on the vehicle's axis (a vehicle appearing
+        // on top of you): the normal would have zero length and the push wouldn't
+        // exist. From under a car you exit sideways, it's the short side.
         const nx = d > 0.01 ? dx / d : -Math.sin(v.angle);
         const ny = d > 0.01 ? dy / d : Math.cos(v.angle);
         const overlap = minD - d;
@@ -597,13 +597,13 @@ export class Player {
 
       this.x += best.nx * best.overlap;
       this.y += best.ny * best.overlap;
-      // Conta solo quanto **la lamiera** avanza verso di te, non la velocità
-      // relativa: altrimenti sprintare addosso a un'auto in sosta farebbe male,
-      // e in una città piena di macchine parcheggiate ci si sbatte di continuo.
+      // Only how much **the bodywork** advances towards you counts, not the relative
+      // speed: otherwise sprinting into a parked car would hurt,
+      // and in a city full of parked cars you bump into them all the time.
       const impact = v.vx * best.nx + v.vy * best.ny;
       if (impact <= 0) continue;
-      // Sbalzato comunque: è l'unica cosa che dice «ti ha preso» quando il colpo
-      // è troppo lento per fare danno.
+      // Knocked back anyway: it's the only thing that says “it got you” when the hit
+      // is too slow to do damage.
       this.vx += best.nx * Math.min(impact, 240) * 0.5;
       this.vy += best.ny * Math.min(impact, 240) * 0.5;
       if (impact < RUNOVER_SPEED || this.carHitT > 0) continue;
@@ -611,8 +611,8 @@ export class Player {
       game.fx.addDust(this.x, this.y, v.vx, v.vy, 3);
       game.audio?.impact(this.x, this.y, impact);
       game.camera.addShake(Math.min(12, impact / 26));
-      // Il sangue schizza nel verso in cui il colpo ti butta, come per l'onda
-      // d'urto di un'esplosione: `best.n` va dalla lamiera a te.
+      // Blood sprays in the direction the hit throws you, as for an explosion's
+      // shockwave: `best.n` goes from the bodywork to you.
       this.damage((impact - RUNOVER_SPEED) * RUNOVER_DMG, best.nx, best.ny, game);
     }
   }
@@ -622,8 +622,8 @@ export class Player {
     let bestD = ENTER_RANGE;
     for (const v of game.vehicles) {
       if (v.dead || v.driver === 'player' || !sameLevel(this, v)) continue;
-      // Un battello è lungo 154 px: dal molo il suo centro è più lontano del
-      // raggio buono per una berlina, e senza questo non ci si sale mai.
+      // A ferry is 154 px long: from the pier its centre is further than the
+      // radius that's fine for a saloon, and without this you'd never get on.
       const spec = VEHICLE_TYPES[v.kind];
       const d = dist(this.x, this.y, v.x, v.y) - spec.len * 0.3;
       if (d < bestD) {
@@ -636,7 +636,7 @@ export class Player {
 
   enterVehicle(v, game) {
     const wasOccupied = v.driver === 'ai' || v.driver === 'cop';
-    // Chi era al volante viene sbalzato fuori.
+    // Whoever was at the wheel is thrown out.
     if (v.driver === 'ai' && v.ai) {
       game.traffic.ejectDriver(v, game);
     }
@@ -659,7 +659,7 @@ export class Player {
     const v = this.vehicle;
     if (!v) return;
     const spec = VEHICLE_TYPES[v.kind];
-    // Non si scende in corsa, a meno che il mezzo sia distrutto.
+    // You don't get out while moving, unless the vehicle is destroyed.
     if (!forced && Math.abs(v.speed) > 90) return;
 
     const candidates = [];
@@ -671,8 +671,8 @@ export class Player {
     candidates.push({ x: v.x - cos * (spec.len * 0.6 + 14), y: v.y - sin * (spec.len * 0.6 + 14) });
     candidates.push({ x: v.x + cos * (spec.len * 0.6 + 14), y: v.y + sin * (spec.len * 0.6 + 14) });
 
-    // Da una barca si sbarca a terra, non in mare: i punti d'uscita bagnati non
-    // valgono, e se non ce n'è uno asciutto non si scende affatto.
+    // From a boat you disembark on land, not into the sea: wet exit points don't
+    // count, and if there's no dry one you don't get out at all.
     const wet = (c) => !game.indoors && game.city.isWater(c.x, c.y);
     let placed = false;
     for (const c of candidates) {
@@ -691,14 +691,14 @@ export class Player {
     }
     if (!placed) {
       if (!forced && (spec.marine || wet(door))) {
-        game.hud.toast('Accosta a un molo per scendere', 1.8);
+        game.hud.toast('Pull up to a pier to get out', 1.8);
         return;
       }
       this.x = door.x;
       this.y = door.y;
     }
 
-    // Si scende alla quota del mezzo: da un'auto sull'impalcato si resta sull'impalcato.
+    // You get out at the vehicle's level: from a car on the deck you stay on the deck.
     this.level = v.level || 0;
     this.lz = v.lz || 0;
     this.vx = v.vx * 0.3;
@@ -714,7 +714,7 @@ export class Player {
     game.onExitVehicle?.(v);
   }
 
-  /** Danno subito: `dx,dy` è la direzione da cui arriva il colpo. */
+  /** Damage taken: `dx,dy` is the direction the hit comes from. */
   damage(dmg, dx, dy, game) {
     if (this.dying) return;
     this.hp -= dmg;
@@ -734,16 +734,16 @@ export class Player {
     game.onPlayerDeath?.();
   }
 
-  /** Risveglio all'ospedale: HP pieni, arsenale perso. */
+  /** Waking up in hospital: full HP, arsenal lost. */
   /**
-   * Quello che di Jae-min non si sa rifare da soli. Le coordinate le decide chi
-   * salva (dentro un negozio si registra la porta, non la pianta — vedi `save.js`),
-   * qui c'è solo lo stato del personaggio.
+   * What can't be rebuilt about Jae-min. Whoever saves decides the coordinates
+   * (inside a shop the door is recorded, not the floor plan — see `save.js`),
+   * here there's only the character's state.
    */
   snapshot() {
     return {
       x: this.x, y: this.y, angle: this.angle,
-      // Sull'impalcato o sotto (§5.53): le coordinate da sole non lo dicono.
+      // On the deck or below (§5.53): the coordinates alone don't say.
       level: this.level || 0,
       hp: this.hp, money: this.money, outfit: this.outfit,
       weapon: this.weapon, owned: [...this.owned], ammo: { ...this.ammo },
@@ -751,9 +751,9 @@ export class Player {
   }
 
   /**
-   * Rimette Jae-min com'era. Azzera anche tutto quello che è *in corso* — la
-   * morte a metà, il rinculo, il mirino, la corsa — perché si ricarica da fermi:
-   * senza, si riparte con l'arma surriscaldata di venti minuti fa.
+   * Puts Jae-min back as he was. It also resets everything *in progress* — dying
+   * halfway, recoil, the scope, running — because you reload standing still:
+   * without it, you'd restart with the weapon overheated from twenty minutes ago.
    */
   restore(d) {
     this.x = d.x;
@@ -806,16 +806,16 @@ export class Player {
   }
 
   /**
-   * Raccolta di un'arma. Il cambio in mano è automatico solo se quello che hai
-   * è peggio: nessuno vuole ritrovarsi la mazza mentre imbraccia una SMG.
+   * Picking up a weapon. The switch in hand is automatic only if what you have
+   * is worse: nobody wants to end up with the bat while carrying an SMG.
    */
   giveWeapon(id, ammo = 0) {
     const spec = WEAPONS[id];
     this.owned.add(id);
     if (!spec.infinite) this.ammo[id] = Math.min(spec.maxAmmo, (this.ammo[id] || 0) + ammo);
     const cur = WEAPONS[this.weapon];
-    // Il cambio automatico vale solo in salita: nessuno vuole ritrovarsi la mazza
-    // mentre imbraccia una SMG, né tre granate al posto del fucile.
+    // The automatic switch only goes upward: nobody wants to end up with the bat
+    // while carrying an SMG, nor with three grenades instead of the rifle.
     if (cur.melee && !spec.thrown && (!spec.melee || this.weapon === 'fists')) this.setWeapon(id);
     else this.weaponT = 1.8;
   }

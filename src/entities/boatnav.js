@@ -1,25 +1,25 @@
-// La rotta di una motovedetta: una griglia d'acqua grossa e una visita in ampiezza.
+// A patrol boat's route: a coarse water grid and a breadth-first search.
 //
-// Le motovedette (§5.5) inseguivano **in linea retta**, e andava bene sul Han: un fiume largo trecento
-// pixel non ha niente in mezzo. Sulla costa di Busan (§5.41) la linea retta attraversa penisole, moli e
-// l'isola di Yeongdo, e lo scafo si pianta contro la riva mentre il giocatore se ne va: una prova di M10
-// con la polizia vera (§5.43) ha misurato motovedette a 1300 px dopo dieci secondi. La T9d aveva provato
-// le barche sotto il ponte, non le barche **inseguite**.
+// Patrol boats (§5.5) used to chase **in a straight line**, and that was fine on the Han: a river three hundred
+// pixels wide has nothing in the middle. On the Busan coast (§5.41) the straight line crosses peninsulas, piers and
+// Yeongdo island, and the hull gets stuck against the shore while the player gets away: an M10 test
+// with the real police (§5.43) measured patrol boats 1300 px away after ten seconds. T9d had tested
+// boats under the bridge, not **chasing** boats.
 //
-// Quello che c'è qui non è un pathfinding da gioco di strategia: è la cosa più piccola che dica a una
-// barca **da che parte girare** quando la linea retta è bagnata a metà. La griglia è di 96 px (una
-// barca è larga 34), una cella è acqua solo se lo sono il centro e i quattro lati — niente rotte che
-// sfiorano la riva — e i piloni dei ponti (`city.pylons`) la chiudono con un margine. Si ricalcola
-// ogni mezzo secondo per scafo, e costa una visita su ~5000 celle.
+// What is here is not strategy-game pathfinding: it is the smallest thing that tells a
+// boat **which way to turn** when the straight line is half over land. The grid is 96 px (a
+// boat is 34 wide), a cell is water only if its centre and four sides are — no routes that
+// brush the shore — and bridge piers (`city.pylons`) close it off with a margin. It is recomputed
+// every half second per hull, and costs one search over ~5000 cells.
 //
-// **Non sostituisce la guida**: `police.driveBoat` continua a puntare il giocatore quando la linea è
-// libera, e a seguire il punto che ricava da qui quando non lo è. Anti-incastro, tiro e distanze sono
-// quelli di sempre.
+// **It does not replace steering**: `police.driveBoat` keeps aiming at the player when the line is
+// clear, and follows the point it gets from here when it isn't. Anti-stuck, shooting and distances are
+// the same as ever.
 
 const CELL = 96;
-/** Un cella è libera solo se l'acqua arriva a questa distanza dal suo centro, in tutte e quattro le direzioni. */
+/** A cell is free only if the water reaches this distance from its centre, in all four directions. */
 const SIDE = 34;
-/** Attorno a un pilone la griglia è chiusa per questo margine. */
+/** Around a pier the grid is closed by this margin. */
 const PYLON_MARGIN = 60;
 
 export class BoatNav {
@@ -35,7 +35,7 @@ export class BoatNav {
     return c.isNavigable ? c.isNavigable(x, y) : c.isWater(x, y);
   }
 
-  /** La griglia di un'area, costruita **la prima volta che serve** e poi tenuta. */
+  /** An area's grid, built **the first time it is needed** and then kept. */
   grid(area) {
     const key = area ? area.id : '*';
     let g = this.grids.get(key);
@@ -66,7 +66,7 @@ export class BoatNav {
     return g;
   }
 
-  /** Acqua libera lungo il segmento, con un po' di spazio ai lati: la barca non è un punto. */
+  /** Clear water along the segment, with some room on the sides: the boat is not a point. */
   clear(x0, y0, x1, y1, side = 26) {
     const dx = x1 - x0;
     const dy = y1 - y0;
@@ -87,7 +87,7 @@ export class BoatNav {
     return true;
   }
 
-  /** La cella libera più vicina a (x, y): quella in cui sta, o la prima di un anello attorno. */
+  /** The free cell nearest to (x, y): the one it is in, or the first in a ring around it. */
   cellNear(g, x, y) {
     const ci = Math.min(g.W - 1, Math.max(0, Math.floor((x - g.x0) / CELL)));
     const cj = Math.min(g.H - 1, Math.max(0, Math.floor((y - g.y0) / CELL)));
@@ -111,9 +111,9 @@ export class BoatNav {
   }
 
   /**
-   * Il punto verso cui girare per arrivare da (fx, fy) a (tx, ty) **per acqua**: il più lontano fra i
-   * prossimi della rotta che si vede in linea retta. `null` se non c'è rotta (un lago chiuso, un
-   * giocatore a riva): allora la barca fa quello che faceva prima, e si incastra come prima.
+   * The point to turn towards to get from (fx, fy) to (tx, ty) **by water**: the furthest of the
+   * next route points visible in a straight line. `null` if there is no route (a closed lake, a
+   * player on the shore): then the boat does what it used to, and gets stuck as before.
    */
   way(area, fx, fy, tx, ty) {
     const g = this.grid(area);
@@ -142,7 +142,7 @@ export class BoatNav {
           if (i < 0 || j < 0 || i >= g.W || j >= g.H) continue;
           const nx = j * g.W + i;
           if (!g.ok[nx] || prev[nx] !== -2) continue;
-          // Niente diagonali che tagliano un angolo di terra: la barca ci si incastrerebbe.
+          // No diagonals cutting a corner of land: the boat would get stuck there.
           if (di && dj && (!g.ok[cj * g.W + i] || !g.ok[j * g.W + ci])) continue;
           prev[nx] = cur;
           if (nx === b) { found = true; break; }

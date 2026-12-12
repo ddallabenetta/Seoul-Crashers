@@ -1,113 +1,107 @@
-# Polizia con A* e guardie tue
+# Police with A* and guards of your own
 
-> §5.44 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> La polizia di partenza: [§5.5-5.6](02-fase-2-combattimento-polizia-arsenale.md). Il percorso sulla carta: [§5.30](19-itinerario-sulla-carta.md).
+> §5.44 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The original police: [§5.5–5.6](02-fase-2-combattimento-polizia-arsenale.md). The route on the map: [§5.30](19-itinerario-sulla-carta.md).
 
-### 5.44 — Tappa T5 del rework: le volanti girano attorno alla baia, e le guardie sono tue
+### 5.44 — Stage T5 of the rework: squad cars go round the bay, and the guards are yours
 
-Due difetti che si vedevano giocando, e che non stavano nello stesso file solo per caso:
-**una volante davanti a un fiume o a una baia si piantava**, a vista del giocatore e senza
-arrivare mai; e **le guardie di un cortile preso** (§5.31) ci stavano e basta, senza seguirti
-né difendere niente. Tutte e due le correzioni hanno una costante che le spegne e riporta il
-comportamento di prima: `police.CHASE.on` e `pedestrians.GUARD_TUNE.escort`.
+Two defects that showed while playing, and that weren't in the same file just by chance: **a squad car in front
+of a river or a bay got stuck**, in sight of the player and never arriving; and **the guards of a captured yard**
+(§5.31) just stood there, without following you or defending anything. Both fixes have a constant that switches
+them off and restores the old behaviour: `police.CHASE.on` and `pedestrians.GUARD_TUNE.escort`.
 
 ---
 
-## 1. Greedy da vicino, A* da lontano
+## 1. Greedy up close, A* from afar
 
-La guida della volante resta quella del §5.5: a ogni incrocio l'arco che avvicina di più. Su
-una maglia ortogonale funziona quasi sempre e costa una decina di confronti. Davanti all'acqua,
-però, la scelta locale migliore è la riva: la volante ci arriva, la distanza smette di calare,
-e lo speronamento (`tier.ram`, che punta in linea d'aria quando c'è vista) la manda dritta nel Han.
+The squad car's driving stays the §5.5 one: at each junction, the edge that brings it closest. On an orthogonal
+grid it almost always works and costs a dozen comparisons. In front of water, though, the best local choice is
+the bank: the squad car gets there, the distance stops shrinking, and ramming (`tier.ram`, which aims as the crow
+flies when there's line of sight) sends it straight into the Han.
 
-Adesso la volante tiene un **percorso A*** sul grafo (`route.solve`, lo stesso del §5.30), e
-`chooseEdge` lo segue quando c'è. Gli archi non arteriali pesano `CHASE.side` volte la loro lunghezza: chi
-insegue preferisce le vie larghe, perché su una stradina un'auto ferma tappa tutto. Si accende in due casi:
+Now the squad car keeps an **A* route** on the graph (`route.solve`, the same as §5.30), and `chooseEdge` follows
+it when there is one. Non-arterial edges weigh `CHASE.side` times their length: a pursuer prefers wide roads,
+because on a narrow street one stopped car blocks everything. It switches on in two cases:
 
-- **da lontano**: oltre `CHASE.near` (520 px) dal bersaglio, e si spegne sotto il 70% di quella
-  distanza (isteresi). Da vicino la guida diretta è più reattiva, e un percorso rifatto ogni
-  secondo su un bersaglio che si muove non aggiunge niente;
-- **in stallo**: `chaseProgress` misura da quanto la volante non guadagna 30 px (`ai.stallT`).
-  Dopo `CHASE.stall` (3,5 s) è un minimo locale, e finché dura **lo speronamento è sospeso**:
-  il percorso vince sulla mira. Un bersaglio che scappa (distanza che cresce di 260 px) azzera
-  il conto, perché lì la volante non è bloccata.
+- **from afar**: beyond `CHASE.near` (520 px) from the target, and it switches off below 70% of that distance
+  (hysteresis). Up close direct driving is more responsive, and a route redone every second on a moving target
+  adds nothing;
+- **when stalled**: `chaseProgress` measures how long the squad car has gone without gaining 30 px
+  (`ai.stallT`). After `CHASE.stall` (3.5 s) it's a local minimum, and while it lasts **ramming is suspended**:
+  the route beats the aim. A target that's escaping (distance growing by 260 px) resets the count, because
+  there the squad car isn't stuck.
 
-**Il costo è a scaglioni.** Ogni volante ha un orologio sfasato (`CHASE.every` ±20%), il
-percorso si rifà quando il bersaglio si è spostato di `CHASE.moved` (160 px), e a tutta la polizia
-è concesso **un** calcolo per frame (`perFrame`). `route.solve` scrive in un buffer della volante
-(`ai.pathBuf`): nessuna allocazione per calcolo. `police.chaseStats` conta numero, somma e picco
-dei millisecondi, e la scena li legge.
+**The cost is staggered.** Each squad car has an out-of-phase clock (`CHASE.every` ±20%), the route is redone
+when the target has moved by `CHASE.moved` (160 px), and the whole police force is allowed **one** computation
+per frame (`perFrame`). `route.solve` writes into a buffer of the squad car (`ai.pathBuf`): no allocation per
+computation. `police.chaseStats` counts the number, sum and peak of milliseconds, and the scene reads them.
 
-**Due dettagli che hanno chiesto una diagnosi** (stanno anche in `docs/trappole.md`):
-- il percorso parte dal **nodo davanti** alla volante, non da quello dietro, e da lì vieta
-  l'arco da cui arriva (`route.solve(…, avoid)`): senza il divieto viene un'inversione a U in
-  mezzo all'incrocio;
-- con la meta in un'altra componente del grafo (Jeju) `solve` restituisce `null`: resta il
-  greedy e si riprova al giro dopo.
+**Two details that needed a diagnosis** (they're also in `docs/trappole.md`):
+- the route starts from the **node ahead** of the squad car, not the one behind, and from there forbids the edge
+  it's arriving from (`route.solve(…, avoid)`): without the ban you get a U-turn in the middle of the junction;
+- with the destination in another component of the graph (Jeju) `solve` returns `null`: greedy remains and it
+  tries again next round.
 
-La scorta dell'arresto (§5.35) ha già il suo A* (`escortWaypoint`) e azzera `ai.path` per non
-tenerne due.
+The arrest escort (§5.35) already has its own A* (`escortWaypoint`) and clears `ai.path` so as not to keep two.
 
-## 2. Le guardie del cortile tuo
+## 2. The guards of your yard
 
-`watchYard` gira una volta per frame e prepara due elenchi: **chi ti scorta** (fino a
-`GUARD_TUNE.max`, in ordine di id, senza il 거래책 che resta al suo banco) e **chi è ostile**.
-L'elenco degli ostili è **per ruolo**: chi è `hostile` dentro il recinto allargato di
-`foeMargin`, e l'agente che ti ha a tiro (`copRange`) mentre sei ricercato e non ti stanno già
-ammanettando. Non è «tutti tranne i miei», così una guardia non scambia mai un compagno per un
-nemico.
+`watchYard` runs once per frame and prepares two lists: **who escorts you** (up to `GUARD_TUNE.max`, in id
+order, without the 거래책 who stays at his counter) and **who is hostile**. The hostile list is **by role**:
+whoever is `hostile` inside the enclosure widened by `foeMargin`, and the officer who has you in range
+(`copRange`) while you're wanted and they're not already handcuffing you. It isn't “everyone except mine”, so a
+guard never mistakes a comrade for an enemy.
 
-`guardOrder` decide il passo di ogni guardia: prima l'ostile più vicino, con la stessa manovra
-degli eventi di `life.js` (`life.engage`: tiene la distanza di tiro e gira l'angolo se c'è un
-muro); poi la scorta, su una **corona a ventaglio dietro di te** (±0,8 e ±1,6 rad dal retro, a
-`ringMin` + `ringStep` per guardia). Il posto resta dentro il recinto. Troppo vicina, la guardia
-fa un passo indietro; al suo posto si gira verso fuori. Si entra nella scorta al recinto e se ne
-esce a `leave` px oltre (isteresi): fuori dal cortile le guardie tornano alla ronda.
+`guardOrder` decides each guard's move: first the nearest hostile, with the same manoeuvre as the `life.js`
+events (`life.engage`: keeps firing distance and goes round the corner if there's a wall); then the escort, on a
+**fan-shaped ring behind you** (±0.8 and ±1.6 rad from the rear, at `ringMin` + `ringStep` per guard). The spot
+stays inside the enclosure. Too close, the guard takes a step back; in position, it turns to face outwards. You
+join the escort at the enclosure and leave it `leave` px beyond (hysteresis): outside the yard the guards go back
+to patrolling.
 
-Tre scelte:
+Three choices:
 
-- **Non attaccano la polizia per prime.** Con zero stelle un agente nel cortile non viene
-  toccato; e se le guardie stendono un agente che ti ha a tiro, il ricercato non sale, perché
-  il reato non è tuo.
-- **Non ti seguono fuori.** Il copione non lo chiede, e una banda che esce dal suo cortile è un
-  evento di `life.js`, non una scorta.
-- **Un tuo sparo non le spaventa.** Prima `pedestrians.alarm` rendeva ostile chi ha `fights`
-  vicino a uno sparo, e sotto una raffica la scorta si rivoltava o scappava: le guardie di un
-  cortile tuo sono escluse dall'allarme.
+- **They don't attack the police first.** With zero stars an officer in the yard isn't touched; and if the
+  guards take down an officer who has you in range, the wanted level doesn't rise, because the crime isn't yours.
+- **They don't follow you outside.** The script doesn't ask for it, and a gang leaving its yard is a `life.js`
+  event, not an escort.
+- **Your own shot doesn't scare them.** Before, `pedestrians.alarm` made anyone with `fights` near a shot
+  hostile, and under a burst the escort turned on you or ran away: the guards of a yard of yours are excluded
+  from the alarm.
 
-La ronda (`postX`, `idleT`) usava `Math.random`: adesso usa `this.rng`, come il resto dei pedoni.
+The patrol (`postX`, `idleT`) used `Math.random`: now it uses `this.rng`, like the rest of the pedestrians.
 
-## 3. Come si verifica
+## 3. How to check it
 
-- `inseguimento.scene` **misura**, dall'esterno, così gira uguale sull'albero di partenza:
-  sette posti (cinque a Seoul, due a Busan di là da una baia), a 3 e 5 stelle, con il secondo al
-  primo contatto e i secondi persi in un minimo locale. Circa 12 minuti per albero.
-- `guardie.scene` **asserisce**: `[]` vuol dire tutto a posto. Due voci sono invarianti,
-  `nonTiBloccano` e `nonHostili`: una scorta che ti impedisce di passare, o che dopo il tuo
-  sparo diventa ostile, è peggio di nessuna scorta.
+- `inseguimento.scene` **measures**, from the outside, so it runs the same on the starting tree: seven places
+  (five in Seoul, two in Busan across a bay), at 3 and 5 stars, with the seconds to first contact and the
+  seconds lost in a local minimum. About 12 minutes per tree.
+- `guardie.scene` **asserts**: `[]` means all is well. Two entries are invariants, `nonTiBloccano` and
+  `nonHostili`: an escort that stops you getting past, or that turns hostile after your shot, is worse than no
+  escort.
 
-### I numeri
+### The numbers
 
-`inseguimento.scene` sull'albero di partenza (greedy puro) e su quello finale (A* con `side` 1,6), una passata
-intera per albero, secondi di gioco al primo contatto e secondi persi in un minimo locale:
+`inseguimento.scene` on the starting tree (pure greedy) and on the final one (A* with `side` 1.6), one full pass
+per tree, game seconds to first contact and seconds lost in a local minimum:
 
-| Gruppo | Greedy | A* |
+| Group | Greedy | A* |
 | --- | --- | --- |
-| Seoul, vicino (10 prove) | 17,5 s · 5,4 s persi | **10,2 s · 0,6 s persi** |
-| di là da un fiume o una baia (4) | 31,0 s · 1 non arrivata | 34,1 s · 2 non arrivate |
-| Busan (4) | 38,1 s · 1 non arrivata | 29,3 s · 1 non arrivata |
+| Seoul, nearby (10 tests) | 17.5 s · 5.4 s lost | **10.2 s · 0.6 s lost** |
+| across a river or a bay (4) | 31.0 s · 1 didn't arrive | 34.1 s · 2 didn't arrive |
+| Busan (4) | 38.1 s · 1 didn't arrive | 29.3 s · 1 didn't arrive |
 
-L'A* **puro** (senza `side`) a Busan andava peggio del greedy: su sei prove per posto, Haeundae 31 s contro 23 e
-Gwangalli 45 contro 27, con una volante che non arrivava. Il motivo e la correzione stanno in
-`docs/trappole.md`; dopo la correzione Haeundae è pari (26 s, 6/6) e Gwangalli scende a ~34 s. Lo scarto di là
-dalla baia resta nel backlog. Il rumore è grande: per un confronto, un posto solo (`__SOLO`) e `__REP = 3` su
-due alberi in parallelo. L'A* costa al massimo 0,2 ms in un frame.
+**Pure** A* (without `side`) did worse than greedy in Busan: over six tests per place, Haeundae 31 s against 23
+and Gwangalli 45 against 27, with one squad car not arriving. The reason and the fix are in `docs/trappole.md`;
+after the fix Haeundae is even (26 s, 6/6) and Gwangalli drops to ~34 s. The gap across the bay stays in the
+backlog. The noise is large: for a comparison, a single place (`__SOLO`) and `__REP = 3` on two trees in
+parallel. The A* costs at most 0.2 ms in a frame.
 
-## 4. Cose da sapere
+## 4. Things to know
 
-- **Una guardia colpita da un nemico resta e risponde** invece di scappare (prima la scorta si svuotava al
-  primo colpo). Una guardia sul bordo del cortile continua invece a schivare le auto come ogni passante.
-- **Le guardie non si chiamano.** Ti scortano solo dentro il cortile; un comando per mandarle da
-  qualche parte è nel backlog (§6, «Rimasto indietro dai cortili»).
-- **Le motovedette** non sono toccate da questa tappa: per l'acqua c'è un navigatore a parte
-  (`entities/boatnav.js`), arrivato con M10 (§5.43).
+- **A guard hit by an enemy stays and fights back** instead of running away (before, the escort emptied at the
+  first shot). A guard on the edge of the yard, on the other hand, keeps dodging cars like any passer-by.
+- **Guards can't be called.** They only escort you inside the yard; a command to send them somewhere is in the
+  backlog (§6, “Left behind from the yards”).
+- **Patrol boats** aren't touched by this stage: for the water there's a separate navigator
+  (`entities/boatnav.js`), which arrived with M10 (§5.43).

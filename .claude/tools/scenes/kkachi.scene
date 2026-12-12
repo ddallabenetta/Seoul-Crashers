@@ -1,24 +1,24 @@
-// 까치 sulla `91.45` (§5.32): la stazione, la tabella con predicato e le regole
-// del copione, provate sul gioco vero.
+// 까치 on `91.45` (§5.32): the station, the table with predicates and the script's
+// rules, tested on the real game.
 //
-// Non misura niente — **asserisce**. Ogni voce `false` è un difetto, e ognuna
-// corrisponde a un modo in cui questa radio può smettere di essere un
-// personaggio e diventare un pop-up: una battuta che arriva a piedi, una
-// chiamata che torna dopo essere stata interrotta, una riga che commenta un
-// inseguimento, un'ora detta a caso.
+// It doesn't measure anything — it **asserts**. Every `false` entry is a defect, and each one
+// matches a way in which this radio can stop being a
+// character and become a pop-up: a line that arrives on foot, a
+// call that comes back after being interrupted, a line commenting on a
+// chase, a time said at random.
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --script .claude/tools/scenes/kkachi.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `[]` vuol dire tutto a posto. Per vedere anche i valori, `--eval "window.__OUT"`.
+// `[]` means everything is fine. To see the values as well, `--eval "window.__OUT"`.
 //
-// Quattro asserzioni sono invarianti e non si interpretano:
-//   · `nienteReteSuNoveUnoQuattroCinque` — la stazione di 까치 non deve chiedere
-//     niente a nessuno, o il §5.14 è stato rotto da questa tappa
-//   · `zittoAPiedi` — è la regola 1, cioè il personaggio
-//   · `persaNonTornaMai` — è la regola 5, e senza il conto del finale C è finto
-//   · `zittoSottoLeStelle` — la caccia ha già la sua musica (§5.19)
+// Four assertions are invariants and aren't to be interpreted:
+//   · `nienteReteSuNoveUnoQuattroCinque` — 까치's station must not ask anything
+//     of anyone, or §5.14 has been broken by this stage
+//   · `zittoAPiedi` — it's rule 1, i.e. the character
+//   · `persaNonTornaMai` — it's rule 5, and without it the count for ending C is fake
+//   · `zittoSottoLeStelle` — the chase already has its own music (§5.19)
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const S = await import('/src/core/save.js');
 const out = {};
@@ -27,7 +27,7 @@ const K = game.kkachi;
 const R = game.radio;
 game.audio.unlock();
 
-/** Sull'auto ferma più vicina, per intero: `player → onEnterVehicle → emit`. */
+/** Into the nearest stationary car, all the way: `player → onEnterVehicle → emit`. */
 function sali() {
   if (pl.vehicle) pl.exitVehicle(game, true);
   const v = game.vehicles
@@ -38,7 +38,7 @@ function sali() {
   return true;
 }
 
-/** Aspetta che parta una battuta, o si arrende. */
+/** Waits for a line to start, or gives up. */
 async function ascolta(secondi = 6) {
   for (let t = 0; t < secondi; t += 0.25) {
     if (K.talking) return true;
@@ -47,26 +47,26 @@ async function ascolta(secondi = 6) {
   return false;
 }
 
-// ---- 1. LA STAZIONE ----------------------------------------------------------
-// `91.45` è la prima tacca della manopola e non è uno stream: la radio ci si
-// accende sopra senza mandare un pacchetto a nessuno. È il §5.14 che regge, non
-// una comodità: la rete resta l'unica cosa opzionale del gioco.
+// ---- 1. THE STATION ----------------------------------------------------------
+// `91.45` is the first notch on the dial and isn't a stream: the radio switches
+// on there without sending a packet to anyone. It's §5.14 holding, not
+// a convenience: the network stays the only optional thing in the game.
 out.primaTaccaEKkachi = !!R.stations[0]?.kkachi;
 R.next(game);
 out.siAccendeSuKkachi = R.isKkachi === true;
 out.nienteReteSuNoveUnoQuattroCinque = R.discovered === false;
 out.nonHaUnFlusso = R.stations[0].url === null;
 
-// ---- 2. LA REGOLA 1: SOLO IN MACCHINA -----------------------------------------
+// ---- 2. RULE 1: ONLY IN A CAR ------------------------------------------------
 pl.onFoot = true;
 if (pl.vehicle) pl.exitVehicle(game, true);
 await wait(0.8);
 out.zittoAPiedi = K.canSpeak(game) === false && !K.talking;
 
-// ---- 3. LA REGOLA 6: LA RADIO VERA VINCE ---------------------------------------
-// Si mette una stazione qualunque accanto a 까치 e ci si sintonizza sopra **senza
-// far passare un frame**: la radio non prova nemmeno ad aprirla, e quello che si
-// misura è solo che Kkachi si fa da parte.
+// ---- 3. RULE 6: THE REAL RADIO WINS -------------------------------------------
+// Put any station next to 까치 and tune into it **without
+// letting a frame pass**: the radio doesn't even try to open it, and what's
+// measured is only that Kkachi steps aside.
 R.stations.push({ name: 'stazione vera (finta)', url: 'https://example.invalid/x.mp3', tag: 'test' });
 const finta = R.stations.length - 1;
 R.pending = finta;
@@ -74,26 +74,26 @@ out.taceSuUnaStazioneVera = K.canSpeak(game) === false;
 R.pending = 0;
 R.stations.length = finta;
 
-// ---- 4. UNA RIGA DI SERVIZIO, SALENDO -------------------------------------------
-// Dodici righe, la prima condizione vera vince, e l'ora che dice è quella vera:
-// il copione scrive «Le sei e dieci», che alle 07:40 sarebbe una bugia.
+// ---- 4. A SERVICE LINE, GETTING IN ---------------------------------------------
+// Twelve lines, the first true condition wins, and the time it says is the real one:
+// the script writes “Ten past six”, which at 07:40 would be a lie.
 game.dayCycle.hour = 6.5;
 game.dayCycle.paused = true;
 out.salito = sali();
 out.rigaDiServizioSalendo = await ascolta(6);
 const primaRiga = K.line?.text || '';
 out.rigaDiServizioEDiKkachi = !!K.line?.kkachi && !K.line?.who;
-out.oraDettaEQuellaVera = primaRiga.startsWith('Le sei e mezza.');
+out.oraDettaEQuellaVera = primaRiga.startsWith('Half past six.');
 out.fruscioSiSente = (game.audio.stats.letti?.fruscio ?? 0) > 0;
 out.riquadroAschermo = K.visible === true;
-// Non si ripete: la stessa battuta due volte di fila è quella che fa spegnere la radio.
+// No repeats: the same line twice in a row is what makes people switch the radio off.
 const primoId = K._last;
 while (K.talking) await wait(0.3);
 game.dayCycle.paused = false;
 
-// ---- 5. UNA CHIAMATA: IL PONTE DEL 한강 -------------------------------------------
-// La prima delle otto dell'Atto I. Il predicato è geografico, quindi si prova
-// portandocisi sopra davvero — non chiamando la funzione che lo valuta.
+// ---- 5. A CALL: THE 한강 BRIDGE ------------------------------------------------
+// The first of Act I's eight. The predicate is geographical, so it's tested
+// by really getting onto it — not by calling the function that evaluates it.
 const ponte = game.city.river.bridges[0];
 out.ponteTrovato = !!ponte;
 const v = pl.vehicle;
@@ -101,14 +101,14 @@ pl.x = ponte.x;
 pl.y = (game.city.river.y0 + game.city.river.y1) / 2;
 if (v) { v.x = pl.x; v.y = pl.y; }
 game.camera.snapTo(pl.x, pl.y);
-K.serviceT = 0;   // le righe di servizio non devono rubarle il turno
+K.serviceT = 0;   // service lines mustn't steal its turn
 out.chiamataSulPonte = await ascolta(5) && K.call?.id === 'a1-ponte';
 out.chiamataHaPiuBattute = (K.call?.lines?.length || 0) === 3;
 out.chiamataSenzaNome = K.line?.kkachi === true;
 
-// ---- 6. LA REGOLA 5: INTERROTTA = PERSA --------------------------------------------
-// Si scende a metà conversazione. Non riparte, non si rimette in fila, e il conto
-// delle perse cresce — è quello che i titoli di coda stamperanno.
+// ---- 6. RULE 5: INTERRUPTED = LOST -------------------------------------------
+// Get out halfway through the conversation. It doesn't restart, doesn't queue up again, and the count
+// of lost calls grows — it's what the end credits will print.
 const persePrima = K.missed;
 pl.exitVehicle(game, true);
 await wait(0.6);
@@ -119,10 +119,10 @@ K.serviceT = 0;
 await wait(3);
 out.persaNonTornaMai = K.call?.id !== 'a1-ponte' && K.done.has('a1-ponte');
 
-// ---- 7. LA REGOLA DELLE CINQUE STELLE ------------------------------------------------
-// Kkachi non commenta gli inseguimenti: niente di nuovo finché ci sono stelle
-// addosso. Una conversazione già cominciata invece va avanti — non stava
-// commentando niente.
+// ---- 7. THE FIVE-STAR RULE ---------------------------------------------------
+// Kkachi doesn't comment on chases: nothing new while there are stars
+// on you. A conversation already under way, on the other hand, goes on — it wasn't
+// commenting on anything.
 while (K.talking) await wait(0.3);
 game.wanted.level = 5;
 K.serviceT = 999;
@@ -133,24 +133,24 @@ out.zittoSottoLeStelle = !K.talking && K.done.size === prima;
 game.wanted.reset();
 game.police.standDown(game, true);
 
-// ---- 7bis. LE BATTUTE DELLA STORIA ---------------------------------------------------
-// Le tre righe che dal §5.29 stavano appese a un toast passano di qui, e valgono
-// la regola 2 come tutte le altre: **a radio spenta non le dice nessuno**. È
-// l'unico punto in cui la trama accetta di non essere sentita.
+// ---- 7bis. THE STORY'S LINES --------------------------------------------------
+// The three lines that since §5.29 hung on a toast now go through here, and
+// rule 2 applies to them like all the others: **with the radio off nobody says them**. It's
+// the only point where the plot accepts not being heard.
 while (K.talking) await wait(0.3);
 R.off(game);
 await wait(0.4);
-K.say(game, { kkachi: true, text: '«Bene. Adesso mettiamo in ordine. Guida.»' });
+K.say(game, { kkachi: true, text: '“Good. Now let\'s put things in order. Drive.”' });
 await wait(2);
 out.storiaTaceARadioSpenta = !K.talking && K.direct.length === 1;
 R.next(game);
 out.storiaEsceQuandoAccendi = await ascolta(4)
-  && /mettiamo in ordine/.test(K.line?.text || '');
+  && /put things in order/.test(K.line?.text || '');
 out.storiaNonContaFraLeVentiquattro = K.heard === 0;
 
-// ---- 8. IL SALVATAGGIO ------------------------------------------------------------
-// Le chiamate andate e i due conti stanno nello slot: senza, «venti su
-// ventiquattro» sarebbe una condizione che si azzera a ogni ricarica.
+// ---- 8. THE SAVE ------------------------------------------------------------
+// Played calls and the two counts are in the slot: without that, “twenty out of
+// twenty-four” would be a condition that resets at every reload.
 const snap = JSON.parse(JSON.stringify(S.snapshot(game)));
 out.slotContieneKkachi = Array.isArray(snap.kkachi?.done) && snap.kkachi.done.includes('a1-ponte');
 K.reset();
@@ -158,25 +158,25 @@ out.resetSvuota = K.done.size === 0 && K.heard === 0 && K.missed === 0;
 K.restore(snap.kkachi);
 out.ricaricaRicorda = K.done.has('a1-ponte') && K.missed === snap.kkachi.missed;
 
-// Uno slot della tappa C (v4) non si butta: si migra, e chi lo ricarica ha le
-// ventiquattro ancora tutte davanti.
+// A stage C slot (v4) isn't thrown away: it's migrated, and whoever reloads it has all
+// twenty-four still ahead.
 const vecchio = JSON.parse(JSON.stringify(snap));
 vecchio.v = 4;
 delete vecchio.kkachi;
 try {
   window.localStorage.setItem('seoul.save.0', JSON.stringify(vecchio));
   const letto = S.readSlot(0);
-  // La versione corrente sale a ogni tappa che tocca il salvataggio: quello che
-  // conta è che ci **arrivi**, non che si fermi a quella di allora.
+  // The current version goes up at every stage that touches the save: what
+  // matters is that it **gets there**, not that it stops at the version of back then.
   out.slotV4SiMigra = !!letto && letto.v >= 5 && letto.kkachi.done.length === 0;
   window.localStorage.removeItem('seoul.save.0');
 } catch (e) {
   out.slotV4SiMigra = `errore: ${e.message}`;
 }
 
-// ---- 8b. L'ATTO III: LA GYEONGBU DA SOLI (17) E LA PRIMA VOLTA A BUSAN (18) --------------------
-// Tappa G1b (§5.46). La 17 è copiata da Ko, quindi **prima di M10 non c'è**; la 18 aspetta M9, perché
-// «Diceva.» lo sa dire solo chi ha sentito la confessione.
+// ---- 8b. ACT III: THE GYEONGBU ALONE (17) AND THE FIRST TIME IN BUSAN (18) --------------------
+// Stage G1b (§5.46). Call 17 is copied from Ko, so **before M10 it doesn't exist**; call 18 waits for M9, because
+// “Used to say.” can only be said by someone who has heard the confession.
 {
   const { createVehicle } = await import('/src/entities/vehicle.js');
   const { findBusan } = await import('/src/story/places.js');
@@ -206,14 +206,14 @@ try {
   porta(b.approach.x, b.approach.y);
   K.serviceT = 0;
   out.a3BusanPrimaVolta = await ascolta(5) && K.call?.id === 'a3-busan';
-  out.a3BusanSiCorreggeAlContrario = K.call?.lines?.[2]?.text === '«Dice.»' && K.call?.lines?.[1]?.text === '«Diceva.»';
+  out.a3BusanSiCorreggeAlContrario = K.call?.lines?.[2]?.text === '“Says.”' && K.call?.lines?.[1]?.text === '“Used to say.”';
   while (K.talking) await wait(0.3);
 }
 
-// ---- 9. UNA PARTITA NUOVA NON EREDITA NIENTE -----------------------------------------
+// ---- 9. A NEW GAME INHERITS NOTHING -------------------------------------------
 game.newGame();
 out.nuovaPartitaAzzera = K.done.size === 0 && K.heard === 0 && K.direct.length === 0;
-// Otto dell'Atto I, otto dell'Atto II (§5.40, §5.42), la 17 e la 18 (§5.46): il numero cresce con le tappe.
+// Eight from Act I, eight from Act II (§5.40, §5.42), 17 and 18 (§5.46): the number grows with the stages.
 out.tabellaRestaRegistrata = K.calls.length === 18 && K.service.length >= 16;
 out.primaRigaDetta = primaRiga;
 out.primoIdDiServizio = primoId;

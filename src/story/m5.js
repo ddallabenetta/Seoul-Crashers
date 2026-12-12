@@ -1,36 +1,36 @@
-// M5 · «Il cortile del Bue Giallo» — 황소의 마당
+// M5 · “The Yellow Ox's Yard” — 황소의 마당
 //
-// Il copione sta in `docs/storia/04-atto-2.md`. Un cortile di Gangnam, primo
-// pomeriggio, sereno: Pyo Man-deok non presta soldi — presta **un mese in cui nessuno
-// viene a bussare** — e in cambio vuole indietro tre cortili che si è lasciato portare
-// via dal 철마파.
+// The script is in `docs/storia/04-atto-2.md`. A yard in Gangnam, early
+// afternoon, clear sky: Pyo Man-deok doesn't lend money — he lends **a month in which nobody
+// comes knocking** — and in return he wants back three yards he let the 철마파 take
+// from him.
 //
-// Questa missione **non scrive niente di quello che fa una `claim`** (§5.31): il tag a
-// terra, il banco che cambia mestiere, la busta che si mette da parte e il salvataggio
-// sono di `turfs.claim`. Quello che fa M5 è **contare fino a tre** e scegliere come si
-// arriva a ciascuna. Delle tre strade del copione le prime due sono già meccanica di
-// città — sgombrare il cortile e restarci sei secondi (`force`), comprare il
-// capocortile (`deal`) — e la terza, **portargli via il lavoro**, è una fase di questa
-// missione che finisce con una `claim` (`work`):
+// This mission **writes nothing of what a `claim` does** (§5.31): the tag on
+// the ground, the stall that changes trade, the envelope set aside and the save
+// belong to `turfs.claim`. What M5 does is **count to three** and choose how
+// each one is reached. Of the script's three roads the first two are already city
+// mechanics — clearing the yard and staying in it six seconds (`force`), buying out the
+// yard boss (`deal`) — and the third, **taking their work away**, is a phase of this
+// mission that ends with a `claim` (`work`):
 //
-//   · nel cortile compaiono tre auto, ferme, di quelle che il 철마파 stava smontando;
-//   · chi le porta via e le **rivende** (al 전당포, o a un banco dei 철마파: è lo stesso
-//     `sellVehicle`, che dal §5.40 manda `vehicleSold` sul bus) le toglie dal cortile;
-//   · alla terza il cortile resta senza lavoro e il padrone se ne va da solo.
+//   · three cars appear in the yard, stationary, ones the 철마파 was stripping;
+//   · whoever takes them away and **resells** them (at the 전당포, or at a 철마파 stall: it's the same
+//     `sellVehicle`, which since §5.40 sends `vehicleSold` on the bus) removes them from the yard;
+//   · at the third the yard is left without work and the owner leaves by himself.
 //
-// Tre scelte che non sono nel copione, e vanno dichiarate:
+// Three choices that aren't in the script, and must be declared:
 //
-//   · **i tre cortili non esistono come «del 철마파».** Seoul ne ha uno solo di quella
-//     banda (la seed è quella, e la maglia non si tocca): gli altri due che la storia
-//     chiama «del 철마파» sono i due degli 흑사파 e li prende il 철마파 **all'inizio
-//     della missione**, con una `claim` di tipo `war` — la stessa che farebbe una guerra
-//     fra bande. È la stessa cosa che dice Pyo («me li sono lasciati prendere») e non
-//     costa un `rng`;
-//   · **Pyo non paga in contanti**, e il copione dice «Soldi non te ne do»: quello che
-//     «paga» è la proroga, una ricevuta (flag `proroga`). Nessuna missione la legge,
-//     ancora: è un fatto della storia come `busta` e `bara`;
-//   · **il cortile di Pyo sta dov'è la seed lo mette**, che a Seoul è Myeongdong e non
-//     Gangnam come scrive il copione: la storia cerca, non piazza (§5.29).
+//   · **the three yards don't exist as “the 철마파's”.** Seoul has only one belonging to that
+//     gang (the seed is what it is, and the grid isn't touched): the other two the story
+//     calls “the 철마파's” are the two 흑사파 ones, and the 철마파 takes them **at the start
+//     of the mission**, with a `claim` of type `war` — the same a war
+//     between gangs would make. It's the same thing Pyo says (“I let them take them”) and it doesn't
+//     cost an `rng`;
+//   · **Pyo doesn't pay in cash**, and the script says “I won't give you money”: what
+//     he “pays” is the extension, a receipt (flag `proroga`). No mission reads it
+//     yet: it's a story fact like `busta` and `bara`;
+//   · **Pyo's yard is where the seed puts it**, which in Seoul is Myeongdong and not
+//     Gangnam as the script says: the story searches, it doesn't place (§5.29).
 import { panelPhase } from '../core/missions.js';
 import { findShop, findTurf } from './places.js';
 import { PLAYER_GANG } from '../entities/turfs.js';
@@ -42,37 +42,37 @@ import {
 } from '../render/panelkit.js';
 import { figure, head, crowd, unitScale } from '../render/pixelkit.js';
 
-/** I cortili da riprendere: il numero su cui conta la missione. */
+/** The yards to take back: the number the mission counts on. */
 const CORTILI = 3;
-/** Quante auto «da smontare» sta dentro ogni cortile del 철마파. */
+/** How many cars “to strip” stand inside each 철마파 yard. */
 const AUTO_PER_CORTILE = 3;
-/** A che distanza dal cortile nascono le auto. Più vicino di questo non si vede nascere. */
+/** At what distance from the yard the cars spawn. Closer than this you can't see them spawn. */
 const RAGGIO_AUTO = 900;
-/** Da dove comincia la scena con Pyo. */
+/** Where the scene with Pyo starts. */
 const INGRESSO = 170;
-/** Quanto bisogna allontanarsi dal cortile perché il ragazzo ti saluti. */
+/** How far you need to get from the yard for the boy to wave at you. */
 const USCITA = 210;
-/** Quante volte si può morire nella fase dei cortili prima che Pyo se ne accorga. */
+/** How many times you can die in the yards phase before Pyo notices. */
 const MORTI_PER_PYO = 3;
 const KINDS = ['sedan', 'hatch', 'suv'];
 
 function sites(game) {
   if (M5._sites) return M5._sites;
   const from = game.city.spawn;
-  // Lo stesso 당구장 di M1 e R1: Chun-sik sta lì, ed è lì che finisce l'Atto I.
+  // The same 당구장 as in M1 and R1: Chun-sik is there, and that's where Act I ends.
   const pool = findShop(game, 'billiards', { district: 'hongdae', near: from });
   const pyo = findTurf(game, 'hwangso', from);
   M5._sites = { pool, pyo };
   return M5._sites;
 }
 
-// --- i tre cortili -------------------------------------------------------------------
+// --- the three yards -------------------------------------------------------------------
 
 /**
- * Quelli che **potrebbero** essere del 철마파: nati di un'altra banda che non sia né la
- * Tigre Bianca (quelli non rispondono a Jae-min, §5.31) né il Bue Giallo (è il cortile
- * di Pyo). Si ordinano per distanza da Pyo: sono tre, e la scelta si ricorda nel
- * taccuino della missione, così una ripresa o un caricamento non ne cambiano uno.
+ * Those that **could** be the 철마파's: born to another gang that is neither the
+ * White Tiger (those don't answer to Jae-min, §5.31) nor the Yellow Ox (that's
+ * Pyo's yard). They're sorted by distance from Pyo: there are three, and the choice is remembered in the
+ * mission's notebook, so a resume or a load doesn't change one of them.
  */
 function candidati(game) {
   const s = sites(game);
@@ -93,7 +93,7 @@ function bersagli(game, st) {
 
 const presa = (st, key) => (st.presi || []).includes(key);
 
-/** Il cortile più vicino a `pl` fra quelli che restano. */
+/** The yard nearest `pl` among those that remain. */
 function prossimo(game, st) {
   const pl = game.player;
   let best = null;
@@ -106,18 +106,18 @@ function prossimo(game, st) {
   return best;
 }
 
-/** Il blip sul cortile rimasto più vicino: la decisione §3, con tre obiettivi. */
+/** The blip on the nearest remaining yard: the §3 decision, with three targets. */
 function mira(ctx) {
   const t = prossimo(ctx.game, ctx.state);
   if (!t) return;
   ctx.mark(t.cx, t.cy, { label: '철마파' });
   const n = (ctx.state.presi || []).length;
-  ctx.say(`Tre cortili del 철마파: con la forza, comprandoli o portandogli via le auto — ${n}/${CORTILI}`);
+  ctx.say(`Three 철마파 yards: by force, by buying them or by taking their cars — ${n}/${CORTILI}`);
 }
 
-// --- le auto da smontare (la terza strada) ----------------------------------------------
+// --- the cars to strip (the third road) --------------------------------------------------
 
-/** Toglie le auto che il giocatore non ha toccato. Una missione non lascia lamiere. */
+/** Removes the cars the player hasn't touched. A mission leaves no scrap metal behind. */
 function sgombera(game, key = null) {
   for (const k of Object.keys(M5._auto)) {
     if (key && k !== key) continue;
@@ -131,11 +131,11 @@ function sgombera(game, key = null) {
 }
 
 /**
- * Le auto ferme nel cortile, fra i due fianchi e **mai nello stesso posto**: tre
- * sagome in fila nel mezzo, di quelle che tengono il lavoro di una banda. Nascono
- * quando il giocatore si avvicina, e se una viene rovinata o abbandonata lontano ne
- * nasce un'altra finché non ne sono state **vendute** tre: il conto è delle vendite,
- * non delle auto, o chi ne distrugge una resterebbe senza modo di finire.
+ * The cars stationary in the yard, between the two sides and **never in the same place**: three
+ * silhouettes in a row in the middle, the kind that keep a gang in work. They spawn
+ * when the player approaches, and if one is wrecked or abandoned far away another
+ * spawns until three have been **sold**: the count is of sales,
+ * not of cars, or whoever destroys one would be left with no way to finish.
  */
 function curaAuto(ctx) {
   const game = ctx.game;
@@ -149,13 +149,13 @@ function curaAuto(ctx) {
     M5._auto[t.key] = vive;
     const manca = AUTO_PER_CORTILE - (st.pezzi[t.key] || 0) - vive.length;
     for (let i = 0; i < manca; i++) {
-      // Il primo posto libero: se la prima è stata portata via, la nuova non nasce
-      // dentro la seconda.
+      // The first free spot: if the first was taken away, the new one doesn't spawn
+      // inside the second.
       let slot = 0;
       while (slot < 3 && vive.some((v) => !v.driver && Math.abs(v.x - (t.cx + (slot - 1) * 40)) < 22)) slot++;
       const v = createVehicle(KINDS[slot % KINDS.length], t.cx + (slot - 1) * 40, t.cy + 4, Math.PI / 2, 2 + slot * 3);
-      // Ferma e **protetta dallo streaming**: lo stesso patto di un'auto della storia
-      // (`traffic.spawnScripted`). Il freno a mano la tiene lì finché non sale qualcuno.
+      // Stationary and **protected from streaming**: the same pact as a story car
+      // (`traffic.spawnScripted`). The handbrake keeps it there until someone gets in.
       v.driver = null;
       v.handbrake = true;
       v.protect = true;
@@ -166,9 +166,9 @@ function curaAuto(ctx) {
   }
 }
 
-// --- i pannelli -------------------------------------------------------------------------
+// --- the panels -------------------------------------------------------------------------
 
-/** Una tenda da sole a strisce, vista di fronte: la macchia gialla del pannello. */
+/** A striped awning, seen from the front: the panel's yellow patch. */
 function tenda(P, u, v, w, h, lit = 1) {
   const ctx = P.ctx;
   const x = px(P, u);
@@ -177,7 +177,7 @@ function tenda(P, u, v, w, h, lit = 1) {
   const sw = (P.w * w) / n;
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = i % 2 ? '#d9a82c' : '#f3d45f';
-    // Il bordo a festone: un semicerchio sotto ogni striscia.
+    // The scalloped edge: a semicircle under each stripe.
     ctx.fillRect(x + i * sw, y, sw + 1, P.h * h);
     ctx.beginPath();
     ctx.arc(x + i * sw + sw / 2, y + P.h * h, sw / 2, 0, Math.PI);
@@ -187,7 +187,7 @@ function tenda(P, u, v, w, h, lit = 1) {
   ctx.fillRect(x, y + P.h * h * 0.78, P.w * w, P.h * h * 0.22);
 }
 
-/** Il ventilatore su stelo: le pale girano con il tempo del pannello. */
+/** The pedestal fan: the blades turn with the panel's time. */
 function ventilatore(P, u, v, s) {
   const ctx = P.ctx;
   const x = px(P, u);
@@ -215,7 +215,7 @@ function ventilatore(P, u, v, s) {
   ctx.fill();
 }
 
-/** Il ventaglio. `r` è il raggio, `open` quanto è aperto (1 = mezzo disco). */
+/** The hand fan. `r` is the radius, `open` how open it is (1 = half disc). */
 function ventaglio(P, x, y, r, open = 0.9, tilt = 0) {
   const ctx = P.ctx;
   ctx.save();
@@ -250,7 +250,7 @@ function ventaglio(P, x, y, r, open = 0.9, tilt = 0) {
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.985, a0, a1);
   ctx.stroke();
-  // Il bue, in due tratti: un segno giallo-ocra sul ventaglio, non un disegno.
+  // The ox, in two strokes: a yellow-ochre mark on the fan, not a drawing.
   ctx.fillStyle = 'rgba(150,100,20,0.85)';
   ctx.font = `800 ${Math.round(r * 0.3)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
@@ -259,7 +259,7 @@ function ventaglio(P, x, y, r, open = 0.9, tilt = 0) {
   ctx.restore();
 }
 
-/** Un bicchiere visto di tre quarti. `pieno` lo riempie di liquido chiaro. */
+/** A glass seen at three-quarters. `pieno` fills it with clear liquid. */
 function bicchiere(P, u, v, s, pieno) {
   const ctx = P.ctx;
   const x = px(P, u);
@@ -296,9 +296,9 @@ function bicchiere(P, u, v, s, pieno) {
 }
 
 /**
- * La fotografia: un uomo sui trent'anni con un bambino in braccio. **Non ha
- * cicatrici**, ed è la sola cosa che il narratore dice di lui — quindi la guancia
- * destra si vede, ed è pulita. Piccola apposta: è una foto dentro un ventaglio.
+ * The photograph: a man in his thirties with a child in his arms. **He has no
+ * scars**, and it's the only thing the narrator says about him — so the right
+ * cheek is visible, and it's clean. Deliberately small: it's a photo inside a fan.
  */
 function foto(P, x, y, w, h, tilt = 0) {
   const ctx = P.ctx;
@@ -314,7 +314,7 @@ function foto(P, x, y, w, h, tilt = 0) {
   const ih = h - m * 2.8;
   const ix = -w / 2 + m;
   const iy = -h / 2 + m;
-  // Il fondo di uno studio fotografico del 1992: un telo azzurro sbiadito.
+  // The backdrop of a 1992 photo studio: a faded light-blue cloth.
   const g = ctx.createLinearGradient(0, iy, 0, iy + ih);
   g.addColorStop(0, '#8fa6b8');
   g.addColorStop(1, '#6b8296');
@@ -326,7 +326,7 @@ function foto(P, x, y, w, h, tilt = 0) {
   ctx.clip();
   const sub = { ctx, x: ix, y: iy, w: iw, h: ih, t: P.t };
   const k = Math.max(1, Math.floor((ih * 0.5) / 24));
-  // Le spalle, poi la testa; il bambino sta in braccio, davanti al petto, più piccolo.
+  // The shoulders, then the head; the child is held in his arms, in front of his chest, smaller.
   ctx.fillStyle = '#6b5a3a';
   ctx.fillRect(ix + iw * 0.14, iy + ih * 0.66, iw * 0.72, ih * 0.4);
   head(sub, 'kumangi', ix + iw * 0.42, iy + ih * 0.1, k, { mood: 'ride' });
@@ -341,24 +341,24 @@ function foto(P, x, y, w, h, tilt = 0) {
 
 export const APERTURA = [
   {
-    // Il cortile. Il pannello dice una cosa sola: **ci sono sei uomini e nessuno
-    // parla**. Il tavolo sotto la tenda è apparecchiato e la sedia è vuota: Pyo non
-    // si è ancora seduto, e quando lo fa il pannello dopo è tutto per lui.
+    // The yard. The panel says a single thing: **there are six men and nobody
+    // talks**. The table under the awning is laid and the chair is empty: Pyo hasn't
+    // sat down yet, and when he does the next panel is all his.
     id: 'm5-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#a9c4d8', '#d7d2b6', 0.55);
-      // I palazzi attorno al cortile: facciate di giorno, finestre spente.
+      // The buildings around the yard: façades by day, windows dark.
       block(P, px(P, 0.0), py(P, 0.02), P.w * 0.26, P.h * 0.62, '#7a766c');
       block(P, px(P, 0.74), py(P, 0.0), P.w * 0.26, P.h * 0.66, '#6f6c62');
       block(P, px(P, 0.26), py(P, 0.14), P.w * 0.48, P.h * 0.5, '#8a8576');
       ctx.fillStyle = 'rgba(40,36,28,0.35)';
       for (let i = 0; i < 6; i++) ctx.fillRect(px(P, 0.3 + i * 0.07), py(P, 0.2), P.w * 0.04, P.h * 0.07);
-      // Il terreno: cemento battuto e il tag giallo dipinto, appena leggibile.
+      // The ground: packed concrete and the painted yellow tag, barely readable.
       ctx.fillStyle = '#a49d88';
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
       sign(P, '황소파', px(P, 0.5), py(P, 0.9), { size: P.h * 0.09, color: '#d9a82c', glowR: 1 });
-      // La tenda, e sotto la sua ombra il tavolino.
+      // The awning, and in its shade the little table.
       tenda(P, 0.3, 0.2, 0.4, 0.09);
       ctx.fillStyle = 'rgba(40,30,0,0.22)';
       ctx.fillRect(px(P, 0.3), py(P, 0.29), P.w * 0.4, P.h * 0.33);
@@ -366,7 +366,7 @@ export const APERTURA = [
       ctx.fillRect(px(P, 0.42), py(P, 0.5), P.w * 0.16, P.h * 0.04);
       ctx.fillRect(px(P, 0.43), py(P, 0.54), P.w * 0.012, P.h * 0.1);
       ctx.fillRect(px(P, 0.565), py(P, 0.54), P.w * 0.012, P.h * 0.1);
-      // La sedia vuota, di spalle, con un cuscino giallo.
+      // The empty chair, from behind, with a yellow cushion.
       ctx.fillStyle = '#3d3a33';
       ctx.fillRect(px(P, 0.46), py(P, 0.52), P.w * 0.07, P.h * 0.025);
       ctx.fillRect(px(P, 0.465), py(P, 0.41), P.w * 0.012, P.h * 0.12);
@@ -374,8 +374,8 @@ export const APERTURA = [
       ctx.fillStyle = '#e0b53a';
       ctx.fillRect(px(P, 0.463), py(P, 0.495), P.w * 0.07, P.h * 0.03);
       ventilatore(P, 0.82, 0.38, P.h * 0.12);
-      // Sei uomini, in due gruppi di tre, a distanza: **nessuno è girato verso il
-      // tavolo**, ed è lì che si legge che aspettano.
+      // Six men, in two groups of three, at a distance: **none is turned towards the
+      // table**, and that's where you read that they're waiting.
       const k = unitScale(P, 0.38, 50);
       crowd(P, px(P, 0.17), py(P, 0.88), k, 3, { tint: '#3c3020', spread: 15, seed: 5 });
       crowd(P, px(P, 0.8), py(P, 0.9), k, 3, { tint: '#3c3020', spread: 15, seed: 8 });
@@ -383,9 +383,9 @@ export const APERTURA = [
     },
   },
   {
-    // Pyo. Il corpo è in secondo piano e il ventaglio in primo: quello che il
-    // pannello deve far leggere è **come tiene le mani**, non la faccia — la faccia
-    // è mezza chiusa dalle palpebre, ed è già tutto il personaggio.
+    // Pyo. The body is in the background and the fan in the foreground: what the
+    // panel must make readable is **how he holds his hands**, not the face — the face
+    // is half closed by the eyelids, and that's already the whole character.
     id: 'm5-2',
     draw(P) {
       const ctx = P.ctx;
@@ -394,30 +394,30 @@ export const APERTURA = [
       glow(P, px(P, 0.74), py(P, 0.2), P.h * 0.6, '#fff3b8', 0.2);
       ctx.fillStyle = '#7b6a46';
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
-      // Jae-min, **di spalle in primo piano**, a sinistra: quello che vede Pyo.
+      // Jae-min, **from behind in the foreground**, on the left: what Pyo sees.
       figure(P, 'jaemin', px(P, 0.13), py(P, 0.7), unitScale(P, 0.5, 38), 'back', { crop: 38 });
-      // Lui, seduto. Sopra il riquadro delle battute: ha tre voci e un narratore.
+      // Him, seated. Above the lines box: it has three voices and a narrator.
       figure(P, 'pyo', px(P, 0.76), py(P, 0.58), unitScale(P, 0.42, 30), 'seat', { crop: 30, mood: 'parla' });
       ventaglio(P, px(P, 0.6), py(P, 0.52), P.h * 0.15, 0.9, 0.15);
       vignette(P, 0.38);
-      narrator(P, '표만덕 · Pyo Man-deok, 66 anni. Presta soldi a Gangnam da trentaquattro.\n황소파, il Bue Giallo: è l\'usura.');
+      narrator(P, '표만덕 · Pyo Man-deok, 66. He has been lending money in Gangnam for thirty-four years.\n황소파, the Yellow Ox: loan sharking.');
       speech(P, [
-        { who: 'Pyo', text: '«Il cane che torna al villaggio abbaia con l\'accento sbagliato.»' },
-        { who: 'Jae-min', text: '«Non è così che fa il proverbio.»' },
-        { who: 'Pyo', text: '(soddisfatto) «No. Ma tu lo sai, e questo è già qualcosa.»' },
-        { text: 'Li sbaglia apposta. È il modo in cui conta chi lo sta ascoltando davvero.', note: true },
+        { who: 'Pyo', text: '“The dog that comes back to the village barks with the wrong accent.”' },
+        { who: 'Jae-min', text: '“That\'s not how the proverb goes.”' },
+        { who: 'Pyo', text: '(pleased) “No. But you know that, and that\'s something.”' },
+        { text: 'He gets them wrong on purpose. It\'s how he counts who is really listening.', note: true },
       ]);
     },
   },
   {
-    // Il tavolino, a due palmi dagli occhi. **Due bicchieri e una bottiglia che ne
-    // riempie uno solo**: la scena è tutta qui, e non porta testo — chi l'ha capita ha
-    // già capito Pyo.
+    // The little table, two hands' breadth from the eyes. **Two glasses and a bottle that
+    // fills only one**: the whole scene is here, and carries no text — whoever has understood it has
+    // already understood Pyo.
     id: 'm5-3',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#6b5238', '#3d2e1d', 0.8);
-      // Le assi del tavolo, in prospettiva piatta.
+      // The table boards, in flat perspective.
       for (let i = 0; i < 6; i++) {
         ctx.fillStyle = i % 2 ? 'rgba(0,0,0,0.12)' : 'rgba(255,230,180,0.05)';
         ctx.fillRect(P.x, py(P, i * 0.17), P.w, P.h * 0.17);
@@ -427,7 +427,7 @@ export const APERTURA = [
       glow(P, px(P, 0.5), py(P, 0.4), P.h * 0.75, '#ffe9a8', 0.22);
       bicchiere(P, 0.36, 0.62, P.h * 0.2, false);
       bicchiere(P, 0.64, 0.62, P.h * 0.2, true);
-      // La bottiglia, inclinata sul bicchiere di destra, e il filo di liquido.
+      // The bottle, tilted over the right-hand glass, and the thread of liquid.
       ctx.save();
       ctx.translate(px(P, 0.7), py(P, 0.22));
       ctx.rotate(-0.62);
@@ -443,7 +443,7 @@ export const APERTURA = [
       ctx.moveTo(px(P, 0.61), py(P, 0.38));
       ctx.lineTo(px(P, 0.635), py(P, 0.53));
       ctx.stroke();
-      // La mano che regge la bottiglia: una manica gialla, e il dorso della mano.
+      // The hand holding the bottle: a yellow sleeve, and the back of the hand.
       ctx.fillStyle = '#b8942f';
       ctx.fillRect(px(P, 0.76), py(P, 0.0), P.w * 0.12, P.h * 0.2);
       ctx.fillStyle = '#d3a37c';
@@ -456,9 +456,9 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // Lo stesso cortile, la sera. Le insegne accese e la gente che mangia: il
-    // quartiere che Pyo tiene fermo per un mese. Il giallo della tenda è l'unica
-    // tinta calda del pannello, come il neon in un vicolo.
+    // The same yard, in the evening. The signs lit and people eating: the
+    // neighbourhood Pyo holds still for a month. The yellow of the awning is the only
+    // warm tint in the panel, like neon in an alley.
     id: 'm5-4',
     draw(P) {
       const ctx = P.ctx;
@@ -469,7 +469,7 @@ export const CHIUSURA = [
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
       sign(P, '황소파', px(P, 0.5), py(P, 0.2), { size: P.h * 0.12, color: '#ffd23f', glowR: P.h * 0.6 });
       tenda(P, 0.26, 0.26, 0.48, 0.09, 0.4);
-      // Le lanterne: sei cerchi caldi sotto la tenda, tre rossi e tre gialli.
+      // The lanterns: six warm circles under the awning, three red and three yellow.
       for (let i = 0; i < 6; i++) {
         const lx = px(P, 0.3 + i * 0.08);
         const c = i % 2 ? '#ffd23f' : '#ff7a4a';
@@ -479,17 +479,17 @@ export const CHIUSURA = [
         ctx.ellipse(lx, py(P, 0.42), P.h * 0.016, P.h * 0.022, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      // I tavoli e chi ci mangia: sagome, sedute dietro il piano.
+      // The tables and the people eating at them: silhouettes, seated behind the top.
       const k = unitScale(P, 0.34, 50);
       for (let t = 0; t < 3; t++) {
         const tx = 0.27 + t * 0.23;
-        // Seduti: si vedono testa e busto sopra il piano, e il tavolo li taglia.
+        // Seated: head and torso are visible above the top, and the table cuts them.
         crowd(P, px(P, tx), py(P, 0.8), k, 2, { tint: '#5b4f66', spread: 11, seed: 3 + t * 7, crop: 34 });
         ctx.fillStyle = '#6a5233';
         ctx.fillRect(px(P, tx - 0.09), py(P, 0.7), P.w * 0.18, P.h * 0.045);
         ctx.fillStyle = hexA('#ffd23f', 0.55);
         ctx.fillRect(px(P, tx - 0.04), py(P, 0.7), P.w * 0.03, P.h * 0.012);
-        // Il vapore di una pentola: due righe chiare che salgono.
+        // The steam from a pot: two light lines rising.
         for (let s = 0; s < 3; s++) {
           ctx.fillStyle = `rgba(235,235,230,${0.12 + hash(t * 5 + s) * 0.12})`;
           ctx.fillRect(px(P, tx + (s - 1) * 0.02), py(P, 0.62 - s * 0.03 - ((P.t * 0.05) % 0.04)), P.w * 0.006, P.h * 0.04);
@@ -499,8 +499,8 @@ export const CHIUSURA = [
     },
   },
   {
-    // Pyo solo. Il ventaglio chiuso a metà, e **fra le stecche una foto**: è la sola
-    // cosa del pannello che il narratore dica, e dice solo quello che si vede.
+    // Pyo alone. The fan half closed, and **between the ribs a photo**: it's the only
+    // thing in the panel the narrator speaks of, and he says only what can be seen.
     id: 'm5-5',
     draw(P) {
       const ctx = P.ctx;
@@ -509,7 +509,7 @@ export const CHIUSURA = [
       figure(P, 'pyo', px(P, 0.25), py(P, 0.94), unitScale(P, 0.7, 36), 'seat', { crop: 36, mood: 'giu', dim: 0.15 });
       ventaglio(P, px(P, 0.62), py(P, 0.78), P.h * 0.34, 0.62, 0.35);
       foto(P, px(P, 0.64), py(P, 0.5), P.w * 0.22, P.h * 0.4, 0.12);
-      // Due stecche del ventaglio sopra il bordo sinistro della foto: è «dentro».
+      // Two ribs of the fan over the left edge of the photo: it's “inside”.
       ctx.strokeStyle = 'rgba(120,76,28,0.9)';
       ctx.lineWidth = Math.max(3, P.h * 0.012);
       for (let i = 0; i < 2; i++) {
@@ -519,27 +519,27 @@ export const CHIUSURA = [
         ctx.stroke();
       }
       vignette(P, 0.5);
-      narrator(P, 'L\'uomo nella foto non ha cicatrici. Non è Seo Dong-hyeok.');
+      narrator(P, 'The man in the photo has no scars. He isn\'t Seo Dong-hyeok.');
     },
   },
 ];
 
-// --- la missione -------------------------------------------------------------------------
+// --- the mission -------------------------------------------------------------------------
 
 export const M5 = {
   id: 'm5',
-  title: 'Il cortile del Bue Giallo',
+  title: 'The Yellow Ox\'s Yard',
   hangul: '황소의 마당',
   act: 2,
-  /** Le auto da smontare, per cortile. Stato di scena: non va nel salvataggio. */
+  /** The cars to strip, per yard. Scene state: it doesn't go into the save. */
   _auto: {},
 
   prepare(game) {
     const st = game.missions.state;
     const s = sites(game);
     scegli(game, st);
-    // **Il 철마파 si prende i cortili all'inizio.** Idempotente: il ripristino
-    // rientra qui, e quelli già ripresi sono tuoi (`held`) e non si toccano.
+    // **The 철마파 takes the yards at the start.** Idempotent: restoring
+    // re-enters here, and those already taken back are yours (`held`) and aren't touched.
     for (const t of bersagli(game, st)) {
       if (!t.held && t.gang !== 'cheolma') game.turfs.claim(t, 'cheolma', game, 'war');
     }
@@ -554,10 +554,10 @@ export const M5 = {
 
   phases: [
     {
-      // Chun-sik, dove l'atto I è finito. Se il giocatore è già dentro — ed è così
-      // quando R1 si chiude — la scena parte subito, altrimenti parte entrando.
+      // Chun-sik, where Act I ended. If the player is already inside — and that's the case
+      // when R1 closes — the scene starts at once, otherwise it starts on entering.
       id: 'chunsik',
-      hint: 'Chun-sik ti aspetta al 당구장',
+      hint: 'Chun-sik is waiting for you at the 당구장',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -567,15 +567,15 @@ export const M5 = {
           if (ctx.state.parlato) return;
           ctx.state.parlato = true;
           ctx.talk([
-            { who: 'Chun-sik', text: '«Ragazzo, la busta di martedì non si riempie. Il 백호파 non ha più i soldi.»' },
-            { who: 'Jae-min', text: '«Quella che va a 한성개발.»' },
-            { who: 'Chun-sik', text: '«Quella. Se martedì il furgone parte vuoto, la torre se lo ricorda.»' },
-            { who: 'Jae-min', text: '«E chi presta a chi non può restituire?»' },
-            { who: 'Chun-sik', text: '«Uno solo, a Gangnam: Pyo Man-deok. Non fargli fretta.»' },
+            { who: 'Chun-sik', text: '“Boy, Tuesday\'s envelope won\'t fill up. The 백호파 is out of money.”' },
+            { who: 'Jae-min', text: '“The one that goes to 한성개발.”' },
+            { who: 'Chun-sik', text: '“That one. If the van leaves empty on Tuesday, the tower will remember.”' },
+            { who: 'Jae-min', text: '“And who lends to people who can\'t pay back?”' },
+            { who: 'Chun-sik', text: '“Only one man, in Gangnam: Pyo Man-deok. Don\'t rush him.”' },
           ], () => ctx.next());
         };
-        // Basta l'edificio, non il piano: R1 si chiude appena si entra dalla porta, e
-        // chi è ancora al pianterreno non deve salire per sentire la prima riga.
+        // The building is enough, not the floor: R1 closes as soon as you come in through the door, and
+        // whoever is still on the ground floor shouldn't have to go upstairs to hear the first line.
         ctx.on('floorShown', (shop) => { if (shop.id === s.pool.id) parla(); });
         const it = game.shops.active;
         if (it && it.shop.id === s.pool.id) parla();
@@ -584,7 +584,7 @@ export const M5 = {
 
     {
       id: 'viaggio',
-      hint: 'Il cortile del 황소파 — a mani vuote e senza stelle',
+      hint: 'The 황소파 yard — empty-handed and with no stars',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pyo) { ctx.next(); return; }
@@ -601,25 +601,25 @@ export const M5 = {
     panelPhase('m5-apertura', APERTURA),
 
     {
-      // **Il prezzo.** Pyo non presta soldi: presta un mese. Il «cosa vuole in
-      // cambio» è la frase che mette in moto la fase dopo, e **non** dice come: i tre
-      // modi sono del giocatore.
+      // **The price.** Pyo doesn't lend money: he lends a month. The “what does he want in
+      // return” is the sentence that sets the next phase in motion, and it does **not** say how: the three
+      // ways are the player's.
       id: 'prezzo',
-      hint: 'Parla con Pyo',
+      hint: 'Talk to Pyo',
       enter(ctx) {
         const s = sites(ctx.game);
         if (s.pyo) ctx.mark(s.pyo.x, s.pyo.y, { label: '황소파' });
         ctx.talk([
-          { who: 'Pyo', text: '«Soldi non te ne do, non li rivedrei. Ti do un mese in cui nessuno viene a bussare. Un mese, qui dentro, è la cosa più cara che c\'è.»' },
-          { who: 'Jae-min', text: '«E in cambio?»' },
-          { who: 'Pyo', text: '«Tre cortili. Erano miei fino al 2025. Adesso ci lavora il 철마파, quelli che smontano le auto, e me li sono lasciati prendere mentre guardavo da un\'altra parte.»' },
+          { who: 'Pyo', text: '“I won\'t give you money, I\'d never see it again. I\'ll give you a month in which nobody comes knocking. In here, a month is the most expensive thing there is.”' },
+          { who: 'Jae-min', text: '“And in return?”' },
+          { who: 'Pyo', text: '“Three yards. They were mine until 2025. Now the 철마파 works them, the ones who strip cars, and I let them take them while I was looking the other way.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'cortili',
-      hint: 'Tre cortili del 철마파',
+      hint: 'Three 철마파 yards',
       enter(ctx) {
         const game = ctx.game;
         const st = ctx.state;
@@ -627,8 +627,8 @@ export const M5 = {
         st.presi = st.presi || [];
         st.pezzi = st.pezzi || {};
         st.persi = st.persi || 0;
-        // Un cortile che era già tuo prima di cominciare conta: la missione chiede tre
-        // cortili in mano, non tre giornate di lavoro.
+        // A yard that was already yours before starting counts: the mission asks for three
+        // yards in hand, not three days' work.
         for (const t of bersagli(game, st)) if (t.held && !presa(st, t.key)) st.presi.push(t.key);
         if (st.presi.length >= CORTILI) { ctx.next(); return; }
         mira(ctx);
@@ -638,14 +638,14 @@ export const M5 = {
           st.presi.push(t.key);
           sgombera(game, t.key);
           const n = st.presi.length;
-          ctx.toast(`Pyo — cortili ripresi: ${n}/${CORTILI}`, 3.2);
+          ctx.toast(`Pyo — yards taken back: ${n}/${CORTILI}`, 3.2);
           if (n >= CORTILI) ctx.next();
           else mira(ctx);
         });
 
-        // **La terza strada.** Le auto portate via e vendute si contano per cortile, e
-        // la terza lo svuota: la `claim` la fa il sistema dei cortili, qui si conta e
-        // basta. Un'auto che non è di nessun cortile non c'entra.
+        // **The third road.** Cars taken away and sold are counted per yard, and
+        // the third empties it: the yards system makes the `claim`, here we only
+        // count. A car that belongs to no yard doesn't come into it.
         ctx.on('vehicleSold', (v) => {
           const key = v._chop;
           if (!key || !(st.targets || []).includes(key) || presa(st, key)) return;
@@ -653,15 +653,15 @@ export const M5 = {
           const t = bersagli(game, st).find((q) => q.key === key);
           if (!t) return;
           if (st.pezzi[key] >= AUTO_PER_CORTILE) {
-            ctx.toast(`${t.place} — il 철마파 non ha più niente da smontare`, 3.4);
+            ctx.toast(`${t.place} — the 철마파 has nothing left to strip`, 3.4);
             game.turfs.claim(t, PLAYER_GANG, game, 'work');
           } else {
-            ctx.toast(`${t.place} — auto portate via: ${st.pezzi[key]}/${AUTO_PER_CORTILE}`, 3);
+            ctx.toast(`${t.place} — cars taken: ${st.pezzi[key]}/${AUTO_PER_CORTILE}`, 3);
           }
         });
 
-        // Morire nella fase non la rifà da capo (§5.29): si conta soltanto, perché Pyo
-        // se ne accorge. Il conto sta nel taccuino e quindi nel salvataggio.
+        // Dying in the phase doesn't redo it from scratch (§5.29): it's only counted, because Pyo
+        // notices. The count is in the notebook and therefore in the save.
         ctx.on('respawn', () => { st.persi++; });
       },
       tick(dt, ctx) {
@@ -672,7 +672,7 @@ export const M5 = {
 
     {
       id: 'ritorno',
-      hint: 'Torna da Pyo',
+      hint: 'Go back to Pyo',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!s.pyo) { ctx.next(); return; }
@@ -688,21 +688,21 @@ export const M5 = {
         ctx.state.pagato = true;
         const tardi = (ctx.state.persi || 0) >= MORTI_PER_PYO;
         ctx.talk([
-          tardi && { who: 'Pyo', text: '«Ci hai messo più del previsto. Ho dovuto contare i giorni due volte.»' },
-          { text: 'Pyo firma una ricevuta e la fa scivolare sul tavolo: un mese, trenta giorni, nessuno che bussa.' },
-          { who: 'Pyo', text: '«Tieni, figlio di Man-gi.» (mezzo secondo) «…di Dong-hyeok. Figlio di Dong-hyeok.»' },
-          { who: 'Jae-min', text: '«Chi è Man-gi?»' },
-          { who: 'Pyo', text: '«Uno che comandava qui prima di me. Morto prima che tu nascessi.» (chiude il ventaglio) «Quasi prima.»', note: 'Si è corretto sul nome. Non sulla data.' },
+          tardi && { who: 'Pyo', text: '“You took longer than expected. I had to count the days twice.”' },
+          { text: 'Pyo signs a receipt and slides it across the table: one month, thirty days, nobody knocking.' },
+          { who: 'Pyo', text: '“Here, son of Man-gi.” (half a second) “…of Dong-hyeok. Son of Dong-hyeok.”' },
+          { who: 'Jae-min', text: '“Who is Man-gi?”' },
+          { who: 'Pyo', text: '“Someone who ran things here before me. Died before you were born.” (closes his fan) “Almost before.”', note: 'He corrected himself on the name. Not on the date.' },
         ].filter(Boolean), () => ctx.next());
       },
     },
 
     {
-      // Il terzo e ultimo «ma se ti ho visto ieri» dell'atto, ed è una cosa piccola:
-      // un ragazzo che saluta con la mano. Parte quando si esce dal cortile, non
-      // prima, perché è quello che dice il copione — «all'uscita».
+      // The act's third and last “but I saw you yesterday”, and it's a small thing:
+      // a boy waving. It starts when you leave the yard, not
+      // before, because that's what the script says — “on the way out”.
       id: 'uscita',
-      hint: 'Esci dal cortile',
+      hint: 'Leave the yard',
       enter(ctx) {
         ctx.unmark();
         ctx.state.visto = false;
@@ -715,8 +715,8 @@ export const M5 = {
         if (dist(pl.x, pl.y, s.pyo.x, s.pyo.y) < USCITA) return;
         ctx.state.visto = true;
         ctx.talk([
-          { who: 'Ragazzo', text: '«Ci vediamo giovedì come sempre, hyung!»' },
-          { who: 'Jae-min', text: '«…Giovedì.»', note: 'Hyung è «fratello maggiore», e lo si dice a chi si vede spesso. Jae-min non ha mai visto questo ragazzo.' },
+          { who: 'Boy', text: '“See you Thursday as usual, hyung!”' },
+          { who: 'Jae-min', text: '“…Thursday.”', note: 'Hyung means “big brother”, and you say it to someone you see often. Jae-min has never seen this kid.' },
         ], () => ctx.next());
       },
     },
@@ -726,10 +726,10 @@ export const M5 = {
 
   finish(game) {
     sgombera(game);
-    // Pyo non ha pagato in contanti: ha messo per iscritto un mese. È un fatto della
-    // storia, come `busta` e `bara`, e per ora lo legge solo chi vuole sapere se è stato
-    // fatto.
+    // Pyo didn't pay in cash: he put a month in writing. It's a story
+    // fact, like `busta` and `bara`, and for now it's read only by whoever wants to know whether it has been
+    // done.
     game.missions.setFlag('proroga');
-    game.hud.toast('황소의 마당 — completata', 3.2);
+    game.hud.toast('황소의 마당 — complete', 3.2);
   },
 };

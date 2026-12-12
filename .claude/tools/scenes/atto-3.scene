@@ -1,25 +1,25 @@
-// **L'Atto III fino a M10, giocato davvero** (§5.43): M9 «Gyeongbu» e M10 «자갈치», e con loro le tre
-// cose che l'atto chiede al motore — **il passeggero che parla mentre si guida** (`core/passenger.js`),
-// **la nebbia bassa** (`dayCycle.fogTarget`) e **il carico che in acqua cade a riva** (`carry.landNear`).
+// **Act III up to M10, really played** (§5.43): M9 'Gyeongbu' and M10 'Jagalchi', and with them the three
+// things the act asks of the engine — **the passenger who talks while you drive** (`core/passenger.js`),
+// **low fog** (`dayCycle.fogTarget`) and **the cargo that falls in the water and lands on the shore** (`carry.landNear`).
 //
-// Come `atto-1.scene` e `atto-2.scene`, non misura: **asserisce**. Ogni voce `false` è un difetto.
+// Like `atto-1.scene` and `atto-2.scene`, it doesn't measure: it **asserts**. Every `false` entry is a defect.
 //
 //   node .claude/tools/probe.mjs --seconds 1 --quiet \
 //     --script .claude/tools/scenes/atto-3.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `[]` vuol dire tutto a posto; `window.__LOG` è la fila delle fasi attraversate. Con `--shot-dir` fa
-// cinque scatti (nebbia col passeggero, convoglio, confessione, corsa sotto il ponte, darsena). Se si
-// ferma a metà, `__errore` e `__fase` dicono dove. In coda c'è la tappa G1b (§5.46): Chun-sik al 당구장
-// dopo M9, le sedie arancioni vissute e poi con Dulchae ucciso, e il conto nei flag. Quando arriveranno
-// M11, R4 e M12, la scena si allunga da qui in fondo.
+// `[]` means everything is fine; `window.__LOG` is the sequence of phases gone through. With `--shot-dir` it takes
+// five shots (fog with the passenger, convoy, confession, run under the bridge, dock). If it
+// stops halfway, `__errore` and `__fase` say where. At the end there's stage G1b (§5.46): Chun-sik at the 당구장
+// after M9, the orange chairs lived through and then with Dulchae killed, and the count in the flags. When
+// M11, R4 and M12 arrive, the scene grows from here at the bottom.
 //
-// Cinque voci sono invarianti:
-//   · `unBlipSolo` — i marcatori a schermo non passano mai da uno
-//   · `m9MorteRiparteDallArea` — morire sulla Gyeongbu riporta all'area di servizio, in auto, con lui
-//   · `m9ConfessioneInSilenzio` — durante la confessione `hush` è acceso e la radio vera tace
-//   · `m10CassaCadeARiva` — la cassa persa in mare finisce sulla terra, non in mezzo alla baia
-//   · `m10ColpoAlMotore` — dopo la risata lo scafo è al 25% e non sotto la soglia
+// Five entries are invariants:
+//   · `unBlipSolo` — on-screen markers never exceed one
+//   · `m9MorteRiparteDallArea` — dying on the Gyeongbu takes you back to the service area, in the car, with him
+//   · `m9ConfessioneInSilenzio` — during the confession `hush` is on and the real radio is silent
+//   · `m10CassaCadeARiva` — the crate lost at sea ends up on land, not in the middle of the bay
+//   · `m10ColpoAlMotore` — after the laugh the hull is at 25% and not below the threshold
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const MOD9 = await import('/src/story/m9.js');
 const MOD10 = await import('/src/story/m10.js');
@@ -102,11 +102,11 @@ async function usaPunto(id) {
 const ora = (h) => { game.dayCycle.hour = h; };
 
 try {
-// ---- 1. R3 → M9: si parte dall'Atto II chiuso -----------------------------------------------------
+// ---- 1. R3 → M9: starting from the closed Act II ---------------------------------------------------
 game.newGame();
 for (const id of ['m1', 'm2', 'm3', 'm4', 'r1', 'm5', 'm6', 'r2', 'm7', 'm8']) M.done.add(id);
 ora(22);
-// **L'Atto III comincia dove l'Atto II finisce**: chiudere R3 accende M9, senza nessuno che lo chieda.
+// **Act III begins where Act II ends**: closing R3 switches on M9, without anyone asking for it.
 M.start('r3', game);
 await wait(0.2);
 if (game.cutscene.active) await saltaPannelli();
@@ -120,19 +120,19 @@ ora(22);
 nota('start m9');
 await wait(0.3);
 const S9 = MOD9.M9._sites;
-// Dal §5.49 la Gyeongbu fa anse: la corsia si cerca alla x, non a una quota fissa.
+// Since §5.49 the Gyeongbu has bends: the lane is looked up by x, not at a fixed height.
 const gy = (x) => (S9.ex.yAt ? S9.ex.yAt(x) : S9.ex.y);
 out.m9LuoghiTrovati = !!(S9 && S9.ex && S9.A && S9.B && S9.ing && S9.piaz);
 out.m9BlipAlPrimoAutogrill = !!blip() && S9 && Math.hypot(blip().x - S9.A.x, blip().y - S9.A.y) < 10;
 
-// ---- 2. L'alba: si arriva in auto e si aspetta ----------------------------------------------------
+// ---- 2. Dawn: you arrive by car and wait ----------------------------------------------------------
 teleport(S9.A.x - 200, gy(S9.A.x - 200) + 38);
 inAuto();
 teleport(S9.A.x - 200, gy(S9.A.x - 200) + 38, 0);
 out.m9ArrivaAllAlba = (await finoA('m9/alba', 4)) === 'm9/alba';
 out.m9AspettaConUnTasto = await usaPunto('aspetta');
 await finoA('m9/nebbia', 6);
-nota('alba');
+nota('dawn');
 const h = game.dayCycle.hour;
 out.m9AlleCinqueEDieci = h > 5.1 && h < 5.5;
 out.m9Nebbia = fase() === 'm9/nebbia';
@@ -143,15 +143,15 @@ await wait(1.2);
 out.m9ParlaGuidando = P.talking;
 out.m9NebbiaFitta = game.dayCycle.fogTarget > 0.5;
 await shot('m9-1-nebbia');
-// A piedi la coda si ferma.
+// On foot the queue stops.
 pl.exitVehicle(game, true);
 const riga = P.line;
 await wait(1.5);
 out.m9APiediNonParla = !P.talking || P.line === riga;
 inAuto();
 
-// ---- 3. Morire sulla Gyeongbu: si riparte dall'area di servizio, in auto, con lui -----------------
-// Lontano dall'area, così il ritorno si vede: una morte vera passa da `onPlayerDeath` (il conto).
+// ---- 3. Dying on the Gyeongbu: you start again from the service area, in the car, with him --------
+// Far from the area, so the return can be seen: a real death goes through `onPlayerDeath` (the count).
 teleport(S9.A.x + 2000, gy(S9.A.x + 2000) + 38, 0);
 await wait(0.3);
 const morti = game.stats.deaths || 0;
@@ -164,9 +164,9 @@ await finoA('m9/nebbia', 3);
 const vicinoAllArea = Math.hypot(pl.x - S9.A.x, pl.y - S9.A.y) < 500;
 out.m9MorteRiparteDallArea = fase() === 'm9/nebbia' && (game.stats.deaths || 0) > morti
   && !pl.onFoot && vicinoAllArea && P.aboard;
-nota('morto nella nebbia');
+nota('died in the fog');
 
-// ---- 4. Il convoglio ------------------------------------------------------------------------------
+// ---- 4. The convoy --------------------------------------------------------------------------------
 teleport(9200, gy(9200) + 38, 0);
 await wait(0.3);
 teleport(9400, gy(9400) + 38, 0);
@@ -175,14 +175,14 @@ await wait(0.6);
 const conv = MOD9.M9._convoglio || [];
 out.m9QuattroMezzi = conv.length === 4;
 await shot('m9-2-convoglio');
-// Nessuno chiama il 112 per un convoglio privato.
+// Nobody calls 112 for a private convoy.
 game.wanted.add(40, game);
 await wait(0.4);
 out.m9NienteStelleSullaGyeongbu = game.wanted.level === 0;
 for (const v of conv) game.damageVehicle(v, v.maxHp * 2, v.x, v.y, null);
 P.clear();
 out.m9Confessione = (await finoA('m9/confessione', 6)) === 'm9/confessione';
-nota('convoglio');
+nota('convoy');
 await wait(0.4);
 out.m9ConfessioneInSilenzio = P.hush === true && P.talking;
 await shot('m9-3-confessione');
@@ -190,7 +190,7 @@ P.clear();
 out.m9Blocco = (await finoA('m9/blocco', 4)) === 'm9/blocco';
 out.m9HushSpentoDopo = P.hush === false;
 
-// ---- 5. Il blocco e il piazzale di 서면 -----------------------------------------------------------
+// ---- 5. The roadblock and the 서면 forecourt --------------------------------------------------------
 const ing = S9.ing;
 teleport(ing.approach.x, ing.approach.y - 900);
 await wait(1.6);
@@ -203,7 +203,7 @@ out.m9ScendeChunsik = !P.aboard;
 out.m9NebbiaSparita = game.dayCycle.fogTarget === 0;
 nota('m9 → m10');
 
-// ---- 6. M10: Nam, Ko alle quattro -----------------------------------------------------------------
+// ---- 6. M10: Nam, Ko at four -----------------------------------------------------------------------
 out.m10PartedaM9 = M.active === 'm10';
 await finoA('m10/viaggio', 4);
 const S10 = MOD10.M10._sites;
@@ -211,7 +211,7 @@ out.m10LuoghiTrovati = !!(S10 && S10.mercato && S10.officina && S10.moli && S10.
 inAuto();
 teleport(S10.mercato.approach.x, S10.mercato.approach.y);
 out.m10Officina = (await finoA('m10/officina', 8)) === 'm10/officina';
-nota('prezzo');
+nota('price');
 ora(11);
 await wait(0.2);
 out.m10KoNonRiceveAMezzogiorno = !M.points.find((p) => p.id === 'ko')?.when?.(game);
@@ -221,7 +221,7 @@ await usaPunto('ko');
 out.m10Carico = (await finoA('m10/carico', 4)) === 'm10/carico';
 out.m10HanseongSa = M.flag('hanseongSa');
 
-// ---- 7. La cassa, la barca, la corsa ---------------------------------------------------------------
+// ---- 7. The crate, the boat, the run ---------------------------------------------------------------
 await usaPunto('carica');
 out.m10CassaInMano = game.carry.has(MOD10.CARICO.id);
 out.m10Barca = (await finoA('m10/barca', 3)) === 'm10/barca';
@@ -229,9 +229,9 @@ const barca = MOD10.M10._barca;
 out.m10CeUnaBarca = !!barca && !barca.dead;
 if (barca) { teleport(barca.x, barca.y); pl.onFoot = true; pl.vehicle = null; pl.enterVehicle(barca, game); }
 out.m10Corsa = (await finoA('m10/corsa', 3)) === 'm10/corsa';
-nota('corsa');
+nota('run');
 
-// Morire in mare: la cassa cade sulla terra più vicina, e la fase torna al carico.
+// Dying at sea: the crate falls on the nearest land, and the phase goes back to the loading.
 const mid = { x: S10.moli.x, y: S10.moli.y };
 let acqua = null;
 for (let r = 420; r < 1400 && !acqua; r += 60) {
@@ -250,7 +250,7 @@ await wait(0.6);
 const dr = game.carry.dropped;
 out.m10CassaCadeARiva = !!dr && !game.city.isWater(dr.x, dr.y);
 out.m10TornaAlCarico = (await finoA('m10/carico', 3)) === 'm10/carico' && !!blip() && dr && Math.hypot(blip().x - dr.x, blip().y - dr.y) < 10;
-nota('morto in baia');
+nota('died in the bay');
 game.wanted.reset();
 game.police.standDown(game, true);
 if (dr) { teleport(dr.x, dr.y); await wait(0.6); }
@@ -261,7 +261,7 @@ const b2 = MOD10.M10._barca;
 if (b2) { if (pl.vehicle) pl.exitVehicle(game, true); teleport(b2.x, b2.y); pl.enterVehicle(b2, game); }
 await finoA('m10/corsa', 3);
 
-// La risata sotto il ponte, poi il colpo al motore.
+// The laugh under the bridge, then the shot at the engine.
 const pn = S10.ponte;
 teleport(pn.x, pn.y + 300, -Math.PI / 2);
 await wait(1.0);
@@ -279,9 +279,9 @@ out.m10Completata = M.isDone('m10') && M.flag('nove');
 out.m10ManiVuote = !game.carry.has(MOD10.CARICO.id) && !game.carry.dropped;
 out.m10StelleCadute = game.wanted.level === 0;
 await shot('m10-2-darsena');
-nota('m10 fatta');
+nota('m10 done');
 
-// ---- 8. G1b: Chun-sik dopo M9, le sedie arancioni, il conto su Dulchae (§5.46) -----------------------
+// ---- 8. G1b: Chun-sik after M9, the orange chairs, the count on Dulchae (§5.46) ---------------------
 const MOD1 = await import('/src/story/m1.js');
 const { WEAPONS, shoot } = await import('/src/entities/weapons.js');
 const pool = MOD1.poolSite(game);
@@ -300,12 +300,12 @@ out.g1bChunsikSiPuoParlare = M.actions.some((a) => a.id === 'chunsik-visita');
 visita.run(M.context(game));
 await wait(0.1);
 const righe = (game.dialogue.lines || []).map((l) => l.text).join(' ');
-out.g1bChunsikOrdinaPerUno = /Uno solo/.test(righe) && /Adesso lo posso dire/.test(righe) && /prendeva/.test(righe);
+out.g1bChunsikOrdinaPerUno = /Just one/.test(righe) && /I can say that now/.test(righe) && /used to have it/.test(righe);
 await chiudiDialogo();
 game.shops.leave(game);
-nota('chunsik dopo m9');
+nota('chunsik after m9');
 
-// La sala d'attesa, all'una di notte: vuota. Ci si siede, e l'orologio va alle 03:31.
+// The waiting room, at one in the morning: empty. You sit down, and the clock goes to 03:31.
 const porta = M.fixed.find((p) => p.id === 'sala-porta');
 const sedia = M.fixed.find((p) => p.id === 'sala-sedia');
 const uscita = M.fixed.find((p) => p.id === 'sala-uscita');
@@ -341,9 +341,9 @@ out.g1bSparitoAllaPorta = !uscita.d && !game.shops.floor.people.includes(d1) && 
 out.g1bVivo = !M.flag('dulchaeUcciso');
 out.g1bLaSediaNonCePiu = !sedia.when(game);
 game.shops.leave(game);
-nota('sedie viste');
+nota('chairs seen');
 
-// La seconda volta, da capo: alle tre lui c'è già, seduto, e gli si spara prima di sedersi.
+// The second time, from scratch: at three he's already there, seated, and you shoot him before sitting down.
 M.setFlag('sedie', false);
 M.seen.delete('sedie');
 ora(3);
@@ -367,11 +367,11 @@ out.g1bSiPuoUcciderlo = !!d2?.dead;
 out.g1bContatoUcciso = M.flag('dulchaeUcciso') && M.flag('dulchae@busan') && !M.flag('dulchae@m8');
 out.g1bNessunaScena = !game.cutscene.active && !sedia.when(game);
 game.shops.leave(game);
-// Il conto sopravvive a un salvataggio: sta nei flag della storia.
+// The count survives a save: it's in the story flags.
 const snapF = M.snapshot();
 M.restore(JSON.parse(JSON.stringify(snapF)), game);
 out.g1bContoNelSalvataggio = M.flag('dulchaeUcciso') && M.flag('dulchae@busan');
-nota('dulchae ucciso al terminal');
+nota('dulchae killed at the terminal');
 
 contaBlip();
 out.unBlipSolo = maxBlip <= 1;

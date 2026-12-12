@@ -1,415 +1,404 @@
-# Rework grafico con Picsart
+# Graphics rework with Picsart
 
-> Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-Obiettivo: portare la grafica verso il look di *GTA: Chinatown Wars* (fumetto cel-shaded,
-contorni a inchiostro, colori pieni) con immagini generate su Picsart, **senza perdere il
-procedurale**: ogni sprite resta disegnato anche da codice, e un PNG che manca lo fa tornare.
+Goal: bring the graphics towards the look of *GTA: Chinatown Wars* (cel-shaded comic, ink outlines,
+flat colours) with images generated on Picsart, **without losing the procedural version**: every
+sprite is still drawn by code too, and a missing PNG brings it back.
 
-Decisioni prese con l'utente (dicembre 2026): PNG versionati nel repo sì; stile Chinatown
-Wars; il procedurale resta come ripiego permanente; budget iniziale ~450 crediti.
+Decisions made with the user (December 2026): PNGs versioned in the repo, yes; Chinatown Wars style;
+the procedural version stays as a permanent fallback; an initial budget of ~450 credits.
 
-## Le tappe
+## The stages
 
-Una tappa, un ramo, una PR; l'utente prova prima di passare alla successiva.
+One stage, one branch, one PR; the user tries it before moving on to the next.
 
-| Tappa | Contenuto | Stato |
+| Stage | Content | Status |
 | --- | --- | --- |
-| **R0** | caricatore `assets.js`, `asset-cut.py`, `--procedurale` negli strumenti, prove di stile, 4 veicoli di prova | fatta |
-| **R1** | i 17 veicoli e i relitti, con **tinta della carrozzeria** (i colori di `VEHICLE_COLORS`) | fatta |
-| **R2** | personaggi dei pannelli e ritratti delle chiamate da PNG (gli sfondi restano procedurali) | fatta: i 16 personaggi (PR #34) |
-| **R3** | arredo urbano: 38 tipi, varianti di alberi, cespugli, frutteti e balle; bancarelle e ombrelloni tinti | fatta |
-| **R3b** | pickup, icone armi, HUD, menu e titolo | fatto (PR #34) |
-| **R4** | terreno: asfalto, marciapiedi, erba, campagna, cemento del porto, acqua | fatta |
-| **R4b** | tetti e colature sulle facciate, pavimenti degli interni, atrio e massicciata della metro | fatta |
-| **R4c** | piani dei mobili di interni e metro (scaffali, banconi, cucine, tavoli, biliardi, letti, scrivanie, colonne, tornelli, biglietterie, panche, locali di servizio) | fatta |
-| **R5** | protagonista e pedoni interamente da PNG: due pose del passo per foglio, il resto con lo specchio | fatta: tutti gli otto tipi e il protagonista (vedi in fondo) |
+| **R0** | the `assets.js` loader, `asset-cut.py`, `--procedurale` in the tools, style tests, 4 test vehicles | done |
+| **R1** | the 17 vehicles and the wrecks, with **body tinting** (the colours of `VEHICLE_COLORS`) | done |
+| **R2** | panel characters and call portraits from PNGs (the backgrounds stay procedural) | done: all 16 characters (PR #34) |
+| **R3** | street furniture: 38 types, variants of trees, bushes, orchards and bales; tinted stalls and umbrellas | done |
+| **R3b** | pickups, weapon icons, HUD, menus and title | done (PR #34) |
+| **R4** | terrain: tarmac, pavements, grass, countryside, port concrete, water | done |
+| **R4b** | roofs and streaks on the façades, interior floors, metro concourse and ballast | done |
+| **R4c** | tops of interior and metro furniture (shelves, counters, kitchens, tables, pool tables, beds, desks, columns, turnstiles, ticket machines, benches, service rooms) | done |
+| **R5** | protagonist and pedestrians entirely from PNGs: two stride poses per sheet, the rest mirrored | done: all eight types and the protagonist (see at the end) |
 
-## Come funziona
+## How it works
 
-- **`assets/manifest.js`** elenca le voci `{ key, src }`. `key` è il *prefisso* della chiave di
-  cache dello sprite in `sprites.js` (`veh:sedan:` copre ogni `veh:sedan:<colore>`); vince il
-  prefisso più lungo, quindi una variante si può sovrascrivere da sola.
-- **`src/render/assets.js`** carica il manifesto durante il boot, *prima* di `preloadSprites`:
-  la cache degli sprite si riempie una volta sola, un'immagine arrivata dopo non verrebbe usata.
-  Un file che non arriva logga un `console.warn` (non un errore: il probe non fallisce) e lascia
-  il procedurale. Timeout di 8 s sul totale.
-- **`sprite(key, w, h, draw, box)`** in `sprites.js`: se c'è un asset lo disegna nel riquadro
-  `box` (coordinate logiche) invece di chiamare `draw`. I veicoli passano la carrozzeria
-  `[pad/2, pad*0.8, len, wid]`, così il margine attorno resta vuoto come prima.
-- **`?procedurale`** nell'URL spegne tutti gli asset. Gli strumenti hanno lo stesso interruttore:
+- **`assets/manifest.js`** lists the `{ key, src }` entries. `key` is the *prefix* of the sprite's
+  cache key in `sprites.js` (`veh:sedan:` covers every `veh:sedan:<colour>`); the longest prefix wins,
+  so a single variant can be overridden on its own.
+- **`src/render/assets.js`** loads the manifest during boot, *before* `preloadSprites`: the sprite
+  cache fills only once, and an image arriving later wouldn't be used. A file that doesn't arrive logs
+  a `console.warn` (not an error: the probe doesn't fail) and leaves the procedural version. 8 s
+  timeout on the total.
+- **`sprite(key, w, h, draw, box)`** in `sprites.js`: if there's an asset it draws it in the `box`
+  rectangle (logical coordinates) instead of calling `draw`. Vehicles pass the body
+  `[pad/2, pad*0.8, len, wid]`, so the margin around it stays empty as before.
+- **`?procedurale`** in the URL switches off all assets. The tools have the same switch:
 
 ```bash
-node .claude/tools/sprite.mjs --expr "['sedan','taxi'].map(k=>getVehicleSprite(k,0))" --scale 4 --out /tmp/nuovi.png
-node .claude/tools/sprite.mjs --procedurale --expr "['sedan','taxi'].map(k=>getVehicleSprite(k,0))" --scale 4 --out /tmp/vecchi.png
-node .claude/tools/probe.mjs --procedurale --seconds 4 --shot /tmp/prima.png
+node .claude/tools/sprite.mjs --expr "['sedan','taxi'].map(k=>getVehicleSprite(k,0))" --scale 4 --out /tmp/new.png
+node .claude/tools/sprite.mjs --procedurale --expr "['sedan','taxi'].map(k=>getVehicleSprite(k,0))" --scale 4 --out /tmp/old.png
+node .claude/tools/probe.mjs --procedurale --seconds 4 --shot /tmp/before.png
 ```
 
-## Dal prompt al PNG
+## From prompt to PNG
 
-1. **Generare un foglio, non un'immagine per soggetto**: 4-6 soggetti in fila su bianco pieno
-   costano quanto uno e escono nello stesso stile e alla stessa scala.
-2. **Ritagliare** con `.claude/tools/asset-cut.py` (Pillow; è uno strumento, la pagina non lo
-   carica): toglie il fondo riempiendo dal bordo, separa i soggetti sulle colonne vuote, ruota
-   il muso verso +x, porta alla misura logica × `--scale` (4 di default).
+1. **Generate a sheet, not one image per subject**: 4-6 subjects in a row on solid white cost the
+   same as one and come out in the same style and at the same scale.
+2. **Cut it out** with `.claude/tools/asset-cut.py` (Pillow; it's a tool, the page doesn't load it):
+   it removes the background by flood-filling from the edge, separates the subjects on the empty
+   columns, rotates the nose towards +x, and brings it to the logical size × `--scale` (4 by default).
 
 ```bash
-python3 .claude/tools/asset-cut.py foglio.jpg --names sedan,taxi,police,scooter \
+python3 .claude/tools/asset-cut.py sheet.jpg --names sedan,taxi,police,scooter \
     --rotate 270 --size 78x32,78x32,82x34,44x17 --fit contain --out assets/veicoli
 ```
 
-3. **Guardarlo ingrandito e in strada**, con e senza `--procedurale`, prima di dire che va.
+3. **Look at it magnified and on the street**, with and without `--procedurale`, before saying it
+   works.
 
-## Guida di stile
+## Style guide
 
-Esito delle prove R0 (stesso prompt su tre modelli, ~16 crediti):
+Outcome of the R0 tests (the same prompt on three models, ~16 credits):
 
-| Uso | Modello | Perché | Costo |
+| Use | Model | Why | Cost |
 | --- | --- | --- | --- |
-| sprite dall'alto (veicoli, arredo, pickup) | **`flux-3.1-image`** | l'unico con una vista zenitale vera e il cel-shading chiesto; Nano Banana 2 ha messo le auto di profilo, Nano Banana Pro è andato in pixel art | 1 cr |
-| pannelli e ritratti | **`gemini-3.1-flash-image`** (Nano Banana 2), scelto dall'utente: fumetto con vignetta, retino leggero | | 2 cr |
+| top-down sprites (vehicles, street furniture, pickups) | **`flux-3.1-image`** | the only one with a real overhead view and the requested cel shading; Nano Banana 2 drew the cars in profile, Nano Banana Pro went into pixel art | 1 cr |
+| panels and portraits | **`gemini-3.1-flash-image`** (Nano Banana 2), chosen by the user: comic with a vignette, light screentone | | 2 cr |
 
-Coda di stile da tenere uguale in ogni prompt degli sprite:
+Style tail to keep identical in every sprite prompt:
 
 > Strictly top-down orthographic view, camera directly overhead at 90 degrees, no perspective.
-> […soggetti…] in a single row, evenly spaced, same scale, on a flat pure white background.
+> […subjects…] in a single row, evenly spaced, same scale, on a flat pure white background.
 > Comic-book cel-shaded style of a Nintendo DS era crime action game: bold black ink outlines,
 > flat saturated colors with two-tone cel shading, crisp white highlights. No ground shadow,
 > no text, no background elements.
 
-Cose imparate:
+Lessons learned:
 
-- Flux disegna i veicoli **col muso in alto**: `--rotate 270`.
-- Le proporzioni escono più tozze del gioco (berlina ~1,75:1 contro 2,44:1): con `--fit contain`
-  l'auto è più corta della sua scatola di collisione. In R1 va chiesto esplicitamente
-  ("long narrow sedan, about 2.4 times longer than wide") o accettato uno stretch parziale.
-- **Il testo generato è finto**: insegne in pseudo-hangul illeggibile. Nei pannelli si chiede
-  "signs without letters" e l'hangul vero lo scrive il codice sopra, come oggi.
-- `count: 2` su Flux non dà due immagini per voce nel riassunto della chiamata, ma il job sì
-  (`results` ne ha due): leggerle da `picsart_job_status`.
+- Flux draws vehicles **with the nose pointing up**: `--rotate 270`.
+- Proportions come out stubbier than in the game (sedan ~1.75:1 against 2.44:1): with `--fit
+  contain` the car is shorter than its collision box. In R1 it has to be asked for explicitly ("long
+  narrow sedan, about 2.4 times longer than wide") or a partial stretch accepted.
+- **Generated text is fake**: signs in unreadable pseudo-hangul. In panels you ask for "signs without
+  letters" and the code writes the real hangul on top, as it does today.
+- `count: 2` on Flux doesn't give two images per item in the call summary, but the job does
+  (`results` has two): read them from `picsart_job_status`.
 
-## R1 — veicoli
+## R1 — vehicles
 
-Sei fogli Flux (12 crediti con le varianti): auto, taxi/furgone/scooter/trattore,
-camion/autobus, volante/SWAT, elicottero/aereo, barche. Prompt in coda di stile più:
+Six Flux sheets (12 credits with the variants): cars, taxi/van/scooter/tractor, lorry/bus,
+squad car/SWAT, helicopter/plane, boats. Prompts in the style tail plus:
 
-- **carrozzeria verde lime** ("all bodies painted in the same solid bright lime green
-  paint") su tutto quello che ha colori variabili; volante, SWAT e motovedetta nei loro
-  colori veri;
-- **elicottero senza pale e aereo senza eliche**: rotore ed elica li disegna `scene.js`
-  sopra lo sprite, girano;
-- proporzioni chieste nel prompt ("about 2.4 times longer than wide"): Flux ne tiene conto
-  poco, le auto escono ~1,8-2:1.
+- **lime green body** ("all bodies painted in the same solid bright lime green paint") on everything
+  with variable colours; squad car, SWAT and patrol boat in their real colours;
+- **helicopter without blades and plane without propellers**: `scene.js` draws the rotor and
+  propeller on top of the sprite, and they spin;
+- proportions asked for in the prompt ("about 2.4 times longer than wide"): Flux takes little notice,
+  cars come out ~1.8-2:1.
 
-Ritaglio, con i fogli in `--rotate 270 --fit contain --stretch-max 1.2 --paint`:
-fino al 20% di allungamento, oltre resta margine nella scatola di collisione.
+Cutting out, with the sheets in `--rotate 270 --fit contain --stretch-max 1.2 --paint`: up to 20%
+stretching; beyond that, a margin remains in the collision box.
 
-**La tinta.** `asset-cut.py --paint` separa la vernice (verde dominante e saturo) in
-`nome.paint.png`, grigio normalizzato col tono pieno quasi bianco; nella base il verde
-diventa grigio anche dove la maschera è parziale (un alone verde su un'auto rossa si vede
-più di un bordo grigio). A runtime `drawAsset` moltiplica la vernice per il colore che
-`getVehicleSprite` avrebbe usato, e la ritaglia sulla maschera: i riflessi bianchi restano
-bianchi su ogni colore. Un veicolo senza verde ha la vernice vuota e la tinta non fa niente.
+**The tint.** `asset-cut.py --paint` separates the paint (dominant, saturated green) into
+`name.paint.png`, a normalized grey with the full tone almost white; in the base the green becomes grey
+even where the mask is partial (a green halo on a red car shows more than a grey edge). At runtime
+`drawAsset` multiplies the paint by the colour `getVehicleSprite` would have used, and clips it to the
+mask: white highlights stay white on every colour. A vehicle without green has empty paint and the
+tint does nothing.
 
-**Relitti.** Non c'è un PNG: `getWreckSprite` riusa quello del veicolo, tinto grigio scuro,
-velato di nero e con bruciature di misura fissa (in proporzione, sull'autobus sembravano
-una mimetica).
+**Wrecks.** There's no PNG: `getWreckSprite` reuses the vehicle's, tinted dark grey, veiled in black
+and with fixed-size burn marks (in proportion, on the bus they looked like camouflage).
 
-Peso: 2,2 MB per 34 PNG a scala 4. Frame rate invariato (52 fps headless con 100 veicoli,
-uguale con `--procedurale`).
+Weight: 2.2 MB for 34 PNGs at scale 4. Frame rate unchanged (52 fps headless with 100 vehicles, the
+same with `--procedurale`).
 
-⚠️ `sprite.mjs` sul relitto della volante ha mostrato un grigio chiaro che nel gioco non c'è
-(campionato in partita: scuro). I relitti si giudicano in gioco, con `probe.mjs`.
+⚠️ `sprite.mjs` on the squad car wreck showed a light grey that isn't there in the game (sampled in a
+game: dark). Wrecks are judged in the game, with `probe.mjs`.
 
-## R3 — arredo
+## R3 — street furniture
 
-Dieci fogli Flux più due rifatti (12 crediti). Restano al procedurale: `lamp` e `crane`
-(`scene.js` li stira lungo la proiezione, `POLE_PROPS`), `kiosk` e `metro_entrance` (hanno
-scritte, l'hangul lo scrive il codice), `goal`, `traffic_light`, e gli oggetti degli interni.
+Ten Flux sheets plus two redone (12 credits). These stay procedural: `lamp` and `crane` (`scene.js`
+stretches them along the projection, `POLE_PROPS`), `kiosk` and `metro_entrance` (they have
+lettering, the code writes the hangul), `goal`, `traffic_light`, and the interior objects.
 
-- **Varianti che cambiano forma** (tre alberi, tre cespugli, tre frutteti, due balle): un PNG
-  per tinta, chiave `prop:tree:1:`. **Varianti di solo colore** (bancarella, ombrellone):
-  verde lime + `--paint`, e `getPropSprite` passa la tinta a `sprite()`.
-- ⚠️ `--paint` vale per tutto il foglio: la fioriera, nello stesso foglio della bancarella,
-  aveva la pianta diventata grigia. Gli oggetti senza vernice si ritagliano a parte.
-- **Ombra**: `shadow: true` nel manifesto fa disegnare a `drawAsset` la sagoma nera al 30%
-  spostata di 2 px, come quella che il procedurale si disegnava da sé.
-- **Il "dall'alto" per i giochi del parco** non viene con il prompt standard: altalena,
-  scivolo e bilico escono di profilo. Funziona meglio "drone photo angle: camera pointing
-  straight down… we only see the tops of objects, like a map" e descrivere la forma vista
-  dall'alto ("a long horizontal bar with two small rectangles"). Il padiglione 정자 è venuto
-  giusto solo così ("no walls, no columns, no front facade visible").
+- **Variants that change shape** (three trees, three bushes, three orchards, two bales): one PNG per
+  tint, key `prop:tree:1:`. **Colour-only variants** (stall, umbrella): lime green + `--paint`, and
+  `getPropSprite` passes the tint to `sprite()`.
+- ⚠️ `--paint` applies to the whole sheet: the planter, on the same sheet as the stall, had its plant
+  turned grey. Objects without paint are cut out separately.
+- **Shadow**: `shadow: true` in the manifest makes `drawAsset` draw the black silhouette at 30%
+  shifted by 2 px, like the one the procedural version drew for itself.
+- **"From above" for playground equipment** doesn't come with the standard prompt: swing, slide and
+  seesaw come out in profile. What works better is "drone photo angle: camera pointing straight
+  down… we only see the tops of objects, like a map" and describing the shape seen from above ("a long
+  horizontal bar with two small rectangles"). The 정자 pavilion only came out right that way ("no
+  walls, no columns, no front facade visible").
 
-Frame rate headless nel porto di Jeju: 44-52 con gli asset, 50-54 con `--procedurale`, molto
-rumoroso fra un giro e l'altro; gli sprite hanno la stessa misura di prima. Da rimisurare in
-un browser vero.
+Headless frame rate in Jeju port: 44-52 with the assets, 50-54 with `--procedurale`, very noisy from
+one run to the next; the sprites are the same size as before. To be remeasured in a real browser.
 
-## R4 — terreno
+## R4 — terrain
 
-Sei texture Flux 1:1 (6 crediti): asfalto, marciapiede, erba, terra, cemento, acqua.
-**Non sostituiscono i colori**: `asset-tile.py` le porta in scala di grigi con la media a
-128, e `ground.js` le fonde in `overlay` (funzione `detail`) sopra quello che c'era. Il grigio
-medio in overlay non cambia niente, quindi palette dei distretti, notte, pioggia e
-segnaletica restano quelle di prima; la texture aggiunge solo la materia (crepe, fughe,
-ciuffi, onde). Senza PNG `detail` restituisce `false` e il procedurale fa da sé.
+Six 1:1 Flux textures (6 credits): tarmac, pavement, grass, earth, concrete, water. **They don't
+replace the colours**: `asset-tile.py` turns them into greyscale with a mean of 128, and `ground.js`
+blends them in `overlay` (the `detail` function) on top of what was there. Mid grey in overlay changes
+nothing, so district palettes, night, rain and road markings stay as before; the texture only adds
+material (cracks, joints, tufts, waves). Without a PNG `detail` returns `false` and the procedural
+version does it by itself.
 
-- Dove: strade e cortili (asfalto), marciapiedi degli isolati (le fughe ogni 14 px le
-  disegnava il codice: con la texture si saltano), parchi, prato dell'aeroporto e lungofiume
-  (erba), campagna fuori dalle città (erba al 55%, ritagliata in `evenodd` fuori dai
-  rettangoli delle città perché sul bordo del tile non resti una cucitura), isolati rurali
-  (terra), porto (cemento), Han e mare regionale (acqua al 70%, ritagliata sulle celle
-  bagnate raccolte in un `Path2D`).
-- **Mai "seamless" davvero**: `asset-tile.py` cuce i bordi sovrapponendo la texture a sé
-  stessa spostata di mezzo lato. Funziona per i materiali senza ordine (asfalto, erba,
-  terra, acqua, mattonelle piccole); **sulle griglie larghe sdoppia i giunti** — il cemento
-  a lastre è stato preso dall'interno di una lastra (`--box`) e i giunti restano al codice.
-- Misura di un tile: la texture si ripete ogni 256-384 px di mondo; le crepe dell'asfalto
-  a 384 px si riconoscono se si cerca la ripetizione, non giocando.
-- **Asfalto più calmo** (richiesta dell'utente dopo la prima prova: troppo contrasto, le
-  crepe rubavano la scena alle auto): rifatto con `--contrast 12 --soft 1.5` invece di
-  `--contrast 24`. `--soft` schiaccia i picchi con una `tanh`, così le crepe restano
-  leggibili ma non nere. Il sorgente Flux è lo stesso, non è servito rigenerare.
-- Costo: `renderTile` 2,2 ms per tile con le texture contro 3,1 ms senza (le fughe a righe
-  del marciapiede costavano più di un riempimento a pattern).
+- Where: streets and yards (tarmac), block pavements (the code used to draw the joints every 14 px:
+  with the texture they're skipped), parks, the airport lawn and the riverside (grass), countryside
+  outside the cities (grass at 55%, clipped with `evenodd` outside the city rectangles so no seam is
+  left on the tile edge), rural blocks (earth), port (concrete), the Han and the regional sea (water at
+  70%, clipped to the wet cells collected in a `Path2D`).
+- **Never truly "seamless"**: `asset-tile.py` stitches the edges by overlaying the texture on itself
+  shifted by half a side. It works for materials without order (tarmac, grass, earth, water, small
+  tiles); **on wide grids it doubles the joints** — the slab concrete was taken from inside a slab
+  (`--box`) and the joints stay with the code.
+- Tile size: the texture repeats every 256-384 world px; the tarmac cracks at 384 px can be spotted if
+  you look for the repetition, not while playing.
+- **Calmer tarmac** (the user's request after the first test: too much contrast, the cracks stole the
+  scene from the cars): redone with `--contrast 12 --soft 1.5` instead of `--contrast 24`. `--soft`
+  squashes the peaks with a `tanh`, so the cracks stay readable but not black. The Flux source is the
+  same, no need to regenerate.
+- Cost: `renderTile` 2.2 ms per tile with the textures against 3.1 ms without (the striped pavement
+  joints cost more than a pattern fill).
 
-## R4b — edifici, interni, metro
+## R4b — buildings, interiors, metro
 
-Sette texture Flux (7 crediti, il tetto rifatto una volta), tutte mappe grigie come in R4:
+Seven Flux textures (7 credits, the roof redone once), all grey maps as in R4:
 
-| Texture | Dove | Note |
+| Texture | Where | Notes |
 | --- | --- | --- |
-| `edifici/tetto` | tetti di tutti gli stili tranne torre, colline, serre e cinture | la prima prova era in prospettiva; la seconda zenitale ma con gessetti e giunti: preso l'interno di una lastra (`--box`) |
-| `edifici/sporco` | colature di pioggia su cemento, pannelli, mattoni, pietra, capannoni | vetro, serre e container restano puliti |
-| `interni/parquet` | locali in legno (armeria, pegni, vestiti, ristoranti, bar, caffè, appartamenti) | niente griglia delle piastrelle sopra |
-| `interni/moquette` | sale giochi, uffici, karaoke, biliardo | idem |
-| `interni/terrazzo` | tutto il resto (minimarket, farmacia, ospedale, carcere…) e l'atrio della metro (al 50%) | la griglia da 32 px resta: sono quadrotte |
-| `interni/ghiaia` | massicciata dei binari della metro | il fondo si schiarisce prima: su un quasi-nero l'overlay non ha niente da modulare |
+| `edifici/tetto` | roofs of all styles except tower, hills, greenhouses and belts | the first test was in perspective; the second overhead but with chalk marks and joints: the inside of a slab was taken (`--box`) |
+| `edifici/sporco` | rain streaks on concrete, panels, brick, stone, sheds | glass, greenhouses and containers stay clean |
+| `interni/parquet` | wooden venues (gun shop, pawnshop, clothes, restaurants, bars, cafés, flats) | no tile grid on top |
+| `interni/moquette` | arcades, offices, karaoke, pool hall | same |
+| `interni/terrazzo` | everything else (convenience store, pharmacy, hospital, prison…) and the metro concourse (at 50%) | the 32 px grid stays: they're tiles |
+| `interni/ghiaia` | metro track ballast | the background is lightened first: on near-black the overlay has nothing to modulate |
 
-Condizionatori e serbatoi sui tetti usano gli sprite `prop:ac_unit` e `prop:tank` di R3 se ci
-sono i PNG; altrimenti restano i rettangoli di prima.
+Air conditioners and tanks on the roofs use R3's `prop:ac_unit` and `prop:tank` sprites if the PNGs
+are there; otherwise the old rectangles remain.
 
-- **L'overlay a ogni frame costa.** Facciate e tetti si ridisegnano a ogni frame (la
-  proiezione cambia con la camera), e un `overlay` su ogni muro di ogni palazzo toglieva
-  5-15 fps nel probe. `flatDetail()` in `assets.js` converte una volta la mappa grigia in
-  uno strato nero/bianco con alfa, che si stende in `source-over`: le colature finiscono
-  nella cache di `facadeTexture` (una per stile/colonne/piani/variante), la trama del tetto
-  in un pattern. Dopo la conversione il probe misura lo stesso fps del procedurale. Il
-  terreno e i pavimenti degli interni restano in `overlay`: il terreno è in cache per tile,
-  il pavimento è un solo rettangolo a frame.
-- **…e neanche quello.** L'utente ha visto calare il frame rate in metro: l'`overlay` del
-  terrazzo e della ghiaia su tutta la stazione, a ogni frame, costava ~4 ms. Pavimento,
-  fasce e binari di metro e interni ora si disegnano **una volta** in un canvas al doppio
-  della risoluzione (`baseLayer` / `floorLayer`) e a ogni frame se ne fa una copia; restano
-  dinamiche solo le frecce che pulsano e la luce dei binari. Misura: 4,0 ms a frame in
-  metro con gli asset, come col procedurale.
-- **La trama del tetto è ancorata al tetto**, non al mondo (`translate(ox, oy)`): il tetto
-  scorre con la parallasse, e una trama ferma gli scivolerebbe sotto.
-- `detail()` è passata da `ground.js` ad `assets.js`, perché la usano anche interni e metro.
+- **Overlay every frame costs.** Façades and roofs are redrawn every frame (the projection changes
+  with the camera), and an `overlay` on every wall of every building took off 5-15 fps in the probe.
+  `flatDetail()` in `assets.js` converts the grey map once into a black/white layer with alpha, which
+  is laid in `source-over`: the streaks end up in `facadeTexture`'s cache (one per
+  style/columns/floors/variant), the roof texture in a pattern. After the conversion the probe
+  measures the same fps as the procedural version. The terrain and the interior floors stay in
+  `overlay`: the terrain is cached per tile, the floor is a single rectangle per frame.
+- **…and not even that.** The user saw the frame rate drop in the metro: the terrazzo and ballast
+  `overlay` over the whole station, every frame, cost ~4 ms. Floor, bands and tracks of metro and
+  interiors are now drawn **once** into a canvas at double resolution (`baseLayer` / `floorLayer`) and
+  copied every frame; only the pulsing arrows and the track light stay dynamic. Measured: 4.0 ms per
+  frame in the metro with the assets, the same as the procedural version.
+- **The roof texture is anchored to the roof**, not to the world (`translate(ox, oy)`): the roof
+  slides with the parallax, and a fixed texture would slip underneath it.
+- `detail()` moved from `ground.js` to `assets.js`, because interiors and the metro use it too.
 
-## R4c — mobili
+## R4c — furniture
 
-Sedici immagini Flux (16 crediti), una per mobile più un foglio di cinque oggetti piccoli
-(cassa, pianta, sedia, sgabello, TV), tutte riuscite al primo colpo con la coda di stile
-solita; per i pezzi della metro è servito il "drone photo angle" di R3.
+Sixteen Flux images (16 credits), one per piece of furniture plus a sheet of five small objects (till,
+plant, chair, stool, TV), all successful on the first try with the usual style tail; the metro pieces
+needed R3's "drone photo angle".
 
-- **Niente scatola sotto il PNG.** La prima versione teneva i fianchi estrusi da `drawBox`
-  nei colori del locale e stendeva il PNG sul piano spostato di tutta la proiezione.
-  L'utente l'ha bocciata: un'immagine che ha già il suo volume (lo schienale del divano, il
-  bordo rialzato del locale tecnico) sopra fianchi a tinta piatta sembra un adesivo su un
-  pacco, e la parallasse del solo piano sfalsa la prospettiva. Ora, con il PNG, il mobile è
-  trattato come l'arredo di strada: niente fianchi, `drawTop` (in `assets.js`) lo appoggia a
-  **metà** proiezione, e l'ombra a terra è la sua sagoma (`shadow: true`) spostata col sole,
-  disegnata nel passaggio delle ombre prima dei volumi. Senza PNG resta la scatola estrusa.
-  Chiave `furni:<tipo>`.
-- **Orientamento**: le immagini hanno il lato lungo in orizzontale (tornelli e biglietterie
-  in verticale); un mobile girato dall'altra parte ruota l'immagine di 90°.
-- **Mobili lunghi ripetuti, non stirati** (`shelf`, `rail`, `kitchen`, `counter`, panche
-  della metro): gli scaffali vanno da 147 a 203 px, i banconi da 45 a 173. Si ripete un
-  tratto alla sua proporzione; se il mobile è più corto di un tratto se ne prende il centro.
-  Ritagliati con `--fit stretch` alla proporzione della sorgente.
-- **Mobili fissi** in `--fit contain --stretch-max 1.25`: dove l'immagine non arriva si vede
-  il colore del piano di prima.
-- Schermi del 피시방 e TV tengono la luce che pulsa (`glow` nella tabella `FURNITURE`),
-  sopra l'immagine in `lighter`.
-- Restano disegnati: la rastrelliera (`rack`, che è sia armeria sia portastecche del
-  biliardo), distributori, chiosco e biglietteria con le scritte (la biglietteria ha il PNG
-  ma la scritta T-MONEY la rimette il codice), le stanze della storia (carcere, cortile,
-  sala d'attesa).
-- I locali di servizio della metro (190×122) sono arrivati dopo, su richiesta: un tetto
-  tecnico con ventole, canalina e botola (2 crediti, due varianti). A scala 2, non 4: a
-  scala 4 il PNG pesava 384 KB per un blocco che a schermo non guadagna niente. I due
-  locali sono lo stesso disegno: quello a destra dell'atrio è specchiato (`flip`).
-- ⚠️ Prima prova sbagliata: l'appendiabiti era finito su `rack`, e la sala biliardo aveva i
-  vestiti appesi al muro. `rack` è la rastrelliera, l'appendiabiti è `rail`.
+- **No box under the PNG.** The first version kept the sides extruded by `drawBox` in the venue's
+  colours and laid the PNG on the top shifted by the whole projection. The user rejected it: an image
+  that already has its own volume (the back of the sofa, the raised edge of the service room) on top of
+  flat-tinted sides looks like a sticker on a parcel, and parallax on the top alone throws off the
+  perspective. Now, with the PNG, a piece of furniture is treated like street furniture: no sides,
+  `drawTop` (in `assets.js`) lays it at **half** the projection, and the shadow on the ground is its
+  silhouette (`shadow: true`) shifted by the sun, drawn in the shadow pass before the volumes. Without
+  a PNG the extruded box remains. Key `furni:<type>`.
+- **Orientation**: the images have the long side horizontal (turnstiles and ticket machines
+  vertical); a piece turned the other way rotates the image by 90°.
+- **Long pieces repeated, not stretched** (`shelf`, `rail`, `kitchen`, `counter`, metro benches):
+  shelves go from 147 to 203 px, counters from 45 to 173. A stretch is repeated at its own proportion;
+  if the piece is shorter than a stretch, its centre is taken. Cut out with `--fit stretch` at the
+  source's proportion.
+- **Fixed pieces** in `--fit contain --stretch-max 1.25`: where the image doesn't reach, the old top
+  colour shows.
+- 피시방 screens and TVs keep their pulsing light (`glow` in the `FURNITURE` table), on top of the image
+  in `lighter`.
+- Still drawn: the rack (`rack`, which is both the gun shop's and the pool hall's cue rack), vending
+  machines, kiosk and ticket machine with their lettering (the ticket machine has the PNG but the code
+  puts the T-MONEY lettering back), the story rooms (prison, yard, waiting room).
+- The metro service rooms (190×122) came later, on request: a technical roof with fans, cable tray and
+  hatch (2 credits, two variants). At scale 2, not 4: at scale 4 the PNG weighed 384 KB for a block
+  that gains nothing on screen. The two rooms are the same drawing: the one on the right of the
+  concourse is mirrored (`flip`).
+- ⚠️ First test wrong: the clothes rail had ended up on `rack`, and the pool hall had clothes hanging
+  on the wall. `rack` is the weapon rack, the clothes rail is `rail`.
 
-## Prompt di R4b e R4c
+## R4b and R4c prompts
 
-Le immagini sorgente non sono nel repo (stanno nello scratchpad della sessione, che sparisce, e
-i link Picsart sono temporanei): per rifarne una si rilancia il prompt. Tutti su
-`flux-3.1-image`, 1 credito.
+The source images aren't in the repo (they're in the session scratchpad, which disappears, and the
+Picsart links are temporary): to redo one, run the prompt again. All on `flux-3.1-image`, 1 credit.
 
-- **Texture** (1:1), poi `asset-tile.py`. Schema: *"Seamless texture, straight top-down view
-  of <materiale>… Uniform even lighting, no shadows, no objects, fills the whole frame, flat
-  material texture for a video game."* Materiali: *wooden plank floor, long narrow
-  horizontal oak planks with staggered joints* (parquet, `--contrast 18`); *polished terrazzo,
-  grey cement base with small speckles and chips, no grout lines* (`--box 0.2,0.2,0.55,0.55
-  --contrast 16 --soft 1.8`); *low-pile commercial office carpet* (`--box 0.2,0.2,0.5,0.5
-  --contrast 16`); *railway track ballast, angular crushed grey stones* (`--contrast 30`);
-  *weathered grey concrete wall… long vertical dark rain streaks* (sporco, "seen straight
-  on", `--contrast 20 --soft 1.5`).
-- **Tetto**: il "top-down view" ha dato una prospettiva inclinata. Andato bene: *"Flat lay
-  texture photo, camera pointing exactly straight down with no perspective: a continuous grey
-  rolled bitumen roofing membrane…"*, poi `--box 0.02,0.25,0.42,0.65` (dentro una lastra, i
-  gessetti fuori) `--size 320 --contrast 16 --soft 1.5`.
-- **Mobili** (16:9): coda di stile normale e *"A single <mobile> lying horizontally, about N
-  times longer than wide, seen only from above: <cosa c'è sopra>. Centered on a flat pure
-  white background."* Per i pezzi della metro (colonna, tornello, biglietteria, locale di
-  servizio) l'apertura *"Drone photo angle: camera pointing straight down, we only see the
-  top of the object, like a map"*. Gli oggetti piccoli in un foglio solo, "in a single row".
+- **Textures** (1:1), then `asset-tile.py`. Pattern: *"Seamless texture, straight top-down view of
+  <material>… Uniform even lighting, no shadows, no objects, fills the whole frame, flat material
+  texture for a video game."* Materials: *wooden plank floor, long narrow horizontal oak planks with
+  staggered joints* (parquet, `--contrast 18`); *polished terrazzo, grey cement base with small
+  speckles and chips, no grout lines* (`--box 0.2,0.2,0.55,0.55 --contrast 16 --soft 1.8`); *low-pile
+  commercial office carpet* (`--box 0.2,0.2,0.5,0.5 --contrast 16`); *railway track ballast, angular
+  crushed grey stones* (`--contrast 30`); *weathered grey concrete wall… long vertical dark rain
+  streaks* (sporco, "seen straight on", `--contrast 20 --soft 1.5`).
+- **Roof**: "top-down view" gave a tilted perspective. What worked: *"Flat lay texture photo, camera
+  pointing exactly straight down with no perspective: a continuous grey rolled bitumen roofing
+  membrane…"*, then `--box 0.02,0.25,0.42,0.65` (inside a slab, chalk marks outside) `--size 320
+  --contrast 16 --soft 1.5`.
+- **Furniture** (16:9): the normal style tail and *"A single <piece> lying horizontally, about N times
+  longer than wide, seen only from above: <what's on top>. Centered on a flat pure white background."*
+  For the metro pieces (column, turnstile, ticket machine, service room) the opening *"Drone photo
+  angle: camera pointing straight down, we only see the top of the object, like a map"*. Small objects
+  on a single sheet, "in a single row".
 
-## Stato a fine sessione (dicembre 2026)
+## Status at the end of the session (December 2026)
 
-Fatte R0, R1, R3, R4, R4b, R4c, tutte nella PR #32 (ramo `claude/tender-curie-ds0oq8`).
-Crediti Picsart rimasti: **374** (ricarica del piano il 14/12). Asset: 5,5 MB.
+R0, R1, R3, R4, R4b, R4c done, all in PR #32 (branch `claude/tender-curie-ds0oq8`). Picsart credits
+left: **374** (plan top-up on 14/12). Assets: 5.5 MB.
 
-Riscontri dell'utente già incorporati: asfalto meno contrastato (`--soft`); frame rate della
-metro (pavimenti in cache); mobili senza scatola estrusa sotto il PNG.
+User feedback already incorporated: less contrasty tarmac (`--soft`); metro frame rate (cached
+floors); furniture without an extruded box under the PNG.
 
-Il rework grafico è completo: R0-R5.
+The graphics rework is complete: R0-R5.
 
-## R5 — pedoni e protagonista
+## R5 — pedestrians and protagonist
 
-Scelta dell'utente: **niente ibrido**. Un personaggio è tutto PNG o tutto procedurale, mai
-busto generato su gambe disegnate da codice.
+The user's choice: **no hybrid**. A character is all PNG or all procedural, never a generated torso on
+legs drawn by code.
 
-**Il ciclo.** Otto frame generati uno per uno non restano coerenti; tre generati insieme sì.
-Ogni foglio ha lo stesso personaggio in fila: fermo, mezzo passo, falcata. `WALK_CYCLE` in
-`sprites.js` ne fa gli 8 frame di `PED_FRAMES` con le prime due pose (fermo, passo, passo,
-passo, e poi gli stessi specchiati sull'asse di marcia, che scambia il piede avanti). La
-falcata piena resta nel prompt perché aiuta Flux a fare un mezzo passo pulito, ma non si usa:
-a schermo era il doppio del passo procedurale (riscontro dell'utente). `walkSprite()` disegna il frame dal PNG
-con la giacca tinta dalla vernice, come le carrozzerie: un foglio copre tutti i colori di
-`coats` e tutti i bomber di `HERO_OUTFITS`. Manca il PNG → `getPedSprite`/`getHeroSprite`
-tornano al disegno da codice, intero.
+**The cycle.** Eight frames generated one by one don't stay consistent; three generated together do.
+Each sheet has the same character in a row: standing, half stride, full stride. `WALK_CYCLE` in
+`sprites.js` makes `PED_FRAMES`'s 8 frames out of the first two poses (standing, stride, stride,
+stride, and then the same ones mirrored on the walking axis, which swaps the leading foot). The full
+stride stays in the prompt because it helps Flux make a clean half stride, but it isn't used: on
+screen it was twice the procedural step (the user's feedback). `walkSprite()` draws the frame from the
+PNG with the jacket tinted by the paint, like car bodies: one sheet covers all the colours of `coats`
+and all the jackets of `HERO_OUTFITS`. PNG missing → `getPedSprite`/`getHeroSprite` go back to the code
+drawing, entirely.
 
-**Chiavi.** `pedframe:<tipo>:<0|1|2>` per i pedoni (`assets/pedoni/<tipo><n>.png`),
-`pedframe:hero-<posa>:<n>` per il protagonista. Il protagonista ha un foglio per posa (`walk`,
-`aim`, `cuffed`, `pocket`); `pocket` **non si specchia**, perché la mano in tasca passerebbe dall'altra parte a
-ogni mezzo passo, e quindi avanza sempre lo stesso piede.
+**Keys.** `pedframe:<type>:<0|1|2>` for pedestrians (`assets/pedoni/<type><n>.png`),
+`pedframe:hero-<pose>:<n>` for the protagonist. The protagonist has one sheet per pose (`walk`, `aim`,
+`cuffed`, `pocket`); `pocket` **isn't mirrored**, because the hand in the pocket would switch sides at
+every half stride, so the same foot always leads.
 
-**Misure.** Pedone 40×30 logici (era 34×30: la falcata ha bisogno di posto), protagonista
-44×34 (era 40×34). Le spalle restano quelle del procedurale, ~20 px il pedone, ~21 il
-protagonista: `asset-cut.py --walk` mette le spalle al centro del riquadro con una scala unica
-per tutto il foglio, e `--shoulders N` fissa quella scala sulla larghezza delle spalle, così
-fogli diversi dello stesso personaggio combaciano.
+**Sizes.** Pedestrian 40×30 logical (it was 34×30: the stride needs room), protagonist 44×34 (it was
+40×34). The shoulders stay those of the procedural version, ~20 px for a pedestrian, ~21 for the
+protagonist: `asset-cut.py --walk` centres the shoulders in the box with a single scale for the whole
+sheet, and `--shoulders N` fixes that scale on the shoulder width, so different sheets of the same
+character match.
 
-**Prompt che funziona** (Flux 3.1, inquadratura zenitale):
+**A prompt that works** (Flux 3.1, overhead framing):
 `Bird's eye view from directly above the head, like a security camera on the ceiling pointing
 straight down, 90 degrees, no perspective, nothing seen from the side or from behind. Video
 game sprite sheet: the same walking man drawn three times in a single row, evenly spaced,
 same scale, all three walking straight toward the top edge of the image, nose pointing up,
-perfectly vertical, not rotated.` + la persona descritta come geometria vista dall'alto
-(testa tonda al centro, spalle che fanno un ovale largo con la giacca *solid bright lime
-green*, solo le scarpe che sbucano sopra e sotto) + le tre pose + lo stile solito. Poi
-`asset-cut.py --rotate 270 --walk --paint`. Senza "security camera" e "toward the top edge"
-Flux disegna persone viste da dietro o di tre quarti, ognuna girata a modo suo.
+perfectly vertical, not rotated.` + the person described as geometry seen from above (a round head in
+the middle, shoulders making a wide oval with a *solid bright lime green* jacket, only the shoes
+showing above and below) + the three poses + the usual style. Then `asset-cut.py --rotate 270 --walk
+--paint`. Without "security camera" and "toward the top edge" Flux draws people seen from behind or
+three-quarters, each turned their own way.
 
-**Gambe a larghezza d'anca.** Nei fogli di Flux il piede avanti e quello dietro stavano
-sulla stessa linea, al centro del corpo (misurato: entro 1 px): dall'alto si legge come una
-gamba sola che passa sotto il busto, e lo specchio non cambia niente. Riscontro dell'utente.
-Ogni foglio è stato ridisegnato da **Nano Banana 3** (`gemini-nano-banana-3`,
-`thinkingLevel: high`, 2 crediti) con l'originale come `imageUrls` e il prompt "Redraw this
-sprite sheet keeping everything identical… Fix only the legs and shoes so the walk reads from
-above: the two legs are side by side at hip width, one under the left half of the body and
-one under the right half, never both on the centre line. Pose 2: the left shoe a short step
-ahead on the left side, the right shoe a short step behind on the right side…". Dopo, il piede
-arretrato sta 2-3 px di lato, e lo specchio lo porta dall'altra parte a ogni mezzo passo.
+**Legs at hip width.** In Flux's sheets the front foot and the back one were on the same line, in the
+middle of the body (measured: within 1 px): from above it reads as a single leg passing under the
+torso, and mirroring changes nothing. The user's feedback. Each sheet was redrawn by **Nano Banana 3**
+(`gemini-nano-banana-3`, `thinkingLevel: high`, 2 credits) with the original as `imageUrls` and the
+prompt "Redraw this sprite sheet keeping everything identical… Fix only the legs and shoes so the walk
+reads from above: the two legs are side by side at hip width, one under the left half of the body and
+one under the right half, never both on the centre line. Pose 2: the left shoe a short step ahead on
+the left side, the right shoe a short step behind on the right side…". Afterwards the back foot sits
+2-3 px to the side, and mirroring moves it to the other side at every half stride.
 
-**Protagonista.** La prima versione (Flux + Nano Banana 2) era da rifare: inquadratura di tre
-quarti, passo che zoppicava, e un filo di luce attorno alla sagoma che di notte faceva da
-alone (tolto). Flux rifiutava quattro fogli su sei (`content_policy_violation`, senza motivo).
-Rifatto con Nano Banana 3 dandogli come riferimento un foglio dei pedoni (`office`) "only for
-the camera, the layout and the drawing style": esce con la stessa inquadratura e la stessa
-scala dei pedoni, in tutte e quattro le pose, poi passato dalla stessa correzione delle gambe.
-La fascia rossa, dall'alto, si legge come le due code annodate sulla nuca.
+**Protagonist.** The first version (Flux + Nano Banana 2) had to be redone: three-quarter framing, a
+limping stride, and a thread of light around the silhouette that acted as a halo at night (removed).
+Flux refused four sheets out of six (`content_policy_violation`, for no reason). Redone with Nano
+Banana 3 giving it a pedestrian sheet (`office`) as a reference "only for the camera, the layout and
+the drawing style": it comes out with the same framing and the same scale as the pedestrians, in all
+four poses, then went through the same leg fix. From above, the red headband reads as the two tails
+knotted at the nape.
 
-**Fatto:** tutti gli otto tipi di `PED_KINDS` e il protagonista (`walk`, `aim`, `cuffed`,
-`pocket`). I segni di ciascun tipo sono nel foglio: valigetta (`office`), zaino (`student`),
-cappellino rosso e tracolla (`tourist`), casco giallo (`worker`), cappotto lungo
-(`gangster`), berretto blu e bretelle chiare (`cop`), casco nero e corazza grigia (`swat`).
-Tutti ritagliati con `--size 40x30 --shoulders 20`, il protagonista con `--size 44x34
---shoulders 21` (mira 19,2: lì la colonna più alta prende le braccia tese).
+**Done:** all eight types of `PED_KINDS` and the protagonist (`walk`, `aim`, `cuffed`, `pocket`). Each
+type's marks are in the sheet: briefcase (`office`), backpack (`student`), red cap and shoulder bag
+(`tourist`), yellow helmet (`worker`), long coat (`gangster`), blue cap and light braces (`cop`), black
+helmet and grey body armour (`swat`). All cut out with `--size 40x30 --shoulders 20`, the protagonist
+with `--size 44x34 --shoulders 21` (aim 19.2: there the tallest column takes the outstretched arms).
 
-## R3b — armi e raccoglibili
+## R3b — weapons and pickups
 
-Un PNG per oggetto (`item:<id>` nel manifesto, `assets/oggetti/`), e lo stesso disegno serve
-ovunque l'oggetto compare: raccoglibile a terra (`getPickupSprite`, con l'ombra), icona della
-barra armi (`getWeaponIcon`, con un bordo chiaro, perché le armi sono quasi nere e sul pannello
-scuro sparirebbero), arma in volo (`getThrownSprite`) e arma in mano (`drawHeldWeapon` in
-`scene.js` via `getItemSprite`). Niente più arma disegnata da codice sopra una sprite.
+One PNG per object (`item:<id>` in the manifest, `assets/oggetti/`), and the same drawing is used
+wherever the object appears: pickup on the ground (`getPickupSprite`, with the shadow), weapon bar icon
+(`getWeaponIcon`, with a light edge, because weapons are almost black and would disappear on the dark
+panel), weapon in flight (`getThrownSprite`) and weapon in hand (`drawHeldWeapon` in `scene.js` via
+`getItemSprite`). No more weapon drawn by code on top of a sprite.
 
-**Di profilo, non dall'alto.** Flux disegna le armi di fianco anche col prompt zenitale, ed è
-giusto così: un'arma appoggiata a terra mostra il fianco, e un'icona si legge di profilo. In mano
-il PNG si schiaccia di traverso (`squash` 0,55): dall'alto un fucile è una striscia.
+**In profile, not from above.** Flux draws weapons from the side even with the overhead prompt, and
+that's right: a weapon lying on the ground shows its side, and an icon reads in profile. In hand the
+PNG is squashed sideways (`squash` 0.55): from above a rifle is a strip.
 
-**Misure.** A terra le proporzioni sono quelle vere ma la scala no (`ITEM_GROUND`: pistola 15 px,
-fucile di precisione 34): a 9 px una pistola sull'asfalto non si vedrebbe. In mano `HELD_LEN`.
-In mira l'arma parte dai pugni del protagonista, davanti al petto (x 10, al centro); altrimenti
-pende di lato dalla mano destra (agenti armati, mazza, katana).
+**Sizes.** On the ground the proportions are real but the scale isn't (`ITEM_GROUND`: pistol 15 px,
+sniper rifle 34): at 9 px a pistol on the tarmac wouldn't be visible. In hand, `HELD_LEN`. When aiming
+the weapon starts from the protagonist's fists, in front of the chest (x 10, centred); otherwise it
+hangs at the side from the right hand (armed officers, bat, katana).
 
-**Ritaglio.** Due fogli, oggetti in colonna: le armi di lunghezze diverse si sovrappongono sia in
-riga sia in colonna, quindi `asset-cut.py --blobs` (macchie separate, dall'alto in basso; `--gap`
-regola quanto vicine si fondono: 4 per le armi, 12 per il foglio con la fiamma della molotov).
+**Cutting out.** Two sheets, objects in a column: weapons of different lengths overlap both in a row
+and in a column, hence `asset-cut.py --blobs` (separate blobs, from top to bottom; `--gap` sets how
+close they have to be to merge: 4 for the weapons, 12 for the sheet with the molotov's flame).
 
-**Resta procedurale** solo la rotazione delle canne della minigun in mano (il PNG è fermo).
-L'icona dei pugni è `oggetti/fists.png` (Nano Banana 3, un pugno fasciato di profilo).
+**Still procedural**: only the spinning of the minigun barrels in hand (the PNG is still). The fists
+icon is `oggetti/fists.png` (Nano Banana 3, a wrapped fist in profile).
 
-## R3b — HUD, menu e titolo
+## R3b — HUD, menus and title
 
-Scelte dell'utente: HUD ispirato a quello di GTA VI ma nella palette attuale, logo disegnato,
-città viva dietro al menu.
+The user's choices: a HUD inspired by GTA VI's but in the current palette, a drawn logo, the living city
+behind the menu.
 
-**HUD senza pannelli.** Testo con ombra direttamente sulla scena, come in GTA VI: in alto a
-destra arma (icona ingrandita, munizioni grandi, nome sotto), soldi in giallo e stelle; in alto a
-sinistra ora e meteo, sotto la missione su un fondo che sfuma con la riga gialla; in basso a
-sinistra la minimappa con sotto ritratto tondo e barra della salute sottile (pulsa di rosso
-quando si è feriti). La barra delle armi compare solo per 1,8 s dopo un cambio (`weaponT`):
-l'arma in uso sta già in alto a destra. Su touch la barra resta ai controlli mobili.
+**A HUD without panels.** Text with a shadow straight on the scene, as in GTA VI: at the top right the
+weapon (enlarged icon, big ammo count, name underneath), money in yellow and stars; at the top left time
+and weather, below that the mission on a fading background with the yellow stripe; at the bottom left
+the minimap with a round portrait and a thin health bar underneath (it pulses red when you're hurt). The
+weapon bar only appears for 1.8 s after a switch (`weaponT`): the weapon in use is already at the top
+right. On touch the bar stays with the mobile controls.
 
-**Logo.** `ui/logo.png` (chiave `ui:logo`), Nano Banana 3, ritagliato riempiendo il bianco dal
-bordo (il contorno nero chiude le lettere bianche di SEOUL). Il menu lo disegna al posto delle
-scritte, che restano come ripiego con `?procedurale`; dietro c'è sempre la città che gira.
+**Logo.** `ui/logo.png` (key `ui:logo`), Nano Banana 3, cut out by flood-filling the white from the edge
+(the black outline closes SEOUL's white letters). The menu draws it instead of the lettering, which
+stays as a fallback with `?procedurale`; behind it there's always the city running.
 
-## R2 — personaggi dei pannelli
+## R2 — panel characters
 
-Scelte dell'utente: solo i personaggi (sfondi, pioggia, insegne e testi restano da codice e
-animati), ritratti anche nelle chiamate, e lo **stile della sua illustrazione di riferimento**:
-noir coreano a fumetto, inchiostro pesante, tratteggio nelle ombre, retino leggero, colori
-spenti. Un primo pilota a fumetto pulito (contorni e tinte piatte, come i pedoni) è stato
-scartato: per i pannelli voleva qualcosa di più adulto.
+The user's choices: only the characters (backgrounds, rain, signs and text stay in code and animated),
+portraits in the calls too, and the **style of their reference illustration**: Korean noir comic, heavy
+ink, hatching in the shadows, light screentone, muted colours. A first clean-comic pilot (outlines and
+flat tints, like the pedestrians) was rejected: for the panels they wanted something more adult.
 
-**Prompt.** Due riferimenti: la sua illustrazione «solo per lo stile», e il foglio di Jae-min
-«per impaginazione, scala, inquadratura e finitura». Senza il secondo ogni foglio esce con una
-scala diversa. Dulchae ha il foglio di Jae-min come soggetto («lo stesso uomo, gli stessi
-vestiti») e la mano destra in tasca in tutte e tre le pose. Dong-hyeok ha la cicatrice sulla
-guancia sinistra, quindi a destra di chi guarda: è la foto specchiata del funerale, come nella
-pixel art (l'indizio di M4 è il `flip`). Il modello l'ha messa comunque dall'altra parte,
-quindi i PNG di `donghyeok` sono specchiati dopo il ritaglio: va ricontrollato su `m4-7` a ogni
-rigenerazione, la didascalia dice da che parte deve stare. Jo Ok-bun ha gli occhi chiusi in ogni figura.
+**Prompt.** Two references: their illustration "only for the style", and Jae-min's sheet "for layout,
+scale, framing and finish". Without the second, each sheet comes out at a different scale. Dulchae has
+Jae-min's sheet as the subject ("the same man, the same clothes") and his right hand in his pocket in
+all three poses. Dong-hyeok has the scar on his left cheek, i.e. on the viewer's right: it's the
+mirrored photo from the funeral, as in the pixel art (M4's clue is the `flip`). The model put it on the
+other side anyway, so the `donghyeok` PNGs are mirrored after cutting out: it must be rechecked on
+`m4-7` at every regeneration, the caption says which side it must be on. Jo Ok-bun has her eyes closed
+in every figure.
 
-**Un foglio per personaggio**, Nano Banana 3 a 2K in 21:9: una fila di figure intere di fronte,
-stessa scala, piedi sulla stessa linea — in piedi con quattro facce (ferma, parla, ride, occhi
-bassi), seduto, di spalle, più le pose sue (Chun-sik: `lean`, `hug`). Le facce sono figure intere
-a parte e non teste incollate: una testa generata a parte non torna mai alla stessa scala.
+**One sheet per character**, Nano Banana 3 at 2K in 21:9: a row of full figures from the front, the same
+scale, feet on the same line — standing with four faces (still, talking, laughing, eyes down), seated,
+from behind, plus their own poses (Chun-sik: `lean`, `hug`). The faces are separate full figures, not
+pasted heads: a head generated separately never comes back at the same scale.
 
-**Ritaglio**: `.claude/tools/cast-cut.py` (fondo tolto dal bordo, il bianco chiuso grande nella
-metà bassa del foglio tolto da solo — è il fondo fra le gambe di uno sgabello —, `--holes` per
-i casi che sfuggono, `--head` per la testa del neonato, figure divise sulle colonne vuote o nella colonna più vuota se si
-toccano). Ogni figura esce alta quanto il personaggio in piedi con i piedi sul fondo; le teste
-sono quadrati tagliati dalle quattro figure in piedi. Palette a 256 colori: un sesto del peso.
+**Cutting out**: `.claude/tools/cast-cut.py` (background removed from the edge, the large enclosed white
+in the lower half of the sheet removed on its own — it's the background between the legs of a stool —,
+`--holes` for the cases that slip through, `--head` for the newborn's head, figures split on the empty
+columns or on the emptiest column if they touch). Each figure comes out as tall as the standing
+character with the feet on the bottom; the heads are squares cut from the four standing figures. A
+256-colour palette: a sixth of the weight.
 
-**In gioco** (`pixelkit.js`): `figure()` e `head()` usano `cast:<id>:<posa>` se c'è, tutto
-o niente per personaggio. Un mezzo busto taglia la stessa *parte di corpo* dei pixel (testa e
-petto), non la stessa altezza: a pixel la testa è mezza figura, nel PNG un quinto (`ART_HEAD`).
-`portrait()` disegna il volto tondo accanto ai riquadri delle chiamate (`passengercall.js`,
-`radiocall.js`) per i nomi del cast; Kkachi e le voci senza nome restano senza volto.
+**In game** (`pixelkit.js`): `figure()` and `head()` use `cast:<id>:<pose>` if it exists, all or
+nothing per character. A half bust cuts the same *body part* as the pixels (head and chest), not the
+same height: in pixels the head is half the figure, in the PNG a fifth (`ART_HEAD`). `portrait()` draws
+the round face next to the call boxes (`passengercall.js`, `radiocall.js`) for the cast's names; Kkachi
+and the unnamed voices stay faceless.

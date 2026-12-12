@@ -1,10 +1,10 @@
-// Grafo stradale: nodi negli incroci, archi lungo i segmenti, corsie e semafori.
-// La Corea guida a destra: in un sistema con y verso il basso il vettore "destra"
-// di una direzione (dx,dy) è (-dy, dx).
+// Road graph: nodes at junctions, edges along segments, lanes and traffic lights.
+// Korea drives on the right: in a system with y pointing down, the “right” vector
+// of a direction (dx,dy) is (-dy, dx).
 import { SpatialGrid } from '../core/spatial.js';
 
-// Il giallo è un intervallo di sicurezza, non una leva di capacità: resta fisso e
-// il verde si prende quello che avanza, così la durata del ciclo è una manopola sola.
+// Amber is a safety interval, not a capacity lever: it stays fixed and
+// green takes whatever is left, so the cycle length is a single knob.
 export const SIGNAL_CYCLE = 15.5;
 const YELLOW = 1;
 const GREEN = (SIGNAL_CYCLE - YELLOW * 2) / 2;
@@ -13,13 +13,13 @@ export function laneCount(edge) {
   return edge.arterial ? 2 : 1;
 }
 
-// `lane` può essere frazionario: è lo scivolamento di un cambio corsia (§5.34).
+// `lane` can be fractional: it is the slide of a lane change (§5.34).
 export function laneOffset(edge, lane) {
   if (edge.arterial) return 18 + 36 * lane;
   return 19;
 }
 
-/** Punto di una corsia: s = distanza percorsa nel senso di marcia. */
+/** Point on a lane: s = distance travelled in the direction of travel. */
 export function lanePoint(edge, dir, lane, s, out = {}) {
   const off = laneOffset(edge, lane);
   if (dir > 0) {
@@ -34,7 +34,7 @@ export function lanePoint(edge, dir, lane, s, out = {}) {
   return out;
 }
 
-/** Fase del semaforo: 'v' se il traffico verticale ha verde. */
+/** Light phase: 'v' if vertical traffic has green. */
 export function signalAxis(node, time) {
   const p = (time + node.tOffset) % SIGNAL_CYCLE;
   if (p < GREEN) return 'v';
@@ -51,10 +51,10 @@ export function canPass(node, axis, time) {
 }
 
 /**
- * Il rosso delle auto di un asse, visto da chi attraversa quell'asse a piedi (§5.36).
- * `left` = secondi di rosso che restano (0 se le auto passano), `wait` = fra quanti
- * secondi comincia il rosso se adesso passano, `pass` = quanto dura la finestra in cui
- * passano. È la stessa fase di `canPass`: il giallo conta come via libera per le auto.
+ * An axis's red for cars, as seen by whoever crosses that axis on foot (§5.36).
+ * `left` = seconds of red remaining (0 if cars are moving), `wait` = in how many
+ * seconds red starts if they are moving now, `pass` = how long the window in which
+ * they move lasts. It is the same phase as `canPass`: amber counts as a go for cars.
  */
 export function trafficRed(node, axis, time) {
   const p = (time + node.tOffset) % SIGNAL_CYCLE;
@@ -85,9 +85,9 @@ export function buildRoadGraph(city) {
         arterial: v.arterial && h.arterial,
         signal: v.arterial || h.arterial,
         tOffset: ((vi * 7 + hi * 11) % 8) * (SIGNAL_CYCLE / 8),
-        // Prenotazione dell'incrocio: quale asse lo sta attraversando e da quando.
-        // Senza questo, agli incroci non semaforizzati nessuno cede e il traffico
-        // si blocca a vicenda in pochi secondi.
+        // Junction reservation: which axis is crossing it and since when.
+        // Without this, at junctions without lights nobody gives way and traffic
+        // gridlocks itself within a few seconds.
         claimAxis: null,
         claimT: -99,
         out: [],
@@ -118,8 +118,8 @@ export function buildRoadGraph(city) {
     nb.out.push({ edge, dir: -1, angle: edge.angle + Math.PI });
   };
 
-  // Archi verticali. `l.on[j]` dice se la linea esiste davvero fra la trasversale
-  // j e la j+1: dopo superblocchi, disassamenti e fiume molti tratti non ci sono.
+  // Vertical edges. `l.on[j]` says whether the line really exists between cross street
+  // j and j+1: after superblocks, offsets and the river many stretches are missing.
   for (let vi = 0; vi < vLines.length; vi++) {
     const v = vLines[vi];
     for (let hi = 0; hi < hLines.length - 1; hi++) {
@@ -128,7 +128,7 @@ export function buildRoadGraph(city) {
     }
   }
 
-  // Archi orizzontali
+  // Horizontal edges
   for (let hi = 0; hi < hLines.length; hi++) {
     const h = hLines[hi];
     for (let vi = 0; vi < vLines.length - 1; vi++) {
@@ -137,8 +137,8 @@ export function buildRoadGraph(city) {
     }
   }
 
-  // Un nodo dove passa un asse solo non è un incrocio: è un punto in mezzo alla
-  // strada. Lasciargli il semaforo farebbe fermare le auto senza motivo.
+  // A node where only one axis passes is not a junction: it's a point in the middle of the
+  // street. Leaving it a traffic light would make cars stop for no reason.
   for (const n of nodes) {
     if (!n.signal) continue;
     let hasV = false, hasH = false;
@@ -153,16 +153,16 @@ export function buildRoadGraph(city) {
 }
 
 /**
- * Chiude un grafo: scarta i nodi isolati, indicizza gli archi e dà al grafo i
- * suoi metodi. Separato dalla costruzione per griglia perché Busan e Jeju (`netgen.js`)
- * costruiscono nodi e archi da tracciati liberi e non da un reticolo di linee.
+ * Finalises a graph: discards isolated nodes, indexes the edges and gives the graph its
+ * methods. Kept separate from the grid construction because Busan and Jeju (`netgen.js`)
+ * build nodes and edges from free-form layouts, not from a lattice of lines.
  */
 export function graphFromParts(nodes, edges, w, h) {
-  // Scarta i nodi isolati (possono nascere ai bordi del fiume).
+  // Discard isolated nodes (they can appear at the river's edges).
   const usable = nodes.filter((n) => n.out.length > 0);
 
-  // Indice spaziale degli archi: lo streaming del traffico deve trovare in fretta
-  // le strade vicine al giocatore, non frugare in tutta la città.
+  // Spatial index of the edges: traffic streaming must quickly find
+  // the streets near the player, not rummage through the whole city.
   const edgeGrid = new SpatialGrid(w, h, 320);
   for (const e of edges) {
     edgeGrid.insertRect({
@@ -181,7 +181,7 @@ export function graphFromParts(nodes, edges, w, h) {
     edgeGrid,
     nodeById: (id) => nodes[id],
 
-    /** Archi che intersecano un intorno quadrato del punto dato. */
+    /** Edges intersecting a square neighbourhood of the given point. */
     edgesNear(x, y, r, out = []) {
       const hits = edgeGrid.queryRect(x - r, y - r, r * 2, r * 2);
       out.length = 0;
@@ -189,7 +189,7 @@ export function graphFromParts(nodes, edges, w, h) {
       return out;
     },
 
-    /** Arco casuale con direzione e corsia, per lo spawn del traffico. */
+    /** Random edge with direction and lane, for traffic spawning. */
     randomLane(rng) {
       const edge = rng.pick(edges);
       const dir = rng.chance(0.5) ? 1 : -1;
@@ -197,7 +197,7 @@ export function graphFromParts(nodes, edges, w, h) {
       return { edge, dir, lane };
     },
 
-    /** Prossimo arco a un incrocio: evita l'inversione a U, preferisce andare dritto. */
+    /** Next edge at a junction: avoids U-turns, prefers going straight. */
     nextLane(node, fromEdge, rng) {
       const opts = node.out.filter((o) => o.edge !== fromEdge);
       if (opts.length === 0) {

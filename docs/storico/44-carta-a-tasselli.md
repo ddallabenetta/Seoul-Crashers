@@ -1,46 +1,50 @@
-# La carta a tasselli
+# The tiled map
 
-> §5.55 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: [§5.30](19-itinerario-sulla-carta.md) (l'itinerario verso il blip, che resta com'era) e
-> [§5.25](14-mappa-unica-corea.md) (la texture unica della Corea, che resta sotto come ripiego).
+> §5.55 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: [§5.30](19-itinerario-sulla-carta.md) (the route to the blip, which stays as it was) and
+> [§5.25](14-mappa-unica-corea.md) (the single texture of Korea, which stays underneath as a fallback).
 
-### 5.55 — Minimappa e mappa di pausa nitide, punti del navigatore, avatar nuovo
+### 5.55 — Sharp minimap and pause map, navigator waypoints, new avatar
 
-La minimappa e la mappa piena ritagliavano la stessa texture da 1200×1714 px per un mondo di 16.800×24.000:
-0,07 px di carta per px di mondo. La minimappa ingrandiva una settantina di pixel fino a 196, la mappa piena al
-massimo zoom faceva lo stesso, e tutte e due si vedevano sfocate.
+The minimap and the full map cropped the same 1200×1714 px texture for a 16,800×24,000 world: 0.07 px of
+map per px of world. The minimap blew up about seventy pixels to 196, the full map at maximum zoom did the
+same, and both looked blurry.
 
-- **Tasselli** (`world/maptiles.js`). La carta si disegna a pezzi da 256 px direttamente dai dati della città, a
-  quattro livelli (`LEVELS`: 0,05 · 0,16 · 0,4 · 1 px di carta per px di mondo). `draw(ctx, wx, wy, scale, …)`
-  sceglie il livello dalla scala **reale** (legge la trasformazione del contesto, quindi tiene conto di dpr e
-  della minimappa rimpicciolita su mobile), mette in coda i tasselli che mancano e intanto copre i buchi col
-  padre già pronto o con la texture vecchia. `tick()`, una volta per frame in `main.render`, ne costruisce
-  entro `FRAME_BUDGET_MS` (7 ms); uno costa 1,5-2,5 ms. Cache di `CACHE_MAX` (180) tasselli, la meno usata esce.
-- **Cosa c'è in un tassello**, dal basso: campo morbido di terra e biomi (`urbanAt`/`biomeAt` su 20×20, steso
-  liscio), isolati con il marciapiede e gli spazi aperti (`decor`: prati, piazze, campi, stagni), acqua da
-  `isWater` su 48×48 con una riva più chiara, moli e piazzali, strade in due passate (prima tutti i bordi
-  scuri, poi tutti i pieni: incroci puliti), mezzeria tratteggiata dei viali e quella delle superstrade al
-  livello fitto, piste, rilievo, alberi (da 0,4 in su, a secchi da 800 px), edifici con un'ombra corta e il
-  tetto tinto appena col loro colore, più chiaro se alti. Palette in `MAP_STYLE`.
-- **Il rilievo non è più soft-light**: su una carta scura schiariva tutto, strade comprese, e la città sembrava
-  nella nebbia. Ombre e luci sono due veli separati (nero fino a α 60, bianco fino a 9).
-- **Mappa piena** (`ui/mapview.js`). A tutto schermo, si apre centrata sul giocatore alla scala del quartiere
-  (`OPEN_SPAN` 2600 px di mondo sulla media geometrica dei lati) e con la rotella si arriva a tutta la Corea
-  (`minScale`), zoomando attorno al cursore. Trascinare sposta, WASD/frecce anche, Q/E o +/− zoomano, C
-  ricentra, L nasconde la legenda. I nomi compaiono per scala: le tre città sotto 0,06, i quartieri sopra,
-  i paesi da 0,025, metro e luoghi da 0,2-0,3, commissariati, ospedali e officine da 0,5, i negozi da 0,85; un
-  filtro di collisione li fa cedere fra loro. Sotto 0,05 le icone dei servizi spariscono. Righello in basso a
-  destra. L'anteprima del menu di pausa è `drawPanel`, lo stesso disegno in un riquadro senza comandi.
-- **Punti del navigatore** (`world/waypoints.js`). Fino a `MAX_WAYPOINTS` (5), colore legato al numero.
-  Tasto destro (tenere premuto su touch, `HOLD_S` 0,55 s) mette o toglie; un clic fermo su un punto lo
-  attiva, ripremerlo lo spegne; un clic sul rombo della missione ridà il navigatore alla missione. Il nuovo
-  punto diventa attivo. `RouteGuide.pick` preferisce il punto attivo al blip; arrivati entro 90 px si toglie da
-  solo. A mappa aperta il mondo è fermo, quindi la carta chiama `route.update` da sé, o un punto appena messo
-  resterebbe senza strada fino alla chiusura. Si salvano (`waypoints`, campo opzionale).
-- **Minimappa** (`hud._drawMinimap`). Usa i tasselli; in auto si allarga con la velocità da 1000 a 1700 px di
-  mondo (`MINIMAP_WORLD_FAST`), smussata. Mostra i punti dentro il ritaglio e quello attivo anche fuori, con
-  la punta sul bordo e la distanza. L'itinerario prende il colore della meta.
-- **Avatar.** Il cerchio sotto la minimappa usa la testa dei pannelli (`cast:jaemin:head-fermo`, R2); il
-  ritratto di `getHeroPortrait` resta il ripiego senza PNG.
-- A mappa aperta l'HUD non si disegna (la carta copre tutto, e chiederebbe i tasselli della minimappa); restano
-  i suoi avvisi, `hud.drawToasts`.
+- **Tiles** (`world/maptiles.js`). The map is drawn in 256 px pieces straight from the city data, at four
+  levels (`LEVELS`: 0.05 · 0.16 · 0.4 · 1 px of map per px of world). `draw(ctx, wx, wy, scale, …)` picks
+  the level from the **actual** scale (it reads the context's transform, so it accounts for dpr and for the
+  minimap shrunk on mobile), queues the missing tiles and meanwhile covers the holes with a parent that's
+  already ready or with the old texture. `tick()`, once per frame in `main.render`, builds them within
+  `FRAME_BUDGET_MS` (7 ms); one costs 1.5–2.5 ms. A cache of `CACHE_MAX` (180) tiles, least recently used
+  goes first.
+- **What's in a tile**, from the bottom: a soft field of land and biomes (`urbanAt`/`biomeAt` on 20×20,
+  laid smooth), blocks with their pavement and open spaces (`decor`: lawns, squares, fields, ponds), water
+  from `isWater` on 48×48 with a lighter shoreline, piers and forecourts, roads in two passes (first all the
+  dark edges, then all the fills: clean junctions), the dashed centre line of the avenues and of the
+  expressways at the detailed level, runways, relief, trees (from 0.4 up, in 800 px buckets), buildings with
+  a short shadow and a roof barely tinted with their colour, lighter if tall. Palette in `MAP_STYLE`.
+- **The relief is no longer soft-light**: on a dark map it lightened everything, roads included, and the
+  city looked like it was in fog. Shadows and highlights are two separate veils (black up to α 60, white up
+  to 9).
+- **Full map** (`ui/mapview.js`). Full screen, it opens centred on the player at neighbourhood scale
+  (`OPEN_SPAN` 2600 px of world over the geometric mean of the sides) and the wheel goes out to the whole of
+  Korea (`minScale`), zooming around the cursor. Dragging pans, so do WASD/arrows, Q/E or +/− zoom, C
+  recentres, L hides the legend. Names appear by scale: the three cities below 0.06, the neighbourhoods
+  above, towns from 0.025, metro and places from 0.2–0.3, police stations, hospitals and garages from 0.5,
+  shops from 0.85; a collision filter makes them give way to each other. Below 0.05 the service icons
+  disappear. A scale bar at the bottom right. The pause menu's preview is `drawPanel`, the same drawing in a
+  frame without controls.
+- **Navigator waypoints** (`world/waypoints.js`). Up to `MAX_WAYPOINTS` (5), colour tied to the number.
+  Right click (press and hold on touch, `HOLD_S` 0.55 s) places or removes one; a still click on a point
+  activates it, clicking it again switches it off; a click on the mission diamond gives the navigator back
+  to the mission. The new point becomes active. `RouteGuide.pick` prefers the active point to the blip;
+  once within 90 px it removes itself. With the map open the world is paused, so the map calls
+  `route.update` itself, or a point just placed would stay without a route until it closes. They're saved
+  (`waypoints`, optional field).
+- **Minimap** (`hud._drawMinimap`). It uses the tiles; in a car it widens with speed from 1,000 to 1,700 px
+  of world (`MINIMAP_WORLD_FAST`), smoothed. It shows the points inside the crop and the active one outside
+  too, with the tip on the edge and the distance. The route takes the colour of the destination.
+- **Avatar.** The circle under the minimap uses the panels' head (`cast:jaemin:head-fermo`, R2); the
+  `getHeroPortrait` portrait stays as the fallback without PNGs.
+- With the map open the HUD isn't drawn (the map covers everything, and it would request the minimap's
+  tiles); its notices remain, `hud.drawToasts`.

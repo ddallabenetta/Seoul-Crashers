@@ -1,64 +1,62 @@
-# Verifica e diagnosi
+# Verification and diagnosis
 
-> §1 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md).
+> §1 of the project. General index and reference map: [HANDOFF.md](../HANDOFF.md).
 
-**Se non hai uno schermo** (agente, sessione remota, CI) il gioco si fa partire e interrogare
-headless — è il modo normale di verificare, vedi §9:
+**If you have no screen** (agent, remote session, CI), the game can be started and queried
+headless — it's the normal way to verify, see §9:
 
 ```bash
 node .claude/tools/probe.mjs --seconds 5 --eval "game.city.stats" --shot /tmp/seoul.png
 ```
 
-> **Attenzione alla cache dei moduli.** `python3 -m http.server` non manda `Cache-Control`,
-> quindi il browser applica la freschezza euristica: un file toccato giorni fa viene
-> considerato valido per giorni e **le modifiche appena fatte non vengono caricate**, nemmeno
-> con un reload. Il sintomo è subdolo: la pagina parte, non dà errori, e si comporta come
-> prima.
+> **Watch out for the module cache.** `python3 -m http.server` doesn't send `Cache-Control`, so the
+> browser applies heuristic freshness: a file touched days ago is considered valid for days and **the
+> changes you've just made aren't loaded**, not even with a reload. The symptom is sneaky: the page
+> starts, gives no errors, and behaves as before.
 >
-> Il rimedio che funziona sempre, da console prima di ricaricare, è forzare la rivalidazione
-> di ogni modulo e poi ricaricare (`cache: 'reload'` aggiorna anche la voce in cache, cosa che
-> `location.reload()` non fa):
+> The remedy that always works, from the console before reloading, is to force revalidation of every
+> module and then reload (`cache: 'reload'` also updates the cache entry, which `location.reload()`
+> doesn't):
 >
 > ```js
 > const files = [...document.querySelectorAll('script[src]')].map(s => s.src);
-> // oppure l'elenco completo dei moduli; poi:
+> // or the full list of modules; then:
 > await Promise.all(files.map(f => fetch(f, { cache: 'reload' })));
 > location.reload();
 > ```
 >
-> Scorciatoia una tantum: cambiare origine (`http://127.0.0.1:8123` invece di `localhost`) dà
-> una cache vergine. Vale però solo per il primo giro — i file toccati **dopo** quel caricamento
-> tornano a restare indietro. Non provare `127.0.0.2`: su macOS quell'alias di loopback non
-> esiste e la richiesta resta appesa.
+> One-off shortcut: changing origin (`http://127.0.0.1:8123` instead of `localhost`) gives a clean
+> cache. It only works for the first round, though — files touched **after** that load fall behind
+> again. Don't try `127.0.0.2`: on macOS that loopback alias doesn't exist and the request hangs.
 
-### La mappa unica regge ancora? (§5.25)
+### Does the single map still hold? (§5.25)
 
-Prima di dire che una modifica alla geografia funziona, il controllo che vale è **dove si
-arriva guidando**. Una visita in ampiezza sul grafo lo dice in un secondo, e coglie l'errore
-che a schermo non si vede: un arco di troppo che trasforma Jeju in una penisola.
+Before saying a change to the geography works, the check that counts is **where you can get by
+driving**. A breadth-first visit on the graph tells you in a second, and catches the mistake you
+can't see on screen: one edge too many that turns Jeju into a peninsula.
 
 ```bash
 node .claude/tools/probe.mjs --seconds 0 --quiet \
   --script .claude/tools/scenes/korea-census.scene
 ```
 
-Gli invarianti da difendere:
+The invariants to defend:
 
-| | atteso |
+| | expected |
 | --- | --- |
-| nodi di Seoul e Busan raggiungibili su gomma da Seoul | **tutti** (306/306 e 177/177) |
-| nodi di Jeju raggiungibili su gomma | **zero** su 294 — è un'isola |
-| corridoio e sede dell'autostrada | asciutti |
-| mare del sud, canale Busan–Jeju, Mar dell'Est | bagnati |
-| segnaletica senza asfalto sotto | **zero** (`marks` e `segments` devono restare allineati) |
-| campioni di carreggiata in acqua | **zero** |
-| muri sul percorso Seoul → Busan | **zero** (la cintura di `citygen` va tolta alla fusione) |
+| Seoul and Busan nodes reachable on wheels from Seoul | **all** (306/306 and 177/177) |
+| Jeju nodes reachable on wheels | **zero** out of 294 — it's an island |
+| corridor and expressway bed | dry |
+| southern sea, Busan–Jeju channel, East Sea | wet |
+| road markings without tarmac underneath | **zero** (`marks` and `segments` must stay aligned) |
+| carriageway samples in the water | **zero** |
+| walls on the Seoul → Busan route | **zero** (`citygen`'s belt has to be removed at the merge) |
 
-I conteggi esatti si spostano a ogni `rng` in più consumato in generazione (vedi il
-determinismo in `CLAUDE.md`): quello che non deve cambiare sono i **rapporti** — tutto
-raggiungibile sulla terraferma, niente su Jeju.
+The exact counts shift with every extra `rng` consumed in generation (see determinism in
+`CLAUDE.md`): what mustn't change are the **ratios** — everything reachable on the mainland,
+nothing on Jeju.
 
-Per guardarla invece che contarla, la carta a tutto schermo è la vista più informativa:
+To look at it rather than count it, the full-screen map is the most informative view:
 
 ```bash
 node .claude/tools/probe.mjs --seconds 2 --shot /tmp/korea.png --size 1400x900 \
@@ -70,12 +68,12 @@ EOF
 
 ---
 
-### Verifica rapida che tutto giri
+### Quick check that everything runs
 
-`F3` in gioco mostra fps, entità, posizione. Da console del browser è esposto `window.game`:
+`F3` in game shows fps, entities, position. From the browser console `window.game` is exposed:
 
 ```js
-// stato del traffico, istantanea
+// traffic state, snapshot
 const ai = game.vehicles.filter(v => v.driver === 'ai');
 const sp = ai.map(v => Math.abs(v.speed)).sort((a, b) => a - b);
 ({ fps: game.loop.fps, n: ai.length,
@@ -84,453 +82,449 @@ const sp = ai.map(v => Math.abs(v.speed)).sort((a, b) => a - b);
    why: ai.filter(v => Math.abs(v.speed) < 8).reduce((a, v) => (a[v.ai.why] = (a[v.ai.why]||0)+1, a), {}) })
 ```
 
-`ai.why` vale `incrocio` (aspetta il verde, il turno o che si liberi l'uscita) / `coda`
-(incolonnato) / `curva` / `sblocco` (sta forzando un incastro, §5.10) / `libero`. **`libero`
-su un veicolo fermo significa che è bloccato fisicamente**: è il sintomo da inseguire.
+`ai.why` is `incrocio` (waiting for green, its turn or for the exit to clear) / `coda` (queued) /
+`curva` (bend) / `sblocco` (forcing its way out of a jam, §5.10) / `libero` (free). **`libero` on a
+stopped vehicle means it's physically stuck**: that's the symptom to chase.
 
-> ⚠️ **Questa istantanea non è più un giudizio sul traffico.** Da quando le auto tengono una
-> distanza di sicurezza vera (§5.10) si fermano ai semafori e si incolonnano *per progetto*:
-> `stop 20-30` su 44 veicoli è normale, e prima del §5.10 era `stop 3-6` solo perché le auto
-> si attraversavano a vicenda. Quello che conta è **quanta strada fanno**, e per misurarlo c'è
-> `.claude/tools/scenes/traffic-census.scene` (§9): urti al minuto, tipo di urto e px percorsi
-> al minuto per veicolo, su cinque zone diverse.
+> ⚠️ **This snapshot is no longer a verdict on traffic.** Since cars keep a real safety distance
+> (§5.10) they stop at lights and queue *by design*: `stop 20-30` out of 44 vehicles is normal, and
+> before §5.10 it was `stop 3-6` only because cars drove through each other. What counts is **how far
+> they travel**, and to measure that there's `.claude/tools/scenes/traffic-census.scene` (§9):
+> collisions per minute, type of collision and px travelled per minute per vehicle, over five
+> different areas.
 >
 > ```bash
 > node .claude/tools/probe.mjs --seconds 0 --quiet \
 >   --script .claude/tools/scenes/traffic-census.scene
 > ```
 >
-> Valori di riferimento (Chromium headless in container, 170 s su 5 zone), misurati fianco a
-> fianco con `git worktree add /tmp/base origin/main`:
+> Reference values (headless Chromium in a container, 170 s over 5 areas), measured side by side with
+> `git worktree add /tmp/base origin/main`:
 >
-> | | `main` prima del §5.10 | adesso |
+> | | `main` before §5.10 | now |
 > | --- | --- | --- |
-> | urti al minuto | 235–266 | **36–40** |
-> | di cui tamponamenti (su 170 s) | 358–414 | 6–8 |
-> | flusso mediano (px/min per veicolo) | 4047–4245 | 3450–3811 |
-> | veicoli praticamente fermi | 0–5 su ~230 | 11–12 su ~190 |
+> | collisions per minute | 235–266 | **36–40** |
+> | of which rear-end (over 170 s) | 358–414 | 6–8 |
+> | median flow (px/min per vehicle) | 4047–4245 | 3450–3811 |
+> | vehicles practically stopped | 0–5 out of ~230 | 11–12 out of ~190 |
 >
-> **I numeri assoluti dipendono dalla macchina: si confrontano solo fianco a fianco**, e sono
-> intervalli su due esecuzioni perché questa scena cambia zona a tempo di orologio, non di
-> simulazione: sotto carico diverso i teletrasporti cadono in istanti diversi. Gli ordini di
-> grandezza però sono stabili — una differenza del 10% non significa niente, una del 200% sì.
-> **Misurato apposta in §5.12: due esecuzioni della stessa identica configurazione si scostano
-> del ~7% sul flusso e del doppio sui veicoli fermi.** È la soglia sotto cui non c'è niente da
-> leggere, ed è già bastata una volta a far sembrare un risultato quello che era rumore.
-> Attenzione anche a un'altra cosa: **qualunque** modifica alla guida sposta le traiettorie e
-> quindi cambia lo scenario, ed è per questo che si misura su cinque zone e non su una (su una
-> sola il conteggio dei veicoli fermi salta da 0 a 10 senza che la legge di guida sia cambiata
-> in meglio o in peggio — ci ho perso mezza sessione).
+> **Absolute numbers depend on the machine: only compare them side by side**, and they're ranges
+> over two runs because this scene changes area on wall-clock time, not simulation time: under a
+> different load the teleports land at different moments. The orders of magnitude are stable though —
+> a 10% difference means nothing, a 200% one does. **Measured on purpose in §5.12: two runs of the
+> exact same configuration differ by ~7% on flow and twice that on stopped vehicles.** That's the
+> threshold below which there's nothing to read, and once it was already enough to make noise look
+> like a result. Watch out for one more thing: **any** change to driving shifts the trajectories and
+> therefore changes the scenario, which is why it's measured over five areas and not one (on a single
+> one the count of stopped vehicles jumps from 0 to 10 without the driving law getting better or
+> worse — I lost half a session over it).
 
-**Aspetta almeno 90 s prima di dare un giudizio.** Il `prewarm` immette 72 auto anche in
-campo visivo: se il giocatore resta fermo lì il grumo non viene mai despawnato (`hopeless`
-richiede `outsideView`) e ci mette ~1 minuto a diradarsi.
+**Wait at least 90 s before judging.** The `prewarm` injects 72 cars even in the field of view: if
+the player stays still there the clump is never despawned (`hopeless` requires `outsideView`) and it
+takes ~1 minute to thin out.
 
-`med` oscilla parecchio: dipende da quanto traffico si trova in salita — e da quanto se ne
-trova sulle provinciali di campagna, dove si viaggia molto più veloci. La pendenza da sola
-vale ~15 px/s di mediana, ed è verificabile spegnendola a caldo:
+`med` swings quite a bit: it depends on how much traffic is going uphill — and how much is on the
+countryside provincial roads, where you travel much faster. The slope alone is worth ~15 px/s of
+median, and you can check it by switching it off live:
 
 ```js
-window._elev = game.city.elevationAt; game.city.elevationAt = () => 0; // A/B: pendenza off
-game.city.elevationAt = window._elev;                                  // ripristino
+window._elev = game.city.elevationAt; game.city.elevationAt = () => 0; // A/B: slope off
+game.city.elevationAt = window._elev;                                  // restore
 ```
 
-Dopo aver toccato la generazione, controlla anche la salute della maglia:
+After touching generation, also check the health of the grid:
 
 ```js
-// vicoli ciechi veri: Seoul ne ha 16 e sono tutti sul bordo (x/y ≈ 238 o 6928)
+// real dead ends: Seoul has 16 and they're all on the edge (x/y ≈ 238 or 6928)
 game.city.graph.usableNodes.filter(n => n.out.length === 1).map(n => [n.x | 0, n.y | 0])
-// quanta strada è stata tolta dai superblocchi, e quanti disassamenti sono nati
+// how much street the superblocks removed, and how many offsets were created
 game.city.stats // { buildings, props, blocks, nodes, edges, doglegs, stairs }
 ```
 
-Valori attesi con le seed attuali (§5.24): Seoul `7200×7200`, 842 edifici, 1987 props,
-234 isolati e grafo `306/479`; Busan `6400×5600`, 741 edifici, 1456 props, 150 isolati e
-grafo `177/300`; Jeju `5400×5400`, 377 edifici, 1376 props, 226 isolati e grafo `294/425`.
-Sono tre generatori deterministici con firme topologiche distinte: Busan e Jeju non chiamano
-`generateCity`. Seoul ha 16 fermate; le altre due 7 ciascuna. Ogni fermata deve avere una
-`entrance.visible`, un prop `metro_entrance` solido e un arrivo asciutto, libero e fuori strada.
+Expected values with the current seeds (§5.24): Seoul `7200×7200`, 842 buildings, 1987 props, 234
+blocks and graph `306/479`; Busan `6400×5600`, 741 buildings, 1456 props, 150 blocks and graph
+`177/300`; Jeju `5400×5400`, 377 buildings, 1376 props, 226 blocks and graph `294/425`. They are
+three deterministic generators with distinct topological signatures: Busan and Jeju don't call
+`generateCity`. Seoul has 16 stations; the other two 7 each. Every station must have an
+`entrance.visible`, a solid `metro_entrance` prop and an arrival point that's dry, clear and off the
+road.
 
-Per l'itinerario verso il blip (§5.30):
+For the route to the blip (§5.30):
 
 ```js
-// dove sta portando la carta, quanto è lunga la strada e da quanti tratti è fatta
-({ meta: game.route.target, punti: game.route.points.length,
-   strada: Math.round(game.route.length), inLineaDAria: game.route.direct })
-// prova a freddo: un blip lontano e il percorso ricalcolato a mano
+// where the map is leading, how long the road is and how many stretches it's made of
+({ target: game.route.target, points: game.route.points.length,
+   road: Math.round(game.route.length), asTheCrowFlies: game.route.direct })
+// cold test: a distant blip and the route recalculated by hand
 game.setMarker('mission', game.player.x + 2400, game.player.y + 2600, { label: '당구장' });
 game.route.build(game, game.route.pick(game));
 ```
 
-`direct: true` **non è un difetto**: vuol dire che le strade non ci arrivano, ed è la risposta
-giusta per Jeju e per un blip in mezzo al mare. `punti: 0` con una missione attiva sì: o il blip
-non c'è, o si è dentro un edificio (lì l'itinerario si ferma apposta, §3). La verifica completa,
-con le asserzioni e il costo del caso peggiore, è
-`.claude/tools/scenes/itinerario.scene` (§9).
+`direct: true` **isn't a defect**: it means the roads don't get there, and it's the right answer for
+Jeju and for a blip in the middle of the sea. `points: 0` with an active mission is: either there's no
+blip, or you're inside a building (the route stops there on purpose, §3). The full check, with the
+assertions and the cost of the worst case, is `.claude/tools/scenes/itinerario.scene` (§9).
 
-Per i cortili (§5.31):
+For the yards (§5.31):
 
 ```js
-// chi comanda dove, e quanto c'è da riscuotere
-game.city.turfs.map((t) => `${t.place}: ${t.hangul}${t.held ? ' (tuo)' : ''} · ${Math.round(t.pot)}`)
-// prova a freddo: un cortile passa di mano senza sparare un colpo
+// who runs where, and how much there is to collect
+game.city.turfs.map((t) => `${t.place}: ${t.hangul}${t.held ? ' (yours)' : ''} · ${Math.round(t.pot)}`)
+// cold test: a yard changes hands without a shot fired
 game.turfs.claim(game.city.turfs[0], 'baekho', game, 'deal')
 ```
 
-Se il tag a terra resta del colore di prima, non è la `claim`: è la cache dei tile del terreno
-(§4). La verifica completa, con il round-trip del salvataggio e le asserzioni, è
+If the tag on the ground stays the old colour, it isn't the `claim`: it's the terrain tile cache
+(§4). The full check, with the save round-trip and the assertions, is
 `.claude/tools/scenes/cortili.scene` (§9).
 
-Per le regioni e la metro (§5.22-5.24):
+For regions and the metro (§5.22-5.24):
 
 ```js
-// identità e consistenza della regione attiva
-({ regione: game.city.region, edifici: game.city.buildings.length,
-   isolati: game.city.blocks.length, nodi: game.city.graph.usableNodes.length,
-   negozi: game.city.shops.length, landmark: game.city.landmarks.length,
-   fermate: game.city.transitStations.length })
+// identity and consistency of the active region
+({ region: game.city.region, buildings: game.city.buildings.length,
+   blocks: game.city.blocks.length, nodes: game.city.graph.usableNodes.length,
+   shops: game.city.shops.length, landmarks: game.city.landmarks.length,
+   stations: game.city.transitStations.length })
 
-// ogni uscita deve essere entro i confini, asciutta, fuori strada e fuori dai solidi
+// every exit must be within the borders, dry, off the road and outside solids
 game.city.transitStations.filter((s) =>
   s.arrivalX < 0 || s.arrivalY < 0 || s.arrivalX > game.city.w || s.arrivalY > game.city.h ||
   game.city.isWater(s.arrivalX, s.arrivalY) || game.city.isOnRoad(s.arrivalX, s.arrivalY) ||
   game.city.solidGrid.queryCircle(s.arrivalX, s.arrivalY, 12).some((o) =>
     s.arrivalX > o.x - 12 && s.arrivalX < o.x + o.w + 12 &&
     s.arrivalY > o.y - 12 && s.arrivalY < o.y + o.h + 12))
-// atteso: [] in tutte e tre le regioni
+// expected: [] in all three regions
 
-// ogni fermata ha un ingresso fisico associato al marker della carta
+// every station has a physical entrance tied to the map marker
 game.city.transitStations.filter((s) =>
   !s.entrance?.visible ||
   !game.city.props.some((p) => p.stationId === s.id && p.type === 'metro_entrance' &&
     p.solid && p.collisionW === s.entrance.w && p.collisionH === s.entrance.h))
-// atteso: []
+// expected: []
 
-// il bordo fisico deve esistere su tutti e quattro gli angoli
+// the physical edge must exist at all four corners
 [[1, 1], [game.city.w - 1, 1], [1, game.city.h - 1],
  [game.city.w - 1, game.city.h - 1]].filter(([x, y]) =>
   !game.city.solidGrid.queryCircle(x, y, 1).some((o) => o.isBoundary))
-// atteso: []
+// expected: []
 
-// cambio regione a freddo; conserva inventario e orologio, ricostruisce i sistemi cittadini
+// cold region change; keeps inventory and clock, rebuilds the city systems
 game.travelTo('busan'); game.travelTo('jeju'); game.travelTo('seoul');
 ```
 
-Valori attesi nell'ordine edifici / isolati / nodi / archi / negozi / landmark / fermate:
-Seoul `842 / 234 / 306 / 479 / 240 / 21 / 16`, Busan
-`741 / 150 / 177 / 300 / 140 / 6 / 7`, Jeju
+Expected values in the order buildings / blocks / nodes / edges / shops / landmarks / stations:
+Seoul `842 / 234 / 306 / 479 / 240 / 21 / 16`, Busan `741 / 150 / 177 / 300 / 140 / 6 / 7`, Jeju
 `377 / 226 / 294 / 425 / 129 / 8 / 7`.
 
-Verifica browser minima: a Seoul trovare il totem `M · 지하철` fuori dalle corsie, provare che
-non sia attraversabile, premere `E`, osservare i passeggeri muoversi, comprare al chiosco e
-camminare attraverso i tornelli fino alla banchina. Il tabellone si apre soltanto davanti al
-treno. Poi viaggiare a Busan e Jeju e aprire le due carte: Busan mostra baia/Nakdong e Jeju il
-mare su tutti e quattro i bordi. Gli hook locali sono `?regiontest=busan|jeju`,
-`?metrotest=entrance|kiosk|platform` e `?edgetest=east`; servono solo alle prove e non cambiano
-il percorso normale. La console deve restare senza errori. I tornelli devono rifiutare
-l'ingresso con almeno una stella.
+Minimum browser check: in Seoul find the `M · 지하철` sign outside the lanes, check it can't be walked
+through, press `E`, watch the passengers move, buy at the kiosk and walk through the turnstiles to the
+platform. The board only opens in front of the train. Then travel to Busan and Jeju and open both maps:
+Busan shows the bay/Nakdong and Jeju the sea on all four edges. The local hooks are
+`?regiontest=busan|jeju`, `?metrotest=entrance|kiosk|platform` and `?edgetest=east`; they're only for
+tests and don't change the normal path. The console must stay free of errors. The turnstiles must
+refuse entry with at least one star.
 
-Dopo qualunque modifica a generatori, landmark o arredo, la sola query `isOnRoad` non basta:
-va eseguito un audit rettangolare con `roadclearance.rectIntersectsRoad`, includendo larghezza
-e rotazione di ogni volume. Il risultato atteso è zero per edifici ordinari, props solidi e
-30 ingressi metro in tutte e tre le regioni.
+After any change to generators, landmarks or street furniture, the `isOnRoad` query alone isn't
+enough: run a rectangular audit with `roadclearance.rectIntersectsRoad`, including the width and
+rotation of every volume. The expected result is zero for ordinary buildings, solid props and the 30
+metro entrances in all three regions.
 
-Per il combattimento:
+For combat:
 
 ```js
-// stato del giocatore
+// player state
 const p = game.player;
-({ hp: p.hp, arma: p.weapon, colpi: p.shots, armi: [...p.owned], morente: p.dying })
-// chi ce l'ha con te, e quanti cadaveri restano in giro
-({ ostili: game.peds.filter(q => q.hostile).length,
-   cadaveri: game.peds.filter(q => q.dead).length,
-   sangue: game.fx.decals.filter(d => d.type === 'blood').length })
+({ hp: p.hp, weapon: p.weapon, shots: p.shots, weapons: [...p.owned], dying: p.dying })
+// who's after you, and how many bodies are left around
+({ hostile: game.peds.filter(q => q.hostile).length,
+   bodies: game.peds.filter(q => q.dead).length,
+   blood: game.fx.decals.filter(d => d.type === 'blood').length })
 ```
 
-Per la caccia (tappa B). `F3` mostra le stesse cose in due righe.
+For the chase (stage B). `F3` shows the same things in two lines.
 
 ```js
-// ricercato: heat, avvistamento, cronometro della fuga
-({ stelle: game.wanted.level, heat: Math.round(game.wanted.heat),
-   visto: game.wanted.seen, fuga: +game.wanted.unseenT.toFixed(1),
-   raffredda: +game.wanted.cooling.toFixed(2) })
-// unità in campo e quanto sono lontane
+// wanted: heat, sighting, escape timer
+({ stars: game.wanted.level, heat: Math.round(game.wanted.heat),
+   seen: game.wanted.seen, escape: +game.wanted.unseenT.toFixed(1),
+   cooling: +game.wanted.cooling.toFixed(2) })
+// units in the field and how far away they are
 const P = game.police, pl = game.player, d = o => Math.round(Math.hypot(o.x - pl.x, o.y - pl.y));
-({ agenti: P.cops.map(d).sort((a,b)=>a-b), volanti: P.cars.map(d).sort((a,b)=>a-b),
-   sbarcate: P.cars.filter(v => v.deployed).length,
-   blocchi: P.blocks.length, chiodi: P.spikes.length, elicottero: !!P.chopper })
-// prova a freddo: cinque stelle di colpo (e poi si torna puliti)
+({ officers: P.cops.map(d).sort((a,b)=>a-b), squadCars: P.cars.map(d).sort((a,b)=>a-b),
+   deployed: P.cars.filter(v => v.deployed).length,
+   roadblocks: P.blocks.length, spikes: P.spikes.length, helicopter: !!P.chopper })
+// cold test: five stars at once (and then back to clean)
 game.wanted.add(200, game);   game.wanted.reset();
 ```
 
-Valori sani a 5 stelle: `agenti ≤ 16`, `volanti ≤ 6`, `blocchi ≤ 3`, `chiodi ≤ 2`. Se
-crescono oltre, è saltato un tetto in `police.reinforce`/`addCop`. Con `stelle 0` deve
-tornare tutto a zero entro un paio di secondi (`standDown`).
+Healthy values at 5 stars: `officers ≤ 16`, `squadCars ≤ 6`, `roadblocks ≤ 3`, `spikes ≤ 2`. If they
+grow beyond that, a cap in `police.reinforce`/`addCop` has broken. With `stars 0` everything must go
+back to zero within a couple of seconds (`standDown`).
 
-Per negozi e interni (fase 3):
+For shops and interiors (phase 3):
 
 ```js
-// dove sei e cosa c'è nella stanza
-({ dentro: game.indoors, locale: game.shops.floor?.biz.id,
-   piano: game.shops.active && `${game.shops.active.cur + 1}/${game.shops.active.floors.length}`,
-   gente: game.shops.floor?.people.length, cassa: game.shops.floor?.till,
-   azioni: game.shops.actions.map((a) => `${a.key}: ${a.text}`) })
-// contanti e conti
-({ soldi: game.player.money, abito: game.player.outfit,
-   rapine: game.stats.robberies, visite: game.stats.visits })
-// prova a freddo: entra nel negozio più vicino e sali di un piano
+// where you are and what's in the room
+({ indoors: game.indoors, venue: game.shops.floor?.biz.id,
+   floor: game.shops.active && `${game.shops.active.cur + 1}/${game.shops.active.floors.length}`,
+   people: game.shops.floor?.people.length, till: game.shops.floor?.till,
+   actions: game.shops.actions.map((a) => `${a.key}: ${a.text}`) })
+// cash and counts
+({ money: game.player.money, outfit: game.player.outfit,
+   robberies: game.stats.robberies, visits: game.stats.visits })
+// cold test: enter the nearest shop and go up a floor
 (() => { const p = game.player;
   const s = game.city.shops.reduce((b, q) =>
     Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? q : b);
   game.shops.enter(s, game); game.shops.useStairs(1, game); return game.shops.floor.biz.id; })()
 ```
 
-`game.indoors` è la domanda giusta da fare quasi sempre: se è vero, traffico, pedoni,
-ricercato e raccolte **non stanno girando**, e `game.area()` restituisce la pianta del piano
-invece della città. **Le eccezioni sono due**: l'orologio, che gira comunque (§5.11), e la
-polizia, che dalla §5.12 assedia la porta invece di sparire — ma con una versione ridotta di
-sé (`police.siege`), non facendo ripartire la città.
+`game.indoors` is the right question to ask almost always: if it's true, traffic, pedestrians, the
+wanted level and pickups **aren't running**, and `game.area()` returns the floor plan instead of the
+city. **There are two exceptions**: the clock, which runs anyway (§5.11), and the police, who since
+§5.12 besiege the door instead of disappearing — but with a reduced version of themselves
+(`police.siege`), not by restarting the city.
 
-Per le bande, il mercato e l'assedio (§5.12):
+For gangs, the market and the siege (§5.12):
 
 ```js
-// il banco di una banda: chi è il contatto, e cosa vende oggi
+// a gang's stall: who the contact is, and what it sells today
 const t = game.city.turfs[0];
 const S = await import('/src/entities/shops.js');
-({ banda: `${t.hangul} ${t.trade}`, contatto: !!game.shops.dealerOf(t),
-   merce: game.shops.dealerOf(t) ? S.gangStock(t, game).map((i) => `${i.label} ${i.price}`) : [] })
-// si tratta solo a mani vuote e senza stelle: con la mazza in pugno il banco sparisce
+({ gang: `${t.hangul} ${t.trade}`, contact: !!game.shops.dealerOf(t),
+   goods: game.shops.dealerOf(t) ? S.gangStock(t, game).map((i) => `${i.label} ${i.price}`) : [] })
+// you only deal empty-handed and without stars: with the bat in hand the stall disappears
 game.shops.actions.map((a) => `${a.key}: ${a.text}`)
-// quanto costa la stessa cosa nei sette quartieri
+// how much the same thing costs in the seven neighbourhoods
 S.MARKETS && Object.entries(S.MARKETS).map(([k, m]) => [k, m.guns, m.pawn])
-// assedio: entra con quattro stelle e guarda chi trovi all'uscita
+// siege: go in with four stars and see who you find at the exit
 game.wanted.add(100, game); game.shops.enter(game.city.shops[0], game);
-// ... qualche secondo ...
+// ... a few seconds ...
 game.shops.leave(game);
 const dp = (o) => Math.round(Math.hypot(o.x - game.player.x, o.y - game.player.y));
-({ agenti: game.police.cops.map(dp).sort((a, b) => a - b),
-   volanti: game.police.cars.map(dp).sort((a, b) => a - b),
-   motovedette: game.police.boats.length })
+({ officers: game.police.cops.map(dp).sort((a, b) => a - b),
+   squadCars: game.police.cars.map(dp).sort((a, b) => a - b),
+   patrolBoats: game.police.boats.length })
 ```
 
-Per i pedoni contro le lamiere ferme (§5.21):
+For pedestrians against stationary bodywork (§5.21):
 
 ```js
-// nessuno deve essere piantato, e nessuno dentro un'auto
-({ piantati: game.peds.filter((p) => p.stuckT > 1).length,
-   dentroUnAuto: game.peds.filter((p) => !p.dead && game.vehicleGrid
+// nobody must be stuck, and nobody inside a car
+({ stuck: game.peds.filter((p) => p.stuckT > 1).length,
+   insideACar: game.peds.filter((p) => !p.dead && game.vehicleGrid
      .queryCircle(p.x, p.y, 60).some((v) => !v.driver && Math.hypot(p.x - v.x, p.y - v.y) < 14)).length })
 ```
 
-`dentroUnAuto` **deve essere 0**: non è una taratura, è un invariante. Per la misura vera, su
-880 campioni in quattro zone, c'è `.claude/tools/scenes/walkers-census.scene` (§9).
+`insideACar` **must be 0**: it isn't a tuning, it's an invariant. For the real measurement, over 880
+samples in four areas, there's `.claude/tools/scenes/walkers-census.scene` (§9).
 
-Per gli spazi acustici e le voci (§5.21):
+For acoustic spaces and voices (§5.21):
 
 ```js
-// in che spazio si sta suonando, e quanto ritorno c'è in mezzo alla scena
+// which space is playing, and how much return there is in the middle of the scene
 game.audio.unlock();
-game.audio.stats     // { …, spazio, verso, riverbero }
-// dove si è, senza aspettare la lettura periodica (una ogni 0,3 s)
+game.audio.stats     // { …, spazio, verso, riverbero } (space, heading to, reverb)
+// where you are, without waiting for the periodic reading (one every 0.3 s)
 game.audio.pickSpace(game)
-// forzarne uno: il cambio passa da una dissolvenza, non è immediato
+// force one: the change goes through a fade, it isn't immediate
 game.audio.wantSpace = 'alley';
-// le quattro voci, e chi ce l'ha
+// the four voices, and who has them
 (async () => { const A = await import('/src/core/audio.js'); return Object.keys(A.SPACES); })()
 game.peds.reduce((a, p) => (a[p.voice] = (a[p.voice] || 0) + 1, a), {})
 game.audio.scream(game.camera.cx, game.camera.cy, 'anziano');
 ```
 
-`spazio: null` vuol dire che il contesto audio non è mai partito (`updateSpace` gira solo a
-contesto acceso): serve `unlock()`. `verso` diverso da `spazio` vuol dire che è in mezzo al
-cambio. Per le code misurate c'è `.claude/tools/scenes/reverb-census.scene` (§9).
+`spazio: null` means the audio context never started (`updateSpace` only runs with the context on):
+you need `unlock()`. `verso` different from `spazio` means it's in the middle of the change. For
+measured tails there's `.claude/tools/scenes/reverb-census.scene` (§9).
 
-Per la partita nuova e il ritorno al titolo (§5.21):
+For a new game and going back to the title (§5.21):
 
 ```js
-// da capo senza ricaricare la pagina; `toTitle` è `newGame` più il menu davanti
+// from scratch without reloading the page; `toTitle` is `newGame` plus the menu in front
 game.newGame();   game.toTitle();
-// cosa deve tornare com'era
-({ soldi: game.player.money, armi: game.player.owned.size, hp: game.player.hp,
-   ora: +game.dayCycle.hour.toFixed(1), meteo: game.dayCycle.weather.id,
-   stelle: game.wanted.level, km: Math.round(game.stats.distance),
-   avviato: game.started, veicoli: game.vehicles.length, pedoni: game.peds.length })
+// what must go back to how it was
+({ money: game.player.money, weapons: game.player.owned.size, hp: game.player.hp,
+   hour: +game.dayCycle.hour.toFixed(1), weather: game.dayCycle.weather.id,
+   stars: game.wanted.level, km: Math.round(game.stats.distance),
+   started: game.started, vehicles: game.vehicles.length, peds: game.peds.length })
 ```
 
-Attesi dopo `newGame`: ₩60.000, 2 armi, 100 HP, le 8:24, `clear`, 0 stelle, 0 km, e la città
-ripopolata (~60 veicoli, ~40 pedoni). `avviato` resta vero con `newGame` e diventa falso con
-`toTitle`.
+Expected after `newGame`: ₩60,000, 2 weapons, 100 HP, 8:24, `clear`, 0 stars, 0 km, and the city
+repopulated (~60 vehicles, ~40 pedestrians). `started` stays true with `newGame` and becomes false
+with `toTitle`.
 
-Per il salvataggio (§5.15) e l'arresto (§5.16):
+For saving (§5.15) and arrest (§5.16):
 
 ```js
-// cosa c'è nei tre slot, senza caricarli
+// what's in the three slots, without loading them
 const S = await import('/src/core/save.js');
 [0, 1, 2].map((i) => { const d = S.readSlot(i); return d && S.describe(d, game); })
-// le tre generazioni dell'autosave: la 0 è la più recente (§5.21)
+// the three autosave generations: 0 is the most recent (§5.21)
 [0, 1, 2].map((g) => { const d = S.readSlot(S.AUTO_SLOT, g); return d && S.describe(d, game); })
-// scrivi, ricarica, cancella (nel gioco: ESC → Salvataggi)
+// write, reload, delete (in game: ESC → Saves)
 S.writeSlot(0, game);   S.apply(game, S.readSlot(0));   S.clearSlot(0);
-// quanto pesa davvero, e cosa c'è dentro
+// how much it really weighs, and what's inside
 JSON.stringify(S.snapshot(game)).length / 1024
-// arresto: la condizione del frame e il cronometro delle manette
-({ ammanettabile: game.police.arresting, barra: +game.police.bustProgress.toFixed(2),
-   celle: game.stats.busted })
-// prova a freddo: due stelle, pugni in mano, e un agente addosso
+// arrest: the frame's condition and the handcuff timer
+({ cuffable: game.police.arresting, bar: +game.police.bustProgress.toFixed(2),
+   cells: game.stats.busted })
+// cold test: two stars, fists in hand, and an officer on you
 game.player.setWeapon('fists'); game.wanted.add(30, game);
-// ... aspetta che arrivi una pattuglia, poi ...
+// ... wait for a patrol to arrive, then ...
 game.police.cops[0] && Object.assign(game.police.cops[0], { x: game.player.x + 30, y: game.player.y });
 ```
 
-`arresting` falso con una pattuglia addosso ha **quattro** spiegazioni e sono tutte volute: hai
-una bocca da fuoco in pugno, sei sopra le tre stelle, l'agente è della SWAT, oppure stai
-menando (`player.swingT > 0`, §5.21 — la mazza *in mano* si lascia ammanettare, la mazza *in
-movimento* no). **Il cronometro sta sul sistema e non sull'agente**: la condizione è del
-giocatore, non di chi gli è addosso.
+`arresting` false with a patrol on you has **four** explanations and they're all intended: you have a
+firearm in hand, you're above three stars, the officer is SWAT, or you're hitting someone
+(`player.swingT > 0`, §5.21 — a bat *in hand* lets you be cuffed, a bat *in motion* doesn't). **The
+timer lives on the system and not on the officer**: the condition belongs to the player, not to
+whoever is on them.
 
-Per il menu iniziale (§5.18) e l'autosave (§5.20):
+For the title menu (§5.18) and autosave (§5.20):
 
 ```js
-// a che punto è l'avvio: `started` falso = si sta guardando il titolo
-({ avviato: game.started, voci: game.startMenu.items.map((i) => i.label),
-   pannello: game.startMenu.tab, quanto: +game.attractT.toFixed(1) })
-// far partire la partita da console (è quello che fa Invio sul menu)
+// where the start-up is: `started` false = you're looking at the title
+({ started: game.started, items: game.startMenu.items.map((i) => i.label),
+   panel: game.startMenu.tab, time: +game.attractT.toFixed(1) })
+// start the game from the console (it's what Enter does on the menu)
 game.start(false);
-// autosave: quanto manca al prossimo, se il momento è buono, e cosa c'è nello slot
+// autosave: how long until the next, whether the moment is good, and what's in the slot
 const S = await import('/src/core/save.js');
-({ fraQuanto: Math.round(game.autoT), sipuo: S.canAutosave(game), acceso: S.autosaveOn(),
-   dentro: S.readSlot(S.AUTO_SLOT) && S.describe(S.readSlot(S.AUTO_SLOT), game) })
-S.autosave(game, 'prova');   S.toggleAutosave();   S.latestSlot();
+({ in: Math.round(game.autoT), canSave: S.canAutosave(game), on: S.autosaveOn(),
+   inside: S.readSlot(S.AUTO_SLOT) && S.describe(S.readSlot(S.AUTO_SLOT), game) })
+S.autosave(game, 'test');   S.toggleAutosave();   S.latestSlot();
 ```
 
-**`canAutosave` falso non è un difetto**: con le stelle addosso, quasi morti o con le manette
-che si stringono l'autosave *deve* rifiutarsi (§5.20). `game.autoT` scende di 20 s alla volta
-finché il momento non torna buono.
+**`canAutosave` false isn't a defect**: with stars on you, nearly dead or with the handcuffs closing,
+the autosave *must* refuse (§5.20). `game.autoT` goes down 20 s at a time until the moment is good
+again.
 
-Per la musica (§5.19):
+For music (§5.19):
 
 ```js
-// che pezzo sta suonando, quanto è forte, quanti strati ha
+// which track is playing, how loud it is, how many layers it has
 game.audio.music.stats     // { pezzo, verso, volume, intensita, voci, bpm, battuta }
-// provarla a freddo: il tema, poi la caccia (`pezzo` cambia dopo ~2 s di dissolvenza)
+// try it cold: the theme, then the chase (`pezzo` changes after a ~2 s fade)
 game.audio.unlock();  game.wanted.add(60, game);
-// gli stacchi suonano anche a musica spenta: hanno un bus loro
+// stings play even with the music off: they have a bus of their own
 game.audio.music.sting('go');   game.audio.music.sting('busted');
 ```
 
-`pezzo: null` in strada **è il comportamento giusto**: la musica suona solo sul menu e in
-caccia. `verso` diverso da `pezzo` vuol dire che è in mezzo a una dissolvenza; `verso: null`
-con tre stelle addosso vuol dire che è accesa la radio, che vince sempre.
+`pezzo: null` (track) on the street **is the right behaviour**: music only plays on the menu and in a
+chase. `verso` different from `pezzo` means it's in the middle of a fade; `verso: null` with three
+stars on you means the radio is on, and it always wins.
 
-Per l'ora, la luce e il meteo (fase 3, terza tappa):
+For time, light and weather (phase 3, third stage):
 
 ```js
-// che ora è, che tempo fa, e cosa ne consegue
+// what time it is, what the weather is, and what follows from it
 const dc = game.dayCycle;
-({ ora: dc.clock, giorno: dc.day, fase: dc.phase, notte: dc.isNight,
-   meteo: dc.weather.label, pioggia: +dc.rain.toFixed(2), bagnato: +dc.wet.toFixed(2),
-   nuvole: +dc.cloudiness.toFixed(2), traffico: +dc.trafficScale.toFixed(2) })
-// la luce del momento: è tutto quello che legge la scena
+({ time: dc.clock, day: dc.day, phase: dc.phase, night: dc.isNight,
+   weather: dc.weather.label, rain: +dc.rain.toFixed(2), wet: +dc.wet.toFixed(2),
+   clouds: +dc.cloudiness.toFixed(2), traffic: +dc.trafficScale.toFixed(2) })
+// the light of the moment: it's all the scene reads
 dc.light   // { amb:[r,g,b], k, warm:[r,g,b], w, sx, sy, shadow, lamps }
-// comandi: spostare l'ora, forzare il tempo, fermare l'orologio
+// commands: move the time, force the weather, stop the clock
 dc.hour = 21.5;  dc.setWeather('storm');  dc.paused = true;
-// negozi: chi è aperto adesso
-game.city.shops.filter((s) => game.shops.shopOpen(s, game)).length   // su 240 a Seoul
-game.shops.isOpen('guns', game)          // un tipo di attività
-game.shops.nextOpening(s, game)          // { biz, at, wait } del piano che riapre prima
+// shops: who's open now
+game.city.shops.filter((s) => game.shops.shopOpen(s, game)).length   // out of 240 in Seoul
+game.shops.isOpen('guns', game)          // a type of business
+game.shops.nextOpening(s, game)          // { biz, at, wait } of the floor that reopens first
 ```
 
-Per l'audio (§5.13):
+For audio (§5.13):
 
 ```js
-// stato del sintetizzatore: contesto, voci brevi vive (tetto 24), letti continui
+// synthesizer state: context, live short voices (cap 24), continuous beds
 game.audio.stats
-// se `stato` non è "running" non sta suonando niente: nel browser serve un clic,
-// in una prova scriptata si chiama unlock() a mano
+// if `stato` isn't "running" nothing is playing: in the browser you need a click,
+// in a scripted test you call unlock() by hand
 game.audio.unlock();
-// mix: master / sfx / ambient / ui, in [0,1]. Restano in localStorage.
+// mix: master / sfx / ambient / ui, in [0,1]. They stay in localStorage.
 game.audio.setVolume('master', 0.4);   game.audio.toggleMute();
-// provare un suono a freddo, al centro camera
+// try a sound cold, at the camera centre
 (async () => { const W = await import('/src/entities/weapons.js');
   game.audio.shot(W.WEAPONS.shotgun, game.camera.cx, game.camera.cy, true); })()
 ```
 
-Per la radio (§5.14):
+For the radio (§5.14):
 
 ```js
-// che sta facendo: off | cerco | sintonizzo | acceso, e quante stazioni ha trovato
+// what it's doing: off | cerco (searching) | sintonizzo (tuning) | acceso (on), and how many stations it found
 game.radio.stats
-// accendere, cambiare, spegnere da console (nel gioco: R e Shift+R)
+// switch on, change, switch off from the console (in game: R and Shift+R)
 game.radio.next(game);   game.radio.off(game);
-// fissare una stazione propria: sopravvive alla directory e vince su di lei
-localStorage.setItem('seoul.radio.stations', JSON.stringify([{ name: 'la mia', url: 'https://…' }]))
+// pin a station of your own: it survives the directory and wins over it
+localStorage.setItem('seoul.radio.stations', JSON.stringify([{ name: 'mine', url: 'https://…' }]))
 ```
 
-`stato: cerco` che non cambia mai vuol dire che la directory non risponde (rete, o mirror
-giù); `rotte` che cresce vuol dire che le stazioni ci sono ma non mandano audio — quasi
-sempre perché sono HLS travestite. **La radio non entra nel grafo di `audio.js`**: il suo
-volume è `mix.master × mix.radio` scritto su un `<audio>`, vedi §5.14.
+`stato: cerco` that never changes means the directory isn't answering (network, or mirror down);
+`rotte` (broken) growing means the stations are there but send no audio — almost always because
+they're disguised HLS. **The radio doesn't enter `audio.js`'s graph**: its volume is
+`mix.master × mix.radio` written to an `<audio>`, see §5.14.
 
-`letti` sono i suoni continui con il loro guadagno attuale: `citta pioggia vento mare
-motore traffico sirena rotore fuoco gomme canne`. **Sono la diagnosi giusta**: se guidando
-`motore` è 0, il letto non è agganciato al veicolo del giocatore; se `sirena` resta a 0 con
-tre volanti addosso, `police.cars` non ha `siren`. Per i livelli veri (rms e picco) c'è
-`.claude/tools/scenes/audio-census.scene` (§9), che è l'unico modo onesto di bilanciare
-senza una cassa.
+`letti` are the continuous sounds with their current gain: `citta pioggia vento mare motore traffico
+sirena rotore fuoco gomme canne` (city, rain, wind, sea, engine, traffic, siren, rotor, fire, tyres,
+barrels). **They're the right diagnosis**: if `motore` is 0 while driving, the bed isn't hooked to the
+player's vehicle; if `sirena` stays at 0 with three squad cars on you, `police.cars` has no `siren`.
+For real levels (RMS and peak) there's `.claude/tools/scenes/audio-census.scene` (§9), which is the
+only honest way to balance without a speaker.
 
-`dc.light.lamps` (0..1) è la manopola da cui scende tutto quello che si accende: fari,
-lampioni, insegne, finestre. `isNight` è solo `lamps > 0.5`. Per un giro completo delle 24 ore
-in forma di tabella, senza guardare ventiquattro screenshot, c'è
+`dc.light.lamps` (0..1) is the knob everything that lights up comes down from: headlights, street
+lamps, signs, windows. `isNight` is just `lamps > 0.5`. For a full 24-hour cycle in the form of a
+table, without looking at twenty-four screenshots, there's
 `.claude/tools/scenes/daylight-sweep.scene` (§9).
 
-Per l'arsenale pesante (tappa C):
+For the heavy arsenal (stage C):
 
 ```js
-// cosa c'è in aria, per terra e a fuoco
-({ inVolo: game.projectiles.items.length, mine: game.projectiles.mines.length,
-   pozze: game.projectiles.fires.length, scoppi: game.stats.blasts })
-// arsenale in mano al giocatore
+// what's in the air, on the ground and on fire
+({ inFlight: game.projectiles.items.length, mines: game.projectiles.mines.length,
+   pools: game.projectiles.fires.length, blasts: game.stats.blasts })
+// the player's arsenal
 const p = game.player;
-({ arma: p.weapon, colpi: p.shots, spin: +p.spin.toFixed(2), mirino: p.scoping,
-   armi: [...p.owned], munizioni: p.ammo })
-// prova a freddo: tutto l'arsenale addosso
+({ weapon: p.weapon, shots: p.shots, spin: +p.spin.toFixed(2), scope: p.scoping,
+   weapons: [...p.owned], ammo: p.ammo })
+// cold test: the whole arsenal on you
 (async () => { const W = await import('/src/entities/weapons.js');
   for (const id of W.WEAPON_ORDER) game.player.giveWeapon(id, 40); })()
 ```
 
-Con `stelle 0` e nessun esplosivo in giro, `game.projectiles.count` deve essere 0: se resta
-qualcosa, un proiettile non è stato rimosso dalla sua lista e continuerà a girare per sempre.
+With `stars 0` and no explosives around, `game.projectiles.count` must be 0: if something remains, a
+projectile wasn't removed from its list and will keep running forever.
 
-Per la mappa nuova (fase 3, seconda tappa):
+For the new map (phase 3, second stage):
 
 ```js
-// dove finisce la città: 0 = campagna, 1 = centro. Sotto 0.26 non c'è più maglia fitta.
+// where the city ends: 0 = countryside, 1 = centre. Below 0.26 there's no dense grid any more.
 const c = game.city;
-({ urbanita: +c.urbanAt(game.player.x, game.player.y).toFixed(2),
-   inAcqua: c.isWater(game.player.x, game.player.y),
-   costa: [c.waterX | 0, c.quayX | 0], aeroporto: c.airport && [c.airport.w | 0, c.airport.h | 0],
-   porto: c.port && [c.port.w | 0, c.port.h | 0], moli: c.piers.length })
-// velivoli e imbarcazioni: nascono al boot e non passano mai dallo streaming
+({ urbanity: +c.urbanAt(game.player.x, game.player.y).toFixed(2),
+   inWater: c.isWater(game.player.x, game.player.y),
+   coast: [c.waterX | 0, c.quayX | 0], airport: c.airport && [c.airport.w | 0, c.airport.h | 0],
+   port: c.port && [c.port.w | 0, c.port.h | 0], piers: c.piers.length })
+// aircraft and boats: they're born at boot and never go through streaming
 game.vehicles.filter(v => v.moored || ['plane','heli','boat','ferry'].includes(v.kind))
   .reduce((a, v) => (a[v.kind] = (a[v.kind] || 0) + 1, a), {})
-// in volo: quota, velocità, se è ancora attaccato al terreno
+// in flight: altitude, speed, whether it's still attached to the ground
 const v = game.player.vehicle;
-v && ({ arma: v.kind, z: Math.round(v.z), vz: Math.round(v.vz), v: Math.round(v.speed) })
-// bande: territori, uomini di guardia in campo e chi è già ostile
-({ territori: game.city.turfs.map(t => `${t.hangul} ${t.place}`),
-   guardie: game.peds.filter(p => p.turf).length,
-   ostili: game.peds.filter(p => p.turf && p.hostile).length })
+v && ({ kind: v.kind, z: Math.round(v.z), vz: Math.round(v.vz), v: Math.round(v.speed) })
+// gangs: territories, guards in the field and who's already hostile
+({ territories: game.city.turfs.map(t => `${t.hangul} ${t.place}`),
+   guards: game.peds.filter(p => p.turf).length,
+   hostile: game.peds.filter(p => p.turf && p.hostile).length })
 ```
 
-**In una prova scriptata i comandi si danno da `game.input.down`, non scrivendo sul veicolo:**
-`player.updateDriving` riscrive `throttle`, `steer` e `climb` a ogni frame dall'input, quindi
-impostarli a mano non fa niente (è la stessa trappola della mira, §4). E **non teletrasportare
-il giocatore su una barca**: a piedi in acqua si annega prima di riuscire a salirci: ci si
-mette sul molo e si chiama `enterVehicle`.
+**In a scripted test, controls are given through `game.input.down`, not by writing on the vehicle:**
+`player.updateDriving` rewrites `throttle`, `steer` and `climb` every frame from the input, so setting
+them by hand does nothing (it's the same pitfall as aiming, §4). And **don't teleport the player onto
+a boat**: on foot in the water you drown before managing to get in: stand on the pier and call
+`enterVehicle`.
 
-Costo reale della caccia, misurato strumentando il loop: **il tempo di simulazione non
-cambia** (0.91 → 0.86 ms per passo), quello di rendering **raddoppia** (3.9 → 6.4 ms per
-frame) per sirene, riflettore, traccianti e sangue. Il collo di bottiglia della tappa B è
-il disegno, non l'AI.
+The real cost of the chase, measured by instrumenting the loop: **simulation time doesn't change**
+(0.91 → 0.86 ms per step), rendering time **doubles** (3.9 → 6.4 ms per frame) because of sirens,
+searchlight, tracers and blood. Stage B's bottleneck is drawing, not the AI.
 
 ---

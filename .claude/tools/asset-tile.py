@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Rende ripetibile una texture generata e la porta a mappa di dettaglio per il terreno.
+"""Makes a generated texture tileable and turns it into a detail map for the ground.
 
-Il terreno del gioco ha già i suoi colori (distretti, giorno-notte, bagnato): la texture
-non li sostituisce, ci si fonde sopra in `overlay`. Per questo esce in scala di grigi con
-la media a 128 — il grigio medio in overlay non cambia niente, il più chiaro schiarisce e
-il più scuro scurisce — e con il contrasto fissato da `--contrast`.
+The game's ground already has its colours (districts, day-night, wet): the texture
+doesn't replace them, it blends over them in `overlay`. That's why it comes out in
+greyscale with a mean of 128 — mid grey in overlay changes nothing, lighter lightens and
+darker darkens — and with the contrast set by `--contrast`.
 
-I modelli giurano "seamless" e non lo è mai: il bordo si cuce sovrapponendo la texture a
-sé stessa spostata di mezzo lato, con una maschera che vale 1 al centro e 0 sui bordi.
+The models swear it's "seamless" and it never is: the edge is stitched by overlaying the
+texture on itself shifted by half a side, with a mask that is 1 in the centre and 0 at
+the edges.
 
   python3 .claude/tools/asset-tile.py asfalto.jpg --size 256 --contrast 38 --out assets/terreno/asfalto.png
 """
@@ -18,21 +19,21 @@ try:
     import numpy as np
     from PIL import Image
 except ImportError:
-    sys.exit('servono Pillow e numpy: è uno strumento, la pagina non lo carica')
+    sys.exit('Pillow and numpy are required: this is a tool, the page never loads it')
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src')
     ap.add_argument('--size', type=int, default=256)
-    ap.add_argument('--contrast', type=float, default=36, help='deviazione standard finale sui 0-255')
-    ap.add_argument('--crop', type=float, default=0.9, help='quota centrale tenuta, i bordi generati sono i peggiori')
-    ap.add_argument('--box', help='x0,y0,x1,y1 in frazioni: ritaglia lì invece che al centro. '
-                    'Per le texture a griglia (lastre, piastrelle) si prende l\'interno di un modulo, '
-                    'e i giunti li disegna il codice: cuciti, verrebbero doppi')
+    ap.add_argument('--contrast', type=float, default=36, help='final standard deviation on 0-255')
+    ap.add_argument('--crop', type=float, default=0.9, help='central share kept, the generated edges are the worst')
+    ap.add_argument('--box', help='x0,y0,x1,y1 as fractions: crop there instead of the centre. '
+                    'For grid textures (slabs, tiles) take the inside of one module, '
+                    'and the code draws the joints: stitched, they would come out doubled')
     ap.add_argument('--soft', type=float, default=0,
-                    help='comprime i picchi (crepe, chiazze) oltre N volte il contrasto: '
-                         'abbassa i dettagli più scuri senza spegnere la grana')
+                    help='compresses peaks (cracks, stains) beyond N times the contrast: '
+                         'tones down the darkest details without killing the grain')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -51,10 +52,10 @@ def main():
     shifted = np.roll(np.roll(t, n // 2, 0), n // 2, 1)
     u = np.abs(np.linspace(-1, 1, n))
     edge = np.clip(1 - np.maximum.outer(u, u), 0, 1)
-    w = np.clip(edge * 3, 0, 1)  # piena nel centro, sfuma solo nel quarto esterno
+    w = np.clip(edge * 3, 0, 1)  # full in the centre, fades only in the outer quarter
     t = t * w + shifted * (1 - w)
 
-    # Toglie le variazioni lente (la luce del render) e tiene il dettaglio.
+    # Removes slow variations (the render's lighting) and keeps the detail.
     small = Image.fromarray(t.astype(np.uint8)).resize((8, 8), Image.BILINEAR).resize((n, n), Image.BICUBIC)
     t = t - np.asarray(small).astype(np.float32)
     t = (t - t.mean()) / max(t.std(), 1e-3) * a.contrast

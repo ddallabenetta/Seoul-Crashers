@@ -1,8 +1,8 @@
-// Griglia spaziale a celle fisse per query di prossimità su mondo grande.
+// Fixed-cell spatial grid for proximity queries over a large world.
 //
-// Contatore delle query, uno solo per tutte le griglie: un oggetto che sta in due griglie
-// (un edificio è sia in `buildingGrid` sia in `solidGrid`) porta un solo `_gq`, e dato che
-// ogni query ha un numero mai visto prima il valore lasciato da un'altra non collide mai.
+// Query counter, a single one for all grids: an object that sits in two grids
+// (a building is both in `buildingGrid` and in `solidGrid`) carries a single `_gq`, and since
+// every query has a never-seen-before number, the value left by another one never collides.
 let queryStamp = 0;
 
 export class SpatialGrid {
@@ -11,7 +11,7 @@ export class SpatialGrid {
     this.cols = Math.ceil(width / cell) + 1;
     this.rows = Math.ceil(height / cell) + 1;
     this.buckets = new Array(this.cols * this.rows);
-    // Solo chi ha inserito rettangoli può comparire in più celle, e solo lì serve deduplicare.
+    // Only things that inserted rectangles can appear in more than one cell, and only there is deduplication needed.
     this._multi = false;
   }
 
@@ -28,10 +28,10 @@ export class SpatialGrid {
     this.buckets = new Array(this.cols * this.rows);
   }
 
-  /** Inserisce un oggetto con campi x,y,w,h (rettangolo mondo). */
+  /** Inserts an object with x,y,w,h fields (world rectangle). */
   insertRect(obj) {
-    // Il campo nasce qui, a generazione, così tutti gli oggetti di una griglia hanno la stessa
-    // forma prima della prima query (aggiungerlo a metà partita farebbe cambiare classe nascosta).
+    // The field is born here, at generation, so all objects in a grid have the same
+    // shape before the first query (adding it mid-game would change the hidden class).
     if (obj._gq === undefined) obj._gq = 0;
     this._multi = true;
     const x0 = Math.min(this.cols - 1, this._cellOf(obj.x));
@@ -47,10 +47,10 @@ export class SpatialGrid {
   }
 
   /**
-   * Toglie un oggetto inserito con `insertRect`. L'oggetto non deve essersi mosso
-   * nel frattempo: si ricalcolano le stesse celle dell'inserimento. Serve agli
-   * ostacoli che nascono e muoiono a runtime (le transenne dei posti di blocco):
-   * lasciarli nella griglia significherebbe muri invisibili per il resto della partita.
+   * Removes an object inserted with `insertRect`. The object must not have moved
+   * in the meantime: the same cells as the insertion are recomputed. Needed by the
+   * obstacles that are born and die at runtime (the roadblock barriers):
+   * leaving them in the grid would mean invisible walls for the rest of the game.
    */
   removeRect(obj) {
     const x0 = Math.min(this.cols - 1, this._cellOf(obj.x));
@@ -67,7 +67,7 @@ export class SpatialGrid {
     }
   }
 
-  /** Inserisce un oggetto puntiforme con campi x,y. */
+  /** Inserts a point object with x,y fields. */
   insertPoint(obj) {
     const cx = Math.min(this.cols - 1, this._cellOf(obj.x));
     const cy = Math.min(this.rows - 1, this._cellOf(obj.y));
@@ -76,12 +76,12 @@ export class SpatialGrid {
   }
 
   /**
-   * Oggetti unici che toccano il rettangolo dato.
+   * Unique objects touching the given rectangle.
    *
-   * Prima la deduplica era una `Map` oggetto→numero di query, scritta per ogni oggetto di ogni
-   * query (la voce più alta di JS puro nel profilo di un frame, §5.45). Adesso è un intero
-   * sull'oggetto, e le griglie di soli punti (veicoli e pedoni, ricostruite a ogni frame) non
-   * deduplicano affatto: un oggetto sta in una cella sola. L'ordine dei risultati non cambia.
+   * Deduplication used to be an object→query-number `Map`, written for every object of every
+   * query (the biggest pure-JS item in a frame's profile, §5.45). Now it's an integer
+   * on the object, and point-only grids (vehicles and pedestrians, rebuilt every frame) don't
+   * deduplicate at all: an object sits in a single cell. The order of the results doesn't change.
    */
   queryRect(x, y, w, h, out = []) {
     out.length = 0;
@@ -122,7 +122,7 @@ export class SpatialGrid {
   }
 }
 
-/** Griglia dinamica, ricostruita ogni frame per entità in movimento. */
+/** Dynamic grid, rebuilt every frame for moving entities. */
 export class DynamicGrid extends SpatialGrid {
   constructor(width, height, cell) {
     super(width, height, cell);
@@ -130,11 +130,11 @@ export class DynamicGrid extends SpatialGrid {
   }
 
   /**
-   * Si svuotano **solo le celle toccate** l'ultima volta, non tutto l'array.
-   * Finché il mondo era una città sola le celle erano un paio di migliaia e
-   * riallocarle sessanta volte al secondo non si notava; sulla mappa unificata
-   * sono decine di migliaia per griglia, e quella riallocazione da sola valeva
-   * più della metà del frame rate.
+   * **Only the cells touched** last time are cleared, not the whole array.
+   * While the world was a single city the cells were a couple of thousand and
+   * reallocating them sixty times a second went unnoticed; on the unified map
+   * there are tens of thousands per grid, and that reallocation alone was worth
+   * more than half the frame rate.
    */
   rebuild(items) {
     for (let i = 0; i < this._used.length; i++) this.buckets[this._used[i]] = undefined;

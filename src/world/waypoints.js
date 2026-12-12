@@ -1,10 +1,10 @@
-// Punti del navigatore messi dal giocatore sulla carta: fino a cinque, uno attivo.
-// Quello attivo prende il posto del blip di missione nell'itinerario (`route.js`);
-// gli altri restano segnati sulla carta e sulla minimappa per pianificare un giro.
+// Navigator points placed by the player on the map: up to five, one active.
+// The active one takes the place of the mission blip in the route (`route.js`);
+// the others stay marked on the map and minimap for planning a trip.
 
 export const MAX_WAYPOINTS = 5;
-// Il colore va col numero e non con l'ordine di creazione: il «3» resta ciano
-// anche dopo aver tolto l'«1».
+// The colour goes with the number and not with the order of creation: “3” stays cyan
+// even after removing “1”.
 export const WAYPOINT_COLORS = ['#ff5fa2', '#38d6ff', '#9be15d', '#ffb163', '#eef2f8'];
 const REACHED = 90;
 
@@ -20,7 +20,7 @@ export class Waypoints {
     return this.activeN ? this.list.find((w) => w.n === this.activeN) || null : null;
   }
 
-  /** Aggiunge un punto e lo rende attivo; null quando sono già cinque. */
+  /** Adds a point and makes it active; null when there are already five. */
   add(x, y) {
     if (this.full) return null;
     let n = 1;
@@ -37,7 +37,7 @@ export class Waypoints {
     if (this.activeN === n) this.activeN = 0;
   }
 
-  /** Il punto più vicino entro `r` px di mondo, o null. */
+  /** The nearest point within `r` world px, or null. */
   near(x, y, r) {
     let best = null;
     let bd = r;
@@ -48,7 +48,7 @@ export class Waypoints {
     return best;
   }
 
-  /** Attiva un punto; ripremere quello attivo lo spegne e il navigatore torna alla missione. */
+  /** Activates a point; pressing the active one again switches it off and the navigator goes back to the mission. */
   select(n) {
     this.activeN = this.activeN === n ? 0 : n;
   }
@@ -58,14 +58,14 @@ export class Waypoints {
     this.activeN = 0;
   }
 
-  /** Arrivati al punto attivo, si toglie da solo: è quello che fa ogni navigatore. */
+  /** When you reach the active point, it removes itself: that's what every navigator does. */
   update(game) {
     const wp = this.active();
     if (!wp || game.indoors) return;
     const p = game.player;
     if (Math.hypot(p.x - wp.x, p.y - wp.y) > REACHED) return;
     this.remove(wp.n);
-    game.hud?.toast(`Punto ${wp.n} raggiunto`, 2.2);
+    game.hud?.toast(`Waypoint ${wp.n} reached`, 2.2);
     game.audio?.ui?.('ok');
   }
 

@@ -1,20 +1,20 @@
-// La strada reagisce (§5.36): tre misure prese **dall'esterno**, così la stessa scena gira
-// uguale sull'albero di partenza (dove niente reagisce) e su quello nuovo.
+// The street reacts (§5.36): three measurements taken **from outside**, so the same scene runs
+// the same on the baseline tree (where nothing reacts) and on the new one.
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet --script .claude/tools/scenes/sirene.scene
 //
-//   volante   una volante a sirena accesa percorre un tratto di arteria in cui stanno delle
-//             berline lente (target 70 px/s, tre per corsia sulle due corsie). Si misura il
-//             tempo e la velocità media del tratto, il danno preso e quante berline si sono
-//             scostate (laneF > 0,5 o offset a destra) al momento del passaggio. Sull'albero
-//             nuovo si misura due volte, con `YIELD.on` spento e acceso, sugli stessi tratti.
-//   pedoni    quattro zone: attraversamenti partiti, arrivati dall'altra parte, tornati
-//             indietro a metà, e campioni di passanti fermi in carreggiata
-//   clacson   un clacson a 90 px da una trentina di passanti, contro un controllo senza
-//             clacson: quanti hanno cambiato rotta o passo entro un secondo
+//   volante   a squad car with its siren on drives along a stretch of arterial holding some
+//             slow saloons (target 70 px/s, three per lane on both lanes). We measure the
+//             time and average speed over the stretch, the damage taken and how many saloons
+//             moved aside (laneF > 0.5 or offset to the right) as it passed. On the new
+//             tree it's measured twice, with `YIELD.on` off and on, on the same stretches.
+//   pedoni    four areas: crossings started, reached the other side, turned
+//             back halfway, and samples of passers-by standing in the carriageway
+//   clacson   a horn 90 px from some thirty passers-by, against a control with no
+//             horn: how many changed course or pace within a second
 //
-// Il tempo è quello di gioco (`game.time`), non l'orologio: due scene in parallelo sulla
-// stessa macchina non si falsano a vicenda come con i teletrasporti a tempo di muro.
+// Time is game time (`game.time`), not the clock: two scenes in parallel on the
+// same machine don't distort each other as they would with wall-clock teleports.
 const { createVehicle } = await import('/src/entities/vehicle.js');
 const { lanePoint, canPass } = await import('/src/world/roadgraph.js');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,9 +27,9 @@ const graph = game.city.graph;
 const out = {};
 const tp = (x, y) => { game.player.x = x; game.player.y = y; game.player.vx = 0; game.player.vy = 0; game.camera.snapTo(x, y); };
 
-// ---------------------------------------------------------------- volante
-// Gli archi di arteria più lunghi e più vicini al punto di partenza: stesso elenco
-// per tutti gli alberi, perché la maglia è deterministica.
+// ---------------------------------------------------------------- squad car
+// The longest arterial edges nearest the starting point: the same list
+// for all trees, because the street grid is deterministic.
 const near = graph.edges.filter((e) => e.arterial && e.len >= 560)
   .sort((a, b) => Math.hypot((a.ax + a.bx) / 2 - game.player.x, (a.ay + a.by) / 2 - game.player.y)
     - Math.hypot((b.ax + b.bx) / 2 - game.player.x, (b.ay + b.by) / 2 - game.player.y))
@@ -40,9 +40,9 @@ async function trial(edge, dir) {
   tp(mx, my + 260);
   await wait(900);
   tp(mx, my);
-  const A = 110, B = Math.min(edge.len - 110, 110 + 560);  // il tratto finisce 130 px dopo l'ultima berlina: oltre si misurerebbero gli incroci, non il passaggio
+  const A = 110, B = Math.min(edge.len - 110, 110 + 560);  // the stretch ends 130 px after the last saloon: beyond that we'd be measuring junctions, not the pass
   const cars = [];
-  // Berline lente: lasciano due corsie piene davanti alla volante.
+  // Slow saloons: they leave two full lanes in front of the squad car.
   const lanes = [0, 1, 0, 0, 1];
   lanes.forEach((lane, i) => {
     const s = A + 130 + i * 75;
@@ -82,7 +82,7 @@ async function trial(edge, dir) {
       if (seenPass.has(c.id)) continue;
       if (sOf(cop) > sOf(c)) {
         seenPass.add(c.id); passed++;
-        // Scostata: più a destra della sua corsia, o passata nell'altra corsia.
+        // Moved aside: further right than its lane, or into the other lane.
         const base = c.ai.startLane === 0 ? 18 : 54;
         if (offOf(c) - base > 8 || (c.ai.startLane === 0 && offOf(c) > 36)) shifted++;
       }
@@ -112,8 +112,8 @@ async function runTrials(label) {
     sorpassate: avg('sorpassate'), scostate: avg('scostate'), righe: rows,
   };
 }
-// `window.__SOLO = 'volante' | 'pedoni' | 'clacson'` (con uno script di una riga davanti) fa
-// girare una parte sola.
+// `window.__SOLO = 'volante' | 'pedoni' | 'clacson'` (with a one-line script in front) runs
+// a single part.
 const SOLO = window.__SOLO || null;
 if (!SOLO || SOLO === 'volante') {
   if (YIELD) {
@@ -126,7 +126,7 @@ if (!SOLO || SOLO === 'volante') {
   }
 }
 
-// ---------------------------------------------------------------- pedoni
+// ---------------------------------------------------------------- pedestrians
 if (PED) PED.crossSmart = true;
 const zones = [
   { x: game.player.x, y: game.player.y },
@@ -135,8 +135,8 @@ const zones = [
 const st = { partiti: 0, arrivati: 0, tornati: 0, tornatiAMezzo: 0, tornatiPerPanico: 0, campioni: 0, fermiInStrada: 0, inStrada: 0,
   arteriaPartiti: 0, arteriaArrivati: 0, arteriaTornatiAMezzo: 0, camminandoInStrada: 0,
   alSemaforo: 0, colVerdeAlleAuto: 0 };
-// La strada che sta per essere attraversata è un'arteria? L'asse delle strade attraversate è
-// perpendicolare alla direzione di marcia del pedone.
+// Is the road about to be crossed an arterial? The axis of crossed roads is
+// perpendicular to the pedestrian's direction of travel.
 const crossesArterial = (p) => {
   const horiz = Math.abs(p.crossX - p.x) > Math.abs(p.crossY - p.y);
   return game.city.graph.edgesNear(p.x, p.y, 140).some((e) => e.arterial && e.axis === (horiz ? 'v' : 'h'));
@@ -144,8 +144,8 @@ const crossesArterial = (p) => {
 for (const z of (SOLO && SOLO !== 'pedoni' ? [] : zones)) {
   tp(z.x, z.y);
   await wait(6000);
-  const start = new Map();   // id -> blocco di partenza
-  const prev = new Map();    // id -> stato
+  const start = new Map();   // id -> starting block
+  const prev = new Map();    // id -> state
   const t0 = game.time;
   while (game.time - t0 < 18) {
     await wait(100);
@@ -156,8 +156,8 @@ for (const z of (SOLO && SOLO !== 'pedoni' ? [] : zones)) {
       if (p.state === 'crossing' && was !== 'crossing') {
         const art = crossesArterial(p);
         st.partiti++;
-        // Parte mentre le auto della strada che attraversa hanno via libera? Il semaforo è quello
-        // dell'incrocio più vicino (entro 170 px), lo stesso che guarda `crossingVerdict`.
+        // Does it start while the cars on the road it crosses have right of way? The light is that
+        // of the nearest junction (within 170 px), the same one `crossingVerdict` looks at.
         let node = null, bd = 170 * 170;
         for (const e of game.city.graph.edgesNear(p.x, p.y, 170)) {
           for (const id of [e.a, e.b]) {
@@ -179,8 +179,8 @@ for (const z of (SOLO && SOLO !== 'pedoni' ? [] : zones)) {
         if (si && p.block !== si.block) { st.arrivati++; if (si.art) st.arteriaArrivati++; }
         else {
           st.tornati++;
-          // Tornato indietro **a metà carreggiata** è il difetto delle arterie (§5.36);
-          // tornato dal cordolo è una rinuncia innocua.
+          // Turning back **halfway across the carriageway** is the arterials' flaw (§5.36);
+          // turning back from the kerb is a harmless change of mind.
           if (game.city.isOnRoad(p.x, p.y) && !(p.panic > 0 || p.state === 'flee')) {
             st.tornatiAMezzo++;
             if (si && si.art) st.arteriaTornatiAMezzo++;
@@ -198,26 +198,26 @@ for (const z of (SOLO && SOLO !== 'pedoni' ? [] : zones)) {
     }
   }
 }
-// Quanto si sta in carreggiata a ogni traversata conclusa: è l'esposizione al traffico.
+// How long they spend in the carriageway on each completed crossing: it's the exposure to traffic.
 st.campioniInStradaPerTraversata = +(st.camminandoInStrada / Math.max(1, st.arrivati + st.tornati)).toFixed(1);
 st.fermiInStradaPer1000 = +(st.fermiInStrada * 1000 / Math.max(1, st.campioni)).toFixed(2);
 out.pedoni = st;
 
-// ---------------------------------------------------------------- clacson
-// Controllo e prova sullo stesso posto: la rotta dei passanti cambia di suo ogni tanto
-// (angoli, soste), quindi conta la differenza.
-// Si contano solo i passanti **vicini** (entro 130 px dal clacson, dove la reazione è la
-// più forte): chi camminava e si è fermato o ha girato di spalle, chi attraversava e ha
-// invertito o accelerato. Il controllo dice quanti lo fanno comunque in 1,2 s.
+// ---------------------------------------------------------------- horn
+// Control and test in the same place: passers-by change course on their own every so often
+// (corners, pauses), so what counts is the difference.
+// Only **nearby** passers-by are counted (within 130 px of the horn, where the reaction is
+// strongest): those who were walking and stopped or turned their back, those who were crossing and
+// reversed or sped up. The control says how many do it anyway in 1.2 s.
 function snapshot(set, car) {
   return set.filter((p) => Math.hypot(p.x - car.x, p.y - car.y) < 130)
     .map((p) => ({ p, a: Math.atan2(p.vy, p.vx), s: Math.hypot(p.vx, p.vy), st: p.state }));
 }
-// La reazione è un battito (si ferma mezzo secondo e riparte): si guarda **in ogni istante**
-// della finestra, non solo alla fine.
+// The reaction is a blip (they stop for half a second and set off again): we look **at every instant**
+// of the window, not just at the end.
 async function watchChanged(snap, ms, car) {
   const hit = new Set();
-  const faced = new Set();   // chi si è voltato verso il clacson restando fermo: la reazione di §5.36
+  const faced = new Set();   // those who turned towards the horn while standing still: the reaction from §5.36
   for (let t = 0; t < ms; t += 100) {
     await wait(100);
     for (const s of snap) {
@@ -236,7 +236,7 @@ async function watchChanged(snap, ms, car) {
 }
 const honk = { prove: [], controllo: [] };
 const crowded = () => {
-  // Il passante con più vicini entro 150 px, fra quelli a portata di schermo.
+  // The passer-by with the most neighbours within 150 px, among those within screen range.
   let best = null, bn = -1;
   const cand = game.peds.filter((p) => !p.dead && !p.cop && p.state !== 'errand'
     && Math.hypot(p.x - game.player.x, p.y - game.player.y) < 600);
@@ -248,7 +248,7 @@ const crowded = () => {
   return best;
 };
 for (let k = 0; k < (SOLO && SOLO !== 'clacson' ? 0 : SOLO ? 14 : 8); k++) {
-  // Due prove per zona: la seconda a folla già rimescolata, senza ripagare l'attesa dello streaming.
+  // Two tests per area: the second with the crowd already reshuffled, without paying the streaming wait again.
   if (k % 2 === 0) {
     const z = zones[(k >> 1) % zones.length];
     tp(z.x, z.y);
@@ -259,7 +259,7 @@ for (let k = 0; k < (SOLO && SOLO !== 'clacson' ? 0 : SOLO ? 14 : 8); k++) {
     if (!c) continue;
     const set = game.peds.filter((p) => !p.dead && !p.cop && p.state !== 'errand'
       && Math.hypot(p.x - c.x, p.y - c.y) < 240).slice(0, 40);
-    // Il clacson parte da un'auto fantasma accanto al passante: nessuna fisica, solo la posizione.
+    // The horn comes from a ghost car next to the passer-by: no physics, just the position.
     const car = createVehicle('sedan', c.x + 50, c.y, 0, 0);
     car.driver = 'ai';
     const snap = snapshot(set, car);

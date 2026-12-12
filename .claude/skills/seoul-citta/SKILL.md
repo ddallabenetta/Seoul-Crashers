@@ -1,69 +1,68 @@
 ---
 name: seoul-citta
-description: Toccare la generazione della città di Seoul Crashers — maglia stradale, isolati, edifici, arredo, quota del terreno, grafo e corsie — senza rompere il determinismo della seed né il traffico. Usala quando la richiesta riguarda urbanistica, strade, incroci, isolati, vicoli, scalinate, rilievo, mappa o "la città dovrebbe…".
+description: Touch Seoul Crashers' city generation — street grid, blocks, buildings, street furniture, terrain height, graph and lanes — without breaking the seed's determinism or the traffic. Use it when the request is about urban layout, streets, junctions, blocks, alleys, stairways, relief, the map or "the city should…".
 ---
 
-# Toccare la generazione
+# Touching generation
 
-La città nasce da `new Rng(20260730)` in `citygen.generateCity`. Due conseguenze che
-governano tutto il lavoro qui dentro:
+The city is born from `new Rng(20260730)` in `citygen.generateCity`. Two consequences govern all
+the work in here:
 
-**1. Qualunque `rng` in più (o in meno, o spostata) ridisegna tutta Seoul a valle.** Non è
-un bug ed è a volte inevitabile, ma va saputo: dopo la modifica i conteggi non torneranno,
-e la messa a punto del traffico va rifatta. Se puoi ottenere lo stesso effetto **senza
-consumare rng diverso** (calcolando da dati già generati, come `city.hospitals`), fallo.
+**1. Any extra `rng` call (or one fewer, or one moved) redraws all of Seoul downstream.** It isn't
+a bug and it's sometimes unavoidable, but you need to know: after the change the counts won't match,
+and the traffic tuning has to be redone. If you can get the same effect **without consuming a
+different rng** (computing from data already generated, like `city.hospitals`), do that.
 
 ```bash
 node .claude/tools/probe.mjs --seconds 4 --eval "game.city.stats"
-# atteso, seed attuale: buildings 424, props 796, blocks 119, nodes 179, edges 261,
+# expected, current seed: buildings 424, props 796, blocks 119, nodes 179, edges 261,
 # doglegs 3, stairs 8   (+ game.pickups.items.length = 43)
-# shops 139, venues 369, garages 5 nascono da un rng loro (`placeShops`, `placeGarages`,
-# creati DOPO la generazione): si muovono solo se tocchi quelle due funzioni.
+# shops 139, venues 369, garages 5 come from an rng of their own (`placeShops`, `placeGarages`,
+# created AFTER generation): they only move if you touch those two functions.
 ```
 
-`placeShops` è l'esempio da copiare quando serve aggiungere roba alla città senza
-ridisegnarla: gira in fondo a `generateCity`, si costruisce un `new Rng` suo e legge solo
-dati già generati (`b.edges`, `b.h3d`, `city.hospitals`).
+`placeShops` is the example to copy when you need to add things to the city without redrawing it:
+it runs at the end of `generateCity`, builds its own `new Rng` and only reads data already
+generated (`b.edges`, `b.h3d`, `city.hospitals`).
 
-**2. Mai `Math.random()` in generazione.** Va bene solo negli effetti a runtime.
+**2. Never `Math.random()` in generation.** It's only fine in runtime effects.
 
-## Il modello mentale
+## The mental model
 
-La maglia **non è geometria, è un dato**: `vLines`/`hLines` sono linee con centro, larghezza,
-flag arteriale e un array `on[]` — `l.on[j]` dice se quella linea esiste nella cella `j`. Da
-`on[]` derivano asfalto, archi del grafo, isolati, segnaletica e strisce. Tre fenomeni
-diversi sono lo stesso meccanismo: **superblocchi** (un tratto spento), **disassamenti**
-(la via si spegne a metà e una gemella si accende), **fiume** (verticali spente dove passa
-il Han). *Se aggiungi un fenomeno nuovo, esprimilo in `on[]`* — a valle non ci sono casi
-speciali, e non devono nascerne.
+The grid **isn't geometry, it's data**: `vLines`/`hLines` are lines with a centre, a width, an
+arterial flag and an `on[]` array — `l.on[j]` says whether that line exists in cell `j`. Tarmac,
+graph edges, blocks, road markings and stripes all derive from `on[]`. Three different phenomena
+are the same mechanism: **superblocks** (a stretch switched off), **offsets** (the street switches
+off halfway and a twin switches on), **the river** (verticals switched off where the Han runs).
+*If you add a new phenomenon, express it in `on[]`* — downstream there are no special cases, and
+none should appear.
 
-Gli isolati sono **solo rettangoli**, per fusione greedy delle celle libere. È un vincolo
-voluto: collisioni, tile del terreno, marciapiedi dei pedoni e parcheggi assumono tutti
-rettangoli. Isolati poligonali sono un lavoro di un'altra scala.
+Blocks are **only rectangles**, from a greedy merge of the free cells. It's an intended constraint:
+collisions, terrain tiles, pedestrian pavements and car parks all assume rectangles. Polygonal blocks
+are a job of a different scale.
 
-Il terreno resta **disegnato in pianta**: il dislivello si legge da ombreggiatura per
-pendenza, altezza di proiezione dei volumi (`h3d + elev`) e fisica delle salite.
+The terrain stays **drawn in plan**: the height difference is read from shading by slope, the
+projection height of volumes (`h3d + elev`) and the physics of climbs.
 
 ## Checklist
 
-- Cambiando qualcosa che si vede nel terreno: **invalida la cache dei tile**,
-  `game.scene.ground.tiles.clear()`, altrimenti guardi il disegno vecchio e impazzisci.
-- Un solido nuovo che deve fermare le auto ma non i piedi va in `city.solidGrid` con
-  `vehicleOnly: true` — e chi interroga la griglia a piedi deve saltarlo: sono tre punti
-  (`player.resolveCollisions`, il blocco anti-muro in `pedestrians.updatePed`, i raggi in
-  `weapons.rayCast`/`hasLineOfSight`). Se nasce a runtime, va anche **tolto**
-  (`SpatialGrid.removeRect`): lasciarlo dentro significa muri invisibili per il resto
-  della partita.
-- Dopo aver toccato la maglia, controlla i vicoli ciechi: devono restare 0-2 e **solo sul
-  bordo mappa** (x o y ≈ 188).
+- When changing something visible in the terrain: **invalidate the tile cache**,
+  `game.scene.ground.tiles.clear()`, otherwise you're looking at the old drawing and you'll go mad.
+- A new solid that must stop cars but not feet goes into `city.solidGrid` with
+  `vehicleOnly: true` — and whoever queries the grid on foot must skip it: there are three places
+  (`player.resolveCollisions`, the anti-wall block in `pedestrians.updatePed`, the rays in
+  `weapons.rayCast`/`hasLineOfSight`). If it is created at runtime it also has to be **removed**
+  (`SpatialGrid.removeRect`): leaving it in means invisible walls for the rest of the game.
+- After touching the grid, check the dead ends: there must be 0-2 of them and **only on the map
+  edge** (x or y ≈ 188).
 
 ```js
 game.city.graph.usableNodes.filter(n => n.out.length === 1).map(n => [n.x|0, n.y|0])
 ```
 
-- La geometria di strade e veicoli è **accoppiata**: stringere le carreggiate o allargare i
-  mezzi fa collidere due auto che si incrociano, e il traffico si blocca. Boulevard 144 px
-  (2 corsie per senso a 18 e 54), strada 76 px (una a 19).
-- Poi misura il traffico per almeno 90 s e confronta con lo stesso scenario prima della
-  modifica (vedi `/seoul-verifica`): il modo onesto è un `git worktree add /tmp/base HEAD`
-  e far girare la stessa scena sui due alberi.
+- The geometry of roads and vehicles is **coupled**: narrowing the carriageways or widening the
+  vehicles makes two cars crossing each other collide, and traffic jams. Boulevard 144 px (2 lanes
+  each way at 18 and 54), street 76 px (one at 19).
+- Then measure traffic for at least 90 s and compare with the same scenario before the change (see
+  `/seoul-verifica`): the honest way is a `git worktree add /tmp/base HEAD` and running the same
+  scene on both trees.

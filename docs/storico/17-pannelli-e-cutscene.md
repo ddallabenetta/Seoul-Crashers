@@ -1,118 +1,108 @@
-# Pannelli, pixel art e la cutscene iniziale
+# Panels, pixel art and the opening cutscene
 
-> §5.28 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Il copione della scena sta in [`../storia/02-cutscene-iniziale.md`](../storia/02-cutscene-iniziale.md).
+> §5.28 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The scene's script is in [`../storia/02-cutscene-iniziale.md`](../storia/02-cutscene-iniziale.md).
 
-### 5.28 — La tappa A della campagna
+### 5.28 — Stage A of the campaign
 
-La tappa A ([`storia/08-domande-aperte.md`](../storia/08-domande-aperte.md)) chiedeva le
-primitive dei pannelli e la cutscene iniziale. L'impianto che le regge era già stato fatto nel
-§5.27 — bus di eventi, tabella delle modalità, `ui/text.js` — quindi qui restava il contenuto.
-In corso d'opera l'utente ha cambiato **due** cose rispetto al copione, e sono le due che
-hanno determinato tutto il resto: **i dialoghi**, riscritti perché illeggibili, e **la resa dei
-personaggi**, che da sagome è diventata pixel art.
+Stage A ([`storia/08-domande-aperte.md`](../storia/08-domande-aperte.md)) asked for the panel primitives and the
+opening cutscene. The foundations they rest on had already been built in §5.27 — event bus, modes table,
+`ui/text.js` — so what remained here was the content. Along the way the user changed **two** things compared
+with the script, and they're the two that determined everything else: **the dialogue**, rewritten because it was
+unreadable, and **the rendering of the characters**, which went from silhouettes to pixel art.
 
 ---
 
-## I dialoghi: la scena non era ellittica, era incomprensibile
+## The dialogue: the scene wasn't elliptical, it was incomprehensible
 
-La prima stesura era scritta da qualcuno che conosceva già la storia. A schermo, per chi non la
-conosce, faceva così: si apre su una voce che conta numeri senza dire che è una radio; il
-manifesto che annuncia la demolizione di mezza città è in hangul e nessuno lo traduce; il
-funerale non dice mai di chi è; il tassista chiede «da quanto manca?», che in italiano non
-vuol dire niente; la rivelazione finale è un indovinello in due frasi.
+The first draft was written by someone who already knew the story. On screen, for someone who didn't, it went
+like this: it opens on a voice counting numbers without saying it's a radio; the poster announcing the demolition
+of half the city is in hangul and nobody translates it; the funeral never says whose it is; the taxi driver asks
+“da quanto manca?” (“how long has it been missing?”), which in the Italian of the time meant nothing; the final
+revelation is a riddle in two sentences.
 
-Adesso valgono **tre regole**, scritte in testa a `story/intro.js` e nel copione:
+Now **three rules** apply, written at the top of `story/intro.js` and in the script:
 
-1. **Ogni fatto che serve a capire si dice una volta, in chiaro.** Chi è Jae-min (pannello 4),
-   chi è il morto (11), cos'è 한성개발 (10), cosa c'è scritto sul manifesto (9).
-2. **Il narratore traduce l'hangul che porta trama** — `철거예정`, `편의점`, il nome sulla
-   lapide — e non quello decorativo. Continua a dire solo cose verificabili: ore, altezze,
-   targhe, date.
-3. **Gli indizi si rendono visibili, mai spiegati.** È la distinzione che teneva in piedi tutto
-   il resto. La lancetta che si ferma fra due tacche e lo spessore della busta di 한성개발 sono
-   *fatti che non si vedevano*, e il narratore adesso dice dove guardare; il presente di
-   Chun-sik e il «di nuovo?» del commesso sono indizi che sembravano refusi, e una riga di nota
-   li rende notabili senza risolverli. La cicatrice specchiata non ha una riga: ha un ritratto
-   quattro volte più grande.
+1. **Every fact needed to understand is said once, plainly.** Who Jae-min is (panel 4), who the dead man is
+   (11), what 한성개발 is (10), what the poster says (9).
+2. **The narrator translates the hangul that carries plot** — `철거예정`, `편의점`, the name on the headstone —
+   and not the decorative kind. It still only says verifiable things: times, heights, number plates, dates.
+3. **Clues are made visible, never explained.** It's the distinction that held up everything else. The watch
+   hand stopping between two marks and the thickness of 한성개발's envelope are *facts that couldn't be seen*,
+   and the narrator now says where to look; Chun-sik's present tense and the clerk's “again?” are clues that
+   looked like typos, and a line of note makes them noticeable without resolving them. The mirrored scar has no
+   line: it has a portrait four times bigger.
 
-La rivelazione del pannello 26 ha guadagnato tre parole — «uno che ha letto il referto» — e con
-quelle si capisce al primo passaggio invece che a M4.
+The revelation in panel 26 gained a few words — “someone who has read the report” — and with them it's
+understood on the first pass instead of at M4.
 
-## I personaggi: da sagome a pixel art
+## The characters: from silhouettes to pixel art
 
-> **Nota (T6):** il cast reale è di **9 personaggi con 8 pose**, più di quanto dicano le cifre sotto
-> («sette pose», «sei pose» in `cast-sheet`): fa fede il sorgente del cast e `cast-sheet.scene`. La regia sonora dei
-> pannelli (campi `bed`/`sfx`) è in §5.37, `docs/storico/26-regia-sonora.md`.
+> **Note (T6):** the real cast is **9 characters with 8 poses**, more than the figures below say (“seven poses”,
+> “six poses” in `cast-sheet`): the cast source and `cast-sheet.scene` are authoritative. The panels' sound
+> direction (`bed`/`sfx` fields) is in §5.37, `docs/storico/26-regia-sonora.md`.
 
-Il copione diceva «le facce non hanno tratti: si leggono dalla posa». Implementato, dava cinque
-sagome nere identiche, e l'utente ha chiesto l'opposto: **soggetti visibili, personaggi
-riconoscibili e carismatici, in sprite 2d**. Fra fumetto a inchiostro e pixel art ha scelto la
-pixel art, che è anche il riferimento del progetto (*GTA: Chinatown Wars*).
+The script said “faces have no features: they're read from the pose”. Implemented, it gave five identical black
+silhouettes, and the user asked for the opposite: **visible subjects, recognisable and charismatic characters,
+as 2D sprites**. Between ink comic and pixel art they chose pixel art, which is also the project's reference
+(*GTA: Chinatown Wars*).
 
-`render/pixelkit.js` è nato da lì, e la divisione è netta:
+`render/pixelkit.js` was born from that, and the division is clear-cut:
 
-- **L'identità sta nella testa**, ed è una griglia di caratteri 24×24 scritta a mano, che si
-  legge nel sorgente come uno sprite vero. Non è vezzo: una faccia si riconosce da tre pixel
-  messi bene — la stempiatura di Chun-sik, la visiera del tassista, la frangia del commesso —
-  e quei tre pixel vanno *visti* mentre li si scrive.
-- **Il corpo no.** Busto, braccia, gambe e sette pose sono parametrici, un rettangolo per
-  pezzo: una posa in più costa quattro righe invece di una griglia nuova, e la stessa testa
-  vale in piedi, seduta e di spalle.
-- **Le espressioni sono sovrapposte, non ribattute.** La griglia porta il volto a riposo;
-  occhi e bocca si riscrivono sopra, alle celle che il modello riserva loro. Quattro stati —
-  fermo, parla, ride, occhi bassi — bastano a tutta la scena e costano una manciata di
-  rettangoli invece di quattro griglie per personaggio.
-- **La folla resta sagoma**, ed è il punto: è quello che fa leggere Jae-min come l'unico fermo.
+- **Identity lives in the head**, and it's a 24×24 character grid written by hand, which reads in the source
+  like a real sprite. It isn't an affectation: a face is recognised from three well-placed pixels — Chun-sik's
+  receding hairline, the taxi driver's visor, the clerk's fringe — and those three pixels have to be *seen*
+  while writing them.
+- **The body isn't.** Torso, arms, legs and seven poses are parametric, one rectangle per piece: an extra pose
+  costs four lines instead of a new grid, and the same head works standing, sitting and from behind.
+- **Expressions are overlaid, not redrawn.** The grid carries the face at rest; eyes and mouth are rewritten on
+  top, in the cells the template reserves for them. Four states — still, talking, laughing, eyes down — are
+  enough for the whole scene and cost a handful of rectangles instead of four grids per character.
+- **The crowd stays a silhouette**, and that's the point: it's what makes Jae-min read as the only one standing
+  still.
 
-Cinque teste disegnate: Jae-min, Chun-sik, il tassista, il commesso e Seo Dong-hyeok — che si
-vede una volta sola, da morto, nel ritratto del funerale. **Dulchae non ce l'ha**, ed è di
-trama: di lui c'è una mano.
+Five heads drawn: Jae-min, Chun-sik, the taxi driver, the clerk and Seo Dong-hyeok — who is seen only once, dead,
+in the funeral portrait. **Dulchae doesn't have one**, and that's plot: all we see of him is a hand.
 
-Con i volti sono cambiate le **inquadrature**: dove un pannello ha una battuta, la camera si è
-avvicinata a mezzo busto. Restano campi lunghi solo dove il soggetto è la città — l'oblò, Seoul
-dall'alto, il vicolo, il titolo.
+With the faces the **framing** changed: where a panel has a line, the camera has moved in to a medium shot. Long
+shots remain only where the subject is the city — the porthole, Seoul from above, the alley, the title.
 
-## Musica e tasto di salto
+## Music and the skip key
 
-Nella prima stesura sotto i pannelli non suonava niente, «perché il silenzio è una scelta di
-regia». Con il mondo fermo e nessun effetto, in pratica era una scheda muta. Adesso c'è
-**`intro`**, il terzo pezzo di `core/music.js`: stesso impasto del tema del titolo — è lo
-stesso gioco, e la cutscene parte proprio da lì — ma a metà del tempo e senza batteria, perché
-sopra c'è da leggere. Un pad che entra lentissimo, un basso ogni quattro secondi, un battito
-sordo al posto della cassa e una frase di cinque note a battute alterne. Il giro torna sempre
-sulla tonica: sono ventotto pannelli in cui il protagonista non decide ancora niente.
+In the first draft nothing played under the panels, “because silence is a directing choice”. With the world
+stopped and no effects, in practice it was a silent slideshow. Now there's **`intro`**, the third piece in
+`core/music.js`: the same blend as the title theme — it's the same game, and the cutscene starts right from
+there — but at half the tempo and without drums, because there's reading to do on top. A pad that comes in very
+slowly, a bass note every four seconds, a muffled beat instead of the kick and a five-note phrase on alternate
+bars. The progression always returns to the tonic: these are twenty-eight panels in which the protagonist
+doesn't yet decide anything.
 
-Il livello lo alza **il pannello**, non il file della musica: basta dichiarare `music: 1.35` e
-il tema sale. Lo usa solo l'ultima tavola, che è il titolo.
+The level is raised by **the panel**, not by the music file: declaring `music: 1.35` is enough and the theme
+rises. Only the last plate uses it, which is the title.
 
-Il **salto** era già previsto (decisione 2) ma era `ESC` con un suggerimento che sfumava dopo
-cinque secondi: una scorciatoia che si può usare sempre ma si vede per cinque secondi è una
-scorciatoia che in pratica non c'è. Adesso la scritta **resta**, e il salto sfuma su nero per
-sei decimi invece di tagliare — la differenza fra «ho saltato» e «si è rotto».
+**Skipping** was already planned (decision 2) but it was `ESC` with a hint that faded after five seconds: a
+shortcut you can always use but only see for five seconds is a shortcut that in practice doesn't exist. Now the
+label **stays**, and the skip fades to black over six tenths of a second instead of cutting — the difference
+between “I skipped” and “it broke”.
 
-## I provini, e cosa hanno trovato
+## The proof sheets, and what they found
 
-Tre scene nuove in `.claude/tools/scenes/`, e ognuna ha trovato qualcosa che nel sorgente non
-si vedeva:
+Three new scenes in `.claude/tools/scenes/`, and each found something that couldn't be seen in the source:
 
-- **`cast-sheet.scene`** — tutto il cast ingrandito, quattro espressioni e sei pose a testa.
-  Al primo giro metà personaggi erano **invisibili**: capelli quasi neri e contorno di
-  inchiostro su fondo notturno fanno un buco, non una figura. Da lì il rim chiaro sempre
-  acceso e i capelli mai neri. Ha anche trovato che Chun-sik, l'unico personaggio caldo del
-  gioco, ringhiava: bocca aperta con i denti bianchi e nessun angolo all'insù.
-- **`cutscene-sheet.scene`** — i ventotto pannelli in una griglia sola. Ha mostrato che i
-  personaggi, centrati nella tavola, finivano **dietro al riquadro delle battute**. Da lì
-  `bust()` in `story/intro.js`, che tiene in un posto solo l'unica misura che conta: dove
-  finisce un mezzo busto in un pannello che parla.
-- **`cutscene-run.scene`** — la scena fatta girare davvero, dal menu al gioco, e **asserisce**:
-  diciannove voci fra modalità, musica, avanzamento, salto e passaggio di consegne. È quella
-  che dice se funziona, non se si vede.
+- **`cast-sheet.scene`** — the whole cast enlarged, four expressions and six poses each. On the first pass half
+  the characters were **invisible**: nearly black hair and an ink outline on a night background make a hole,
+  not a figure. Hence the light rim always on and hair never black. It also found that Chun-sik, the game's only
+  warm character, was snarling: open mouth with white teeth and no upturned corners.
+- **`cutscene-sheet.scene`** — the twenty-eight panels in a single grid. It showed that the characters, centred
+  in the plate, ended up **behind the dialogue box**. Hence `bust()` in `story/intro.js`, which keeps in one
+  place the only measurement that matters: where a medium shot ends in a panel that talks.
+- **`cutscene-run.scene`** — the scene actually run, from the menu to the game, and it **asserts**: nineteen
+  entries covering modes, music, advancing, skipping and the handover. It's the one that says whether it works,
+  not whether it shows.
 
-## Cosa resta alla tappa D
+## What's left for stage D
 
-La riga di Kkachi del passaggio di consegne è ancora un `hud.toast`: la stazione `91.45` e la
-tabella con predicato sono la tappa D, ed è l'unico punto dell'apertura che quella tappa dovrà
-tornare a toccare. Stessa cosa per la **regia sonora** della scena — il fruscio di banda, la
-voce che conta, il cane, la sirena lontana: la musica c'è, gli effetti no, e conviene farli
-dove nasce il timbro del fruscio di Kkachi.
+Kkachi's line at the handover is still a `hud.toast`: the `91.45` station and the table with predicates are
+stage D, and it's the only point of the opening that stage will have to come back to. The same goes for the
+scene's **sound direction** — the band static, the counting voice, the dog, the distant siren: the music is
+there, the effects aren't, and it makes sense to do them where the timbre of Kkachi's static is born.

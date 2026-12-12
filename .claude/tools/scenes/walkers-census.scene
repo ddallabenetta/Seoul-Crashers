@@ -1,44 +1,44 @@
-// Censimento dei pedoni: quanto camminano davvero, quanti restano piantati, e
-// quante volte un passante finisce **dentro** una lamiera in sosta. È la misura
-// con cui si giudica lo steering dei marciapiedi (§5.21): a occhio un pedone che
-// attraversa un'auto parcheggiata si vede solo se si sta guardando quel pixel.
+// Pedestrian census: how much they really walk, how many stay stuck, and
+// how often a passer-by ends up **inside** a parked car body. It's the measurement
+// used to judge pavement steering (§5.21): by eye, a pedestrian
+// walking through a parked car can only be seen if you're looking at that pixel.
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet \
 //     --script .claude/tools/scenes/walkers-census.scene
 //
-// Valgono le stesse due avvertenze del censimento del traffico: si misura su più
-// zone perché una sola non fa statistica, e il confronto onesto è fianco a fianco
-// (`git worktree add /tmp/base origin/main`). Qui però una cifra è assoluta e non
-// va interpretata: **`dentroLamiera` deve essere 0**. Non è una taratura, è un
-// invariante — un pedone dentro un'auto è un pedone che l'ha attraversata.
+// The same two warnings as the traffic census apply: you measure over several
+// areas because one alone isn't statistics, and the honest comparison is side by side
+// (`git worktree add /tmp/base origin/main`). Here, though, one figure is absolute and
+// isn't to be interpreted: **`dentroLamiera` must be 0**. It isn't a tuning value, it's an
+// invariant — a pedestrian inside a car is a pedestrian who walked through it.
 //
-// Estensione `.scene` e non `.js` perché è il corpo di una funzione async, non un
-// modulo: `node --check` (l'hook su Write/Edit) lo rifiuterebbe.
+// `.scene` extension and not `.js` because it's the body of an async function, not a
+// module: `node --check` (the hook on Write/Edit) would reject it.
 const { VEHICLE_TYPES } = await import('/src/render/sprites.js');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Le stesse zone del censimento del traffico: marciapiedi di quartieri diversi.
+// The same areas as the traffic census: pavements in different neighbourhoods.
 const spots = [
   { x: game.player.x, y: game.player.y },
   ...game.city.hospitals.slice(0, 3).map((h) => ({ x: h.x, y: h.y })),
 ];
 
-const SAMPLE = 100;   // ms fra due campioni
-const ZONE = 22000;   // ms per zona: il primo terzo se ne va a riempire i marciapiedi
+const SAMPLE = 100;   // ms between two samples
+const ZONE = 22000;   // ms per area: the first third goes on filling the pavements
 const SETTLE = 7000;
 
-let inside = 0;       // campioni con almeno un pedone dentro una carrozzeria
-let insidePeds = 0;   // pedoni-campione dentro una carrozzeria
+let inside = 0;       // samples with at least one pedestrian inside a car body
+let insidePeds = 0;   // pedestrian-samples inside a car body
 let samples = 0;
-let stuckSum = 0;     // pedoni che vogliono muoversi e non si muovono
+let stuckSum = 0;     // pedestrians who want to move and don't
 let pedSum = 0;
-const travel = new Map();   // id -> px percorsi
-const culprits = new Map();  // "ped/auto" -> campioni dentro, e chi sono
+const travel = new Map();   // id -> px travelled
+const culprits = new Map();  // "ped/car" -> samples inside, and who they are
 const last = new Map();
-const hist = new Map();   // id -> ultime 10 posizioni (1 s)
-let onSpot = 0;           // pedoni-campione con velocità > 30 px/s che in 1 s si sono spostati < 10 px
+const hist = new Map();   // id -> last 10 positions (1 s)
+let onSpot = 0;           // pedestrian-samples with speed > 30 px/s that moved < 10 px in 1 s
 
-/** True se il pedone compenetra la terna di cerchi di un veicolo senza guidatore. */
+/** True if the pedestrian overlaps the trio of circles of a vehicle with no driver. */
 function insideBody(p, v) {
   const spec = VEHICLE_TYPES[v.kind];
   if (!spec) return false;
@@ -49,8 +49,8 @@ function insideBody(p, v) {
   for (let k = -1; k <= 1; k++) {
     const dx = p.x - (v.x + cos * half * k);
     const dy = p.y - (v.y + sin * half * k);
-    // Un pelo di tolleranza: la spinta risolve la compenetrazione, non la previene,
-    // quindi un contatto radente non è un attraversamento.
+    // A hair of tolerance: the push resolves the overlap, it doesn't prevent it,
+    // so a grazing contact isn't a walk-through.
     if (dx * dx + dy * dy < (minD - 1.5) ** 2) return true;
   }
   return false;
@@ -68,22 +68,22 @@ function sample() {
     const prev = last.get(p.id);
     if (prev) travel.set(p.id, (travel.get(p.id) || 0) + Math.hypot(p.x - prev.x, p.y - prev.y));
     last.set(p.id, { x: p.x, y: p.y });
-    // «Corre sul posto», misurato da fuori e uguale su ogni albero: `stuckT` cambia
-    // definizione (§5.36) e non si può confrontare fra alberi.
+    // “Running on the spot”, measured from outside and the same on every tree: `stuckT` changes
+    // definition (§5.36) and can't be compared across trees.
     let h = hist.get(p.id);
     if (!h) hist.set(p.id, h = []);
     h.push(p.x, p.y);
     if (h.length > 20) { h.shift(); h.shift(); }
     if (h.length === 20 && Math.hypot(p.vx, p.vy) > 30 && Math.hypot(p.x - h[0], p.y - h[1]) < 10) onSpot++;
     for (const v of game.vehicleGrid.queryCircle(p.x, p.y, 90)) {
-      // Solo le lamiere **solide**: le stesse che `pedestrians.updatePed` tratta da muro,
-      // cioè senza guidatore, a terra e sotto i 12 px/s. Una carcassa che rotola a 30 px/s
-      // dopo un urto non è un'auto in sosta, e un passante che ci finisce sotto non rompe
-      // l'invariante (§5.36).
+      // Only **solid** car bodies: the same ones `pedestrians.updatePed` treats as a wall,
+      // i.e. with no driver, on the ground and under 12 px/s. A wreck rolling at 30 px/s
+      // after a crash isn't a parked car, and a passer-by who ends up under it doesn't break
+      // the invariant (§5.36).
       if (v.driver || v.z > 6 || Math.hypot(v.vx, v.vy) >= 12) continue;
       if (insideBody(p, v)) {
         hit++;
-        // Chi e dove: un invariante che si rompe senza dire chi lo rompe costa una sessione.
+        // Who and where: an invariant that breaks without saying who breaks it costs a session.
         const key = `${p.id}/${v.id}`;
         const e = culprits.get(key) || { campioni: 0, ped: p.state + (p.role ? `/${p.role}` : ""), auto: v.kind + (v.spot ? " in-sosta" : "") + (v.protect ? " protetta" : "") };
         e.campioni++;
@@ -114,15 +114,15 @@ const still = walked.filter((d) => d < 60).length;
 return {
   campioni: samples,
   pedoniMedi: Math.round(pedSum / samples),
-  // L'invariante: quante volte, su tutti i campioni, un pedone era dentro un'auto.
+  // The invariant: how many times, across all samples, a pedestrian was inside a car.
   dentroLamiera: insidePeds,
-  // I tre che ci sono stati più a lungo, con stato del pedone e tipo di auto: vuoto se l'invariante tiene.
+  // The three that were there longest, with the pedestrian's state and the car type: empty if the invariant holds.
   colpevoli: [...culprits.values()].sort((a, b) => b.campioni - a.campioni).slice(0, 3),
   campioniConUnDentro: inside,
   piantati: +(stuckSum / samples).toFixed(2),
   correSulPosto: +(onSpot / samples).toFixed(2),
-  // Strada percorsa: la mediana dice se il quartiere cammina, la coda bassa se
-  // qualcuno è rimasto fermo per tutta la zona.
+  // Road travelled: the median says whether the neighbourhood walks, the low tail whether
+  // someone stayed still for the whole area.
   passiMediani: Math.round(walked[walked.length >> 1] || 0),
   fermiPerTutta: still,
   tracciati: walked.length,

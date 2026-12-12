@@ -1,8 +1,8 @@
-// Attrezzi comuni a Busan e Jeju (§5.41): edifici, isolati riempiti, vetrine, officine,
-// ospedali, fermate, landmark e indici. Prima ogni regione aveva la sua copia di
-// queste funzioni (e le due copie avevano cominciato a divergere); adesso c'è una
-// sola implementazione e quello che cambia da una regione all'altra sta nei
-// **distretti** — palette, mix di negozi, parole delle insegne — e non nel codice.
+// Tools shared by Busan and Jeju (§5.41): buildings, filled blocks, shopfronts, garages,
+// hospitals, stops, landmarks and indexes. Each region used to have its own copy of
+// these functions (and the two copies had started to diverge); now there is a
+// single implementation, and what changes from one region to another lives in the
+// **districts** — palettes, shop mix, sign wording — and not in the code.
 import { Rng } from '../core/rng.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { BUSINESSES, DISTRICT_MIX } from './interiors.js';
@@ -29,7 +29,7 @@ export function mixOf(d) {
 }
 
 // ---------------------------------------------------------------------------
-// EDIFICI E PROP
+// BUILDINGS AND PROPS
 // ---------------------------------------------------------------------------
 
 export function makeBuilding(rng, district, region, x, y, w, h, opts = {}) {
@@ -69,14 +69,14 @@ function splitSpan(rng, start, len, lo, hi) {
 }
 
 // ---------------------------------------------------------------------------
-// ISOLATI
+// BLOCKS
 // ---------------------------------------------------------------------------
 
 /**
- * Isolato urbano. Gli edifici stanno solo sui lati che **guardano una strada**
- * (`sides.x.road`): un lato sul mare o sul bosco non ha porte, e la striscia che
- * resterebbe diventa cortile (e sul lungomare, spiaggia). Il corpo è una corona di
- * lotti con un cortile in mezzo, come a Seoul.
+ * Urban block. Buildings stand only on the sides that **face a street**
+ * (`sides.x.road`): a side on the sea or the woods has no doors, and the strip that
+ * would be left becomes a yard (and on the seafront, a beach). The body is a ring of
+ * plots with a yard in the middle, as in Seoul.
  */
 export function fillUrban(city, rng, block, d, region, sides, opts = {}) {
   const roadSide = (s) => sides[s].road >= 0.3;
@@ -97,8 +97,8 @@ export function fillUrban(city, rng, block, d, region, sides, opts = {}) {
   const rl = roadSide('left');
   const rr = roadSide('right');
   if (!(rt || rb || rl || rr)) return false;
-  // Isolato grande: corona di lotti attorno a un cortile. Isolato piccolo: le
-  // strisce si dividono la profondità (una fila sola se c'è un lato solo).
+  // Large block: a ring of plots around a yard. Small block: the
+  // strips share the depth (a single row if there is only one side).
   const ring = w > 120 && h > 140;
   let dt = 0;
   let db = 0;
@@ -112,7 +112,7 @@ export function fillUrban(city, rng, block, d, region, sides, opts = {}) {
   } else if (rt || rb) {
     if (rt && rb) { dt = h / 2 - 2; db = h - dt - 4; } else if (rt) dt = h; else db = h;
   } else if (rl && rr) { dl = w / 2 - 2; dr = w - dl - 4; } else if (rl) dl = w; else dr = w;
-  // `lotScale`: i distretti di mare hanno lotti più stretti di quelli di Seoul.
+  // `lotScale`: seaside districts have narrower plots than Seoul's.
   const lo = d.block.minLot * (d.lotScale ?? 1);
   const hi = d.block.maxLot * (d.lotScale ?? 1);
   if (dt > 0) splitSpan(rng, x, w, lo, hi).forEach((q, i) => push(q.a, y, q.len - 3, dt, ['top'], i === 0));
@@ -129,10 +129,10 @@ export function fillUrban(city, rng, block, d, region, sides, opts = {}) {
     if (cw > 30 && ih > 30) {
       block.courtyard = { x: cx, y: iy, w: cw, h: ih };
       block.yards.push(block.courtyard);
-      // Qualche edificio nel cortile: le città di mare sono fitte, pensioni e
-      // magazzini dietro le fasce di negozi.
+      // A few buildings in the yard: seaside towns are dense, guesthouses and
+      // warehouses behind the bands of shops.
       if (opts.inner && cw > 90 && ih > 80) {
-        // Il cuore dell'isolato: due o tre file di edifici bassi e alti fra le fasce di negozi.
+        // The heart of the block: two or three rows of low and tall buildings between the bands of shops.
         const cols = Math.max(1, Math.round(cw / 110));
         const rows = Math.max(1, Math.round(ih / 100));
         for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
@@ -155,7 +155,7 @@ export function fillUrban(city, rng, block, d, region, sides, opts = {}) {
   return true;
 }
 
-/** Lampioni e alberi sul bordo dei lati che guardano la strada. */
+/** Street lights and trees along the edge of the sides facing the street. */
 export function decorateEdges(city, rng, block, d, sides) {
   const inset = 20;
   const defs = [
@@ -209,9 +209,9 @@ export function fillRural(city, rng, block, d, region) {
 }
 
 /**
- * Isolato portuale. Capannoni sul lato lontano dall'acqua, container nel piazzale,
- * una gru. `waterSide` dice da che parte sta il mare così la gru e il molo guardano
- * l'acqua; il passo `blocklife` aggiunge gru a portale, muletti e insegne.
+ * Port block. Sheds on the side away from the water, containers in the yard,
+ * a crane. `waterSide` says which side the sea is on so the crane and the pier face
+ * the water; the `blocklife` pass adds gantry cranes, forklifts and signs.
  */
 export function fillDock(city, rng, block, d, region, waterSide = null) {
   const pad = 18;
@@ -221,7 +221,7 @@ export function fillDock(city, rng, block, d, region, waterSide = null) {
   const horizontalShed = area.w >= area.h;
   const shedW = horizontalShed ? Math.min(260, area.w * 0.34) : Math.min(area.w * 0.6, 220);
   const shedH = horizontalShed ? Math.min(area.h * 0.6, 150) : Math.min(150, area.h * 0.34);
-  // Il capannone sta sul lato opposto all'acqua.
+  // The shed sits on the side opposite the water.
   const sx = waterSide === 'left' ? area.x + area.w - shedW : waterSide === 'right' ? area.x : area.x + area.w - shedW;
   const sy = horizontalShed ? area.y + (area.h - shedH) / 2 : (waterSide === 'top' ? area.y + area.h - shedH : area.y);
   city.buildings.push(makeBuilding(rng, d, region, sx, sy, shedW, shedH, { style: 'warehouse', h3d: rng.int(46, 76), streetEdges: horizontalShed ? [sx > area.x ? 'right' : 'left'] : [sy > area.y ? 'bottom' : 'top'], signChance: 0.35 }));
@@ -238,11 +238,11 @@ export function fillDock(city, rng, block, d, region, waterSide = null) {
 }
 
 /**
- * Dal tessuto stradale agli isolati riempiti: ritaglia lo spazio libero
- * (`netgen.carveBlocks`), dà a ogni rettangolo un tipo (`classify`, che decide la
- * regione: quale zona è città, quale bosco, quale porto) e lo riempie. L'ordine è
- * quello di lettura della mappa, non quello di generazione, così l'aggiunta di una
- * strada non rimescola l'rng di tutto quello che sta più a est.
+ * From the street fabric to filled blocks: carves out the free space
+ * (`netgen.carveBlocks`), gives each rectangle a type (`classify`, which the
+ * region decides: which zone is city, which is woodland, which is port) and fills it. The order is
+ * the map's reading order, not the generation order, so adding a
+ * street doesn't reshuffle the rng of everything further east.
  */
 export function makeBlocks(city, rng, { reserved = [], land, hit, classify, districtAt, byId, region, carve = {}, fillOpts = {} }) {
   const rects = carveBlocks(city, { roads: roadRects(city), reserved, land, ...carve });
@@ -273,7 +273,7 @@ export function makeBlocks(city, rng, { reserved = [], land, hit, classify, dist
   return made;
 }
 
-/** Scalinate: un vicolo che attraversa un isolato in forte pendenza non è per le auto. */
+/** Stairways: an alley crossing a steeply sloping block is not for cars. */
 export function markStairs(city, elevationAt) {
   for (const b of city.blocks) for (const a of b.alleys || []) {
     if (!a.through || (a.h < 130 && a.w < 130)) continue;
@@ -291,7 +291,7 @@ export function markStairs(city, elevationAt) {
 }
 
 // ---------------------------------------------------------------------------
-// VETRINE, OSPEDALI, OFFICINE, BANDE
+// SHOPFRONTS, HOSPITALS, GARAGES, GANGS
 // ---------------------------------------------------------------------------
 
 export function doorPoint(b, edge) {
@@ -362,7 +362,7 @@ export function placeShops(city, districts) {
   const have = new Set(city.shops.filter((s) => s.biz[0] === 'pawn').map((s) => s.district));
   for (const d of districts) {
     if (have.has(d.id)) continue;
-    // Prima si prova a cambiare mestiere a una vetrina che c'è, poi se ne apre una.
+    // First we try to change the trade of an existing shopfront, then we open one.
     const cand = city.shops.filter((s) => s.district === d.id && s.biz[0] !== 'clinic' && s.biz[0] !== 'guns');
     if (cand.length) { retitleShop(cand[0], 'pawn'); continue; }
     const b = city.buildings.find((q) => shopCandidate(q) && !q.shop && q.district === d.id);
@@ -420,9 +420,9 @@ export function placeHospitalsAndPolice(city, districts) {
 }
 
 /**
- * Cortili delle bande. `anchors` = [gangId, districtId, luogo]. Il cortile è lo
- * yard più grande del distretto che sia sicuro (non tagli strade, non sia un
- * vicolo): il passo `blocklife` lo conosce e ne tiene libero il centro.
+ * Gang yards. `anchors` = [gangId, districtId, place]. The yard is the
+ * largest safe yard in the district (it doesn't cut streets, it isn't an
+ * alley): the `blocklife` pass knows it and keeps its centre clear.
  */
 export function placeTurfs(city, gangs, anchors) {
   city.turfs = [];
@@ -449,7 +449,7 @@ export function placeTurfs(city, gangs, anchors) {
     const t = {
       x: by.x, y: by.y, w: by.w, h: by.h, cx: by.x + by.w / 2, cy: by.y + by.h / 2,
       gang: g.id, name: g.name, hangul: g.hangul, color: g.color, trade: g.trade,
-      place: place || (best.type === 'dock' ? 'Il piazzale dei container' : 'Il cortile dietro il locale'),
+      place: place || (best.type === 'dock' ? 'The container yard' : 'The yard behind the venue'),
       district: districtId, tag: rng.int(0, 3),
     };
     best.turf = t;
@@ -459,10 +459,10 @@ export function placeTurfs(city, gangs, anchors) {
 }
 
 // ---------------------------------------------------------------------------
-// LANDMARK E FERMATE
+// LANDMARKS AND STOPS
 // ---------------------------------------------------------------------------
 
-/** Il nodo stradale utilizzabile più vicino a un punto, libero da solidi. */
+/** The nearest usable road node to a point, clear of solids. */
 export function nearestRoadPoint(city, tx, ty, { avoid = null, minGap = 22 } = {}) {
   let best = null;
   let bd = Infinity;
@@ -481,9 +481,9 @@ export function nearestRoadPoint(city, tx, ty, { avoid = null, minGap = 22 } = {
 }
 
 /**
- * Lotto per un landmark: il più vicino all'ancora fra gli isolati che lo contengono
- * senza toccare strade né acqua; si liberano solo gli edifici procedurali che
- * stanno sotto. Se nessun isolato basta si cerca a spirale un vuoto.
+ * Plot for a landmark: the one nearest the anchor among the blocks that contain it
+ * without touching roads or water; only the procedural buildings standing
+ * underneath are cleared. If no block is big enough, a gap is searched for in a spiral.
  */
 export function landmarkSite(city, spec) {
   const wanted = { x: spec.target[0] * city.w, y: spec.target[1] * city.h };
@@ -520,7 +520,7 @@ export function landmarkSite(city, spec) {
       if (found) return found;
     }
   }
-  throw new Error(`Nessun lotto libero per il landmark ${spec.id}`);
+  throw new Error(`No free lot for landmark ${spec.id}`);
 }
 
 export function addLandmarks(city, specs, region) {
@@ -537,7 +537,7 @@ export function addLandmarks(city, specs, region) {
   }
 }
 
-/** Fermate: ognuna sul nodo stradale più vicino alla posizione editoriale. */
+/** Stops: each on the road node nearest to its editorial position. */
 export function addTransit(city, specs, region) {
   city.transitStations = [];
   city.metroEntrances = [];
@@ -547,7 +547,7 @@ export function addTransit(city, specs, region) {
     if (p.node) used.add(p.node);
     const station = { id: spec.id, name: spec.name, label: spec.label, hangul: spec.hangul, x: p.x, y: p.y, arrivalX: p.x, arrivalY: p.y, lines: [...spec.lines], region };
     city.transitStations.push(station);
-    // x/y sono il centro: `regions.reindex` sposta poi il vano sul marciapiede.
+    // x/y are the centre: `regions.reindex` then moves the entrance onto the pavement.
     city.metroEntrances.push({ x: p.x, y: p.y, w: 56, h: 36, stationId: station.id, name: spec.name, hangul: spec.hangul, region });
     city.props.push({ type: 'busstop', x: p.x, y: p.y - 34, rot: 0, z: 44, solid: false, r: 20, stationId: station.id, transit: true });
   }

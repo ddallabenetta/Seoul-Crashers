@@ -1,29 +1,29 @@
-// Giro completo di 24 ore, campionato ora per ora: dice cosa fa la luce senza
-// bisogno di guardare 24 screenshot. È il modo veloce per accorgersi che una
-// modifica alla tabella `KEYS` di `daycycle.js` ha lasciato un buco (un'ora in
-// cui è già buio ma i lampioni sono spenti, un mezzogiorno che tinge, una notte
-// più chiara del tramonto).
+// A full 24-hour round, sampled hour by hour: it says what the light does without
+// having to look at 24 screenshots. It's the fast way to notice that a
+// change to the `KEYS` table in `daycycle.js` left a gap (an hour in
+// which it's already dark but the streetlamps are off, a noon that tints, a night
+// lighter than sunset).
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet \
 //     --script .claude/tools/scenes/daylight-sweep.scene
 //
-// Le colonne, in ordine:
-//   k       quanto morde la tinta ambientale (0 = nessun velo, mezzogiorno)
-//   amb     la tinta stessa
-//   w       velo caldo additivo (alba e tramonto)
-//   lamp    quanto sono accese le luci artificiali, 0..1
-//   ombra   opacità delle ombre proiettate
-//   sx,sy   vettore dell'ombra: direzione × lunghezza (vedi il commento su KEYS)
-//   traf    moltiplicatore del traffico · ped: quello dei pedoni
+// The columns, in order:
+//   k       how much the ambient tint bites (0 = no veil, noon)
+//   amb     the tint itself
+//   w       additive warm veil (dawn and sunset)
+//   lamp    how lit the artificial lights are, 0..1
+//   ombra   opacity of the cast shadows
+//   sx,sy   shadow vector: direction × length (see the comment on KEYS)
+//   traf    traffic multiplier · ped: the pedestrians' one
 //
-// Quello che deve restare vero, e che si legge a colpo d'occhio:
-//   - `k` ha un solo minimo, a mezzogiorno, e un solo massimo, a notte fonda;
-//   - `lamp` passa da 0 a 1 e viceversa **senza scalini** (una colonna che salta
-//     da 0 a 1 in un'ora è un tramonto che scatta invece di calare);
-//   - `sx` cambia segno una volta sola, attorno a mezzogiorno: è il sole che
-//     passa da est a ovest. Due cambi di segno vogliono dire che l'ombra torna
-//     indietro, che è la cosa che si vede peggio a schermo.
-// Estensione `.scene` e non `.js` perché è il corpo di una funzione async.
+// What must stay true, and can be read at a glance:
+//   - `k` has a single minimum, at noon, and a single maximum, in the dead of night;
+//   - `lamp` goes from 0 to 1 and back **without steps** (a column that jumps
+//     from 0 to 1 in an hour is a sunset that snaps instead of falling);
+//   - `sx` changes sign only once, around noon: it's the sun moving
+//     from east to west. Two sign changes mean the shadow goes
+//     back, which is the thing that looks worst on screen.
+// `.scene` extension and not `.js` because it's the body of an async function.
 const dc = game.dayCycle;
 const was = dc.hour;
 const paused = dc.paused;
@@ -51,8 +51,8 @@ for (let h = 0; h < 24; h++) {
   });
 }
 
-// Lo stesso giro col cielo coperto: sotto il temporale la tinta deve andare
-// verso l'ardesia e le ombre sparire, non limitarsi a scurire i colori dell'ora.
+// The same round with an overcast sky: under the storm the tint must go
+// towards slate and the shadows vanish, not just darken the colours of the hour.
 dc.setWeather('storm', 1e9);
 const storm = [6, 12, 18, 22].map((h) => {
   dc.hour = h;

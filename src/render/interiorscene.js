@@ -1,23 +1,23 @@
-// Renderer degli interni. Stessa proiezione del mondo esterno — un volume si
-// estrude *verso l'esterno dello schermo* in base alla sua altezza — applicata a
-// una stanza invece che a un isolato.
+// Interior renderer. The same projection as the outside world — a volume
+// is extruded *towards the outside of the screen* according to its height — applied to
+// a room instead of a block.
 //
-// È quello che rende leggibile un interno visto dall'alto: i muri perimetrali si
-// aprono verso fuori (sono i più lontani dal centro camera) e quindi non coprono
-// mai la stanza, mentre bancone, scaffali e tavoli si staccano dal pavimento
-// quanto basta a dire "ci si gira intorno". Con un disegno piatto sarebbe una
-// pianta catastale.
+// It's what makes an interior seen from above readable: the perimeter walls
+// open outwards (they are the furthest from the camera centre) and so never cover
+// the room, while counter, shelves and tables stand out from the floor
+// just enough to say “you walk around this”. With a flat drawing it would be a
+// land-registry plan.
 import { PROJ, SUN } from './camera.js';
 import { WALL } from '../world/interiors.js';
 import { shade, rgba } from './sprites.js';
 import { detail, topFor, drawTop } from './assets.js';
 
-// Pavimento di ogni locale con la texture (R4b). Il legno e la moquette non hanno
-// fughe, quindi quando la texture c'è la griglia delle piastrelle si salta; il
-// terrazzo è a quadrotte e la tiene.
-// Piani dei mobili da PNG (R4c). I mobili lunghi ripetono il disegno invece di
-// stirarlo. La rastrelliera (`rack`) resta disegnata: fa da armeria e da
-// portastecche del biliardo, e un PNG solo non può essere tutte e due.
+// Each venue's floor with its texture (R4b). Wood and carpet have no
+// grout lines, so when the texture is there the tile grid is skipped; the
+// terrazzo is in squares and keeps it.
+// Furniture tops from PNGs (R4c). Long pieces repeat the drawing instead of
+// stretching it. The rack (`rack`) stays drawn: it serves as an armoury and as the
+// billiard cue rack, and a single PNG can't be both.
 const TILED = new Set(['shelf', 'rail', 'kitchen', 'counter']);
 
 const FLOOR = {
@@ -30,7 +30,7 @@ const WALL_H = 56;
 
 export class InteriorScene {
   constructor(scene) {
-    this.scene = scene; // per pedoni, giocatore e armi in pugno: già scritti una volta
+    this.scene = scene; // for pedestrians, player and weapons in hand: already written once
     this.list = [];
   }
 
@@ -51,11 +51,11 @@ export class InteriorScene {
     if (f.idx === 0) this.drawMat(ctx, f, pal, game);
     if (f.back && game.shops.backSpot) this.drawBackDoor(ctx, f, pal, game);
 
-    // Ombre a terra, tutte in un pass prima dei volumi (come in scene.js).
+    // Ground shadows, all in one pass before the volumes (as in scene.js).
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     for (const p of f.people) shadowEllipse(ctx, p.x, p.y, 8, 7, 20);
     if (game.player.onFoot) shadowEllipse(ctx, game.player.x, game.player.y, 9, 8, 20);
-    // I mobili disegnati da PNG non hanno fianchi: l'ombra è la loro sagoma a terra.
+    // Furniture drawn from PNGs has no sides: its shadow is its silhouette on the ground.
     ctx.save();
     ctx.globalAlpha = 0.3;
     for (const o of f.furni) {
@@ -64,12 +64,12 @@ export class InteriorScene {
     }
     ctx.restore();
     if (game.fx) game.fx.drawDecals(ctx);
-    // Pozze di fuoco e mine stanno *sull'* impiantito, come sull'asfalto: stesso
-    // pass e stesso codice del mondo esterno.
+    // Fire pools and mines lie *on* the floor, as on tarmac: same
+    // pass and same code as the outside world.
     this.scene.drawFires(ctx, game);
     this.scene.drawMines(ctx, game, cam);
 
-    // Ordinamento radiale: lontano dal centro camera = lontano dall'occhio.
+    // Radial ordering: far from the camera centre = far from the eye.
     const list = this.list;
     list.length = 0;
     const ccx = cam.cx, ccy = cam.cy;
@@ -92,10 +92,10 @@ export class InteriorScene {
     if (game.fx) game.fx.draw(ctx, cam, game.time);
     if (game.shops.alarmT > 0) this.drawCaller(ctx, game);
 
-    // Locale chiuso: luci spente. Dentro non arriva l'ora del giorno — la luce
-    // di un interno è artificiale, e infatti un negozio aperto è illuminato
-    // uguale alle tre di notte e a mezzogiorno. Quello che cambia è se
-    // l'interruttore è acceso, e a dirlo è l'orario, non il sole.
+    // Closed venue: lights off. The time of day doesn't reach inside — an interior's light
+    // is artificial, and indeed an open shop is lit
+    // the same at three in the morning as at noon. What changes is whether
+    // the switch is on, and the opening hours say so, not the sun.
     if (f.openNow === false) {
       cam.applyUI(ctx);
       ctx.globalCompositeOperation = 'multiply';
@@ -109,9 +109,9 @@ export class InteriorScene {
   }
 
   /**
-   * Chi sta telefonando. Un allarme silenzioso che non si vede è solo una stella
-   * che arriva dal nulla: l'anello sotto i piedi è il tempo che resta, e finché
-   * quello è in sala il testimone si può ancora fermare.
+   * Whoever is on the phone. A silent alarm you can't see is just a star
+   * arriving out of nowhere: the ring under their feet is the time remaining, and as long as
+   * they are in the room the witness can still be stopped.
    */
   drawCaller(ctx, game) {
     const p = game.shops.alarmCaller;
@@ -124,7 +124,7 @@ export class InteriorScene {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 15, -Math.PI / 2, -Math.PI / 2 + 6.2832 * frac);
     ctx.stroke();
-    // Cornetta sopra la testa: un rettangolino con la banda accesa, come il till.
+    // Handset above the head: a little rectangle with a lit band, like the till.
     ctx.fillStyle = `rgba(232,90,74,${0.6 + 0.4 * puls})`;
     ctx.fillRect(p.x - 4, p.y - 26, 8, 12);
     ctx.fillStyle = 'rgba(255,240,236,0.9)';
@@ -132,7 +132,7 @@ export class InteriorScene {
     ctx.restore();
   }
 
-  /** Il conto alla rovescia resta a schermo anche quando il testimone è uscito. */
+  /** The countdown stays on screen even when the witness has left. */
   drawAlarmBadge(ctx, game, cam) {
     const left = game.shops.alarmT;
     cam.applyUI(ctx);
@@ -143,7 +143,7 @@ export class InteriorScene {
     ctx.fillRect(cam.viewW / 2 - 108, 18, 216, 30);
     ctx.fillStyle = `rgba(255,214,206,${0.75 + 0.25 * puls})`;
     ctx.font = '700 14px system-ui, "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText(`112 — stanno chiamando · ${left.toFixed(0)}s`, cam.viewW / 2, 38);
+    ctx.fillText(`112 — calling the police · ${left.toFixed(0)}s`, cam.viewW / 2, 38);
     ctx.restore();
   }
 
@@ -152,9 +152,9 @@ export class InteriorScene {
   }
 
   /**
-   * Il pavimento è fermo: si disegna una volta per piano (al doppio, perché la
-   * camera può ingrandire) e a ogni frame se ne fa una copia. La texture in
-   * `overlay` su tutta la stanza, rifatta a ogni frame, costava qualche ms.
+   * The floor is static: it is drawn once per floor (at double size, because the
+   * camera can zoom in) and copied every frame. The texture in
+   * `overlay` over the whole room, redone every frame, cost a few ms.
    */
   floorLayer(f, pal) {
     if (this.floorFor === f && this.floorCanvas) return this.floorCanvas;
@@ -167,8 +167,8 @@ export class InteriorScene {
     ctx.fillRect(0, 0, f.w, f.h);
     const mat = FLOOR[f.biz.id] || 'terrazzo';
     const textured = detail(ctx, mat, 0, 0, f.w, f.h, mat === 'parquet' ? 0.9 : 1);
-    // Piastrelle: il passo regolare è l'unico riferimento di scala che c'è dentro
-    // una stanza vuota.
+    // Tiles: the regular spacing is the only scale reference there is inside
+    // an empty room.
     if (!textured || mat === 'terrazzo') {
       ctx.strokeStyle = 'rgba(0,0,0,0.16)';
       ctx.lineWidth = 1;
@@ -177,7 +177,7 @@ export class InteriorScene {
       for (let y = WALL; y < f.h; y += 32) { ctx.moveTo(WALL, y); ctx.lineTo(f.w - WALL, y); }
       ctx.stroke();
     }
-    // Neon al soffitto: una banda chiara al centro e l'ombra lungo le pareti.
+    // Ceiling strip lights: a light band in the centre and shadow along the walls.
     const g = ctx.createRadialGradient(f.w / 2, f.h / 2, 10, f.w / 2, f.h / 2, Math.max(f.w, f.h) * 0.62);
     g.addColorStop(0, rgba(pal.accent, 0.09));
     g.addColorStop(0.55, 'rgba(0,0,0,0)');
@@ -189,7 +189,7 @@ export class InteriorScene {
     return c;
   }
 
-  /** Zerbino e freccia: la porta deve saltare all'occhio appena si entra. */
+  /** Doormat and arrow: the door must catch the eye as soon as you walk in. */
   drawMat(ctx, f, pal, game) {
     const e = f.entry;
     ctx.fillStyle = rgba(pal.accent, 0.22);
@@ -207,9 +207,9 @@ export class InteriorScene {
   }
 
   /**
-   * Porta di servizio sul retro. Si disegna in grigio ferro e non con l'accento del
-   * locale: è un'uscita antipanico, non una vetrina, e va riconosciuta come *altra*
-   * cosa rispetto alla porta da cui si è entrati.
+   * Back service door. It is drawn in iron grey and not in the venue's
+   * accent colour: it's an emergency exit, not a shopfront, and must be recognised as a *different*
+   * thing from the door you came in by.
    */
   drawBackDoor(ctx, f, pal, game) {
     const b = f.back;
@@ -218,8 +218,8 @@ export class InteriorScene {
     ctx.fillRect(b.x, 0, b.w, WALL);
     ctx.fillStyle = 'rgba(20,22,26,0.45)';
     ctx.fillRect(b.x + 2, WALL, b.w - 4, 15);
-    // Freccia verso il varco, in controfase con quella dell'ingresso: due frecce
-    // che pulsano insieme sembrano lo stesso invito, e qui l'invito è l'opposto.
+    // Arrow towards the opening, out of phase with the entrance one: two arrows
+    // pulsing together look like the same invitation, and here the invitation is the opposite.
     ctx.fillStyle = `rgba(120,220,160,${0.45 + 0.28 * Math.sin(game.time * 3 + Math.PI)})`;
     ctx.beginPath();
     ctx.moveTo(cx, WALL + 2);
@@ -231,11 +231,11 @@ export class InteriorScene {
   }
 
   /**
-   * La luce che entra dal varco. Dentro un edificio il velo dell'ora non c'è (§3
-   * dell'HANDOFF): la luce di un negozio è artificiale e alle tre di notte è la
-   * stessa di mezzogiorno. Quello che cambia davvero è il rettangolo di giorno che
-   * entra dalla porta — lungo e bianco a mezzogiorno, un fondo d'arancione da
-   * lampione la notte — ed è l'unica cosa dell'ora che si vede da dentro.
+   * The light coming in through the opening. Inside a building there is no time-of-day veil (§3
+   * of the HANDOFF): a shop's light is artificial and at three in the morning it's the
+   * same as at noon. What really changes is the rectangle of daylight that
+   * comes in through the door — long and white at noon, a hint of street-light
+   * orange at night — and it's the only part of the time of day you can see from inside.
    */
   drawDoorLight(ctx, f, game, cx, wallY, dir) {
     const dc = game.dayCycle;
@@ -252,7 +252,7 @@ export class InteriorScene {
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = g;
     ctx.beginPath();
-    // Il fascio si allarga entrando: un rettangolo netto sembra un tappeto.
+    // The beam widens as it comes in: a sharp rectangle looks like a rug.
     ctx.moveTo(cx - 30, y0);
     ctx.lineTo(cx + 30, y0);
     ctx.lineTo(cx + 30 + depth * 0.5, y1);
@@ -275,7 +275,7 @@ export class InteriorScene {
     ctx.strokeStyle = rgba(pal.accent, 0.55);
     ctx.lineWidth = 1.6;
     ctx.strokeRect(s.x + 0.8, s.y + 0.8, s.w - 1.6, s.h - 1.6);
-    // Freccia su/giù: due scale nello stesso angolo devono distinguersi al volo.
+    // Up/down arrow: two staircases in the same corner must be told apart at a glance.
     ctx.fillStyle = rgba(pal.accent, 0.8);
     const cx = s.x + s.w / 2;
     const cy = s.y + s.h / 2;
@@ -295,9 +295,9 @@ export class InteriorScene {
     const spec = FURNITURE[o.type] || FURNITURE.shelf;
     const img = topFor(o.type);
     if (img) {
-      // Con il PNG niente scatola estrusa: il volume lo dice già il disegno, e i
-      // fianchi a tinta piatta sotto un'immagine ombreggiata sembravano un
-      // adesivo su un pacco. Si sposta di metà proiezione, come l'arredo di strada.
+      // With the PNG there's no extruded box: the drawing already conveys the volume, and
+      // flat-tinted sides under a shaded image looked like a
+      // sticker on a parcel. It is shifted by half the projection, like street furniture.
       const k = (o.z / PROJ) * 0.5;
       const px = o.x + (o.x + o.w / 2 - cam.cx) * k;
       const py = o.y + (o.y + o.h / 2 - cam.cy) * k;
@@ -318,7 +318,7 @@ export class InteriorScene {
   }
 }
 
-// --- primitive ---------------------------------------------------------------
+// --- primitives --------------------------------------------------------------
 
 function shadowEllipse(ctx, x, y, rx, ry, z) {
   ctx.beginPath();
@@ -326,7 +326,7 @@ function shadowEllipse(ctx, x, y, rx, ry, z) {
   ctx.fill();
 }
 
-/** Quadrilatero di una faccia laterale estrusa da (ax,ay)-(bx,by). */
+/** Quad of a side face extruded from (ax,ay)-(bx,by). */
 function face(ctx, ax, ay, bx, by, ox, oy, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -339,8 +339,8 @@ function face(ctx, ax, ay, bx, by, ox, oy, color) {
 }
 
 /**
- * Volume basso: due facce laterali al massimo (le stesse regole di
- * `scene.drawBuilding`) più la faccia superiore traslata in proiezione.
+ * Low volume: at most two side faces (the same rules as
+ * `scene.drawBuilding`) plus the top face shifted by the projection.
  */
 function drawBox(ctx, o, cam, z, sideColor, topColor) {
   const f = z / PROJ;
@@ -360,9 +360,9 @@ function drawBox(ctx, o, cam, z, sideColor, topColor) {
   ctx.strokeRect(o.x + ox, o.y + oy, o.w, o.h);
 }
 
-// --- arredo ------------------------------------------------------------------
-// Ogni voce disegna solo il *piano* del mobile: il volume lo ha già fatto drawBox.
-// Da sopra è l'unica cosa che si vede, ed è quella che dice cos'è.
+// --- furniture ---------------------------------------------------------------
+// Each entry draws only the furniture's *top*: drawBox has already done the volume.
+// From above it's the only thing you can see, and it's what says what it is.
 
 const bars = (ctx, x, y, w, h, colors) => {
   const n = Math.max(1, Math.floor(w / 9));
@@ -380,7 +380,7 @@ const FURNITURE = {
   rack: {
     color: '#4a4038',
     top: '#2f2a25',
-    // Rastrelliera: canne scure allineate. Da sopra un'arma è una linea, punto.
+    // Rack: dark barrels lined up. From above a weapon is a line, full stop.
     detail: (ctx, x, y, w, h) => {
       ctx.fillStyle = '#14161a';
       const n = Math.max(2, Math.floor(w / 12));
@@ -453,7 +453,7 @@ const FURNITURE = {
     },
   },
   stool: { color: '#4d4a46', top: '#635e57' },
-  // La sedia di plastica arancione di una sala d'attesa, vista dall'alto: il sedile e lo schienale.
+  // The orange plastic chair of a waiting room, seen from above: seat and back.
   seat: {
     color: '#c46a1c',
     top: '#f08a2a',
@@ -464,7 +464,7 @@ const FURNITURE = {
       ctx.fillRect(x + 3, y + h - 6, w - 6, 3);
     },
   },
-  // Il distributore automatico acceso: l'unica luce della sala.
+  // The lit vending machine: the only light in the hall.
   vend: {
     color: '#2b3a52',
     top: '#3d5a80',
@@ -490,7 +490,7 @@ const FURNITURE = {
   pc: {
     color: '#343a44',
     top: '#454d5a',
-    // Monitor acceso: il blu freddo di un 피시방 è metà della sua identità.
+    // Monitor on: the cold blue of a 피시방 is half its identity.
     detail: (ctx, x, y, w, h, pal, game) => {
       const puls = 0.6 + 0.25 * Math.sin((game ? game.time : 0) * 3 + x);
       ctx.fillStyle = '#101418';
@@ -500,7 +500,7 @@ const FURNITURE = {
       ctx.fillStyle = '#20252c';
       ctx.fillRect(x + 3, y + h / 2 - 3, 20, 6);
     },
-    // Con il PNG il monitor è il bordo lungo in alto: la luce pulsa lì sopra.
+    // With the PNG the monitor is the long top edge: the light pulses up there.
     glow: (ctx, x, y, w, h, pal, game) => {
       const puls = 0.25 + 0.15 * Math.sin((game ? game.time : 0) * 3 + x);
       ctx.save();
@@ -565,11 +565,11 @@ const FURNITURE = {
       ctx.restore();
     },
   },
-  // --- le due stanze della storia (§5.42) ---
+  // --- the two story rooms (§5.42) ---
   grate: {
     color: '#2a2d33',
     top: '#3b4048',
-    // Sbarre: da sopra sono una fila di tratti chiari su una rotaia scura.
+    // Bars: from above they are a row of light strokes on a dark rail.
     detail: (ctx, x, y, w, h) => {
       ctx.fillStyle = 'rgba(196,210,228,0.85)';
       if (w >= h) for (let i = 4; i < w - 2; i += 7) ctx.fillRect(x + i, y + 1, 2, h - 2);
@@ -608,8 +608,8 @@ const FURNITURE = {
       ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.34, 0, 6.2832); ctx.stroke();
     },
   },
-  // La telecamera: una scatola scura sul muro con il led rosso che lampeggia. Sono quattro, e
-  // il pannello dice che guardano tutte nello stesso punto.
+  // The camera: a dark box on the wall with a blinking red LED. There are four, and
+  // the panel says they all look at the same spot.
   cam: {
     color: '#1d2026',
     top: '#2c313a',

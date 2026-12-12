@@ -1,31 +1,31 @@
-// Vita negli isolati (§5.39).
+// Life in the blocks (§5.39).
 //
-// Parchi, campi, moli e marciapiedi nascevano tutti uguali: venti alberi e un
-// sentiero, quattro file di container, un lampione ogni tanto. Qui ogni blocco
-// sceglie una **tipologia** (stagno, campo da basket, 정자, area giochi, mercato,
-// orti, serre, frutteto, risaia…) e le strade ricevono l'arredo che gli mancava.
+// Parks, fields, piers and pavements were all born alike: twenty trees and a
+// path, four rows of containers, a street light now and then. Here each block
+// picks a **type** (pond, basketball court, 정자, playground, market,
+// allotments, greenhouses, orchard, paddy…) and streets get the furniture they were missing.
 //
-// Vincolo che governa tutto: questo passo gira **dopo** la generazione, sui dati
-// già pronti, e ha rng suoi — uno per blocco, derivato dalla posizione. Non
-// consuma un numero dell'rng principale (new Rng(20260730)) né di `placeShops`,
-// quindi maglia, negozi e indirizzi delle missioni restano dove sono. Nessuna
-// funzione conosce coordinate di una regione: lavorano su qualunque blocco, così
-// valgono anche per Busan, Jeju e la campagna quando verranno rifatte.
+// The constraint that governs everything: this pass runs **after** generation, on data
+// that is already in place, and has its own rngs — one per block, derived from its position. It
+// doesn't consume a single number from the main rng (new Rng(20260730)) or from `placeShops`,
+// so the grid, shops and mission addresses stay where they are. No
+// function knows a region's coordinates: they work on any block, so
+// they also apply to Busan, Jeju and the countryside when those are redone.
 import { Rng } from '../core/rng.js';
 import { SpatialGrid } from '../core/spatial.js';
 import { rectIntersectsRoad } from './roadclearance.js';
 import { SIGN_WORDS } from './districts.js';
 
 const SALT = 0x5eb1fe;
-const SIDEWALK = 20; // come citygen: la fascia di marciapiede attorno a un isolato
+const SIDEWALK = 20; // like citygen: the band of pavement around a block
 
 const mix = (a, b) => Math.imul((a ^ (b + 0x9e3779b9 + (a << 6) + (a >>> 2))) >>> 0, 2654435761) >>> 0;
-/** Un rng per blocco: dipende dalla posizione, non dall'ordine di visita. */
+/** One rng per block: it depends on the position, not on the order of visiting. */
 function blockRng(b, salt) {
   return new Rng(mix(mix(SALT, Math.round(b.x)), mix(Math.round(b.y), salt)));
 }
 
-// Insegne nuove, per regione. Le parole generiche sono quelle di Seoul.
+// New signs, by region. The generic words are Seoul's.
 const PORT_WORDS = ['물류', '창고', '해운', '냉동창고', '수산', '세관', '택배', '컨테이너'];
 const REGION_WORDS = {
   busan: ['횟집', '돼지국밥', '밀면', '수산', '씨앗호떡', '노래방', '편의점', '호텔'],
@@ -36,7 +36,7 @@ const NO_SIGN_STYLES = new Set(['container', 'greenhouse', 'wall', 'hill', 'towe
 const FURNITURE = new Set(['bin', 'hydrant', 'bench', 'vending', 'kiosk', 'busstop', 'mailbox', 'bikerack', 'planter', 'barrier']);
 
 // ---------------------------------------------------------------------------
-// CONTESTO: verifiche di spazio e inserimenti
+// CONTEXT: space checks and insertions
 // ---------------------------------------------------------------------------
 
 function makeCtx(city) {
@@ -44,8 +44,8 @@ function makeCtx(city) {
   const keepRect = (x, y, w, h, pad = 0) => keep.insertRect({ x: x - pad, y: y - pad, w: w + pad * 2, h: h + pad * 2 });
   const keepCircle = (x, y, r) => keepRect(x - r, y - r, r * 2, r * 2);
 
-  // Tutto quello che una missione, un negozio o il traffico va a cercare per
-  // nome o per posizione: l'arredo nuovo ci sta lontano.
+  // Everything a mission, a shop or traffic looks up by
+  // name or by position: new furniture stays away from it.
   for (const s of city.shops || []) keepCircle(s.x, s.y, 40);
   for (const e of city.metroEntrances || []) {
     keepRect(e.x - (e.w || 86) / 2, e.y - (e.h || 58) / 2, e.w || 86, e.h || 58, 44);
@@ -59,8 +59,8 @@ function makeCtx(city) {
     keepRect(g.x, g.y, g.w, g.h, 24);
     if (g.door) keepCircle(g.door.x, g.door.y, 40);
   }
-  // Il cortile di una banda si tiene libero **al centro**, dove si sgombra e si resta
-  // sei secondi (§5.31); sui margini l'arredo può starci.
+  // A gang's yard is kept clear **in the centre**, where you clear it out and stay
+  // six seconds (§5.31); furniture can go on the edges.
   for (const t of city.turfs || []) keepRect(t.x + t.w * 0.22, t.y + t.h * 0.22, t.w * 0.56, t.h * 0.56, 4);
   for (const h of city.hospitals || []) keepCircle(h.x, h.y, 90);
   for (const l of city.landmarks || []) keepCircle(l.x, l.y, 60);
@@ -69,8 +69,8 @@ function makeCtx(city) {
   for (const c of city.crosswalks || []) keepRect(c.x - c.w / 2, c.y - c.h / 2, c.w, c.h, 16);
   for (const s of city.stairs || []) keepRect(s.x, s.y, s.w, s.h, 14);
 
-  // Stalli del traffico: stessa formula di `traffic.collectParkingSpots`, ma si
-  // riservano **tutte** le posizioni possibili (lì ne sopravvive il 60%).
+  // Traffic parking bays: the same formula as `traffic.collectParkingSpots`, but
+  // **all** possible positions are reserved (60% of them survive there).
   for (const b of city.blocks) {
     const areas = [];
     if (b.type === 'dock') areas.push(...b.yards);
@@ -96,7 +96,7 @@ function makeCtx(city) {
     city, added,
     gone: new Set(),
     keep,
-    /** Rettangolo libero per qualcosa di solido o ingombrante? */
+    /** A free rectangle for something solid or bulky? */
     rectFree(x, y, w, h, { pad = 2, ignoreKeep = false } = {}) {
       if (x < 100 || y < 100 || x + w > city.w - 100 || y + h > city.h - 100) return false;
       const cx = x + w / 2, cy = y + h / 2;
@@ -113,7 +113,7 @@ function makeCtx(city) {
       }
       return true;
     },
-    /** Posto per un prop circolare di raggio r: libero da edifici, strade e altri prop. */
+    /** Room for a circular prop of radius r: clear of buildings, roads and other props. */
     room(x, y, r, { shrink = 1, ignoreKeep = false } = {}) {
       const rr = r * shrink;
       if (!this.rectFree(x - rr, y - rr, rr * 2, rr * 2, { pad: 1, ignoreKeep })) return false;
@@ -134,7 +134,7 @@ function makeCtx(city) {
       added.props.push(p);
       return p;
     },
-    /** Prop se c'è posto, altrimenti niente. */
+    /** A prop if there is room, otherwise nothing. */
     tryProp(type, x, y, r, opts = {}) {
       if (!this.room(x, y, r, opts)) return null;
       return this.addProp(type, x, y, r, opts);
@@ -147,20 +147,20 @@ function makeCtx(city) {
       added.buildings.push(b);
       return b;
     },
-    /** Toglie dal blocco i prop ordinari che stanno sotto una tipologia. */
+    /** Removes from the block the ordinary props that sit under a type. */
     clearRect(x, y, w, h, field = false) {
       for (const o of city.propGrid.queryRect(x, y, w, h, [])) {
         const p = o.prop;
         if (!p || this.gone.has(p)) continue;
-        // In un campo un condizionatore non ha senso: le unità dei cortili di Jeju
-        // finivano in mezzo ai frutteti.
+        // An air-conditioning unit makes no sense in a field: the units in Jeju's yards
+        // ended up in the middle of the orchards.
         const ok = field ? ['tree', 'bin', 'pallet', 'barrier', 'ac_unit'] : ['tree', 'bench', 'bin', 'pallet', 'barrier', 'bush'];
         if (p.solid && p.type !== 'ac_unit') continue;
         if (!ok.includes(p.type)) continue;
         if (p.x > x && p.x < x + w && p.y > y && p.y < y + h) this.gone.add(p);
       }
     },
-    /** Qualcosa di solido già dentro il rettangolo (esclusi gli alberi)? */
+    /** Anything solid already inside the rectangle (trees excluded)? */
     hasSolid(x, y, w, h, withProps = true) {
       for (const b of city.buildingGrid.queryRect(x, y, w, h, [])) {
         if (b.solid === false || b.isBelt) continue;
@@ -192,10 +192,10 @@ function litBuilding(rng, block, x, y, w, h, style, h3d, color) {
 const areaOf = (city, b) => city.areaAt?.(b.x + b.w / 2, b.y + b.h / 2)?.id || 'campagna';
 
 // ---------------------------------------------------------------------------
-// PARCHI
+// PARKS
 // ---------------------------------------------------------------------------
 
-/** Alberi sparsi nell'area interna, fuori dai rettangoli già dipinti. */
+/** Trees scattered over the inner area, outside the rectangles already painted. */
 function scatterTrees(ctx, rng, I, avoid, n) {
   let guard = n * 6;
   while (n > 0 && guard-- > 0) {
@@ -212,7 +212,7 @@ function ringPath(cx, cy, rx, ry) {
   return pts;
 }
 
-/** Sentiero dal bordo del blocco più vicino al punto dato fino al punto. */
+/** A path from the block edge nearest the given point to the point itself. */
 function spur(B, x, y) {
   const d = [[Math.abs(x - B.x), [B.x, y]], [Math.abs(B.x + B.w - x), [B.x + B.w, y]], [Math.abs(y - B.y), [x, B.y]], [Math.abs(B.y + B.h - y), [x, B.y + B.h]]];
   d.sort((a, b) => a[0] - b[0]);
@@ -248,7 +248,7 @@ const PARK_TYPES = {
     build(ctx, rng, B, I, out) {
       const football = I.w >= 190 && I.h >= 130 && rng.chance(0.5);
       let cw = football ? Math.min(I.w - 50, 170) : 98, ch = football ? Math.min(I.h - 50, 100) : 58;
-      if (!football && I.h > I.w * 1.15) [cw, ch] = [ch, cw]; // un blocco alto ha il campo in piedi
+      if (!football && I.h > I.w * 1.15) [cw, ch] = [ch, cw]; // a tall block has the court standing upright
       const cx = I.x + I.w / 2, cy = I.y + I.h / 2;
       const court = { kind: 'court', x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch, sport: football ? 'football' : 'basket', tint: rng.chance(0.5) ? 1 : 0 };
       const apron = { kind: 'plaza', x: court.x - 14, y: court.y - 14, w: cw + 28, h: ch + 28, col: '#74736f', tile: 14 };
@@ -259,7 +259,7 @@ const PARK_TYPES = {
       const end = (s) => (horiz ? [court.x + (s > 0 ? cw - 4 : 4), cy, s > 0 ? Math.PI : 0] : [cx, court.y + (s > 0 ? ch - 4 : 4), s > 0 ? -Math.PI / 2 : Math.PI / 2]);
       for (const s of [-1, 1]) {
         const [x, y, a] = end(s);
-        // Il tabellone resta nel campo, non sulla rete: shrink alto, è un oggetto sottile.
+        // The scoreboard stays on the court, not on the fence: high shrink, it's a thin object.
         const type = football ? 'goal' : 'hoop';
         ctx.addProp(type, x + (horiz ? (s > 0 ? -6 : 6) : 0), y + (horiz ? 0 : (s > 0 ? -6 : 6)), 12, { rot: a, z: football ? 14 : 44 });
       }
@@ -318,11 +318,11 @@ const PARK_TYPES = {
       const n = Math.max(2, Math.floor((w - 20) / 50));
       const x0 = plaza.x + (w - n * 50) / 2 + 25;
       for (let i = 0; i < n; i++) {
-        // File affacciate: la merce guarda il corridoio centrale.
+        // Facing rows: the goods look onto the central aisle.
         if (rng.chance(0.88)) ctx.tryProp('stall', x0 + i * 50, plaza.y + 22, 16, { rot: Math.PI / 2, z: 26, solid: true, tint: rng.int(0, 3), shrink: 0.9 });
         if (rng.chance(0.88)) ctx.tryProp('stall', x0 + i * 50, plaza.y + h - 22, 16, { rot: -Math.PI / 2, z: 26, solid: true, tint: rng.int(0, 3), shrink: 0.9 });
       }
-      // Un angolo di tavoli e ombrelloni per chi mangia.
+      // A corner of tables and parasols for people eating.
       for (let i = 0; i < 3; i++) {
         const x = cx + (i - 1) * 62 + rng.range(-8, 8);
         ctx.tryProp('bedplat', x, cy, 22, { z: 14, shrink: 0.7 });
@@ -375,8 +375,8 @@ const PARK_TYPES = {
   grove: {
     w: 0.25, min: [60, 60],
     build(ctx, rng, B, I, out) {
-      // Il bosco resta bosco (alberi e sentiero di sempre), con macchie di cespugli
-      // fioriti e qualche masso: niente `decor`, quindi il sentiero base resta.
+      // Woodland stays woodland (the usual trees and path), with patches of flowering
+      // bushes and a few boulders: no `decor`, so the basic path stays.
       const n = Math.max(4, Math.floor((I.w * I.h) / 5000));
       for (let i = 0; i < n; i++) ctx.tryProp('bush', I.x + rng.range(10, I.w - 10), I.y + rng.range(10, I.h - 10), 12, { z: 18, tint: rng.int(0, 2) });
       for (let i = 0; i < 3; i++) ctx.tryProp('rock', I.x + rng.range(10, I.w - 10), I.y + rng.range(10, I.h - 10), 9, { z: 12, rot: rng.range(0, 6.28), shrink: 0.6 });
@@ -389,7 +389,7 @@ const PARK_TYPES = {
 function decoratePark(ctx, b, placed) {
   const city = ctx.city;
   if (b.hospital || b.station || b.restStop || b.life) return;
-  // Un parco con un edificio dentro (N Seoul Tower) ha già il suo protagonista.
+  // A park with a building inside it (N Seoul Tower) already has its protagonist.
   if (ctx.hasSolid(b.x + 6, b.y + 6, b.w - 12, b.h - 12)) return;
   const rng = blockRng(b, 1);
   const m = 20;
@@ -398,7 +398,7 @@ function decoratePark(ctx, b, placed) {
 
   const names = Object.keys(PARK_TYPES).filter((k) => I.w + m >= PARK_TYPES[k].min[0] && I.h + m >= PARK_TYPES[k].min[1]);
   if (!names.length) names.push('grove');
-  // Un parco accanto a uno stagno non fa uno stagno: pesa meno ogni vicino uguale.
+  // A park next to a pond doesn't make a pond: each identical neighbour weighs less.
   const weights = names.map((k) => {
     const same = placed.filter((q) => q.type === k && Math.hypot(q.cx - cx, q.cy - cy) < 900).length;
     return PARK_TYPES[k].w / (1 + 3 * same);
@@ -406,8 +406,8 @@ function decoratePark(ctx, b, placed) {
   let pick = rng.next() * weights.reduce((a, c) => a + c, 0);
   let kind = names[names.length - 1];
   for (let i = 0; i < names.length; i++) { pick -= weights[i]; if (pick <= 0) { kind = names[i]; break; } }
-  // Un isolato che una regione ha scelto come luogo (il piazzale di Seomyeon) non lo
-  // decide il caso: `b.theme` vince, se la taglia lo permette.
+  // A block a region has chosen as a place (the Seomyeon forecourt) isn't
+  // decided by chance: `b.theme` wins, if the size allows.
   if (b.theme && names.includes(b.theme)) kind = b.theme;
 
   const out = { decor: [], avoid: [], keepPath: false };
@@ -419,7 +419,7 @@ function decoratePark(ctx, b, placed) {
 }
 
 // ---------------------------------------------------------------------------
-// CAMPAGNA
+// COUNTRYSIDE
 // ---------------------------------------------------------------------------
 
 const RURAL_THEMES = {
@@ -474,7 +474,7 @@ function parcelFarm(ctx, rng, b, f) {
 }
 
 function parcelHay(ctx, rng, b, f) {
-  // Stoppia falciata a strisce, con le balle lasciate dove la macchina le ha sputate.
+  // Stubble mown in strips, with the bales left where the machine spat them out.
   b.decor.push({ kind: 'grass', x: f.x + 3, y: f.y + 3, w: f.w - 6, h: f.h - 6, col: '#74703a', vert: rng.chance(0.5), step: 10 });
   const n = rng.int(3, 7);
   for (let i = 0; i < n; i++) ctx.tryProp('hay', f.x + rng.range(18, f.w - 18), f.y + rng.range(18, f.h - 18), 12, { z: 20, solid: true, tint: rng.chance(0.7) ? 0 : 1, shrink: 0.9 });
@@ -513,14 +513,14 @@ function decorateRural(ctx, b, placed) {
   b.decor = [];
   b.life = theme;
   placed.push({ type: theme, cx, cy });
-  // Jeju: ogni campo è chiuso da un muretto di basalto (§5.41).
+  // Jeju: every field is enclosed by a basalt wall (§5.41).
   if (area === 'jeju') {
     for (const f of b.fields) if (f.w >= 56 && f.h >= 56) b.decor.push({ kind: 'stonewall', x: f.x, y: f.y, w: f.w, h: f.h, seed: Math.round(f.x * 3 + f.y) });
   }
 
   for (const f of b.fields) {
     if (f.w < 56 || f.h < 56) continue;
-    if (ctx.hasSolid(f.x, f.y, f.w, f.h, false)) continue; // cascina o serra già sul posto
+    if (ctx.hasSolid(f.x, f.y, f.w, f.h, false)) continue; // farmhouse or greenhouse already in place
     const roll = rng.next();
     const kind = roll < 0.66 ? theme : roll < 0.86 ? names[rng.int(0, names.length - 1)] : null;
     if (!kind) continue;
@@ -536,13 +536,13 @@ function decorateRural(ctx, b, placed) {
 }
 
 // ---------------------------------------------------------------------------
-// MOLI
+// PIERS
 // ---------------------------------------------------------------------------
 
 const BOX_COLORS = ['#c8493a', '#3f7ea8', '#cf9a2f', '#4a8f5e', '#8f5aa8', '#b7532f', '#4f6f8f'];
 
 function waterSide(city, b) {
-  // Il lato che guarda l'acqua: si campiona appena fuori dal bordo.
+  // The side facing the water: sampled just outside the edge.
   for (const d of [80, 160, 280]) {
     const probes = [
       ['right', b.x + b.w + d, b.y + b.h / 2], ['left', b.x - d, b.y + b.h / 2],
@@ -563,9 +563,9 @@ function decorateDock(ctx, b) {
   if (A.w < 70 || A.h < 70) return;
   b.decor = b.decor || [];
 
-  // Insegne sui magazzini che ne sono privi: da fuori un capannone anonimo non
-  // dice che cosa c'è dentro, un nome sì. Sul fronte e sul retro, perché la
-  // faccia che si vede dipende da dove sta la camera.
+  // Signs on the warehouses that lack them: from outside an anonymous shed doesn't
+  // say what's inside, a name does. On the front and the back, because the
+  // face you see depends on where the camera is.
   for (const o of city.buildingGrid.queryRect(b.x, b.y, b.w, b.h, [])) {
     if (o.style !== 'warehouse' || o.signs.length || o.h3d < 32 || o.life) continue;
     const sr = new Rng(mix(mix(SALT, Math.round(o.x)), Math.round(o.y) + 11));
@@ -574,12 +574,12 @@ function decorateDock(ctx, b) {
     for (const edge of edges) {
       o.signs.push({ edge, t: sr.range(0.3, 0.7), word: sr.pick(PORT_WORDS), color: d?.accent || '#ffd23f', vertical: false, h: sr.range(0.45, 0.7) });
     }
-    // Fascia a righe davanti ai portoni di carico.
+    // Striped band in front of the loading doors.
     b.decor.push({ kind: 'stripes', x: o.x, y: o.y + o.h + 3, w: o.w, h: 6 });
   }
 
-  // Gru a portale sul lato che guarda l'acqua (mai 'crane': M4 cerca il più vicino).
-  // Si prova in più punti lungo il lato: il primo è spesso occupato dai container.
+  // Gantry cranes on the side facing the water (never 'crane': M4 looks for the nearest).
+  // Several spots along the side are tried: the first is often taken by containers.
   const side = waterSide(city, b);
   if (side && rng.chance(0.85) && b.w > 150 && b.h > 150) {
     const L = 70;
@@ -595,8 +595,8 @@ function decorateDock(ctx, b) {
     }
   }
 
-  // Container impilati negli spazi che il reticolo originale lasciava vuoti:
-  // gli stessi passi (40x92 + corsie), e anche di traverso. Mai sugli stalli.
+  // Containers stacked in the spaces the original lattice left empty:
+  // the same steps (40x92 + lanes), and crosswise too. Never on parking bays.
   let boxes = 0;
   for (let i = 0; i < 12 && boxes < 12; i++) {
     for (let j = 0; j < 8 && boxes < 12; j++) {
@@ -614,8 +614,8 @@ function decorateDock(ctx, b) {
     }
   }
 
-  // Mezzi e merce di piazzale: più numerosi su un molo grande, e si cerca il posto
-  // (un piazzale pieno di container ne offre pochi, ma ne offre).
+  // Yard vehicles and goods: more of them on a big pier, and the spot is searched for
+  // (a yard full of containers offers few, but it does offer some).
   const place = (type, r, opts) => {
     for (let k = 0; k < 14; k++) {
       const x = A.x + rng.range(20, A.w - 20), y = A.y + rng.range(20, A.h - 20);
@@ -636,10 +636,10 @@ function decorateDock(ctx, b) {
 }
 
 // ---------------------------------------------------------------------------
-// ARREDO URBANO E INSEGNE
+// STREET FURNITURE AND SIGNS
 // ---------------------------------------------------------------------------
 
-/** Densità di arredo (oggetti per 1000 px di marciapiede) di una regione. */
+/** A region's furniture density (objects per 1000 px of pavement). */
 function furnitureDensity(city, blocks) {
   const byArea = {};
   const edgeLen = {};
@@ -722,8 +722,8 @@ function addSigns(ctx, deficit, area) {
     if (b.flat || b.isBelt || b.isBank || b.life || NO_SIGN_STYLES.has(b.style) || b.landmark || b.h3d <= 30) continue;
     if ((city.areaAt?.(b.x, b.y)?.id || 'campagna') !== area) continue;
     const rng = new Rng(mix(mix(SALT, Math.round(b.x)), Math.round(b.y) + 7));
-    // Un palazzo sulla strada porta fino a due insegne, uno nel cortile una sola
-    // (si legge dal cortile e dai tetti vicini): è la proporzione che ha Seoul.
+    // A building on the street carries up to two signs, one in the yard just one
+    // (it is read from the yard and the nearby roofs): it's the proportion Seoul has.
     const edged = b.edges && b.edges.length > 0;
     const sides = edged ? b.edges : ['top', 'bottom', 'left', 'right'];
     const max = edged ? 2 : 1;
@@ -744,10 +744,10 @@ function addSigns(ctx, deficit, area) {
 }
 
 // ---------------------------------------------------------------------------
-// INDICI E PUNTO D'INGRESSO
+// INDEXES AND ENTRY POINT
 // ---------------------------------------------------------------------------
 
-/** Gli stessi indici di `regions.reindex`, rifatti dopo aver tolto e aggiunto prop. */
+/** The same indexes as `regions.reindex`, rebuilt after removing and adding props. */
 function rebuildIndices(city) {
   city.buildingGrid = new SpatialGrid(city.w, city.h, 300);
   city.solidGrid = new SpatialGrid(city.w, city.h, 260);
@@ -768,8 +768,8 @@ function rebuildIndices(city) {
 }
 
 /**
- * Il passo. Va chiamato **dopo** `regions.reindex` (accessi metro, stalli e negozi
- * sono già al loro posto e il passo li rispetta) e prima di ogni uso del mondo.
+ * The pass. It must be called **after** `regions.reindex` (metro entrances, parking bays and shops
+ * are already in place and the pass respects them) and before any use of the world.
  */
 export function vitaNegliIsolati(city) {
   const base = { buildings: city.buildings.length, props: city.props.length };
@@ -784,8 +784,8 @@ export function vitaNegliIsolati(city) {
     else if (b.type === 'dock' || b.type === 'port') decorateDock(ctx, b);
   }
 
-  // Arredo e insegne dove la regione è più povera di Seoul. Seoul è il riferimento:
-  // per lei il deficit è zero per costruzione, e non si tocca.
+  // Furniture and signs where the region is poorer than Seoul. Seoul is the reference:
+  // for it the deficit is zero by construction, and it isn't touched.
   const urban = city.blocks.filter((b) => b.type === 'urban' || b.type === 'dock');
   const dens = furnitureDensity(city, urban);
   const sdens = signDensity(city);

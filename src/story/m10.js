@@ -1,44 +1,44 @@
-// M10 · «자갈치» — Jagalchi
+// M10 · “자갈치” — Jagalchi
 //
-// Il copione sta in `docs/storia/05-atto-3.md`. Busan, di giorno: il mercato del pesce, un'officina
-// di Sasang e **la corsa in baia sotto il ponte 광안대교**, con le motovedette dietro e l'elicottero
-// sopra — «il momento più bello del gioco da guardare», e va costruito come tale: niente dialoghi, solo
-// motori. Chiude con i nove oggetti di Nam allineati sul cemento e la prima volta che 까치 si corregge.
+// The script is in `docs/storia/05-atto-3.md`. Busan, by day: the fish market, a workshop
+// in Sasang and **the race across the bay under the 광안대교 bridge**, with patrol boats behind and the helicopter
+// above — “the best-looking moment in the game”, and it must be built as such: no dialogue, only
+// engines. It closes with Nam's nine objects lined up on the concrete and the first time 까치 corrects themself.
 //
-// Quello che la missione chiede al motore, e che il motore adesso sa (§5.43):
+// What the mission asks of the engine, and what the engine now knows (§5.43):
 //
-//   · **un carico che si porta in barca.** `core/carry.js` c'era (i fogli di M4 si portano in mano e si
-//     perdono morendo), ma lasciava cadere l'oggetto **dov'era il giocatore**: in mezzo alla baia, dove
-//     nessuno lo raccoglie più. Adesso cade sul punto asciutto più vicino (`carry.landNear`) — per
-//     tutte le missioni, non per questa;
-//   · **le motovedette che girano attorno alla costa.** `police.driveBoat` inseguiva in linea retta e
-//     una prova con la polizia vera ha trovato quello che la T9d non aveva potuto vedere: davanti a
-//     una penisola la motovedetta si incastra e il giocatore le semina in tre secondi. Adesso ogni
-//     scafo sceglie fra tre rotte quella che ha acqua davanti e lo avvicina di più;
-//   · **la chiamata al telefono** (`passenger.say(..., { phone: true })`): è la risata di Jae-min, che
-//     arriva dal telefono in barca e non da un sedile.
+//   · **a cargo carried by boat.** `core/carry.js` was there (M4's papers are carried by hand and
+//     lost on dying), but it dropped the object **where the player was**: in the middle of the bay, where
+//     nobody picks it up any more. Now it falls on the nearest dry point (`carry.landNear`) — for
+//     every mission, not just this one;
+//   · **patrol boats that go round the coast.** `police.driveBoat` chased in a straight line, and
+//     a test with the real police found what T9d couldn't have seen: facing
+//     a peninsula the patrol boat gets stuck and the player shakes them off in three seconds. Now each
+//     hull picks, out of three courses, the one with water ahead that brings it closest;
+//   · **the phone call** (`passenger.say(..., { phone: true })`): it's Jae-min's laugh, which
+//     comes from the phone in the boat and not from a seat.
 //
-// Scelte che il copione non dice, e vanno dichiarate:
+// Choices the script doesn't state, which must be declared:
 //
-//   · **l'ordine delle fasi.** Il copione elenca il prezzo di Nam, poi Ko, poi la corsa. Il carico
-//     «dal molo alla baia» **è** la corsa, quindi l'ordine giocato è: il mercato e il prezzo, **Ko**
-//     (che vuole essere vista alle quattro e non prima), il carico al molo, la barca, la corsa;
-//   · **il carico è la cassa dei nove oggetti** e il resto del carico di Nam: viaggiano insieme, la cassa
-//     la ritira chi consegna. È l'unico modo in cui i nove oggetti arrivano su un molo bagnato senza che
-//     nessuno li porti in mano per un mare intero;
-//   · **«sono le quattro»**: Ko lo dice davvero. L'officina riceve tra le 15:30 e le 17:00, e chi arriva
-//     prima o dopo aspetta (`F`) come in M6 — dopo le cinque, il giorno dopo. La corsa comincia quindi
-//     sempre in tarda luce, e la baia di giorno è quello che il copione chiede;
-//   · **le motovedette sono due, e quattro stelle** (`police`: una per stella oltre la terza). L'elicottero
-//     si alza da sé a tre; il ricercato lo mette la missione appena si lascia il molo con la cassa;
-//   · **la risata è una chiamata al telefono** e non una cutscene: parte a mille duecento passi dal ponte,
-//     dura tre secondi di testo e tre di attesa, e **un colpo prende il motore** quando si è sull'impalcato. Il motore fuori uso è `hp` al 25%: fumo e un quarto di
-//     velocità in meno (`topSpeedOf`), che è quanto il motore sa già fare di «colpito»;
-//   · **la darsena è il fondo della baia di Suyeong**, a ottocento passi a nord del ponte (il Gwangan
-//     separa l'oceano dalla baia): per arrivarci si passa *sotto* l'impalcato, ed è il solo modo. Il blip
-//     la dice con una linea retta (come la foce di M4) perché per mare non c'è un itinerario;
-//   · **morire in acqua rimette la fase al molo.** La cassa cade a riva (`landNear`), il blip la
-//     indica, e si ricomincia dal carico: la corsa non si riprende a metà del mare.
+//   · **the order of the phases.** The script lists Nam's price, then Ko, then the race. The cargo
+//     “from the pier to the bay” **is** the race, so the order played is: the market and the price, **Ko**
+//     (who wants to be seen at four and not before), the cargo at the pier, the boat, the race;
+//   · **the cargo is the crate of nine objects** and the rest of Nam's load: they travel together, and the crate
+//     is collected by whoever delivers. It's the only way the nine objects reach a wet pier without
+//     anyone carrying them by hand across a whole sea;
+//   · **“it's four o'clock”**: Ko really says so. The workshop sees people between 15:30 and 17:00, and whoever arrives
+//     earlier or later waits (`F`) as in M6 — after five, the next day. So the race always starts
+//     in late light, and the bay by day is what the script asks for;
+//   · **there are two patrol boats, and four stars** (`police`: one per star beyond the third). The helicopter
+//     takes off by itself at three; the mission sets the wanted level as soon as you leave the pier with the crate;
+//   · **the laugh is a phone call** and not a cutscene: it starts twelve hundred paces from the bridge,
+//     lasts three seconds of text and three of waiting, and **a shot hits the engine** while you're on the deck. The disabled engine is `hp` at 25%: smoke and a quarter
+//     less speed (`topSpeedOf`), which is as much as the engine already knows about being “hit”;
+//   · **the dock is the far end of Suyeong bay**, eight hundred paces north of the bridge (the Gwangan
+//     separates the ocean from the bay): to get there you pass *under* the deck, and it's the only way. The blip
+//     shows it with a straight line (like M4's river mouth) because by sea there's no route;
+//   · **dying in the water puts the phase back at the pier.** The crate falls ashore (`landNear`), the blip
+//     points to it, and you start again from the loading: the race isn't resumed halfway across the sea.
 import { panelPhase } from '../core/missions.js';
 import { findBusan } from './places.js';
 import { createVehicle } from '../entities/vehicle.js';
@@ -52,25 +52,25 @@ import {
 } from '../render/panelkit.js';
 import { figure, crowd, unitScale } from '../render/pixelkit.js';
 
-/** L'oggetto che si porta in mano. */
-export const CARICO = { id: 'cassa', label: 'la cassa di Nam' };
+/** The object carried in hand. */
+export const CARICO = { id: 'cassa', label: 'Nam\'s crate' };
 
-/** Ko riceve fra le 15:30 e le 17:00: «sono le quattro». */
+/** Ko sees people between 15:30 and 17:00: “it's four o'clock”. */
 const KO_DA = 15.5;
 const KO_A = 17;
 const KO_ORA = 16;
 const ARRIVO = 240;
-/** Da quanto lontano dal molo si può caricare la cassa. */
+/** How far from the pier the crate can be loaded. */
 const MOLO = 78;
-/** Dalla darsena: arrivati. */
+/** From the dock: arrived. */
 const DARSENA = 230;
-/** Dopo il colpo lo scafo non scende sotto questi punti: arriva in darsena, fumando. */
+/** After the shot the hull doesn't drop below these points: it reaches the dock, smoking. */
 const SOGLIA_SCAFO = 22;
-/** La risata parte a questa distanza dal ponte, **da sud**: il colpo cade tre secondi dopo, sull'impalcato. */
+/** The laugh starts at this distance from the bridge, **from the south**: the shot falls three seconds later, on the deck. */
 const RISATA_A = 1250;
-/** Da quanto lontano dal molo le motovedette ti vedono. */
+/** How far from the pier the patrol boats spot you. */
 const PARTENZA = 380;
-/** Tre secondi dopo la risata, un colpo prende il motore. */
+/** Three seconds after the laugh, a shot hits the engine. */
 const COLPO_DOPO = 3.2;
 
 let ORA = '17:10';
@@ -83,9 +83,9 @@ function sites(game) {
   const moli = findBusan(game, 'moli');
   const ponte = findBusan(game, 'ponte');
   const baia = findBusan(game, 'baia');
-  // La darsena: **il fondo della baia di Suyeong**, a nord del ponte. Si parte dall'impalcato e si sale
-  // finché c'è acqua; l'ultimo punto bagnato, con un margine di centocinquanta passi dalla riva, è dove la
-  // baia è abbastanza larga da girare una barca. La storia non inventa un molo che la baia non ha.
+  // The dock: **the far end of Suyeong bay**, north of the bridge. You start from the deck and go up
+  // as long as there's water; the last wet point, with a margin of a hundred and fifty paces from the shore, is where the
+  // bay is wide enough to turn a boat. The story doesn't invent a pier the bay doesn't have.
   let darsena = null;
   if (ponte) {
     let y = ponte.y - 120;
@@ -100,9 +100,9 @@ function sites(game) {
 const ok = (s) => s.mercato && s.officina && s.moli && s.ponte && s.darsena;
 
 /**
- * Il motoscafo **ormeggiato** più vicino al molo, non un battello: il copione chiede una barca che
- * corra. Ormeggiato perché è l'unico che si raggiunge a piedi — quello con cui si è fallito è rimasto
- * alla deriva in mezzo alla baia.
+ * The **moored** speedboat nearest the pier, not a ferry: the script asks for a boat that
+ * races. Moored because it's the only one you can reach on foot — the one you failed with was left
+ * adrift in the middle of the bay.
  */
 function barcaVicina(game, near) {
   let best = null;
@@ -120,12 +120,12 @@ function sulMare(game) {
   return !pl.onFoot && !!pl.vehicle && !!VEHICLE_TYPES[pl.vehicle.kind]?.marine;
 }
 
-// --- i pannelli ----------------------------------------------------------------------------------
+// --- the panels ---------------------------------------------------------------------------------
 
 /**
- * I nove oggetti. **Gemelli di quelli di Jo** (`m2.js`, pannello 5): stesse tinte, stessa fila, ma non le
- * stesse forme — sono altri nove, e il giocatore deve poterli confrontare. `lineup` li mette in fila su
- * un piano; senza, stanno dentro una cassa.
+ * The nine objects. **Twins of Jo's** (`m2.js`, panel 5): same tints, same row, but not the
+ * same shapes — they're another nine, and the player must be able to compare them. `lineup` lines them up on
+ * a surface; without it, they're inside a crate.
  */
 const OGGETTI = ['#8fa3b8', '#a8895c', '#c8b98d', '#7d8b6a', '#b06a5c', '#9a94a2', '#c9a24a', '#6f7d90', '#a39178'];
 
@@ -138,7 +138,7 @@ function oggetto(P, x, y, w, h, i) {
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
   ctx.fillRect(x, y, w * 0.3, h);
   ctx.fillStyle = 'rgba(0,0,0,0.24)';
-  // Ognuno ha il suo segno: non sono nove scatole.
+  // Each has its own mark: they aren't nine boxes.
   if (i % 3 === 0) ctx.fillRect(x + w * 0.2, y + h * 0.2, w * 0.6, h * 0.12);
   else if (i % 3 === 1) ctx.fillRect(x + w * 0.4, y, w * 0.2, h);
   else { ctx.beginPath(); ctx.arc(x + w / 2, y + h * 0.45, Math.min(w, h) * 0.3, 0, Math.PI * 2); ctx.fill(); }
@@ -146,20 +146,20 @@ function oggetto(P, x, y, w, h, i) {
 
 export const APERTURA = [
   {
-    // Il mercato. Le vasche, il ghiaccio, le luci gialle e le donne che urlano i prezzi: tante
-    // sagome, nessuna faccia, e sopra le vasche le insegne.
+    // The market. The tanks, the ice, the yellow lights and the women shouting prices: many
+    // silhouettes, no faces, and above the tanks the signs.
     id: 'm10-1',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#3a3320', '#17130c', 1);
       glow(P, px(P, 0.5), py(P, 0.1), P.h * 0.8, '#ffd36a', 0.42);
-      // Le lampade gialle, in fila, e i teli sopra i banchi.
+      // The yellow lamps, in a row, and the tarpaulins over the stalls.
       for (let i = 0; i < 6; i++) {
         glow(P, px(P, 0.08 + i * 0.17), py(P, 0.13), P.h * 0.22, '#ffe08a', 0.55);
         ctx.fillStyle = '#ffe9a8';
         ctx.fillRect(px(P, 0.08 + i * 0.17) - 4, py(P, 0.12), 8, 5);
       }
-      // Le vasche: rettangoli d'acqua verde con le sagome dei pesci.
+      // The tanks: rectangles of green water with the silhouettes of the fish.
       for (let r = 0; r < 2; r++) {
         for (let i = 0; i < 4; i++) {
           const x = px(P, 0.04 + i * 0.24);
@@ -180,50 +180,50 @@ export const APERTURA = [
           }
         }
       }
-      // Il ghiaccio, in basso: una fascia bianca e sfaldata.
+      // The ice, at the bottom: a white, flaky band.
       ctx.fillStyle = '#d8e4ea';
       ctx.fillRect(P.x, py(P, 0.78), P.w, P.h * 0.22);
       ctx.fillStyle = 'rgba(160,190,205,0.5)';
       for (let i = 0; i < 30; i++) ctx.fillRect(px(P, hash(i * 3.3)), py(P, 0.78 + hash(i * 7.1) * 0.2), P.w * 0.03, P.h * 0.012);
-      // Le insegne.
+      // The signs.
       sign(P, '자갈치', px(P, 0.5), py(P, 0.2), { size: Math.round(P.h * 0.07), color: '#ffcf4a', glowR: 80 });
       sign(P, '횟집', px(P, 0.14), py(P, 0.2), { size: Math.round(P.h * 0.045), color: '#ff7a5a', glowR: 40 });
-      // La gente, a mezza altezza: sagome senza faccia che urlano un prezzo.
+      // The people, at mid-height: faceless silhouettes shouting a price.
       crowd(P, px(P, 0.5), py(P, 1.04), unitScale(P, 0.3, 36), 9, { tint: '#3c3022', spread: 17, seed: 9, crop: 30 });
       vignette(P, 0.4);
-      narrator(P, 'Il mercato del pesce di 자갈치, a Busan.');
+      narrator(P, 'The 자갈치 fish market, in Busan.');
     },
   },
   {
-    // Nam, **in fondo, che pulisce un coltello e non alza la testa**. Il narratore lo presenta una volta
-    // sola e in chiaro; poi le prime due battute.
+    // Nam, **at the back, cleaning a knife and not looking up**. The narrator introduces him once
+    // only and plainly; then the first two lines.
     id: 'm10-2',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#2e291c', '#0f0d08', 1);
       glow(P, px(P, 0.7), py(P, 0.3), P.h * 0.6, '#ffd36a', 0.3);
-      // Il banco di lavoro, di zinco, con il ghiaccio.
+      // The workbench, zinc, with the ice.
       ctx.fillStyle = '#7e8a90';
       ctx.fillRect(px(P, 0.4), py(P, 0.5), P.w * 0.58, P.h * 0.1);
       ctx.fillStyle = 'rgba(255,255,255,0.18)';
       ctx.fillRect(px(P, 0.4), py(P, 0.5), P.w * 0.58, P.h * 0.02);
       const k = unitScale(P, 0.5, 42);
       const f = figure(P, 'nam', px(P, 0.82), py(P, 0.58), k, 'stand', { crop: 42, mood: 'giu' });
-      // Il coltello, in mano, a lama in giù: un tratto chiaro e il panno.
+      // The knife, in hand, blade down: a light stroke and the cloth.
       ctx.fillStyle = '#d7dde4';
       ctx.fillRect(f.x + k * 2, f.y + k * 36, k * 12, k * 1.2);
       ctx.fillStyle = '#9a7a4a';
       ctx.fillRect(f.x + k * 14, f.y + k * 35.4, k * 4, k * 2.4);
       vignette(P, 0.5);
-      narrator(P, '남지욱 · Nam Ji-uk, 흑사파, il Serpente Nero.\nA Busan il contrabbando è suo.');
+      narrator(P, '남지욱 · Nam Ji-uk, 흑사파, the Black Snake.\nIn Busan, smuggling belongs to him.');
       speech(P, [
-        { who: 'Nam', text: '«Suo padre mi ha mandato una cassa nove anni fa e mi ha detto di non aprirla.»' },
-        { who: 'Jae-min', text: '«L\'ha aperta?»' },
+        { who: 'Nam', text: '“Your father sent me a crate nine years ago and told me not to open it.”' },
+        { who: 'Jae-min', text: '“Did you open it?”' },
       ]);
     },
   },
   {
-    // La risposta di Nam. Una battuta sola, lunga, e il suo viso: è la frase che dice chi è.
+    // Nam's answer. A single long line, and his face: it's the sentence that says who he is.
     id: 'm10-3',
     draw(P) {
       const ctx = P.ctx;
@@ -233,17 +233,17 @@ export const APERTURA = [
       figure(P, 'nam', px(P, 0.5), py(P, 0.55), k, 'stand', { crop: 36, mood: 'parla' });
       vignette(P, 0.5);
       speech(P, [
-        { who: 'Nam', text: '«Certo che l\'ho aperta. Sono un contrabbandiere, non un santo. L\'ho aperta, ho letto, l\'ho richiusa e da nove anni dormo peggio.»' },
+        { who: 'Nam', text: '“Of course I opened it. I\'m a smuggler, not a saint. I opened it, I read it, I closed it again, and for nine years I\'ve slept worse.”' },
       ]);
     },
   },
   {
-    // **La cassa**, di legno, con i nove oggetti dentro. La nota dice dove guardare.
+    // **The crate**, wooden, with the nine objects inside. The note says where to look.
     id: 'm10-4',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#241f17', '#0c0a07', 1);
-      // La cassa vista dall'alto e di tre quarti: il bordo di assi, e dentro la paglia.
+      // The crate seen from above and at three-quarters: the rim of boards, and the straw inside.
       const x = px(P, 0.14);
       const y = py(P, 0.44);
       const w = P.w * 0.72;
@@ -256,7 +256,7 @@ export const APERTURA = [
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = 'rgba(0,0,0,0.12)';
       for (let i = 0; i < 26; i++) ctx.fillRect(x + hash(i * 3.7) * w, y + hash(i * 9.1) * h, w * 0.04, 2);
-      // I nove oggetti, **in tre file da tre**: si devono poter contare.
+      // The nine objects, **in three rows of three**: they must be countable.
       for (let i = 0; i < 9; i++) {
         const col = i % 3;
         const row = Math.floor(i / 3);
@@ -265,17 +265,17 @@ export const APERTURA = [
         oggetto(P, x + w * (0.08 + col * 0.31), y + h * (0.07 + row * 0.3), ow, oh, i);
       }
       vignette(P, 0.45);
-      narrator(P, 'Nove oggetti. Sono i gemelli dei nove che Jo Ok-bun tiene in fondo allo scaffale, a Hongdae.');
-      speech(P, [{ text: 'Uno per uno non valgono niente. Sono diciotto in tutto, e nessuno dei due mazzi da solo si legge.', note: true }]);
+      narrator(P, 'Nine objects. They\'re the twins of the nine Jo Ok-bun keeps at the back of her shelf in Hongdae.');
+      speech(P, [{ text: 'One by one they\'re worthless. There are eighteen in all, and neither set can be read on its own.', note: true }]);
     },
   },
 ];
 
-/** La darsena, vista di lato: cemento, acqua nera d'olio, e il ponte lontano. */
+/** The dock, seen from the side: concrete, water black with oil, and the bridge in the distance. */
 function darsenaFondo(P, ora) {
   const ctx = P.ctx;
   wash(P, '#8fb0c8', '#d8cdb4', 0.55);
-  // Il ponte in lontananza: l'impalcato e due piloni, sfocati.
+  // The bridge in the distance: the deck and two pylons, blurred.
   ctx.fillStyle = hexA('#c9d3da', 0.7);
   ctx.fillRect(px(P, 0.0), py(P, 0.4), P.w, P.h * 0.016);
   for (const u of [0.22, 0.58]) ctx.fillRect(px(P, u), py(P, 0.2), P.w * 0.012, P.h * 0.2);
@@ -288,18 +288,18 @@ function darsenaFondo(P, ora) {
 
 export const CHIUSURA = [
   {
-    // **La barca che entra in una darsena, storta, con il fumo.** Il fumo è il motore: un pennacchio nero
-    // che sale dalla poppa, e la scia che non è dritta.
+    // **The boat entering a dock, crooked, with smoke.** The smoke is the engine: a black plume
+    // rising from the stern, and a wake that isn't straight.
     id: 'm10-5',
     draw(P) {
       const ctx = P.ctx;
       darsenaFondo(P);
-      // Il molo di cemento a destra, con una bitta.
+      // The concrete pier on the right, with a bollard.
       ctx.fillStyle = '#9b968a';
       ctx.fillRect(px(P, 0.62), py(P, 0.66), P.w * 0.38, P.h * 0.34);
       ctx.fillStyle = '#6e6a60';
       ctx.fillRect(px(P, 0.62), py(P, 0.66), P.w * 0.38, P.h * 0.03);
-      // Lo scafo, di taglio e **inclinato**: sta imbarcando da una parte.
+      // The hull, edge-on and **tilted**: it's taking on water on one side.
       ctx.save();
       ctx.translate(px(P, 0.4), py(P, 0.6));
       ctx.rotate(-0.2);
@@ -316,7 +316,7 @@ export const CHIUSURA = [
       ctx.fillStyle = '#2c3c4a';
       ctx.fillRect(-P.w * 0.02, -P.h * 0.12, P.w * 0.12, P.h * 0.08);
       ctx.restore();
-      // Il fumo del motore: cerchi grigi che si allargano e si schiariscono.
+      // The engine smoke: grey circles that widen and lighten.
       for (let i = 0; i < 9; i++) {
         const t = i / 9;
         const wob = Math.sin(P.t * 1.4 + i) * P.w * 0.01;
@@ -326,16 +326,16 @@ export const CHIUSURA = [
         ctx.fill();
       }
       vignette(P, 0.4);
-      narrator(P, `${ORA}. La darsena sotto il 광안대교.`);
+      narrator(P, `${ORA}. The marina under the 광안대교.`);
     },
   },
   {
-    // I nove oggetti **allineati sul cemento, bagnati**. Nessuna persona: soltanto la fila.
+    // The nine objects **lined up on the concrete, wet**. No people: only the row.
     id: 'm10-6',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#3b4047', '#1a1d22', 1);
-      // Il cemento, con le pozze.
+      // The concrete, with puddles.
       ctx.fillStyle = '#4a4f57';
       ctx.fillRect(P.x, py(P, 0.42), P.w, P.h * 0.58);
       for (let i = 0; i < 5; i++) {
@@ -350,28 +350,28 @@ export const CHIUSURA = [
         const x = px(P, 0.07 + i * 0.1);
         const y = py(P, 0.62);
         oggetto(P, x, y - h, w, h, i);
-        // L'acqua addosso: un velo lucido e il riflesso sotto.
+        // The water on them: a glossy film and the reflection beneath.
         ctx.fillStyle = 'rgba(190,215,235,0.2)';
         ctx.fillRect(x, y - h, w, h * 0.4);
         ctx.fillStyle = 'rgba(190,215,235,0.1)';
         ctx.fillRect(x, y + 2, w, h * 0.5);
       }
       vignette(P, 0.5);
-      narrator(P, 'Nove oggetti sul cemento. Sono bagnati.');
+      narrator(P, 'Nine objects on the concrete. They\'re wet.');
     },
   },
   {
-    // Il quadrante, che **prende male**: il fruscio è più alto del solito (`bed`), e il segnale non
-    // tiene la tacca. Le battute sono tre in due tavole, la stessa regola di tutto il copione.
+    // The dial, which **has bad reception**: the hiss is louder than usual (`bed`), and the signal doesn't
+    // hold the notch. The lines are three across two boards, the same rule as the whole script.
     id: 'm10-7',
     bed: { kkachi: 0.055 },
     draw(P) {
       flat(P, '#06080c');
       glow(P, px(P, 0.5), py(P, 0.34), P.h * 0.55, AMBER, 0.12);
-      // Il segnale ballerino: la lancetta fuori di poco, sempre.
+      // The wobbly signal: the needle slightly off, always.
       const mark = 91.45 + Math.sin(P.t * 3.1) * 0.05 + Math.sin(P.t * 11) * 0.02;
       dial(P, px(P, 0.16), py(P, 0.1), P.w * 0.68, P.h * 0.26, { from: 90, to: 93, mark, label: '91.45' });
-      // Il fruscio, in barre che saltano.
+      // The hiss, in jumping bars.
       const ctx = P.ctx;
       ctx.fillStyle = hexA(CYAN, 0.4);
       for (let i = 0; i < 24; i++) {
@@ -380,17 +380,17 @@ export const CHIUSURA = [
       }
       vignette(P, 0.4);
       speech(P, [
-        // origine: Jo, M2 — «Mi ricordo chi, quanto, e a chi». Il peso, e l'ordine, sono suoi: Kkachi li ripete.
-        { who: '91.45', kkachi: true, text: '«Mettili in fila. Prima quello che pesa meno.»' },
-        { who: 'Jae-min', text: '«E in fila cosa vengono?»' },
-        // origine: Jo, M2 («Nel quartiere non c\'è un libro dei debiti: ci sono gli scaffali, e ci sono io»).
-        { who: '91.45', kkachi: true, text: '«Un indirizzo. È così che si tiene un registro che non si può sequestrare: gli oggetti stanno da una parte e l\'ordine sta in testa a qualcuno.»' },
+        // source: Jo, M2 — “I remember who, how much, and to whom.” The weight, and the order, are hers: Kkachi repeats them.
+        { who: '91.45', kkachi: true, text: '“Line them up. The lightest one first.”' },
+        { who: 'Jae-min', text: '“And what do they make in a line?”' },
+        // source: Jo, M2 (“There's no debt ledger in this neighbourhood: there are the shelves, and there's me”).
+        { who: '91.45', kkachi: true, text: '“An address. That\'s how you keep a ledger nobody can seize: the objects are in one place and the order is in someone\'s head.”' },
       ]);
     },
   },
   {
-    // **La correzione.** La voce si accorge di aver detto «io» al posto di «lui»: è la prima volta, e
-    // lo fa altre quattro, sempre più spesso. Il silenzio dopo «io» è tenuto (`hold`).
+    // **The correction.** The voice realises it has said “I” instead of “he”: it's the first time, and
+    // it happens four more times, more and more often. The silence after “I” is held (`hold`).
     id: 'm10-8',
     hold: 3.5,
     bed: { kkachi: 0.05 },
@@ -400,21 +400,21 @@ export const CHIUSURA = [
       dial(P, px(P, 0.16), py(P, 0.1), P.w * 0.68, P.h * 0.26, { from: 90, to: 93, mark: 91.45, label: '91.45' });
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Jae-min', text: '«E l\'ordine come lo sai tu?»' },
-        // origine: Dong-hyeok, 12 visite al banco di Jo — i nove oggetti li ha portati lui (`01-personaggi.md`).
-        { who: '91.45', kkachi: true, text: '«Perché li ho portati io.»' },
-        { text: '(pausa)', note: true },
-        { who: '91.45', kkachi: true, text: '«Perché li ha portati lui.»' },
+        { who: 'Jae-min', text: '“And how do you know the order?”' },
+        // source: Dong-hyeok, 12 visits to Jo's counter — he brought the nine objects (`01-personaggi.md`).
+        { who: '91.45', kkachi: true, text: '“Because I\'m the one who brought them.”' },
+        { text: '(pause)', note: true },
+        { who: '91.45', kkachi: true, text: '“Because he\'s the one who brought them.”' },
       ]);
     },
   },
 ];
 
-// --- la corsa -------------------------------------------------------------------------------------
+// --- the race ---------------------------------------------------------------------------------------
 
 /**
- * La corsa comincia: quattro stelle (due motovedette e, da sole, l'elicottero), il blip sulla darsena e
- * una linea retta — per mare non c'è un itinerario (§5.30). Si fa una volta sola per tentativo.
+ * The race begins: four stars (two patrol boats and, by itself, the helicopter), the blip on the dock and
+ * a straight line — by sea there's no route (§5.30). It happens only once per attempt.
  */
 function partiti(ctx) {
   const game = ctx.game;
@@ -422,11 +422,11 @@ function partiti(ctx) {
   const s = sites(game);
   game.wanted.add(Math.max(0, 92 - game.wanted.heat), game);
   game.audio?.ui('deny');
-  ctx.toast('경비정 — le motovedette ti hanno visto', 3.4);
+  ctx.toast('경비정 — the patrol boats have spotted you', 3.4);
   ctx.mark(s.darsena.x, s.darsena.y, { label: '부두' });
 }
 
-// --- la missione ----------------------------------------------------------------------------------
+// --- the mission ------------------------------------------------------------------------------------
 
 export const M10 = {
   id: 'm10',
@@ -437,7 +437,7 @@ export const M10 = {
 
   prepare(game) {
     const s = sites(game);
-    // Ko sta davanti alla sua officina, come Pyo davanti al suo cortile: un attore di strada.
+    // Ko stands in front of her workshop, like Pyo in front of his yard: a street actor.
     if (s.officina) {
       game.actors.define('ko', {
         x: s.officina.x + 46, y: s.officina.y + 20, kind: 'civil', name: 'Ko Eun-bi', hangul: '고은비', angle: Math.PI,
@@ -447,23 +447,23 @@ export const M10 = {
 
   phases: [
     {
-      // Il messaggio. **Una cassa che non è pesce**: è il copione, parola per parola.
+      // The message. **A crate that isn't fish**: it's the script, word for word.
       id: 'messaggio',
-      hint: 'Un messaggio di Nam Ji-uk',
+      hint: 'A message from Nam Ji-uk',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!ok(s)) { ctx.next(); return; }
         ctx.unmark();
         ctx.talk([
-          { text: 'Un messaggio, da un numero di Busan. Nessun nome.' },
-          { who: 'Messaggio', text: '«Ho una cassa che non è pesce. 자갈치, quando vuole. N.»' },
+          { text: 'A message, from a Busan number. No name.' },
+          { who: 'Message', text: '“I have a crate that isn\'t fish. 자갈치, whenever you like. N.”' },
         ], () => ctx.next());
       },
     },
 
     {
       id: 'viaggio',
-      hint: 'Il mercato di 자갈치',
+      hint: 'The 자갈치 market',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.mercato.approach.x, s.mercato.approach.y, { label: '자갈치' });
@@ -479,50 +479,50 @@ export const M10 = {
     panelPhase('m10-apertura', APERTURA),
 
     {
-      // **Il prezzo di Nam.** Non vuole soldi: vuole che il carico di stasera arrivi.
+      // **Nam's price.** He doesn't want money: he wants tonight's cargo to arrive.
       id: 'prezzo',
       hint: 'Nam Ji-uk',
       enter(ctx) {
         ctx.unmark();
         ctx.talk([
-          { who: 'Nam', text: '«Non voglio soldi, signor Seo. Voglio che il carico di stasera arrivi.»' },
-          { who: 'Jae-min', text: '«Dove?»' },
-          { who: 'Nam', text: '«Dal molo di 남포동 alla darsena sotto il ponte. Poche miglia d\'acqua e un ponte in mezzo: la guardia costiera lo sa quanto lo so io.»' },
-          { who: 'Nam', text: '«La cassa di suo padre viaggia con il resto. La ritira là, e non prima.»' },
-          { who: 'Nam', text: '«Prima passi da Ko, a 사상. Monta le gomme come vende le notizie: a chiunque. Non le dica niente che non vuole sapere a Seoul.»' },
+          { who: 'Nam', text: '“I don\'t want money, Mr Seo. I want tonight\'s cargo to arrive.”' },
+          { who: 'Jae-min', text: '“Where?”' },
+          { who: 'Nam', text: '“From the 남포동 pier to the marina under the bridge. A few miles of water with a bridge in the middle: the coast guard knows that as well as I do.”' },
+          { who: 'Nam', text: '“Your father\'s crate travels with the rest. You collect it there, and not before.”' },
+          { who: 'Nam', text: '“First stop by Ko\'s, in 사상. She fits tyres the way she sells news: to anyone. Don\'t tell her anything you don\'t want known in Seoul.”' },
         ], () => ctx.next());
       },
     },
 
     {
-      // **Ko Eun-bi.** L'officina che smonta un'auto in undici minuti e che non tradisce nessuno — il che
-      // la rende inutilizzabile: vende a tutti, quindi entro sera anche Hanseong sa che Jae-min è a Busan.
+      // **Ko Eun-bi.** The workshop that strips a car in eleven minutes and betrays nobody — which
+      // makes her unusable: she sells to everyone, so by evening Hanseong too knows Jae-min is in Busan.
       id: 'officina',
-      hint: 'L\'officina di Ko Eun-bi, a 사상 — alle quattro',
+      hint: 'Ko Eun-bi\'s workshop, in 사상 — at four',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         ctx.mark(s.officina.x, s.officina.y, { label: '사상' });
         const nellaFinestra = (g) => g.dayCycle.hour >= KO_DA && g.dayCycle.hour < KO_A;
-        // Si aspetta l'ora con un tasto, come per Mi-rae e per Ryu: il blip porta dove si aspetta.
+        // You wait for the hour with a key, as for Mi-rae and for Ryu: the blip leads where you wait.
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta che sia ora: Ko riceve alle quattro', reach: 360,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait until it\'s time: Ko sees people at four', reach: 360,
           x: s.officina.x, y: s.officina.y,
           when: (g) => !nellaFinestra(g),
-          // `waitUntil` porta sempre **alla prossima** ora indicata: dopo le cinque è quella di domani.
+          // `waitUntil` always leads **to the next** given hour: after five it's tomorrow's.
           run: (c) => { c.waitUntil(KO_ORA); },
         });
         ctx.point({
-          id: 'ko', key: 'E', text: 'parla con Ko', reach: 96,
+          id: 'ko', key: 'E', text: 'talk to Ko', reach: 96,
           x: s.officina.x + 46, y: s.officina.y + 56,
           when: nellaFinestra,
           run: (c) => {
             c.talk([
-              { text: '고은비 · Ko Eun-bi, 철마파. Compra e vende informazioni come le gomme: a chiunque paghi.' },
-              { text: 'Ha già sollevato la berlina sul ponte e smonta una ruota prima che si dica niente.' },
-              // Origine della chiamata 17 (`story/kkachi.js`): il copione la dà a Ko, e Ko non la diceva.
-              { who: 'Ko', text: '«Viene da Seoul. Quattrocento chilometri e non cambia niente: è tutto lo stesso paese, e questo è il problema. Non c\'è un posto dove non arrivano.»' },
-              { who: 'Ko', text: '«Alle sei devo dire a 한성개발 che lei è a Busan. Pagano come paga lei, e io non scelgo.» (avvita) «Sono le quattro. Vada piano verso una cosa veloce.»' },
+              { text: '고은비 · Ko Eun-bi, 철마파. She buys and sells information like tyres: to anyone who pays.' },
+              { text: 'She already has the sedan up on the lift and takes a wheel off before a word is said.' },
+              // Source of call 17 (`story/kkachi.js`): the script gives it to Ko, and Ko didn't say it.
+              { who: 'Ko', text: '“You\'ve come from Seoul. Four hundred kilometres and nothing changes: it\'s all the same country, and that\'s the problem. There\'s nowhere they don\'t reach.”' },
+              { who: 'Ko', text: '“At six I have to tell 한성개발 you\'re in Busan. They pay the same as you do, and I don\'t pick sides.” (tightens a nut) “It\'s four o\'clock. Go slowly towards something fast.”' },
             ], () => {
               c.flag('hanseongSa');
               c.next();
@@ -533,21 +533,21 @@ export const M10 = {
     },
 
     {
-      // **Il carico.** Il molo di Nampo, la cassa: si carica a piedi e si porta in mano, come i fogli di M4.
+      // **The cargo.** The Nampo pier, the crate: it's loaded on foot and carried in hand, like M4's papers.
       id: 'carico',
-      hint: 'Il carico di stasera, al molo di 남포동',
+      hint: 'Tonight\'s cargo, at the 남포동 pier',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         const dropped = game.carry.dropped;
         if (dropped && dropped.item.id === CARICO.id) {
           ctx.mark(dropped.x, dropped.y, { label: '상자' });
-          ctx.say('La cassa è rimasta a riva: torna a prenderla');
+          ctx.say('The crate is still on the shore: go back for it');
           return;
         }
         ctx.mark(s.moli.x, s.moli.y, { label: '남포동' });
         ctx.point({
-          id: 'carica', key: 'E', text: 'carica la cassa', reach: MOLO,
+          id: 'carica', key: 'E', text: 'load the crate', reach: MOLO,
           x: s.moli.x, y: s.moli.y,
           run: (c) => {
             if (c.game.carry.has(CARICO.id)) return;
@@ -562,16 +562,16 @@ export const M10 = {
     },
 
     {
-      // La barca. Un motoscafo ormeggiato lì vicino; se non c'è, ne spunta uno alla testata del molo.
+      // The boat. A speedboat moored nearby; if there isn't one, one appears at the head of the pier.
       id: 'barca',
-      hint: 'Prendi una barca: la cassa è in mano',
+      hint: 'Take a boat: you\'re carrying the crate',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
         let b = barcaVicina(game, s.moli);
         if (!b || Math.hypot(b.x - s.moli.x, b.y - s.moli.y) > 900) {
-          // Nessun motoscafo ormeggiato nei paraggi (o rovinato): se ne mette uno alla testata del molo,
-          // in acqua, e ci si sale come sugli altri.
+          // No moored speedboat nearby (or wrecked): one is put at the head of the pier,
+          // in the water, and you board it like the others.
           const spot = [[0, -120], [0, 120], [140, -110], [-140, 110]]
             .map(([dx, dy]) => ({ x: s.moli.x + dx, y: s.moli.y + dy }))
             .find((p) => game.city.isWater(p.x, p.y));
@@ -594,10 +594,10 @@ export const M10 = {
     },
 
     {
-      // **La corsa in baia.** Niente dialoghi, solo motori. Sotto il ponte, con le motovedette dietro e
-      // l'elicottero sopra. Chi perde la cassa (morendo) torna al molo.
+      // **The race across the bay.** No dialogue, only engines. Under the bridge, with the patrol boats behind and
+      // the helicopter above. Whoever loses the crate (by dying) goes back to the pier.
       id: 'corsa',
-      hint: 'Alla darsena sotto il ponte: passa sotto il 광안대교',
+      hint: 'To the marina under the bridge: pass under the 광안대교',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -613,20 +613,20 @@ export const M10 = {
         const pl = game.player;
         if (!game.carry.has(CARICO.id)) { ctx.goto('carico'); return; }
         if (game.indoors) return;
-        // Se si è scesi dalla barca (a riva), la corsa non è finita: si risale.
+        // If you've got off the boat (ashore), the race isn't over: you get back on.
         if (!sulMare(game)) { ctx.goto('barca'); return; }
-        // Le motovedette si accorgono di te **fuori dal molo**, non sulla soglia: le volanti nascono alla
-        // testata più vicina (`police.spawnBoat`), e a due isolati d'acqua dalla partenza sarebbero
-        // davanti e non dietro. A quattrocento passi dal molo comincia la corsa.
+        // The patrol boats notice you **away from the pier**, not on the threshold: the boats spawn at the
+        // nearest pier head (`police.spawnBoat`), and two blocks of water from the start they would be
+        // ahead and not behind. Four hundred paces from the pier the race begins.
         if (!st.stelle && dist(pl.x, pl.y, s.moli.x, s.moli.y) > PARTENZA) { st.stelle = true; partiti(ctx); }
-        // **La risata**: appena si è sotto l'impalcato Chun-sik chiama e chiede se ha mangiato. Jae-min
-        // ride — è la seconda e ultima volta nel gioco. Tre secondi dopo, un colpo prende il motore.
+        // **The laugh**: as soon as you're under the deck Chun-sik calls and asks whether he's eaten. Jae-min
+        // laughs — it's the second and last time in the game. Three seconds later, a shot hits the engine.
         if (!st.risata && pl.y > s.ponte.y - 120 && dist(pl.x, pl.y, s.ponte.x, s.ponte.y) < RISATA_A) {
           st.risata = 1;
           st.t = 0;
           game.passenger.say([
-            { who: 'Chun-sik', text: '«Ragazzo. Hai mangiato?»' },
-            { who: 'Jae-min', text: '(ride)', hold: 3.2 },
+            { who: 'Chun-sik', text: '“Boy. Have you eaten?”' },
+            { who: 'Jae-min', text: '(laughs)', hold: 3.2 },
           ], { phone: true, front: true });
         } else if (st.risata === 1) {
           st.t += dt;
@@ -640,11 +640,11 @@ export const M10 = {
             }
           }
         }
-        // **Il colpo è del copione, e la barca arriva.** Dopo, con due motovedette e un elicottero addosso,
-        // un motore al 25% non reggerebbe tre secondi: la scena chiede una darsena e una barca storta con
-        // il fumo, non un secondo fallimento. Lo scafo resta sopra la soglia finché non si arriva.
+        // **The shot is the script's, and the boat arrives.** Afterwards, with two patrol boats and a helicopter on you,
+        // an engine at 25% wouldn't last three seconds: the scene asks for a dock and a crooked boat with
+        // smoke, not a second failure. The hull stays above the threshold until you arrive.
         if (st.risata === 2 && pl.vehicle && pl.vehicle.hp < SOGLIA_SCAFO) pl.vehicle.hp = SOGLIA_SCAFO;
-        // Arrivati: il motore tace, le stelle cadono, e i pannelli sono quelli della tavola dopo.
+        // Arrived: the engine falls silent, the stars drop, and the panels are those of the next board.
         if (dist(pl.x, pl.y, s.darsena.x, s.darsena.y) < DARSENA) {
           game.wanted.reset();
           game.police.standDown(game, true);
@@ -661,6 +661,6 @@ export const M10 = {
     game.carry.clear();
     game.actors.undefine('ko');
     game.missions.setFlag('nove');
-    game.hud.toast('자갈치 — completata', 3.4);
+    game.hud.toast('자갈치 — complete', 3.4);
   },
 };

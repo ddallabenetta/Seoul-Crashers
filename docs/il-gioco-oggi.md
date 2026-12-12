@@ -1,190 +1,185 @@
-# Il gioco oggi, sistema per sistema
+# The game today, system by system
 
-> Indice generale e mappa dei rimandi: [HANDOFF.md](../HANDOFF.md). Questo era il §1 di HANDOFF, che
-> cresceva di un paragrafo a ogni tappa: sta qui dal riordino del §5.45. **Non serve leggerlo per lavorare**;
-> serve a chi vuole sapere com'è il gioco a schermo prima di toccarlo, e a chi chiude una tappa per
-> aggiungerci il suo paragrafo, nell'ordine in cui le cose si incontrano giocando.
+> General index and reference map: [HANDOFF.md](../HANDOFF.md). This used to be §1 of HANDOFF, which
+> grew by a paragraph at every stage: it has lived here since the §5.45 reorganization. **You don't need
+> to read it to work**; it's for whoever wants to know what the game looks like on screen before touching
+> it, and for whoever closes a stage and adds their paragraph, in the order things are met while playing.
 
-**Seoul ha un'ora e un tempo.** L'orologio gira sempre (24 minuti reali = 24 ore, anche dentro
-un negozio), la luce cambia con l'ora, il cielo passa da sereno a temporale e viceversa, e i
-locali hanno un orario di apertura. Non è una decorazione: di notte la polizia vede meno lontano,
-sotto l'acqua si frena peggio, e alle tre del mattino l'unica insegna accesa è quella del 편의점.
+**Seoul has a time of day and weather.** The clock always runs (24 real minutes = 24 hours, even inside a
+shop), the light changes with the hour, the sky goes from clear to storm and back, and venues have opening
+hours. It isn't decoration: at night the police see less far, in the rain braking is worse, and at three in
+the morning the only lit sign is the 편의점's.
 
-**Seoul si sente, e il sintetizzato è ancora la base.** Spari, motori, sirene, rotori,
-pioggia, tuoni, urla, casse che si aprono e menu che scorrono nascono da oscillatori e da due
-buffer di rumore generati al boot (§5.13) — e dalla §5.21 anche **la coda del riverbero**, che
-è un file per definizione. Vale lo stesso vincolo della grafica, con lo stesso vantaggio: il
-timbro di un'arma è cinque numeri in tabella, e la pioggia si sente ovattata dentro un negozio
-senza che esista un secondo suono di pioggia. Ci sono quattro spazi (aperto, strada, vicolo,
-stanza) e quale sia lo dice **da quanti lati arrivano i muri**, non quanti ce ne sono; uno
-sparo lontano non è uno sparo piano ma uno sparo *senza schiocco*; i passanti hanno quattro
-timbri di voce. L'audio parte **al primo clic o tasto premuto** — regola dei browser, non una
-scelta — e `F4` è il muto.
+**Seoul can be heard, and synthesis is still the base.** Gunshots, engines, sirens, rotors, rain, thunder,
+screams, tills opening and menus scrolling are born from oscillators and two noise buffers generated at boot
+(§5.13) — and since §5.21 so is **the reverb tail**, which is a file by definition. The same constraint as the
+graphics applies, with the same advantage: a weapon's timbre is five numbers in a table, and the rain sounds
+muffled inside a shop without a second rain sound existing. There are four spaces (open, street, alley,
+room) and which one is decided by **how many sides the walls come from**, not how many there are; a distant
+shot isn't a quiet shot but a shot *without the crack*; passers-by have four voice timbres. Audio starts **on
+the first click or key press** — a browser rule, not a choice — and `F4` mutes.
 
-**I veicoli suonano da registrazioni vere** (rework audio, tappa A1). Ogni mezzo ha il motore della
-sua famiglia — utilitaria, sportiva V8, diesel, scooter, motoscafo, aereo — fatto di due
-registrazioni, al minimo e a giri alti, che si incrociano e accelerano col contagiri; il gas apre il
-suono, il rilascio lo chiude. Le tre auto più vicine hanno ognuna il proprio motore, che passa da
-un orecchio all'altro e cala di tono superandoti; il resto del traffico è un brusio. Sirene (lamento
-da lontano, yelp da vicino), rotore, sgommate, urti di paraurti e di lamiera, vetri, clacson
-d'auto e trombe d'autobus, portiere: tutto registrato. Gli mp3 stanno in `assets/audio/`, e se uno
-manca — o con `?procedurale` — torna il suono sintetizzato di prima.
+**Vehicles sound from real recordings** (audio rework, stage A1). Each vehicle has its family's engine —
+city car, V8 sports car, diesel, scooter, speedboat, plane — made of two recordings, at idle and at high
+revs, that cross-fade and speed up with the rev counter; the throttle opens the sound, releasing it closes
+it. The three nearest cars each have their own engine, which moves from one ear to the other and drops in
+pitch as it passes you; the rest of the traffic is a hum. Sirens (a wail from afar, a yelp up close), rotor,
+skids, bumper and bodywork impacts, glass, car horns and bus horns, doors: all recorded. The mp3s live in
+`assets/audio/`, and if one is missing — or with `?procedurale` — the old synthesized sound comes back.
 
-**Anche l'ambiente è registrato** (tappa A2). Il centro di giorno è brusio e passi, di notte un
-ronzio di neon e traffico lontano; in campagna uccelli di giorno e grilli e rane di notte, e il
-passaggio segue i lampioni. Pioggia sull'asfalto fuori e sul vetro dentro, tuoni vicini, medi e
-lontani, vento, risacca. Ogni locale ha il suo fondo: frigoriferi nel 편의점, cucina e
-chiacchiericcio nei ristoranti, il 노래방 attraverso il muro, tastiere nel 피시방.
+**The ambience is recorded too** (stage A2). The centre by day is a murmur of voices and footsteps, by night a
+hum of neon and distant traffic; in the countryside birds by day and crickets and frogs by night, and the
+switch follows the street lamps. Rain on the tarmac outside and on the glass inside, near, middle and far
+thunder, wind, surf. Every venue has its own background: fridges in the 편의점, kitchen and chatter in
+restaurants, the 노래방 through the wall, keyboards in the 피시방.
 
-**E le armi** (tappa A3): ogni bocca da fuoco ha il suo colpo registrato, che da lontano diventa un
-rimbombo fra i palazzi; la minigun ruggisce di continuo dopo che le canne hanno preso giro. Pugni, mazza
-e katana hanno ognuno il proprio tonfo, le esplosioni sono corte (mina, granata) o lunghe coi detriti
-(auto), la molotov si spacca e prende fuoco, e l'incendio crepita.
+**And the weapons** (stage A3): every firearm has its own recorded shot, which from far away becomes a rumble
+between the buildings; the minigun roars continuously once the barrels have spun up. Fists, bat and katana
+each have their own impact, explosions are short (mine, grenade) or long with debris (car), the molotov
+shatters and catches fire, and the fire crackles.
 
-**E in macchina c'è la radio, con stazioni coreane vere** (§5.14): `R` accende e cambia
-stazione, `Shift+R` spegne, e nei 편의점 aperti la si sente bassa di sottofondo. È **l'unica
-cosa del gioco che parla con la rete**, non lo fa finché non premi `R` — e dal §5.32 nemmeno
-allora, perché la prima tacca è 까치 e quella non è uno stream. Quando la rete non c'è il gioco
-si comporta esattamente come prima, e adesso la radio non si spegne nemmeno: una stazione resta.
+**And in the car there's the radio, with real Korean stations** (§5.14): `R` turns it on and changes station,
+`Shift+R` turns it off, and in open 편의점 you hear it quietly in the background. It's **the only thing in the
+game that talks to the network**, and it doesn't until you press `R` — and since §5.32 not even then, because
+the first mark is 까치 and that isn't a stream. When there's no network the game behaves exactly as before,
+and now the radio doesn't even switch off: one station remains.
 
-**La partita si salva, e la polizia adesso ti prende vivo.** Tre slot in `localStorage` dal
-menu di pausa (§5.15) più **uno automatico a tre generazioni** (§5.20, §5.21): dentro c'è solo
-quello che Seoul non sa rifare da sola, cioè 0,7 kB — la città nasce da una seed fissa e il
-traffico è streaming. E la divisa, se hai i pugni al posto della pistola o sei quasi a terra,
-ti ammanetta invece di spararti (§5.16): sei ore di cella, la cauzione, e l'arsenale se lo
-tengono. Con una mazza si può essere ammanettati, ma **non mentre la stai usando** (§5.21).
+**The game saves, and now the police take you alive.** Three slots in `localStorage` from the pause menu
+(§5.15) plus **an automatic one with three generations** (§5.20, §5.21): inside is only what Seoul can't
+rebuild by itself, i.e. 0.7 kB — the city is born from a fixed seed and the traffic is streamed. And if you
+have your fists instead of a gun, or you're nearly down, the police cuff you instead of shooting you (§5.16):
+six hours in a cell, bail, and they keep the arsenal. With a bat you can be cuffed, but **not while you're
+using it** (§5.21).
 
-**Il gioco comincia da un menu, e ha una musica sua.** Il titolo sta sopra una Seoul che gira
-davvero — traffico, pedoni, luci — con «Continua» in cima se c'è qualcosa da riprendere
-(§5.18), i comandi e i volumi. La musica è sintetizzata come tutto il resto e suona in **due
-momenti soli**: il tema sul menu e l'inseguimento quando ti stanno addosso (§5.19). In strada
-non suona niente, perché in strada c'è già Seoul, e in macchina c'è la radio — che vince
-sempre. Dal menu di pausa si torna al titolo, e da lì si ricomincia davvero (§5.21).
+**The game starts from a menu, and has music of its own.** The title sits over a Seoul that's really running
+— traffic, pedestrians, lights — with "Continue" at the top if there's something to resume (§5.18), the
+controls and the volumes. The music is synthesized like everything else and plays at **only two moments**:
+the theme on the menu and the chase when they're on your tail (§5.19). On the street nothing plays, because
+the street already has Seoul, and in the car there's the radio — which always wins. From the pause menu you
+can go back to the title, and from there you really start over (§5.21).
 
-**Il mondo è una mappa sola, larga come la Corea** (§5.25): 16.800×24.000 px con dentro le tre
-città generate come prima — Seoul in alto a sinistra, Busan sulla costa sud-orientale, Jeju al
-largo — più la campagna del corridoio e il mare che le separa. **A Busan ci si arriva
-guidando**, sull'autostrada Gyeongbu, che è fatta di archi del grafo veri: ci passano il
-traffico civile e le volanti. **A Jeju no**: nessun nodo stradale la raggiunge, ci si va via
-mare o in volo. Ogni fermata ha una scala solida sul marciapiede e si attraversano atrio,
-tornelli e banchina a piedi; la tratta interurbana adesso è una comodità, non l'unica via.
-Traffico e pedoni restano streaming.
+**The world is a single map, as wide as Korea** (§5.25): 16,800×24,000 px containing the three cities
+generated as before — Seoul at the top left, Busan on the south-east coast, Jeju offshore — plus the corridor's
+countryside and the sea that separates them. **You can drive to Busan**, on the Gyeongbu expressway, which is
+made of real graph edges: civilian traffic and squad cars use it. **Not to Jeju**: no road node reaches it,
+you go by sea or by air. Every station has a solid stairway on the pavement, and you cross the concourse, the
+turnstiles and the platform on foot; the intercity line is now a convenience, not the only way. Traffic and
+pedestrians are still streamed.
 
-**Fra le città c'è un paese** (§5.52): la campagna ha i suoi biomi — risaie e serre nel Honam, meleti
-attorno ad Andong, pinete e creste sui Taebaek, la piana di marea lungo la costa ovest, le terrazze di tè di
-Boseong — e dieci paesi: Wonju, Gangneung, Daejeon e Jeonju sono cittadine con negozi e incroci a semaforo,
-Pyeongchang, Icheon, Cheonan, Andong, Buan e Boseong villaggi di case basse con l'orto, alcuni di hanok.
-Li legano diciassette provinciali curve, che escono da quattro vicoli ciechi di Seoul e si innestano sulla
-Gyeongbu in quattro punti (Cheonan, Icheon, Daejeon, Andong): si esce da Seoul per i campi e si rientra in
-autostrada più avanti, o si sale al passo di Daegwallyeong e si scende sul Mar dell'Est a Gangneung.
+**Between the cities there's a country** (§5.52): the countryside has its biomes — rice paddies and
+greenhouses in Honam, orchards around Andong, pine forests and ridges on the Taebaek, the tidal flats along
+the west coast, Boseong's tea terraces — and ten villages: Wonju, Gangneung, Daejeon and Jeonju are towns
+with shops and junctions with traffic lights; Pyeongchang, Icheon, Cheonan, Andong, Buan and Boseong are
+villages of low houses with vegetable gardens, some of them hanok. Seventeen winding provincial roads link
+them, leaving from four of Seoul's dead ends and joining the Gyeongbu at four points (Cheonan, Icheon,
+Daejeon, Andong): you leave Seoul through the fields and rejoin the expressway further on, or you climb to
+the Daegwallyeong pass and come down to the East Sea at Gangneung.
 
-**E una strada passa sopra l'altra** (§5.53). La Statale 1, da Cheonan a Jeonju, scavalca la Gyeongbu su un
-cavalcavia: si sale dalla rampa, sopra si corre fra i parapetti mentre sotto passano camion e corriere, e le
-auto dei due piani non si toccano. Di lato la rampa è un terrapieno, sotto il ponte ci sono le spalle; a piedi
-si sale come in macchina. Da sopra si può sparare a chi passa sotto.
+**And one road passes over another** (§5.53). Route 1, from Cheonan to Jeonju, crosses over the Gyeongbu on
+an overpass: you climb up the ramp, on top you drive between the parapets while lorries and coaches pass
+underneath, and the cars on the two levels don't touch. At the sides the ramp is an embankment, under the
+bridge there are the abutments; on foot you climb up just as you do by car. From above you can shoot whoever
+passes below.
 
-**E la Corea ha dei fatti, non solo delle cose** (§5.26). All'aeroporto si decolla e si atterra,
-sul fiume c'è chi naviga, nei campi si lavora fino a sera e poi si rincasa, sui marciapiedi si
-formano capannelli in cui uno parla per volta — e ogni tanto qualcuno rapina una vetrina o porta
-la sua banda nel cortile di un'altra, con la volante che arriva a rovinare la festa a tutti. Un
-modulo solo (`entities/life.js`) e **nessuna entità nuova**: un pilota è un veicolo con un
-`ai.mode`, un rapinatore è un pedone con lo stato `errand`. La caccia a *te* resta un altro file.
+**And Korea has events, not just things** (§5.26). At the airport planes take off and land, someone sails the
+river, in the fields people work until evening and then go home, on the pavements groups form where one
+person talks at a time — and now and then someone robs a shopfront or takes their gang into another gang's
+yard, with the squad car arriving to spoil everyone's party. A single module (`entities/life.js`) and **no
+new entities**: a pilot is a vehicle with an `ai.mode`, a robber is a pedestrian with the `errand` state. The
+hunt for *you* is still another file.
 
-**E il motore è pronto per la campagna** (§5.27), che è l'unica tappa di questo progetto in cui
-non si vede niente di nuovo. I fatti del mondo passano da un **bus** (`game.on/emit`) invece che
-da otto callback con un solo ascoltatore, così i cento inneschi delle dodici missioni non
-diventano cento `if` in `main.js`; le modalità del gioco stanno in una **tabella** invece che in
-dieci booleani, e `game.paused` è derivato; il **salvataggio si migra** invece di rifiutarsi, il
-che vuol dire che aggiungere uno stato non cancella più la partita di nessuno; e un personaggio
-può finalmente **stare in un posto** (`entities/actors.js`) senza che lo streaming se lo porti
-via o lo resusciti.
+**And the engine is ready for the campaign** (§5.27), which is the only stage in this project where nothing
+new can be seen. World events go through a **bus** (`game.on/emit`) instead of eight callbacks with a single
+listener, so the hundred triggers of the twelve missions don't become a hundred `if`s in `main.js`; the
+game's modes live in a **table** instead of ten booleans, and `game.paused` is derived; the **save is
+migrated** instead of being rejected, which means adding a state no longer wipes anyone's game; and a
+character can finally **stay in one place** (`entities/actors.js`) without streaming taking them away or
+bringing them back to life.
 
-**E la campagna è cominciata** (§5.28). «Nuova partita» manda in «12년»: ventotto pannelli a
-pixel art, cinque personaggi disegnati cella per cella con quattro espressioni a testa, un tema
-musicale suo, e `ESC` che salta sempre. I tre indizi che semina tornano tutti più avanti, ed è
-la ragione per cui saltarla non costa niente.
+**And the campaign has begun** (§5.28). "New game" leads into "12년": twenty-eight pixel-art panels, five
+characters drawn cell by cell with four expressions each, a theme of its own, and `ESC` always skipping. The
+three clues it plants all come back later, which is why skipping it costs nothing.
 
-**E adesso si gioca** (§5.29). Appena il motore è acceso parte **M1**: un blip alla volta e il
-pizzo di martedì da riscuotere in tre posti, di cui uno ha la serranda sigillata da una perizia.
-Poi **M2**, tre pegni scaduti a piedi e Jo Ok-bun, cieca da nove anni, che il registro del
-quartiere ce l'ha in testa. Una missione è una **fila di fasi**: morire non riporta all'inizio
-ma rimette dov'eri, i pannelli non si rivedono mai, e il salvataggio si ricorda a che punto è la
-storia in centoventidue byte. I dialoghi non coprono lo schermo: la città resta lì sotto, ferma.
-E al **병원 «성심»** il direttore ha una battuta diversa a ogni risveglio — quattro sono un
-pannello, dal decimo in poi dice il numero, e quel numero è lo stesso che M12 stamperà sulle
-fatture.
+**And now you can play** (§5.29). As soon as the engine is on, **M1** starts: one blip at a time and the
+Tuesday protection money to collect from three places, one of which has its shutter sealed by an appraisal.
+Then **M2**, three expired pledges on foot and Jo Ok-bun, blind for nine years, who keeps the neighbourhood's
+ledger in her head. A mission is a **row of phases**: dying doesn't take you back to the start but puts you
+back where you were, panels are never shown again, and the save remembers where the story is in a hundred and
+twenty-two bytes. Dialogue doesn't cover the screen: the city stays there underneath, frozen. And at the
+**병원 "성심"** the director has a different line every time you wake up — four of them are a panel, from the
+tenth onwards he says the number, and that number is the same one M12 will print on the invoices.
 
-**E un cortile può diventare tuo** (§5.31). Un territorio non è più un dato di generazione: si
-prende sgombrandolo e restandoci dentro sei secondi, si compra al banco della sua banda, e si
-perde in una guerra come lo si è preso. Quello che cambia non è solo il tag a terra — **il banco
-cambia mestiere insieme al padrone** (prendere il ricettatore del 황소파 vuol dire un'armeria in
-più e un ricettatore in meno) e il cortile mette da parte una busta da riscuotere di persona. È
-il primo pezzo di **città** che entra nel salvataggio, e ci entra in 92 byte.
+**And a yard can become yours** (§5.31). A territory is no longer generation data: you take it by clearing it
+out and staying inside for six seconds, you buy it at its gang's stall, and you lose it in a war the same way
+you took it. What changes isn't just the tag on the ground — **the stall changes trade along with the owner**
+(taking the 황소파's fence means one more gun shop and one fence fewer) and the yard puts aside an envelope to
+be collected in person. It's the first piece of **city** that goes into the save, and it goes in with 92
+bytes.
 
-**E qualcuno ti parla, se lo cerchi** (§5.32). Sulla `91.45` c'è 까치: le otto chiamate
-dell'Atto I, dodici righe quando sali in macchina, e le battute della storia che prima erano
-messaggi in un angolo. **Chi non accende la radio non sente mai una parola** — nessun avviso,
-nessun punto esclamativo, ed è la regola, non una svista. Kkachi esiste solo col motore acceso,
-tace quando ti stanno addosso, e una chiamata interrotta è una chiamata persa per sempre: venti
-su ventiquattro sono una delle tre condizioni del finale nascosto, quindi il conto sta nel
-salvataggio. Le sue righe non portano un nome ma il quadrante della frequenza, e sotto c'è il
-fruscio — che è tutto quello che ha al posto di una voce.
+**And someone talks to you, if you look for them** (§5.32). On the `91.45` there's 까치: the eight calls of
+Act I, twelve lines for getting into the car, and the story beats that used to be messages in a corner. **If
+you don't turn on the radio you never hear a word** — no warning, no exclamation mark, and that's the rule,
+not an oversight. Kkachi only exists with the engine on, falls silent when they're on your tail, and an
+interrupted call is a call lost forever: twenty out of twenty-four is one of the three conditions of the
+hidden ending, so the count lives in the save. Her lines don't carry a name but the frequency dial, and
+underneath there's the static — which is all she has instead of a voice.
 
-**E il primo atto è finito** (§5.33). Alle quattro di notte, davanti a un 편의점 di Itaewon sotto
-l'acqua, una busta passa da un furgone del 백호파 a una berlina nera che scende in un parcheggio di
-Gangnam: il 백호파 non riscuote da 한성개발, **la paga**, da dodici anni. Al molo 7 un medico legale
-consegna due fogli e muore male a metà sparatoria, senza che il gioco gli faccia un pannello;
-dalla barca, all'alba, si legge `신장 171 cm`. Nella bara non c'è Seo Dong-hyeok — e il giorno dopo
-Chun-sik parla di suo padre **al presente**, e non si corregge. Con l'atto entrano le due
-meccaniche che tornano in M6 e M9: **il pedinamento** (troppo lontano lo perdi, troppo vicino ti
-vede) e **l'oggetto che si porta in mano**, che morendo resta per terra dov'eri. E quando Kkachi
-dice «abbassa», il gioco abbassa **la manopola vera** e non la rialza.
+**And the first act is over** (§5.33). At four in the morning, in front of an Itaewon 편의점 in the rain, an
+envelope passes from a 백호파 van to a black sedan that drives down into a Gangnam car park: the 백호파 doesn't
+collect from 한성개발, **it pays them**, and has for twelve years. At pier 7 a coroner hands over two sheets of
+paper and dies badly in the middle of a gunfight, without the game giving him a panel; from the boat, at dawn,
+you read `신장 171 cm`. Seo Dong-hyeok isn't in the coffin — and the next day Chun-sik talks about his father
+**in the present tense**, and doesn't correct himself. The act brings in the two mechanics that return in M6
+and M9: **tailing** (too far and you lose them, too close and they see you) and **the object carried by hand**,
+which stays on the ground where you were when you die. And when Kkachi says "turn it down", the game turns
+down **the real knob** and doesn't turn it back up.
 
-**E il nome è stato detto** (§5.40). Un vecchio strozzino presta *un mese in cui nessuno bussa* in cambio di tre
-cortili — si prendono sparando, comprando, o portando via le tre auto che il 철마파 smontava e rivendendole — e
-sbaglia il nome di Jae-min di mezzo secondo. Poi la torre di 한성개발 alle 14:00, dalla porta in completo o
-dietro una berlina che si pedina: sette faldoni, e in uno una riga del 1992 che il gioco **non commenta**, solo
-tre secondi di silenzio. R2 è la stessa cucina due volte, una con la radio accesa. Jo, dopo, mette sul banco
-l'accendino inciso.
+**And the name has been said** (§5.40). An old loan shark lends *a month in which nobody knocks* in exchange
+for three yards — taken by shooting, by buying, or by driving off the three cars the 철마파 was stripping and
+selling them — and gets Jae-min's name wrong by half a second. Then the 한성개발 tower at 14:00, through the
+door in a suit or behind a sedan you tail: seven files, and in one of them a line from 1992 that the game
+**doesn't comment on**, just three seconds of silence. R2 is the same kitchen twice, once with the radio on.
+Jo, afterwards, puts the engraved lighter on the counter.
 
-**E l'Atto II è chiuso** (§5.42). Per farsi dire cosa sa Byeon, il capocantiere dentro per il crollo, **bisogna farsi
-arrestare**: il gioco chiede quello che ha insegnato a evitare, e la cella è un posto in cui si cammina — due celle,
-le sbarre solide, nessuna radio e nessun riquadro di missione, l'orologio fermo. Poi c'è una sorella che scrive da
-un numero sconosciuto, e un bomber identico al tuo nella folla di Myeongdong che si pedina **a piedi**, riconoscendo
-la banda rossa sulla schiena fra quattro in nero che non ce l'hanno, e che si ferma solo in un cortile cieco dietro
-la porta di un 분식: quattro telecamere, e la stessa faccia. R3 sono i nove dischi di 까치 e la sua voce. Le otto
-chiamate dell'atto ci sono tutte, e il commesso dice «Ah, lei è l'altro».
+**And Act II is closed** (§5.42). To get Byeon, the site foreman inside for the collapse, to tell you what he
+knows, **you have to get arrested**: the game asks for what it has taught you to avoid, and the cell is a place
+you can walk in — two cells, solid bars, no radio and no mission box, the clock stopped. Then there's a
+sister writing from an unknown number, and a bomber jacket identical to yours in the Myeongdong crowd, tailed
+**on foot**, recognizing the red stripe on the back among four in black who don't have it, which only stops in
+a blind yard behind the door of a 분식: four cameras, and the same face. R3 is 까치's nine records and her
+voice. All eight calls of the act are there, and the clerk says "Ah, you're the other one".
 
-**E adesso si sa dove andare** (§5.30). La meta della missione è un rombo con l'alone su tutte
-e due le carte, con il suo nome sulla mappa piena e, quando esce dal ritaglio della minimappa,
-una punta sul bordo che la guarda con scritto quanto manca. Sotto ci passa **la strada da
-fare**: un A* sul grafo stradale, tratteggio che scorre verso la meta, ricalcolato due volte al
-secondo mentre si guida e mai mentre si sta fermi. Dove le strade non arrivano — Jeju — resta
-una retta, e la carta lo dice.
+**And now you know where to go** (§5.30). The mission target is a diamond with a halo on both maps, with its
+name on the full map and, when it leaves the minimap's crop, a pointer on the edge looking at it with the
+distance left. Underneath runs **the road to take**: an A* on the road graph, a dashed line flowing towards
+the target, recalculated twice a second while driving and never while standing still. Where the roads don't
+reach — Jeju — a straight line remains, and the map says so.
 
-**E l'Atto III è cominciato** (§5.43). All'alba sulla Gyeongbu Chun-sik sale in macchina e parla per
-quattrocento chilometri, nella nebbia bassa, con un convoglio di 한성개발 in mezzo: a duecento all'ora, senza
-pannello e senza musica, dice che è stato lui a consegnare Dong-hyeok, perché glielo aveva chiesto lui. A Busan
-Nam Ji-uk vuole solo che il carico di stasera arrivi, Ko Eun-bi lo dirà a Seoul alle sei, e la corsa in barca
-passa sotto il 광안대교 con due motovedette che adesso girano attorno alla costa invece di piantarsi contro un
-molo. Sul cemento della darsena ci sono nove oggetti, e 까치 si corregge per la prima volta.
+**And Act III has begun** (§5.43). At dawn on the Gyeongbu Chun-sik gets into the car and talks for four
+hundred kilometres, in low fog, with a 한성개발 convoy in the middle: at two hundred an hour, without a panel and
+without music, he says it was he who handed Dong-hyeok over, because Dong-hyeok had asked him to. In Busan Nam
+Ji-uk only wants tonight's cargo to arrive, Ko Eun-bi will say it in Seoul at six, and the boat race passes
+under the 광안대교 with two patrol boats that now circle around the coast instead of ramming into a pier. On
+the concrete of the dock there are nine objects, and 까치 corrects herself for the first time.
 
-**E la polizia arriva, e il cortile tuo ti difende** (§5.44). Da lontano una volante segue un A* che preferisce
-le vie larghe, e da vicino guida a vista come sempre: davanti al Han e alle baie di Busan non si pianta più a
-guardarti. Le guardie di un cortile preso ti vengono dietro a ventaglio, rispondono a chi ti spara, e lasciano
-stare la divisa finché non ti ha a tiro.
+**And the police arrive, and your yard defends you** (§5.44). From far away a squad car follows an A* that
+prefers wide streets, and up close it drives by sight as always: in front of the Han and Busan's bays it no
+longer gets stuck staring at you. The guards of a yard you've taken follow you in a fan, return fire on
+whoever shoots at you, and leave the police alone until they have you in their sights.
 
-**E a Busan, di notte, qualcuno aspetta** (§5.46). Il terminal dei traghetti di 부산항 ha una sala d'attesa con tre file
-di sedie arancioni e un distributore acceso. Fra le due e mezza e le quattro e dieci, dopo il molo di M10, sulla fila di
-mezzo è seduto un uomo con il tuo stesso bomber: chi si siede tre sedie più in là vede quattro tavole, e poi lo vede
-alzarsi e uscire camminando. Nessuno lo segnala, e niente impedisce di sparargli. Lo stesso vale nel cortile cieco di
-M8, dove adesso se ne va a piedi davanti a te, e il gioco si ricorda in silenzio se l'hai lasciato andare. Al 당구장
-Chun-sik ordina due 짜장면 prima della Gyeongbu e uno dopo. Sulla `91.45` ci sono la Gyeongbu fatta da soli e la prima
-volta a Busan, dove 까치 si corregge al contrario: «Dice».
+**And in Busan, at night, someone is waiting** (§5.46). The 부산항 ferry terminal has a waiting room with three
+rows of orange chairs and a lit vending machine. Between half past two and ten past four, after the M10 pier,
+a man wearing your same bomber jacket sits in the middle row: whoever sits down three seats away sees four
+panels, and then sees him get up and walk out. Nobody flags him, and nothing stops you from shooting him. The
+same goes for the blind yard of M8, where he now walks off in front of you, and the game silently remembers
+whether you let him go. At the 당구장 Chun-sik orders two 짜장면 before the Gyeongbu and one after. On the
+`91.45` there's the Gyeongbu driven alone and the first time in Busan, where 까치 corrects herself the other
+way round: "Says".
 
-**E la carta si legge** (§5.55). Minimappa e mappa piena sono disegnate a tasselli dalla città stessa: da vicino
-si vedono i palazzi uno per uno, i marciapiedi, gli alberi e la mezzeria dei viali; con la rotella ci si allontana
-fino a tutta la Corea, con Seoul, Busan, Jeju e i paesi della campagna. La mappa piena si apre sul quartiere dove sei,
-con legenda e righello. Col tasto destro (o tenendo premuto) si mettono fino a cinque punti numerati: quello attivo
-prende il posto della missione nel navigatore, si vede sulla minimappa con la punta sul bordo, e sparisce quando
-ci arrivi. In auto la minimappa si allarga con la velocità, e sotto c'è la faccia di Jae-min delle cutscene.
+**And the map can be read** (§5.55). The minimap and the full map are drawn in tiles from the city itself: up
+close you see the buildings one by one, the pavements, the trees and the centre lines of the avenues; with the
+wheel you zoom out to all of Korea, with Seoul, Busan, Jeju and the countryside villages. The full map opens
+on the neighbourhood you're in, with a legend and a scale bar. With the right button (or a long press) you
+place up to five numbered waypoints: the active one takes the mission's place in the navigator, shows on the
+minimap with the pointer on the edge, and disappears when you get there. In the car the minimap widens with
+speed, and below it there's Jae-min's face from the cutscenes.

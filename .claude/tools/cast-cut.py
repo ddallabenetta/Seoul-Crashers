@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Ritaglia il foglio di un personaggio dei pannelli (rework grafico R2).
+"""Cuts up the sheet of a panel character (graphics rework R2).
 
-Il foglio è una fila di figure intere su fondo bianco, generate insieme perché restino
-lo stesso personaggio. Escono:
+The sheet is a row of full figures on a white background, generated together so they
+stay the same character. Out come:
 
-  <id>.<posa>.png   la figura, **tutte alla stessa scala e con i piedi sul fondo**: il
-                    gioco le disegna in un riquadro alto quanto il personaggio in piedi,
-                    quindi un seduto resta più basso come deve
-  <id>.head-<umore>.png  la testa quadrata, dalle figure in piedi con un `umore`
+  <id>.<pose>.png   the figure, **all at the same scale and with the feet at the bottom**:
+                    the game draws them in a box as tall as the standing character,
+                    so a seated one stays lower, as it should
+  <id>.head-<mood>.png  the square head, from the standing figures with a `mood`
 
   python3 .claude/tools/cast-cut.py foglio.jpg --id jaemin \
       --poses stand,parla,ride,giu,seat,back --out assets/cast
 
-Le pose `stand`, `parla`, `ride`, `giu` sono la stessa figura in piedi con quattro facce:
-la prima diventa `stand` e `head-fermo`, le altre `stand-<umore>` e `head-<umore>`.
+The poses `stand`, `parla`, `ride`, `giu` are the same standing figure with four faces:
+the first becomes `stand` and `head-fermo`, the others `stand-<mood>` and `head-<mood>`.
 """
 import argparse
 import os
@@ -24,8 +24,8 @@ MOODS = {'stand': 'fermo', 'parla': 'parla', 'ride': 'ride', 'giu': 'giu'}
 
 
 def mask_of(im, tol, holes=()):
-    """Il fondo si toglie riempiendo dal bordo: il bianco dentro le figure (una camicia) resta.
-    `holes` sono i punti di fondo chiusi da qualcosa (fra le gambe di uno sgabello)."""
+    """The background is removed by flood-filling from the edge: the white inside the figures
+    (a shirt) stays. `holes` are background points enclosed by something (between a stool's legs)."""
     w, h = im.size
     key = (255, 0, 255)
     work = im.copy()
@@ -39,8 +39,8 @@ def mask_of(im, tol, holes=()):
         for x in (0, w - 1):
             if work.getpixel((x, y)) != key and sum(work.getpixel((x, y))) > 3 * (255 - tol):
                 ImageDraw.floodfill(work, (x, y), key, thresh=tol)
-    # Il bianco chiuso grande nella metà bassa è il fondo fra le gambe di una sedia, non
-    # una camicia: si toglie da solo. I piccoli si segnano a 254 per non riprovarli.
+    # A large enclosed white in the bottom half is the background between a chair's legs,
+    # not a shirt: it's removed by itself. Small ones are marked 254 so they aren't retried.
     import numpy as np
     for y in range(int(h * 0.55), h, 12):
         for x in range(0, w, 12):
@@ -78,8 +78,8 @@ def columns(a, n, min_gap):
                 runs.append((start * 4, (end + 1) * 4))
                 start = None
     runs = [r for r in runs if r[1] - r[0] > 40]
-    # Due figure che si toccano (le braccia aperte di un abbraccio): si divide la fila
-    # più larga nella colonna più vuota della sua metà centrale.
+    # Two figures touching (the open arms of a hug): the widest run is split at the
+    # emptiest column of its central half.
     while 0 < len(runs) < n:
         i = max(range(len(runs)), key=lambda j: runs[j][1] - runs[j][0])
         x0, x1 = runs[i][0] // 4, runs[i][1] // 4
@@ -87,12 +87,12 @@ def columns(a, n, min_gap):
         cut = min(range(lo, hi), key=lambda x: sum(sp[x, y] > 128 for y in range(small.height)))
         runs[i:i + 1] = [(x0 * 4, cut * 4), (cut * 4, x1 * 4)]
     if len(runs) != n:
-        sys.exit(f'trovate {len(runs)} figure invece di {n}: prova --gap')
+        sys.exit(f'found {len(runs)} figures instead of {n}: try --gap')
     return runs
 
 
 def save(img, path):
-    # Colori pieni da fumetto: 256 colori in palette pesano un sesto e non si vedono.
+    # Flat comic colours: a 256-colour palette weighs a sixth and can't be told apart.
     img.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=True)
 
 
@@ -101,18 +101,18 @@ def main():
     ap.add_argument('sheet')
     ap.add_argument('--id', required=True)
     ap.add_argument('--poses', required=True)
-    ap.add_argument('--height', type=int, default=480, help='altezza della figura in piedi, px')
-    ap.add_argument('--head', type=float, default=0.2, help='lato della testa in frazione della figura in piedi')
+    ap.add_argument('--height', type=int, default=480, help='height of the standing figure, px')
+    ap.add_argument('--head', type=float, default=0.2, help='side of the head as a fraction of the standing figure')
     ap.add_argument('--tol', type=int, default=40)
     ap.add_argument('--gap', type=int, default=6)
-    ap.add_argument('--holes', default='', help='x,y;x,y in px del foglio: fondo chiuso da togliere')
+    ap.add_argument('--holes', default='', help='x,y;x,y in sheet px: enclosed background to remove')
     ap.add_argument('--out', required=True)
     o = ap.parse_args()
     holes = [tuple(int(v) for v in h.split(',')) for h in o.holes.split(';') if h]
     poses = o.poses.split(',')
     im = Image.open(o.sheet).convert('RGB')
     a = mask_of(im, o.tol, holes)
-    # Sotto il fondo tolto c'è inchiostro: il bordo sfumato sfuma nel nero, non nel bianco.
+    # Under the removed background there's ink: the soft edge fades into black, not white.
     rgb = Image.composite(im, Image.new('RGB', im.size, (10, 10, 12)), a)
     a = a.filter(ImageFilter.GaussianBlur(0.8))
     boxes = []
@@ -126,10 +126,10 @@ def main():
     rgba = rgb.convert('RGBA')
     rgba.putalpha(a)
     for pose, (x0, y0, x1, y1) in zip(poses, boxes):
-        # Riquadro alto quanto il personaggio in piedi, piedi sul fondo.
+        # A box as tall as the standing character, feet at the bottom.
         fig = rgba.crop((x0, base - stand_h, x1, base))
-        # Dove due figure si toccavano resta un ritaglio del vicino sul bordo: si tiene
-        # solo la fascia di colonne piena più larga.
+        # Where two figures touched, a scrap of the neighbour remains on the edge: only
+        # the widest band of filled columns is kept.
         fa = fig.getchannel('A').load()
         cols = [any(fa[x, y] > 128 for y in range(0, fig.height, 2)) for x in range(fig.width)]
         best, cur = (0, 0), None
@@ -145,7 +145,7 @@ def main():
         name = 'stand' if pose == 'stand' else (f'stand-{MOODS[pose]}' if pose in MOODS else pose)
         save(fig, os.path.join(o.out, f'{o.id}.{name}.png'))
         if pose in MOODS:
-            # La testa: un quadrato dalla cima dei capelli, centrato sulla riga più alta.
+            # The head: a square from the top of the hair, centred on the topmost row.
             side = round(stand_h * o.head)
             top_row = a.crop((x0, y0, x1, y0 + side // 3)).point(lambda v: 255 if v > 128 else 0).getbbox()
             cx = x0 + (top_row[0] + top_row[2]) / 2

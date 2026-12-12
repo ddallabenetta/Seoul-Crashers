@@ -1,54 +1,54 @@
-# Isolati vari
+# Varied blocks
 
-> §5.47 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: l'urbanistica dinamica di [§5.1](01-urbanistica-e-rilievo.md).
+> §5.47 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: the dynamic urban planning of [§5.1](01-urbanistica-e-rilievo.md).
 
-### 5.47 — Tappa 1 della mappa più varia: isolati che non sono più quadrati
+### 5.47 — Stage 1 of the more varied map: blocks that are no longer square
 
-Il problema, visto dall'utente: «i blocchi di edifici e parchi sono perfettamente quadrati». Sui 154 isolati
-urbani di Seoul il 58 % aveva un rapporto fra i lati sotto 1,35, e i disassamenti erano **uno**. La tappa resta
-dentro il modello di §5.1 (tutto è `on[]`, gli isolati restano rettangoli): niente a valle ha dovuto cambiare.
+The problem, as the user saw it: “the blocks of buildings and parks are perfectly square”. Of Seoul's 154
+urban blocks, 58% had a side ratio below 1.35, and there was **one** dogleg. The stage stays within the
+§5.1 model (everything is `on[]`, blocks stay rectangles): nothing downstream had to change.
 
-Quattro leve, tutte in `citygen.js`:
+Four levers, all in `citygen.js`:
 
-- **Campata larga** (`WIDE_SPAN`). In `genLines` una via secondaria su quattro prende un passo ×1,55-1,9.
-  Due effetti: isolati lunghi in una direzione, e il varco che serve a un disassamento.
-- **Grana del quartiere** (`GRAIN`). In `carveMesh` un campo di rumore (non rng: non sposta niente a valle)
-  decide, zona per zona, quale asse si spegne di preferenza. Spegnendo le vie di un asse solo, le celle si
-  fondono **in fila** e diventano strisce, invece che quadrati più grandi. Sull'asse favorito la probabilità
-  di superblocco sale di 0,42 × grana, sull'altro scende in proporzione.
-- **Più disassamenti** (`JOG_BOOST`). La `jog` dei distretti è mediata su cinque sonde e i distretti larghi
-  la tiravano giù: ×1,9 (tetto 0,85) li porta da 1 a 9.
-- **Isolati composti** (`COMPOSITE`, `splitComposite`). Un isolato urbano di almeno 230×230 su tre si divide
-  in due o tre rettangoli **senza strada in mezzo**: uno è aperto (giardino, parcheggio a raso, piazza
-  lastricata) e gli altri gli girano attorno a L, o lo affiancano a fascia. Fra due pezzi resta il
-  marciapiede di entrambi, che si legge come un passaggio pedonale. Il giardino è un normale `park` e
-  riceve la sua tipologia da `blocklife` (§5.39); il parcheggio è un cortile `reachable`, quindi il traffico
-  ci mette le auto in sosta; la piazza è un isolato urbano senza edifici, con un filare d'alberi e panchine.
+- **Wide span** (`WIDE_SPAN`). In `genLines` one minor street in four gets a ×1.55–1.9 spacing. Two
+  effects: blocks that are long in one direction, and the gap a dogleg needs.
+- **Neighbourhood grain** (`GRAIN`). In `carveMesh` a noise field (not rng: it moves nothing downstream)
+  decides, area by area, which axis is preferably switched off. Switching off the streets of one axis
+  only, cells merge **in a row** and become strips instead of bigger squares. On the favoured axis the
+  superblock probability rises by 0.42 × grain, and on the other it drops in proportion.
+- **More doglegs** (`JOG_BOOST`). The districts' `jog` is averaged over five probes and the wide districts
+  dragged it down: ×1.9 (capped at 0.85) takes them from 1 to 9.
+- **Composite blocks** (`COMPOSITE`, `splitComposite`). One urban block in three of at least 230×230 is
+  split into two or three rectangles **with no road in between**: one is open (garden, surface car park,
+  paved square) and the others wrap round it in an L, or sit beside it as a strip. Between two pieces the
+  pavements of both remain, which reads as a pedestrian passage. The garden is a normal `park` and gets
+  its type from `blocklife` (§5.39); the car park is a `reachable` yard, so traffic parks cars in it; the
+  square is an urban block with no buildings, with a row of trees and benches.
 
-Risultato sullo stesso seme: isolati quasi quadrati dal 58 % al 27 %, quelli lunghi più del triplo dal 6 % al
-17 %. Vicoli ciechi solo sul bordo, come prima.
+Result on the same seed: nearly square blocks from 58% to 27%, blocks more than three times as long as
+they are wide from 6% to 17%. Dead ends only at the edge, as before.
 
-**Traffico** (`traffic-census`, due giri per albero): urti al minuto 28/26 contro 31/30, auto immobili 32/16
-contro 17/16 (il rumore fra giri è grande), flusso mediano ~3200 contro ~3800 px/min. Il calo di flusso è
-probabilmente il prezzo di più incroci a T e di tratti più corti fra due disassamenti: è da riguardare con la
-revisione del traffico.
+**Traffic** (`traffic-census`, two runs per tree): collisions per minute 28/26 against 31/30, stationary
+cars 32/16 against 17/16 (the noise between runs is large), median flow ~3,200 against ~3,800 px/min. The
+drop in flow is probably the price of more T-junctions and shorter stretches between two doglegs: it should
+be looked at again in the traffic review.
 
-**Due difetti che la mappa nuova ha fatto venire a galla**, tutti e due già possibili prima:
+**Two defects the new map brought to the surface**, both already possible before:
 
-- `places.anelloMarciapiede` metteva l'anello sempre a `SIDEWALK × 0,78` dal bordo. Su un isolato stretto
-  (qui il 분식 di M8 è finito su una striscia alta 68 px) il marciapiede si assottiglia e l'anello passava
-  dentro le facciate: Dulchae restava incastrato e non arrivava mai al portone. Ora l'anello segue lo stesso
-  `pad` di `fillUrbanBlock`.
-- `placeTurfs` sceglieva il cortile in base al distretto **dell'isolato**: un isolato rurale enorme è di
-  Gyeonggi anche quando il suo piazzale cade già nei moli, e la banda di 철마 finiva fuori dalla campagna
-  (la chiamata 9 di 까치 non scattava). Ora conta anche il distretto del cortile, in campagna basta l'aia di
-  una cascina (100×74, come in città), e parcheggi e piazze degli isolati composti non sono candidati. Con
-  questo i sei cortili di Seoul stanno tutti nel loro distretto (prima i 백호 di Hongdae erano ai moli).
+- `places.anelloMarciapiede` always put the ring at `SIDEWALK × 0.78` from the edge. On a narrow block
+  (here M8's 분식 ended up on a strip 68 px tall) the pavement gets thinner and the ring went through the
+  façades: Dulchae got stuck and never reached the door. Now the ring follows the same `pad` as
+  `fillUrbanBlock`.
+- `placeTurfs` chose the yard based on the **block's** district: a huge rural block belongs to Gyeonggi
+  even when its forecourt already falls in the docks, and the 철마 gang ended up outside the countryside
+  (까치's call 9 didn't fire). Now the yard's district counts too, in the countryside a farmyard is enough
+  (100×74, as in the city), and the car parks and squares of composite blocks aren't candidates. With this,
+  Seoul's six yards all sit in their own district (before, Hongdae's 백호 were at the docks).
 
-**Scene**: `atto-1` cercava un'auto ferma qualunque e qui attorno allo spawn non ci sono più stalli; ora ne
-mette una accanto, come già faceva `atto-2`. `itinerario` entrava nel negozio più vicino, che con la mappa
-nuova è un'armeria chiusa alle 8:30: ora sceglie il più vicino aperto.
-`guardie` si avvicinava al cortile da 520 px più a nord, che per il piazzale dei moli scelto adesso è il Han
-(a piedi si annega), e lo attraversava tutto da un lato all'altro: ora arriva dal lato asciutto, parte dal
-punto libero più vicino al centro e cammina al massimo 220 px per parte.
+**Scenes**: `atto-1` looked for any parked car and here, around the spawn, there are no more bays; now it
+puts one alongside, as `atto-2` already did. `itinerario` went into the nearest shop, which with the new map
+is a gun shop closed at 8:30: now it picks the nearest open one. `guardie` approached the yard from 520 px
+further north, which for the docks forecourt now chosen is the Han (on foot you drown), and crossed it
+from one side to the other: now it arrives from the dry side, starts from the clear point nearest the
+centre and walks at most 220 px each way.

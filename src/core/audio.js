@@ -1,59 +1,59 @@
-// Audio procedurale. Nessun file sonoro: ogni suono nasce da oscillatori, rumore
-// generato una volta al boot e filtri WebAudio, esattamente come la grafica nasce
-// da path su canvas. È il vincolo del progetto (§7 dell'HANDOFF), e per un gioco
-// così è anche la scelta comoda: uno sparo che cambia timbro con l'arma, una sirena
-// che scivola di tono quando la volante ti passa accanto e la pioggia che si sente
-// ovattata dentro un negozio sono tre righe di parametri, non tre file da registrare.
+// Procedural audio. No sound files: every sound is born from oscillators, noise
+// generated once at boot and WebAudio filters, exactly as the graphics are born
+// from paths on a canvas. It's the project's constraint (§7 of the HANDOFF), and for a game
+// like this it's also the convenient choice: a shot that changes timbre with the weapon, a siren
+// that slides in pitch as the squad car passes you and rain that sounds
+// muffled inside a shop are three lines of parameters, not three files to record.
 //
-// Dal rework audio (`docs/rework-audio.md`) sopra il sintetizzato si posano suoni
-// registrati (`samples.js`): un letto che ha il suo file lo suona al posto degli
-// oscillatori, e torna agli oscillatori se il file manca. Il mix, la distanza, lo
-// spazio e il tetto delle voci restano questi: il campione cambia la sorgente, non
-// il modo in cui il gioco la mette in scena.
+// Since the audio rework (`docs/rework-audio.md`) recorded sounds sit on top of the synthesised
+// ones (`samples.js`): a bed that has its own file plays it instead of the
+// oscillators, and goes back to the oscillators if the file is missing. The mix, distance,
+// space and voice cap stay as they are: the sample changes the source, not
+// the way the game stages it.
 //
-// Due famiglie, e non si somigliano:
+// Two families, and they're nothing alike:
 //
-//   **Colpi secchi** (`shot`, `explosion`, `impact`, `ui`…) — nascono, suonano e
-//   muoiono. Ogni colpo costruisce due o tre nodi, li programma sull'orologio del
-//   contesto e finisce in `_live`, da cui `update` li stacca quando hanno smesso.
-//   Hanno un tetto (`MAX_VOICES`): a raffica continua di minigun, con l'incendio
-//   che scoppietta e mezza folla che urla, senza tetto si arriva a centinaia di
-//   nodi vivi e il primo a saltare è il frame rate, non l'audio.
+//   **One-shots** (`shot`, `explosion`, `impact`, `ui`…) — they're born, play and
+//   die. Each hit builds two or three nodes, schedules them on the context's
+//   clock and ends up in `_live`, from which `update` disconnects them when they've finished.
+//   They have a cap (`MAX_VOICES`): with a continuous minigun burst, with the fire
+//   crackling and half the crowd screaming, without a cap you reach hundreds of
+//   live nodes and the first thing to go is the frame rate, not the audio.
 //
-//   **Letti continui** (`beds`) — motore, sirena, rotore, pioggia, vento, città,
-//   fuoco, gomme. Esistono una volta sola e restano accesi per sempre: ogni frame
-//   si scrivono guadagno e frequenza. Riaccendere un oscillatore sessanta volte al
-//   secondo costa e si sente (click); muovere un guadagno no.
+//   **Continuous beds** (`beds`) — engine, siren, rotor, rain, wind, city,
+//   fire, tyres. They exist only once and stay on forever: every frame
+//   gain and frequency are written. Restarting an oscillator sixty times a
+//   second costs and can be heard (clicks); moving a gain doesn't.
 //
-// La posizione: c'è un solo ascoltatore, ed è **il centro camera**, non il
-// giocatore. Col mirino del fucile di precisione la camera scivola via, e in quel
-// caso quello che si sente deve essere quello che si vede. Distanza → volume,
-// scarto orizzontale → panning. Dentro un edificio funziona identico perché le
-// coordinate della pianta e quelle della camera sono le stesse (§3 dell'HANDOFF).
+// Position: there's a single listener, and it's **the camera centre**, not the
+// player. With the sniper rifle scope the camera slides away, and in that
+// case what you hear must be what you see. Distance → volume,
+// horizontal offset → panning. Inside a building it works identically because the
+// floor plan's coordinates and the camera's are the same (§3 of the HANDOFF).
 import { clamp, damp } from './math.js';
 import { MusicSystem } from './music.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { SampleBank } from './samples.js';
 
-// Oltre questa distanza dall'ascoltatore un suono non viene proprio creato.
+// Beyond this distance from the listener a sound isn't even created.
 const HEAR = 1500;
-// Metà larghezza su cui si apre il panorama stereo: a 760 px di scarto si è
-// tutti a destra. Volutamente stretto — la camera inquadra ~1150 px di mondo.
+// Half-width over which the stereo field opens: at 760 px of offset you're
+// fully to the right. Deliberately narrow — the camera frames ~1150 px of world.
 const PAN_W = 760;
-// Tetto dei suoni brevi vivi insieme.
+// Cap on short sounds alive at the same time.
 const MAX_VOICES = 24;
-// Distanza a cui uno sparo è «lontano» quanto può esserlo. Molto più corta di
-// `HEAR`: a settecento pixel un colpo è già dall'altra parte dell'isolato, e
-// tarare la trasformazione sul limite dell'udibile la renderebbe invisibile
-// proprio nell'intervallo in cui si gioca.
+// Distance at which a shot is as “far” as it can be. Much shorter than
+// `HEAR`: at seven hundred pixels a shot is already on the other side of the block, and
+// calibrating the transformation on the limit of audibility would make it invisible
+// precisely in the range where the game is played.
 const FAR_RANGE = 900;
-// Quanto si allunga la coda di uno sparo lontano.
+// How much the tail of a distant shot lengthens.
 const FAR_TAIL = 0.6;
 
-// Timbro delle bocche da fuoco. `f` è il centro della banda dello schiocco, `dec`
-// quanto ci mette a spegnersi, `body` il colpo basso sotto (il "tonfo" nel petto),
-// `tail` la coda che rimbalza fra i palazzi. Un'arma senza riga qui suona lo stesso:
-// `gunTone` ricava i quattro numeri da cadenza e danno (vedi in fondo).
+// Timbre of firearms. `f` is the centre of the crack's band, `dec`
+// how long it takes to die away, `body` the low thump underneath (the "thud" in the chest),
+// `tail` the tail bouncing between buildings. A weapon with no row here still sounds:
+// `gunTone` derives the four numbers from rate of fire and damage (see at the bottom).
 const GUN_TONE = {
   pistol:  { f: 1750, dec: 0.13, body: 150, tail: 0.16, gain: 0.55 },
   shotgun: { f: 900,  dec: 0.34, body: 96,  tail: 0.42, gain: 0.95 },
@@ -63,11 +63,11 @@ const GUN_TONE = {
   minigun: { f: 2450, dec: 0.055, body: 178, tail: 0.05, gain: 0.34 },
 };
 
-// Le voci di Seoul. Un grido si riconosce dalle **formanti** — le due risonanze
-// del tratto vocale — non dall'altezza: spostare solo `f0`, che è quello che si
-// faceva prima, dà lo stesso timbro cantato più acuto, e infatti uomini, donne e
-// vecchi urlavano tutti uguale. `f1` e `f2` sono le due formanti, `rough` quanto
-// la voce raschia, `trem` la frequenza del tremolo (un anziano ne ha molto).
+// The voices of Seoul. A scream is recognised by its **formants** — the two resonances
+// of the vocal tract — not by its pitch: shifting only `f0`, which is what was
+// done before, gives the same timbre sung higher, and in fact men, women and
+// the elderly all screamed the same. `f1` and `f2` are the two formants, `rough` how much
+// the voice rasps, `trem` the tremolo frequency (an old person has a lot of it).
 const VOICES = {
   uomo:    { f0: [250, 350], f1: 620,  f2: 1150, rough: 1,    trem: [5, 7],   gain: 0.32 },
   donna:   { f0: [400, 560], f1: 830,  f2: 2150, rough: 0.7,  trem: [6, 9],   gain: 0.34 },
@@ -75,11 +75,11 @@ const VOICES = {
   anziano: { f0: [215, 300], f1: 570,  f2: 990,  rough: 1.35, trem: [8, 13],  gain: 0.26 },
 };
 
-// Rework audio (A1): che campioni di motore usa ogni mezzo. `set` è la famiglia in
-// `assets/audio/manifest.js` (`car` → `car_low` + `car_high`; `boat` e `plane` hanno
-// un giro solo), `pitch` sposta tutta la curva: furgone e autobus usano lo stesso
-// diesel, ma l'autobus gira più basso. Un mezzo senza riga, o una famiglia i cui
-// file non sono arrivati, torna al motore a oscillatori.
+// Audio rework (A1): which engine samples each vehicle uses. `set` is the family in
+// `assets/audio/manifest.js` (`car` → `car_low` + `car_high`; `boat` and `plane` have
+// a single rev), `pitch` shifts the whole curve: van and bus use the same
+// diesel, but the bus revs lower. A vehicle with no row, or a family whose
+// files haven't arrived, goes back to the oscillator engine.
 const ENGINE = {
   hatch:   { set: 'car', pitch: 1.08 },
   sedan:   { set: 'car', pitch: 1 },
@@ -98,33 +98,33 @@ const ENGINE = {
   ferry:   { set: 'boat', pitch: 0.66 },
   plane:   { set: 'plane', pitch: 1 },
 };
-// Livelli dei campioni. I file sono tutti a rms 0.1, gli oscillatori no: questi
-// numeri riportano ogni ramo registrato al volume del suo ripiego procedurale
-// (misurato ramo per ramo, `veicoli-census.scene`), un po' sotto dove il
-// registrato riempie di più. Il traffico sta a metà perché le voci di passaggio
-// fanno l'altra metà.
+// Sample levels. The files are all at rms 0.1, the oscillators aren't: these
+// numbers bring each recorded branch to the volume of its procedural fallback
+// (measured branch by branch, `veicoli-census.scene`), a little below where the
+// recording fills more. Traffic is at half because the passing voices
+// do the other half.
 const SMP = { engine: 0.36, traffic: 1.6, pass: 0.5, siren: 2.5, rotor: 2, skid: 1,
   city: 2.8, rain: 7.5, wind: 1.2, sea: 3, fire: 5, spin: 2.6, mini: 1.5,
   static: 3.3, sirenFar: 9 };
-// A3 — livello del colpo registrato per arma, sopra il `gain` di `GUN_TONE`: i file
-// sono tutti a picco 0.9, ma uno sparo da fucile di precisione ha molta più massa
-// sotto il picco di uno da SMG.
+// A3 — level of the recorded shot per weapon, on top of `GUN_TONE`'s `gain`: the files
+// are all at a peak of 0.9, but a sniper rifle shot has much more mass
+// below the peak than an SMG one.
 const GUN_SMP = { pistol: 0.85, shotgun: 1, smg: 1, rifle: 0.9, sniper: 0.8 };
-// A4 — il chiacchiericcio è un file solo; il timbro di chi parla lo fa il `rate`.
+// A4 — the chatter is a single file; the speaker's timbre comes from the `rate`.
 const CHAT_RATE = { uomo: 0.96, donna: 1.14, giovane: 1.1, anziano: 0.9 };
-// A5 — che campione suona ogni raccolta (`pickup`) e quali clic di menu esistono.
-// I numeri sono livelli: tarati su `persone-census.scene` contro il ripiego, come
-// tutti quelli di questo blocco (i file sono a picco 0.9, non a volume uguale).
+// A5 — which sample each pickup (`pickup`) plays and which menu clicks exist.
+// The numbers are levels: calibrated on `persone-census.scene` against the fallback, like
+// all those in this block (the files are at a peak of 0.9, not at equal volume).
 const PICKUP_SMP = { ammo: 0.18, weapon: 0.18, heal: 0.1 };
 const UI_SMP = new Set(['ok', 'deny', 'open', 'close']);
-// Passi: l'asfalto registrato ha più massa dell'erba, e un passo deve stare sotto il
-// fondo della città, non sopra.
+// Footsteps: recorded asphalt has more mass than grass, and a footstep must sit below the
+// city's background, not above it.
 const STEP_LV = { step_asphalt: 0.02, step_grass: 0.03, step_indoor: 0.04, step_wet: 0.04 };
-// La mano che colpisce: quale campione suona il tonfo di ogni arma da mischia.
+// The hand that strikes: which sample plays the thud of each melee weapon.
 const MELEE_HIT = { fists: 'hit_punch', bat: 'hit_bat', katana: 'hit_blade' };
-// A2 — il fondo di ogni interno, per tipo di locale (`BUSINESSES` in interiors.js).
-// Quello che non è qui (casa, ufficio, cella, sala d'attesa…) ha la stanza vuota.
-// Il secondo numero è il livello: un 노래방 attraverso il muro si sente più di un frigo.
+// A2 — the background of each interior, by type of venue (`BUSINESSES` in interiors.js).
+// Whatever isn't here (home, office, cell, waiting room…) has the empty room.
+// The second number is the level: a 노래방 through the wall is heard more than a fridge.
 const ROOM_TONE = {
   conv: ['room_shop', 0.03], pharma: ['room_shop', 0.03], clothes: ['room_shop', 0.025],
   pawn: ['room_shop', 0.025], guns: ['room_shop', 0.025],
@@ -133,54 +133,54 @@ const ROOM_TONE = {
   noraebang: ['room_noraebang', 0.05], pcbang: ['room_pc', 0.06],
 };
 const ROOM_QUIET = ['room_quiet', 0.02];
-// Le auto vicine che hanno un motore proprio, e fin dove si sentono. Il resto del
-// traffico resta nel letto `traffic`: tre voci bastano perché quella che ti passa
-// accanto si senta passare, e trenta costerebbero senza aggiungere niente.
+// Nearby cars that have an engine of their own, and how far away they're heard. The rest of the
+// traffic stays in the `traffic` bed: three voices are enough for the one passing
+// beside you to be heard passing, and thirty would cost without adding anything.
 const PASS_VOICES = 3;
 const PASS_R = 560;
 
-/** Volumi di partenza. Si spostano dal menu e restano in localStorage. */
+/** Starting volumes. They're changed from the menu and kept in localStorage. */
 const DEFAULT_MIX = { master: 0.7, sfx: 1, ambient: 0.8, music: 0.7, ui: 0.75, radio: 0.8 };
 const MIX_KEY = 'seoul.audio';
 
-// Gli spazi in cui Seoul può suonare. Prima erano uno solo: un vicolo, un 노래방
-// e il piazzale di Gimpo avevano tutti la stessa acustica, cioè nessuna.
+// The spaces in which Seoul can sound. Before, there was only one: an alley, a 노래방
+// and the Gimpo apron all had the same acoustics, that is none.
 //
-// Le due metà di una risposta all'impulso dicono cose diverse e vanno lette
-// separate: le **prime riflessioni** (`early`, echi discreti in ms) dicono
-// *quanto è grande* lo spazio, la **coda** (`sec`, `decay`, `damp`) dice quanto è
-// vivo. Un vicolo ha riflessioni fittissime e vicine e una coda corta; un hangar
-// ha poche riflessioni lontane e una coda lunga. Invertirle fa suonare la
-// cabina di un 노래방 come una cattedrale, che è l'errore classico.
+// The two halves of an impulse response say different things and must be read
+// separately: the **early reflections** (`early`, discrete echoes in ms) say
+// *how big* the space is, the **tail** (`sec`, `decay`, `damp`) says how
+// live it is. An alley has very dense, close reflections and a short tail; a hangar
+// has few distant reflections and a long tail. Swapping them makes a 노래방
+// booth sound like a cathedral, which is the classic mistake.
 //
-// `wet` è quanto ritorno si manda in mezzo alla scena. Le code sono normalizzate
-// a energia uno (vedi `makeImpulse`), quindi questi numeri si confrontano fra
-// loro: senza normalizzare, una coda da 2,4 s uscirebbe dieci volte più forte di
-// una da 0,4 s e la tabella non vorrebbe dire niente.
+// `wet` is how much return is sent into the middle of the scene. The tails are normalised
+// to unit energy (see `makeImpulse`), so these numbers can be compared with
+// each other: without normalising, a 2.4 s tail would come out ten times louder than
+// a 0.4 s one and the table wouldn't mean anything.
 export const SPACES = {
-  // Campagna, mare, pista: niente da cui rimbalzare, solo un'aria.
+  // Countryside, sea, runway: nothing to bounce off, just air.
   open:   { sec: 0.7, decay: 3.6, damp: 0.66, wet: 0.07, early: [] },
-  // La strada normale: due file di palazzi larghe una carreggiata.
+  // The ordinary street: two rows of buildings a carriageway apart.
   street: { sec: 1.2, decay: 2.6, damp: 0.52, wet: 0.17, early: [[0.018, 0.5], [0.033, 0.32]] },
-  // Vicolo o cortile: muri a due metri, riflessioni fitte, niente respiro.
+  // Alley or courtyard: walls two metres away, dense reflections, no breathing room.
   alley:  { sec: 1.0, decay: 1.8, damp: 0.34, wet: 0.36, early: [[0.005, 0.9], [0.011, 0.66], [0.018, 0.48], [0.026, 0.3]] },
-  // Una stanza: 노래방, 편의점, retro di un'officina. **È l'unico spazio interno**,
-  // e non è una semplificazione: le piante del gioco vanno da 78k a 117k px²
-  // (misurate su tutte e 114 le vetrine), cioè sono tutte stanze. Una «sala» qui
-  // non avrebbe niente da rappresentare — la vorrà il primo interno grande, che
-  // sarà il terminal dell'aeroporto quando ce l'avrà (§6).
+  // A room: 노래방, 편의점, the back of a garage. **It's the only interior space**,
+  // and that isn't a simplification: the game's floor plans range from 78k to 117k px²
+  // (measured on all 114 shopfronts), that is they're all rooms. A “hall” here
+  // would have nothing to represent — the first large interior will want one, which
+  // will be the airport terminal when it gets one (§6).
   room:   { sec: 0.4, decay: 2.2, damp: 0.56, wet: 0.28, early: [[0.004, 0.85], [0.009, 0.55], [0.014, 0.32]] },
 };
-// Ogni quanto si guarda dove si è. Lo spazio non cambia in un frame, e la query
-// sugli edifici attorno all'ascoltatore non vale la pena sessanta volte al secondo.
+// How often we check where we are. The space doesn't change in one frame, and the query
+// on the buildings around the listener isn't worth it sixty times a second.
 const SPACE_EVERY = 0.3;
-// Entro quanti pixel un muro conta come muro.
+// Within how many pixels a wall counts as a wall.
 const SPACE_NEAR = 115;
-// Da quanti **lati** devono arrivare i muri perché un posto sia un vicolo. Non
-// quanti muri: un marciapiede qualunque ha tre palazzi a novanta pixel, ma tutti
-// dalla stessa parte, e con un conteggio semplice metà Myeongdong risultava un
-// vicolo (misurato: 45% dei marciapiedi). Quello che fa un vicolo è essere *in
-// mezzo*, e la differenza si legge solo guardando da dove vengono.
+// From how many **sides** the walls must come for a place to be an alley. Not
+// how many walls: any pavement has three buildings at ninety pixels, but all
+// on the same side, and with a simple count half of Myeongdong turned out to be an
+// alley (measured: 45% of pavements). What makes an alley is being *in the
+// middle*, and the difference can only be read by looking at where they come from.
 const ALLEY_SIDES = 3;
 
 export class AudioSystem {
@@ -192,25 +192,25 @@ export class AudioSystem {
     this.load();
     this.lx = 0;
     this.ly = 0;
-    this.sceneLv = { kkachi: 0, sirenFar: 0 };   // letti chiesti dal pannello a schermo
-    this._live = [];      // suoni brevi in corso: { g, t } con t = quando staccarli
-    this._stepD = 0;      // passi del giocatore, contati in pixel percorsi
-    this._flash = 0;      // fronte del lampo, per far partire il tuono
-    this._crackle = 0;    // prossimo scoppiettio del fuoco
-    this._miniT = -1;     // ultimo colpo di minigun (tempo del contesto)
-    this._miniG = 0;      // e quanto forte arrivava
-    this._q = [];         // buffer riusato dalle query sulla griglia dei veicoli
-    this._bq = [];        // idem, per gli edifici attorno all'ascoltatore
+    this.sceneLv = { kkachi: 0, sirenFar: 0 };   // beds requested by the on-screen panel
+    this._live = [];      // short sounds in progress: { g, t } with t = when to disconnect them
+    this._stepD = 0;      // the player's footsteps, counted in pixels travelled
+    this._flash = 0;      // lightning edge, to trigger the thunder
+    this._crackle = 0;    // next crackle of the fire
+    this._miniT = -1;     // last minigun shot (context time)
+    this._miniG = 0;      // and how loud it arrived
+    this._q = [];         // buffer reused by queries on the vehicle grid
+    this._bq = [];        // likewise, for the buildings around the listener
     this.beds = null;
     this.samples = new SampleBank();
-    this._takes = new Map();   // prese alternative di uno stesso suono (`_any`)
-    this._engSet = null;  // famiglia di campioni che il motore del giocatore sta suonando
-    this._pass = [];      // voci di passaggio (vedi `updatePassby`)
+    this._takes = new Map();   // alternative takes of the same sound (`_any`)
+    this._engSet = null;  // sample family the player's engine is playing
+    this._pass = [];      // passing voices (see `updatePassby`)
     this._near = [];
     this._nearD = [];
-    this.music = null;    // esiste solo a contesto acceso, come i letti
-    // Riverbero: lo spazio che il convolutore ha adesso, quello che vorrebbe
-    // avere, e il guadagno del ritorno.
+    this.music = null;    // exists only with the context running, like the beds
+    // Reverb: the space the convolver has now, the one it would like
+    // to have, and the return gain.
     this.space = null;
     this.wantSpace = 'street';
     this._spaceT = 0;
@@ -218,10 +218,10 @@ export class AudioSystem {
   }
 
   /**
-   * Vero solo con un contesto che sta **davvero** girando. Non basta averlo
-   * costruito: un contesto sospeso (gesto dell'utente mai arrivato, scheda in
-   * secondo piano) ha l'orologio fermo, e tutto quello che ci si programma dentro
-   * resta in coda ad accumularsi finché non riparte.
+   * True only with a context that is **really** running. Having built it isn't
+   * enough: a suspended context (user gesture never arrived, tab in the
+   * background) has its clock stopped, and everything scheduled into it
+   * stays queued, piling up until it restarts.
    */
   get ready() {
     return this.built && this.ctx.state === 'running';
@@ -231,7 +231,7 @@ export class AudioSystem {
     return this.ready && !this.muted;
   }
 
-  /** Stato leggibile da console e dalle scene di prova. */
+  /** State readable from the console and from the test scenes. */
   get stats() {
     const b = this.beds;
     return {
@@ -254,13 +254,13 @@ export class AudioSystem {
     };
   }
 
-  // --- accensione -------------------------------------------------------------
+  // --- start-up ----------------------------------------------------------------
 
   /**
-   * Il contesto si crea al primo gesto dell'utente: i browser non lasciano partire
-   * l'audio prima, e un contesto creato e lasciato sospeso non è innocuo — tutto
-   * quello che ci si programma dentro resta in coda perché il suo orologio è fermo.
-   * Finché non passa di qui, ogni chiamata di questo file non fa niente.
+   * The context is created at the user's first gesture: browsers don't let
+   * audio start before then, and a context created and left suspended isn't harmless — everything
+   * scheduled into it stays queued because its clock is stopped.
+   * Until it gets through here, every call in this file does nothing.
    */
   unlock() {
     if (this.ctx) {
@@ -280,8 +280,8 @@ export class AudioSystem {
 
   buildGraph() {
     const ctx = this.ctx;
-    // Il compressore è l'unica cosa che tiene insieme un mix in cui una granata e
-    // un passo convivono: senza, l'esplosione satura e il resto sparisce.
+    // The compressor is the only thing holding together a mix in which a grenade and
+    // a footstep coexist: without it, the explosion saturates and the rest disappears.
     this.comp = ctx.createDynamicsCompressor();
     this.comp.threshold.value = -16;
     this.comp.knee.value = 14;
@@ -302,30 +302,30 @@ export class AudioSystem {
     this.amb.gain.value = this.mix.ambient;
     this.amb.connect(this.comp);
 
-    // Gli one-shot delle cutscene passano da un bus loro: `sceneStop` lo chiude in
-    // un attimo, e un latrato già partito non deve sopravvivere al tasto di salto.
+    // Cutscene one-shots go through a bus of their own: `sceneStop` closes it in
+    // an instant, and a bark that has already started mustn't survive the skip key.
     this.sceneBus = ctx.createGain();
     this.sceneBus.connect(this.sfx);
 
-    // La musica **passa dal compressore**, al contrario dell'interfaccia: quando
-    // scoppia una granata deve abbassarsi come tutto il resto, o un pezzo che
-    // continua indifferente sopra un'esplosione la fa sembrare piccola.
+    // The music **goes through the compressor**, unlike the interface: when
+    // a grenade goes off it must duck like everything else, or a piece that
+    // carries on regardless over an explosion makes the explosion seem small.
     this.mus = ctx.createGain();
     this.mus.gain.value = this.mix.music;
     this.mus.connect(this.comp);
 
-    // L'interfaccia non passa dal compressore: un click di menu non deve abbassare
-    // l'esplosione che c'è sotto, e in pausa dev'essere l'unica cosa che si sente.
+    // The interface doesn't go through the compressor: a menu click mustn't duck
+    // the explosion underneath, and when paused it must be the only thing you hear.
     this.uiBus = ctx.createGain();
     this.uiBus.gain.value = this.mix.ui;
     this.uiBus.connect(this.master);
 
-    // Riverbero: una mandata parallela dal bus degli effetti. Solo da lì — la
-    // pioggia e il brontolio della città passati per una coda diventano fango, e
-    // l'interfaccia non sta in nessuno spazio. Il secco continua ad arrivare al
-    // compressore per conto suo: qui si aggiunge il bagnato, non lo si sostituisce.
+    // Reverb: a parallel send from the effects bus. Only from there — the
+    // rain and the city's rumble passed through a tail turn to mud, and
+    // the interface isn't in any space. The dry signal keeps reaching the
+    // compressor on its own: here the wet is added, not substituted.
     this.rev = ctx.createConvolver();
-    this.rev.normalize = false;   // le code sono già normalizzate a energia uno
+    this.rev.normalize = false;   // the tails are already normalised to unit energy
     this.revOut = ctx.createGain();
     this.revOut.gain.value = 0;
     this.sfx.connect(this.rev);
@@ -346,9 +346,9 @@ export class AudioSystem {
   }
 
   /**
-   * Rumore precalcolato: due secondi e mezzo, letti in punti casuali. Il rosa è un
-   * bianco passato per un filtro a un polo — la pioggia e il vento con lo spettro
-   * piatto suonano di friggitrice.
+   * Precomputed noise: two and a half seconds, read at random points. Pink is
+   * white passed through a one-pole filter — rain and wind with a flat
+   * spectrum sound like a deep fryer.
    */
   makeNoise(seconds, pink) {
     const ctx = this.ctx;
@@ -359,9 +359,9 @@ export class AudioSystem {
     for (let i = 0; i < n; i++) {
       const w = Math.random() * 2 - 1;
       if (pink) {
-        // Il fattore riporta il rosa allo stesso valore efficace del bianco: il
-        // filtro a un polo toglie quasi tutta l'energia, e senza compensazione un
-        // letto di pioggia suonerebbe il triplo di un colpo di pistola (misurato).
+        // The factor brings pink back to the same RMS value as white: the
+        // one-pole filter removes almost all the energy, and without compensation a
+        // rain bed would sound three times as loud as a pistol shot (measured).
         last = last * 0.86 + w * 0.14;
         d[i] = last * 2.05;
       } else {
@@ -372,21 +372,21 @@ export class AudioSystem {
   }
 
   /**
-   * Una risposta all'impulso generata: prime riflessioni più rumore che decade.
-   * È l'unico modo di avere un riverbero senza un file — un `ConvolverNode` vuole
-   * una coda registrata, e in questo progetto i file non esistono (§7).
+   * A generated impulse response: early reflections plus decaying noise.
+   * It's the only way to have reverb without a file — a `ConvolverNode` wants
+   * a recorded tail, and in this project files don't exist (§7).
    *
-   * Tre cose che non sono ovvie e che sono costate un tentativo ciascuna:
+   * Three things that aren't obvious and that cost one attempt each:
    *
-   * - **I due canali sono rumore diverso.** Con lo stesso rumore a destra e a
-   *   sinistra la coda collassa al centro e lo spazio scompare: si sente più
-   *   forte, non più largo.
-   * - **La coda va filtrata mentre decade**, non dopo: un muro mangia gli acuti
-   *   prima dei bassi, e un rumore bianco che si spegne senza perdere brillantezza
-   *   suona come un riverbero a molla, non come una stanza.
-   * - **Va normalizzata a energia uno.** L'energia di una coda cresce con la sua
-   *   durata: senza normalizzare, passare da una stanza a un capannone alzerebbe
-   *   il volume di dieci volte invece di allargare lo spazio.
+   * - **The two channels are different noise.** With the same noise on the right and
+   *   left the tail collapses to the centre and the space disappears: it sounds
+   *   louder, not wider.
+   * - **The tail must be filtered as it decays**, not afterwards: a wall eats the highs
+   *   before the lows, and white noise dying away without losing brightness
+   *   sounds like a spring reverb, not like a room.
+   * - **It must be normalised to unit energy.** A tail's energy grows with its
+   *   length: without normalising, going from a room to a warehouse would raise
+   *   the volume tenfold instead of widening the space.
    */
   makeImpulse(spec) {
     const ctx = this.ctx;
@@ -403,8 +403,8 @@ export class AudioSystem {
         lp = lp * spec.damp + (Math.random() * 2 - 1) * (1 - spec.damp);
         d[i] = lp * env;
       }
-      // Le prime riflessioni si sommano sopra la coda, sfasate fra i due canali:
-      // sono l'unica parte che il timpano legge come «distanza da un muro».
+      // The early reflections are added on top of the tail, offset between the two channels:
+      // they're the only part the eardrum reads as “distance from a wall”.
       for (const [at, amp] of spec.early) {
         const i = Math.floor(at * rate);
         if (i >= n) continue;
@@ -417,7 +417,7 @@ export class AudioSystem {
     return buf;
   }
 
-  // --- impostazioni -----------------------------------------------------------
+  // --- settings ----------------------------------------------------------------
 
   load() {
     try {
@@ -430,28 +430,28 @@ export class AudioSystem {
         }
         this.muted = !!v.muted;
       }
-    } catch { /* niente localStorage (file://, modalità privata): si parte dai default */ }
+    } catch { /* no localStorage (file://, private mode): start from the defaults */ }
   }
 
   save() {
     try {
       window.localStorage?.setItem(MIX_KEY, JSON.stringify({ ...this.mix, muted: this.muted }));
-    } catch { /* idem */ }
+    } catch { /* likewise */ }
   }
 
   setVolume(bus, value) {
     if (!(bus in this.mix)) return;
     this.mix[bus] = clamp(value, 0, 1);
-    // `built`, non `ready`: i nodi esistono anche a contesto sospeso, e il volume
-    // deve essere già quello giusto quando riparte.
+    // `built`, not `ready`: the nodes exist even with a suspended context, and the volume
+    // must already be right when it restarts.
     if (this.built) {
       if (bus === 'master') this.master.gain.value = this.muted ? 0 : this.mix.master;
       else if (bus === 'sfx') this.sfx.gain.value = this.mix.sfx;
       else if (bus === 'ambient') this.amb.gain.value = this.mix.ambient;
       else if (bus === 'music') this.mus.gain.value = this.mix.music;
       else if (bus === 'ui') this.uiBus.gain.value = this.mix.ui;
-      // `radio` non ha un nodo: lo stream sta in un `<audio>` fuori dal grafo
-      // (vedi `core/radio.js`), e legge questo numero da solo.
+      // `radio` has no node: the stream lives in an `<audio>` outside the graph
+      // (see `core/radio.js`), and reads this number by itself.
     }
     this.save();
   }
@@ -467,20 +467,20 @@ export class AudioSystem {
     return this.setMuted(!this.muted);
   }
 
-  /** Scheda nascosta: il loop si ferma e i letti resterebbero accesi da soli. */
+  /** Hidden tab: the loop stops and the beds would stay on by themselves. */
   setActive(v) {
     if (!this.ctx) return;
     if (v) this.ctx.resume().catch(() => {});
     else this.ctx.suspend().catch(() => {});
   }
 
-  // --- infrastruttura dei suoni brevi -----------------------------------------
+  // --- short-sound infrastructure ----------------------------------------------
 
   /**
-   * Prepara la destinazione di un suono breve: guadagno per distanza, panning per
-   * scarto orizzontale. Torna `null` — e chi chiama non costruisce niente — se il
-   * suono è troppo lontano, troppo piano o se il tetto delle voci è pieno.
-   * `x` a `null` significa "non ha una posizione": interfaccia, tuono, respiro.
+   * Prepares the destination of a short sound: gain by distance, panning by
+   * horizontal offset. Returns `null` — and the caller builds nothing — if the
+   * sound is too far, too quiet or if the voice cap is full.
+   * `x` set to `null` means "has no position": interface, thunder, breathing.
    */
   _at(x, y, vol, life, bus) {
     if (!this.ready || this.muted || this.mix.master <= 0) return null;
@@ -513,7 +513,7 @@ export class AudioSystem {
     return out;
   }
 
-  /** Oscillatore con inviluppo. `f1` fa scivolare la frequenza: è metà del carattere. */
+  /** Oscillator with envelope. `f1` makes the frequency slide: it's half the character. */
   _tone(dest, o) {
     const ctx = this.ctx;
     const t = (o.t || 0) + ctx.currentTime;
@@ -532,7 +532,7 @@ export class AudioSystem {
     return osc;
   }
 
-  /** Scoppio di rumore con inviluppo: schiocchi, tonfi, acqua, passi. */
+  /** Burst of noise with envelope: cracks, thuds, water, footsteps. */
   _noise(dest, o) {
     const ctx = this.ctx;
     const t = (o.t || 0) + ctx.currentTime;
@@ -551,7 +551,7 @@ export class AudioSystem {
     return s;
   }
 
-  /** Filtro da mettere davanti a una sorgente. `f1` lo fa scivolare nel tempo. */
+  /** Filter to put in front of a source. `f1` makes it slide over time. */
   _filter(dest, type, f0, q, o = {}) {
     const ctx = this.ctx;
     const t = (o.t || 0) + ctx.currentTime;
@@ -564,13 +564,13 @@ export class AudioSystem {
     return f;
   }
 
-  // --- letti continui ---------------------------------------------------------
+  // --- continuous beds ---------------------------------------------------------
 
   /**
-   * Un letto è una sorgente che non si spegne mai più: quello che cambia è il
-   * guadagno, smorzato in JS e scritto direttamente sul parametro. Programmare
-   * rampe sessanta volte al secondo riempirebbe la coda di automazione del
-   * contesto senza suonare meglio.
+   * A bed is a source that never switches off again: what changes is the
+   * gain, damped in JS and written directly onto the parameter. Scheduling
+   * ramps sixty times a second would fill the context's automation queue
+   * without sounding any better.
    */
   bed(build, smooth = 0.12) {
     const node = this.ctx.createGain();
@@ -580,10 +580,10 @@ export class AudioSystem {
   }
 
   /**
-   * Divide l'uscita di un letto in due rami: `syn` per gli oscillatori di sempre e
-   * `smp` per i campioni. Uno dei due è a zero; quale lo decide `updateX` a seconda
-   * che il file sia arrivato. I campioni si attaccano dopo, in `_loop`, perché al
-   * momento di costruire i letti non sono ancora scaricati.
+   * Splits a bed's output into two branches: `syn` for the usual oscillators and
+   * `smp` for the samples. One of the two is at zero; which one is decided by `updateX` depending on
+   * whether the file has arrived. Samples are attached later, in `_loop`, because at the
+   * time the beds are built they haven't been downloaded yet.
    */
   _split(node) {
     const syn = this.ctx.createGain();
@@ -595,13 +595,13 @@ export class AudioSystem {
   }
 
   /**
-   * Il campione `name` in loop dentro `dest`, creato la prima volta che serve. Torna
-   * la sorgente (per il `playbackRate`) o `null` se il file non c'è. Parte da un
-   * punto a caso: due letti sullo stesso file non vanno a tempo fra loro.
+   * The sample `name` looping inside `dest`, created the first time it's needed. Returns
+   * the source (for `playbackRate`) or `null` if the file isn't there. It starts from a
+   * random point: two beds on the same file mustn't play in sync.
    */
   _loop(b, name, dest, buf = this.samples.get(name)) {
     if (b.loops[name]) return b.loops[name];
-    if (!buf) return null;   // non ancora arrivato: si riprova al prossimo frame
+    if (!buf) return null;   // not arrived yet: retry on the next frame
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -611,7 +611,7 @@ export class AudioSystem {
     return src;
   }
 
-  /** Un campione una volta sola, dentro una destinazione di `_at`. */
+  /** A sample played once, inside an `_at` destination. */
   _play(dest, buf, o = {}) {
     const ctx = this.ctx;
     const t = (o.t || 0) + ctx.currentTime;
@@ -625,7 +625,7 @@ export class AudioSystem {
       to.connect(dest);
     }
     if (o.len) {
-      // Un tratto solo del file (il chiacchiericcio): sfuma in coda, o il taglio fa click.
+      // Just one stretch of the file (the chatter): it fades out at the end, or the cut clicks.
       const f = ctx.createGain();
       f.gain.setValueAtTime(1, t + o.len - 0.06);
       f.gain.linearRampToValueAtTime(0, t + o.len);
@@ -638,8 +638,8 @@ export class AudioSystem {
   }
 
   /**
-   * Un colpo registrato senza posizione (interfaccia, stacchi, pannelli). Torna
-   * `false` se il file non c'è, e il chiamante suona il ripiego.
+   * A recorded hit without a position (interface, cuts, panels). Returns
+   * `false` if the file isn't there, and the caller plays the fallback.
    */
   _flat(name, vol, bus = this.uiBus, o) {
     const smp = this.samples.get(name);
@@ -650,9 +650,9 @@ export class AudioSystem {
   }
 
   /**
-   * Una delle prese dello stesso suono (`step_grass_1`, `_2`…), a caso: lo stesso
-   * passo ripetuto cento volte si riconosce, tre prese alternate no. Torna `null`
-   * se non ce n'è nessuna, cioè se si resta al procedurale.
+   * One of the takes of the same sound (`step_grass_1`, `_2`…), at random: the same
+   * footstep repeated a hundred times is recognisable, three alternating takes aren't. Returns `null`
+   * if there are none, that is if we stay procedural.
    */
   _any(base) {
     let list = this._takes.get(base);
@@ -663,7 +663,7 @@ export class AudioSystem {
         if (b) list.push(b);
       }
       if (!list.length) { const b = this.samples.get(base); if (b) list.push(b); }
-      // Una lista vuota non si ricorda: i file arrivano dopo il primo passo.
+      // An empty list isn't remembered: the files arrive after the first footstep.
       if (list.length) this._takes.set(base, list);
     }
     return list.length ? list[(Math.random() * list.length) | 0] : null;
@@ -682,7 +682,7 @@ export class AudioSystem {
     };
 
     this.beds = {
-      // Fondo della città: un brontolio largo più un brusio di traffico lontano.
+      // City background: a wide rumble plus a hum of distant traffic.
       city: this.bed((node) => {
         node.connect(this.amb);
         const split = this._split(node);
@@ -700,9 +700,9 @@ export class AudioSystem {
         bp.connect(bpg);
         bpg.connect(split.syn);
         loopNoise(bp, 0.9);
-        // A2: quattro registrazioni — centro e campagna, giorno e notte — su
-        // quattro guadagni che `updateBeds` incrocia, poi un passa-basso che dentro
-        // un edificio si chiude: è il muro, come per la pioggia.
+        // A2: four recordings — centre and countryside, day and night — on
+        // four gains that `updateBeds` crossfades, then a low-pass that closes
+        // inside a building: it's the wall, as for the rain.
         const slp = ctx.createBiquadFilter();
         slp.type = 'lowpass';
         slp.frequency.value = 18000;
@@ -715,8 +715,8 @@ export class AudioSystem {
         return { lp, ...split, slp, mix };
       }, 0.5),
 
-      // Pioggia: il sibilo sta in alto, il rimbombo in basso. Dentro un negozio si
-      // sposta solo il taglio del filtro — è il muro, non un altro suono.
+      // Rain: the hiss is high, the rumble low. Inside a shop only the
+      // filter's cutoff moves — it's the wall, not another sound.
       rain: this.bed((node) => {
         node.connect(this.amb);
         const split = this._split(node);
@@ -733,8 +733,8 @@ export class AudioSystem {
         lp.connect(lg);
         lg.connect(split.syn);
         loopNoise(lp, 0.8);
-        // Coi campioni il muro non è più un filtro: è un'altra registrazione,
-        // la pioggia sul vetro invece che sull'asfalto.
+        // With samples the wall is no longer a filter: it's another recording,
+        // rain on glass instead of on asphalt.
         const out = ctx.createGain();
         const inn = ctx.createGain();
         out.connect(split.smp);
@@ -751,7 +751,7 @@ export class AudioSystem {
         const split = this._split(node);
         bp.connect(split.syn);
         loopNoise(bp, 0.5);
-        // Il vento non è piatto: respira. Un LFO lentissimo sulla frequenza basta.
+        // The wind isn't flat: it breathes. A very slow LFO on the frequency is enough.
         const lfo = ctx.createOscillator();
         lfo.frequency.value = 0.13;
         const lg = ctx.createGain();
@@ -764,8 +764,8 @@ export class AudioSystem {
 
       sea: this.bed((node) => {
         node.connect(this.amb);
-        // La risacca va su un guadagno interno: modulare quello del letto vorrebbe
-        // dire sommarsi al valore che `update` gli scrive ogni frame.
+        // The surf goes on an internal gain: modulating the bed's would mean
+        // adding to the value `update` writes to it every frame.
         const split = this._split(node);
         const swell = ctx.createGain();
         swell.gain.value = 0.6;
@@ -785,17 +785,17 @@ export class AudioSystem {
         return { lp, swell, ...split };
       }, 0.7),
 
-      // A2 — il fondo di una stanza: frigoriferi, una cucina, un 노래방 attraverso
-      // il muro. Esiste solo coi campioni: prima un interno aveva la città ovattata
-      // e basta, e resta così se i file mancano.
+      // A2 — a room's background: fridges, a kitchen, a 노래방 through
+      // the wall. It exists only with samples: before, an interior just had the muffled city,
+      // and it stays that way if the files are missing.
       room: this.bed((node) => {
         node.connect(this.amb);
         return { loops: {}, gains: {}, kind: null };
       }, 0.5),
 
-      // Motore del mezzo del giocatore: due onde a dente di sega leggermente
-      // scordate più un soffio d'aria. La marcia è finta ma è quella che fa
-      // *sentire* la velocità: senza, il tono sale piatto fino al fondo scala.
+      // The player's vehicle engine: two slightly detuned sawtooth
+      // waves plus a breath of air. The gears are fake but they're what makes you
+      // *feel* the speed: without them, the pitch rises flat to full scale.
       engine: this.bed((node) => {
         node.connect(this.sfx);
         const split = this._split(node);
@@ -825,8 +825,8 @@ export class AudioSystem {
         air.connect(ag);
         ag.connect(split.syn);
         loopNoise(air, 1.1);
-        // Ramo dei campioni: due giri (minimo e alto) su due guadagni incrociati,
-        // poi un passa-basso che si apre col gas — è il carico che si sente, non i giri.
+        // Sample branch: two revs (idle and high) on two crossfaded gains,
+        // then a low-pass that opens with the throttle — it's the load you hear, not the revs.
         const slp = ctx.createBiquadFilter();
         slp.type = 'lowpass';
         slp.frequency.value = 6000;
@@ -839,8 +839,8 @@ export class AudioSystem {
         return { lp, o1, o2, air, ag, ...split, slp, sl, sh };
       }, 0.1),
 
-      // Il traffico attorno: un solo letto per tutte le auto vicine. Un motore per
-      // veicolo vorrebbe dire quaranta oscillatori e nessuno se ne accorgerebbe.
+      // The surrounding traffic: a single bed for all nearby cars. One engine per
+      // vehicle would mean forty oscillators and nobody would notice.
       traffic: this.bed((node) => {
         node.connect(this.amb);
         const split = this._split(node);
@@ -860,8 +860,8 @@ export class AudioSystem {
         return { lp, o, ...split };
       }, 0.4),
 
-      // Sirena a due toni. Una sola voce per tutte le volanti in caccia: si aggancia
-      // alla più vicina e prende il suo panning e il suo scivolamento di tono.
+      // Two-tone siren. A single voice for all squad cars on the hunt: it latches onto
+      // the nearest one and takes its panning and its pitch slide.
       siren: this.bed((node) => {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         if (pan) { node.connect(pan); pan.connect(this.sfx); } else node.connect(this.sfx);
@@ -876,7 +876,7 @@ export class AudioSystem {
         osc.frequency.value = 720;
         osc.connect(bp);
         osc.start();
-        // Il salto fra i due toni: un'onda quadra lenta sulla frequenza.
+        // The jump between the two tones: a slow square wave on the frequency.
         const lfo = ctx.createOscillator();
         lfo.type = 'square';
         lfo.frequency.value = 1.5;
@@ -885,8 +885,8 @@ export class AudioSystem {
         lfo.connect(lg);
         lg.connect(osc.frequency);
         lfo.start();
-        // Due registrazioni, lamento e yelp, incrociate con la distanza: da vicino
-        // la volante passa allo yelp, come faceva l'LFO che accelerava.
+        // Two recordings, wail and yelp, crossfaded with distance: up close
+        // the squad car switches to yelp, as the accelerating LFO used to do.
         const wail = ctx.createGain();
         const yelp = ctx.createGain();
         wail.connect(split.smp);
@@ -894,11 +894,11 @@ export class AudioSystem {
         return { osc, lfo, pan, bp, ...split, wail, yelp };
       }, 0.25),
 
-      // Sirena lontana, solo per i pannelli (`scene`): non è la sirena della caccia
-      // ridotta, è un'altra cosa — una volante che passa due isolati più in là. Un
-      // triangolo (poche armoniche) con un lamento lento e un passa-basso stretto:
-      // da lontano restano i toni gravi e la salita-discesa, non il filo acuto.
-      // Passa dal bus degli effetti per prendere il riverbero della strada.
+      // Distant siren, only for the panels (`scene`): it isn't the hunt siren
+      // turned down, it's something else — a squad car passing two blocks away. A
+      // triangle (few harmonics) with a slow wail and a narrow low-pass:
+      // from afar the low tones and the rise-and-fall remain, not the high thread.
+      // It goes through the effects bus to pick up the street's reverb.
       sirenFar: this.bed((node) => {
         node.connect(this.sfx);
         const split = this._split(node);
@@ -923,7 +923,7 @@ export class AudioSystem {
         return { osc, lfo, lp, ...split };
       }, 0.6),
 
-      // Rotore: rumore tagliato basso e "pale" ottenute modulando il guadagno.
+      // Rotor: noise cut low and "blades" obtained by modulating the gain.
       rotor: this.bed((node) => {
         const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         if (pan) { node.connect(pan); pan.connect(this.sfx); } else node.connect(this.sfx);
@@ -979,11 +979,11 @@ export class AudioSystem {
         return { bp, ...split };
       }, 0.15),
 
-      // Fruscio di banda della `91.45`. **È la voce di 까치**: i pannelli sono
-      // muti per decisione (`08-domande-aperte.md`, punto 1), quindi quello che
-      // rende riconoscibile quella radio non è un timbro ma il fondo — e i
-      // silenzi che il copione scrive esistono solo se sotto c'è questo.
-      // Non passa dal riverbero: una radio non sta in nessuna stanza.
+      // Band hiss of `91.45`. **It's 까치's voice**: the panels are
+      // silent by decision (`08-domande-aperte.md`, point 1), so what
+      // makes that radio recognisable isn't a timbre but the background — and the
+      // silences the script writes exist only if this is underneath.
+      // It doesn't go through the reverb: a radio isn't in any room.
       kkachi: this.bed((node) => {
         node.connect(this.amb);
         const split = this._split(node);
@@ -996,8 +996,8 @@ export class AudioSystem {
         return { bp, ...split };
       }, 0.25),
 
-      // Canne della minigun che prendono giro: sale prima del primo colpo, ed è
-      // metà del carattere dell'arma.
+      // Minigun barrels spinning up: it rises before the first shot, and it's
+      // half the weapon's character.
       spin: this.bed((node) => {
         node.connect(this.sfx);
         const bp = ctx.createBiquadFilter();
@@ -1015,24 +1015,24 @@ export class AudioSystem {
         return { o, bp, ...split };
       }, 0.12),
 
-      // A3 — la minigun che spara. A 22 colpi al secondo un campione per colpo
-      // impasta le code e finisce le voci: coi campioni il fuoco è un loop che
-      // resta acceso finché arrivano colpi (`shot` scrive `_miniT`).
+      // A3 — the minigun firing. At 22 shots a second one sample per shot
+      // muddles the tails and uses up the voices: with samples the fire is a loop that
+      // stays on as long as shots keep coming (`shot` writes `_miniT`).
       mini: this.bed((node) => {
         node.connect(this.sfx);
         return { loops: {} };
       }, 0.05),
     };
-    // L'elenco si costruisce una volta: `Object.values` in mezzo al loop allocherebbe
-    // un array a ogni frame.
+    // The list is built once: `Object.values` in the middle of the loop would allocate
+    // an array every frame.
     this._bedList = Object.values(this.beds);
   }
 
   /**
-   * Le voci di passaggio: il motore *vero* delle auto più vicine, ognuna col suo
-   * panning, il suo passa-basso di distanza e il suo Doppler. Esistono solo coi
-   * campioni — a oscillatori sarebbero tre ronzii identici — e passano dal bus degli
-   * effetti, quindi prendono il riverbero del vicolo in cui ti sfrecciano accanto.
+   * The passing voices: the *real* engine of the nearest cars, each with its own
+   * panning, its own distance low-pass and its own Doppler. They exist only with
+   * samples — with oscillators they'd be three identical buzzes — and they go through the
+   * effects bus, so they pick up the reverb of the alley they speed past you in.
    */
   buildPassby() {
     const ctx = this.ctx;
@@ -1049,7 +1049,7 @@ export class AudioSystem {
     }
   }
 
-  /** La coppia di campioni di una famiglia di motori, o `null` se manca un file. */
+  /** The pair of samples of an engine family, or `null` if a file is missing. */
   _engineBufs(set) {
     const one = this.samples.get(set);
     if (one) return { low: one, high: one };
@@ -1058,14 +1058,14 @@ export class AudioSystem {
     return low && high ? { low, high } : null;
   }
 
-  // --- ciclo ------------------------------------------------------------------
+  // --- loop --------------------------------------------------------------------
 
   update(dt, game) {
     if (!this.ctx) return;
     if (!this.ready) return;
     const now = this.ctx.currentTime;
-    // Sgombero dei suoni finiti: i nodi restano attaccati al bus finché non li si
-    // stacca, e un grafo che cresce di venti nodi al secondo si nota.
+    // Clearing finished sounds: the nodes stay attached to the bus until they're
+    // disconnected, and a graph growing by twenty nodes a second gets noticed.
     for (let i = this._live.length - 1; i >= 0; i--) {
       if (this._live[i].t > now) continue;
       const v = this._live[i];
@@ -1085,17 +1085,17 @@ export class AudioSystem {
       b.g = damp(b.g, b.target, b.smooth, dt);
       b.node.gain.value = b.g;
     }
-    // La musica gira anche in pausa e anche a menu aperto: è l'unica cosa che non
-    // ha un `duck`, perché in quei due momenti è la sola cosa che si sente.
+    // The music runs even when paused and with a menu open: it's the only thing that doesn't
+    // have a `duck`, because in those two moments it's the only thing you hear.
     this.music.update(dt, game);
   }
 
   /**
-   * In che spazio si sta suonando. La coda del convolutore non si può cambiare a
-   * caldo senza che si senta, quindi si usa lo stesso trucco della musica (§5.19):
-   * si sfuma il ritorno fino a zero e **solo lì** si mette la risposta nuova. Il
-   * secco non si interrompe mai, quindi il passaggio si sente come una stanza che
-   * si apre, non come un taglio.
+   * Which space we're playing in. The convolver's tail can't be changed
+   * on the fly without it being heard, so the same trick as the music is used (§5.19):
+   * the return is faded to zero and **only then** is the new response put in. The
+   * dry signal is never interrupted, so the transition sounds like a room
+   * opening up, not like a cut.
    */
   updateSpace(dt, game) {
     this._spaceT -= dt;
@@ -1103,10 +1103,10 @@ export class AudioSystem {
       this._spaceT = SPACE_EVERY;
       this.wantSpace = this.pickSpace(game);
     }
-    // Nessun `duck` in pausa, al contrario dei letti: la mandata è una frazione
-    // del secco, e il secco non è ducckato (il bus `sfx` resta pieno). Abbassare
-    // solo il bagnato cambierebbe la stanza a menu aperto invece di abbassare il
-    // mondo, che è tutta un'altra cosa.
+    // No `duck` when paused, unlike the beds: the send is a fraction
+    // of the dry signal, and the dry signal isn't ducked (the `sfx` bus stays full). Lowering
+    // only the wet would change the room with a menu open instead of lowering the
+    // world, which is something else entirely.
     const want = this.space === this.wantSpace ? SPACES[this.space].wet : 0;
     this._revG = damp(this._revG, want, 0.22, dt);
     this.revOut.gain.value = this._revG;
@@ -1117,18 +1117,18 @@ export class AudioSystem {
   }
 
   /**
-   * Dove si è, in termini di muri. Dentro decide la pianta; fuori si contano gli
-   * edifici attorno all'ascoltatore, che è il modo più economico di distinguere un
-   * vicolo da un viale: in un vicolo i palazzi sono *tutti* a meno di cento pixel,
-   * su un viale ce ne sono due dall'altra parte della carreggiata, in campagna
-   * nessuno. Nessun dato nuovo in `citygen`: la griglia degli edifici c'è già.
+   * Where we are, in terms of walls. Inside, the floor plan decides; outside, the
+   * buildings around the listener are counted, which is the cheapest way to tell an
+   * alley from an avenue: in an alley the buildings are *all* less than a hundred pixels away,
+   * on an avenue there are two on the other side of the carriageway, in the countryside
+   * none. No new data in `citygen`: the building grid is already there.
    */
   pickSpace(game) {
     if (game.indoors) return 'room';
-    // Sopra i tetti non rimbalza niente: in volo si è nel posto più aperto che c'è.
+    // Above the rooftops nothing bounces: in the air you're in the most open place there is.
     const v = game.player.vehicle;
     if (v && !game.player.onFoot && v.z > 30) return 'open';
-    // Da che parte stanno i muri: nord, est, sud, ovest come quattro bit.
+    // Which sides the walls are on: north, east, south, west as four bits.
     let sides = 0;
     const near2 = SPACE_NEAR * SPACE_NEAR;
     for (const b of game.city.buildingGrid.queryRect(
@@ -1137,8 +1137,8 @@ export class AudioSystem {
       const dy = clamp(this.ly, b.y, b.y + b.h) - this.ly;
       const d2 = dx * dx + dy * dy;
       if (d2 > near2) continue;
-      // Dentro la sagoma di un palazzo (capita alla camera, non al giocatore):
-      // è chiuso da tutte le parti per definizione.
+      // Inside a building's outline (it happens to the camera, not the player):
+      // it's closed on all sides by definition.
       if (d2 < 1) return 'alley';
       sides |= Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 4 : 8);
     }
@@ -1151,31 +1151,31 @@ export class AudioSystem {
   updateBeds(dt, game) {
     const beds = this.beds;
     for (const b of this._bedList) b.target = 0;
-    // In pausa il mondo si abbassa ma non si spegne: uno stacco netto sui letti
-    // suona come un guasto. L'interfaccia resta piena, ha un bus suo. Quanto si
-    // abbassa lo dice la modalità (`core/modes.js`): un menu 0,22, i pannelli
-    // molto di più, perché lì il mondo non c'è proprio.
+    // When paused the world is lowered but not switched off: a hard cut on the beds
+    // sounds like a fault. The interface stays full, it has a bus of its own. How much it's
+    // lowered is said by the mode (`core/modes.js`): a menu 0.22, the panels
+    // much more, because there the world isn't there at all.
     const duck = game.mode.duck;
     const pl = game.player;
     const dc = game.dayCycle;
     const indoors = game.indoors;
 
-    // Fondo urbano. In campagna resta il vento, in centro il brontolio; di notte
-    // cala ma non sparisce (§5.11: la città non si spegne, si dirada).
+    // Urban background. In the countryside the wind remains, in the centre the rumble; at night
+    // it drops but doesn't vanish (§5.11: the city doesn't switch off, it thins out).
     const urban = indoors ? 0.35 : clamp(game.city.urbanAt(pl.x, pl.y), 0, 1);
     const alive = 0.45 + 0.55 * clamp(game.trafficScale, 0, 1.4);
     beds.city.target = duck * (0.014 + urban * 0.042) * alive * (indoors ? 0.45 : 1);
     beds.city.lp.frequency.value = indoors ? 220 : 420;
     this.ambientSamples(game, urban, indoors);
 
-    // Pioggia e vento. Sotto un tetto l'acqua si sente ovattata: cambia il taglio
-    // del filtro, non il suono — è il muro, e si legge come tale.
+    // Rain and wind. Under a roof the water sounds muffled: the filter's cutoff
+    // changes, not the sound — it's the wall, and it reads as such.
     const rain = dc.rain;
     beds.rain.target = duck * rain * (indoors ? 0.028 : 0.085);
     beds.rain.hp.frequency.value = indoors ? 380 : 900;
     beds.wind.target = duck * (0.008 + dc.wind * (indoors ? 0.008 : 0.038));
 
-    // Mare: la risacca cresce avvicinandosi alla battigia.
+    // Sea: the surf grows as you approach the shoreline.
     if (!indoors && game.city.coastAt) {
       const shore = game.city.coastAt(pl.y);
       beds.sea.target = duck * 0.05 * clamp(1 - (pl.x - shore) / 1500, 0, 1);
@@ -1186,30 +1186,30 @@ export class AudioSystem {
     this.updatePolice(dt, game, duck);
     this.updateFires(dt, game, duck);
 
-    // La banda di 까치. Sale **nei silenzi**: mentre c'è una battuta a schermo
-    // resta sotto, e fra una battuta e l'altra torna a essere l'unica cosa che si
-    // sente. Segue il volume della radio, non quello dell'ambiente: è la stessa
-    // manopola che alza le stazioni vere (§5.14).
+    // 까치's band. It rises **in the silences**: while there's a line on screen
+    // it stays underneath, and between one line and the next it goes back to being the only thing you
+    // hear. It follows the radio volume, not the ambience one: it's the same
+    // dial that turns up the real stations (§5.14).
     const kk = game.kkachi;
     if (kk?.visible) {
       beds.kkachi.target = duck * this.mix.radio * (kk.line?.text ? 0.02 : 0.05);
     }
 
-    // I letti chiesti da un pannello (`scene`). Non passano dal `duck` della
-    // modalità: la cutscene lo abbassa a 0,12 perché il mondo non c'è, ma questi
-    // *sono* la scena. Il fruscio segue la manopola della radio come in strada.
+    // Beds requested by a panel (`scene`). They don't go through the mode's
+    // `duck`: the cutscene lowers it to 0.12 because the world isn't there, but these
+    // *are* the scene. The hiss follows the radio dial as in the street.
     const sc = this.sceneLv;
     beds.kkachi.target = Math.max(beds.kkachi.target, sc.kkachi * this.mix.radio);
     beds.sirenFar.target = sc.sirenFar;
-    // A6 — il fruscio della `91.45` e la volante due isolati più in là registrati.
-    // Si attaccano solo quando servono: un loop acceso a zero costa comunque.
+    // A6 — the hiss of `91.45` and the squad car two blocks away, recorded.
+    // They're attached only when needed: a loop running at zero still costs.
     for (const [b, name, key] of [[beds.kkachi, 'radio_static', 'static'], [beds.sirenFar, 'siren_far', 'sirenFar']]) {
       const on = b.target > 0 || b.g > 0.001 ? this._loop(b, name) : null;
       b.syn.gain.value = on ? 0 : 1;
       b.smp.gain.value = on ? SMP[key] : 0;
     }
 
-    // Canne della minigun: `spin` è già la manopola, qui diventa tono e volume.
+    // Minigun barrels: `spin` is already the dial, here it becomes pitch and volume.
     if (pl.spin > 0.01 && pl.onFoot) {
       beds.spin.target = duck * 0.1 * pl.spin;
       beds.spin.o.frequency.value = 90 + pl.spin * 340;
@@ -1218,8 +1218,8 @@ export class AudioSystem {
     if (sp) sp.playbackRate.value = 0.45 + 0.55 * pl.spin;
     beds.spin.syn.gain.value = sp ? 0 : 1;
     beds.spin.smp.gain.value = sp ? SMP.spin : 0;
-    // Il fuoco della minigun: acceso finché arrivano colpi, con un margine di due
-    // colpi perché un fotogramma lento non lo spezzi.
+    // The minigun's fire: on as long as shots keep coming, with a margin of two
+    // shots so that a slow frame doesn't break it.
     const M = beds.mini;
     if (this._loop(M, 'gun_minigun', M.node) && this.ctx.currentTime - this._miniT < 0.1) {
       M.target = duck * this._miniG * SMP.mini;
@@ -1230,11 +1230,11 @@ export class AudioSystem {
   }
 
   /**
-   * A2: i letti d'ambiente sui campioni. Il volume resta quello che `updateBeds`
-   * ha già scritto (urbanità, meteo, battigia); qui si sceglie *quale* registrazione
-   * suona. Il fondo urbano è un incrocio a quattro: centro o campagna lo dice
-   * `urbanAt`, giorno o notte i lampioni (`light.lamps`), che sono la stessa
-   * manopola che accende le insegne — quindi il suono cambia quando cambia la luce.
+   * A2: the ambience beds on samples. The volume stays what `updateBeds`
+   * has already written (urbanity, weather, shoreline); here we choose *which* recording
+   * plays. The urban background is a four-way crossfade: centre or countryside is said by
+   * `urbanAt`, day or night by the street lamps (`light.lamps`), which are the same
+   * dial that lights the signs — so the sound changes when the light changes.
    */
   ambientSamples(game, urban, indoors) {
     const B = this.beds;
@@ -1243,10 +1243,10 @@ export class AudioSystem {
     for (const k in C.mix) ok = !!this._loop(C, k, C.mix[k]) && ok;
     if (ok) {
       const n = clamp(game.dayCycle.light.lamps, 0, 1);
-      // La campagna ha poco da dire: i suoi uccelli non devono finire sotto il
-      // pavimento che la formula del volume (`0.014 + urban × …`) le lascia.
-      // Dentro si sente la strada attraverso il muro: grilli e uccelli passati dal
-      // passa-basso diventano un ronzio senza nome, quindi solo i due anelli urbani.
+      // The countryside has little to say: its birds mustn't end up below the
+      // floor the volume formula (`0.014 + urban × …`) leaves it.
+      // Inside you hear the street through the wall: crickets and birds passed through the
+      // low-pass become a nameless hum, so only the two urban rings.
       const u = indoors ? 1 : clamp(urban * 1.4 - 0.2, 0, 1);
       C.mix.city_day.gain.value = Math.sqrt(u * (1 - n));
       C.mix.city_night.gain.value = Math.sqrt(u * n);
@@ -1275,7 +1275,7 @@ export class AudioSystem {
     }
   }
 
-  /** Il fondo dell'interno in cui si è: vedi `ROOM_TONE`. */
+  /** The background of the interior you're in: see `ROOM_TONE`. */
   updateRoom(game, duck) {
     const R = this.beds.room;
     if (!game.indoors) return;
@@ -1290,17 +1290,17 @@ export class AudioSystem {
       R.gains[name].connect(R.node);
     }
     if (!this._loop(R, name, R.gains[name])) return;
-    // Entrare in un locale è già uno stacco (la pianta cambia di colpo): anche il
-    // fondo può cambiare di colpo, senza dissolvenza.
+    // Entering a venue is already a cut (the floor plan changes abruptly): the
+    // background can change abruptly too, without a fade.
     if (R.kind !== name) {
       for (const k in R.gains) R.gains[k].gain.value = k === name ? 1 : 0;
       R.kind = name;
     }
-    // Con la radio del negozio accesa il fondo fa da fondo, non da protagonista.
+    // With the shop's radio on, the background acts as background, not as the star.
     R.target = duck * lv * (radio ? 0.55 : 1);
   }
 
-  /** Motore del giocatore, brusio del traffico attorno, stridore delle gomme. */
+  /** The player's engine, the hum of surrounding traffic, tyre squeal. */
   updateVehicles(dt, game, duck) {
     const beds = this.beds;
     const v = game.player.vehicle;
@@ -1309,9 +1309,9 @@ export class AudioSystem {
     if (v && !game.player.onFoot && !v.dead) {
       const spec = VEHICLE_TYPES[v.kind];
       const frac = clamp(Math.abs(v.speed) / spec.topSpeed, 0, 1);
-      // Marce finte: il giro motore risale a ogni cambio invece di salire piatto
-      // fino al fondo scala. È il trucco classico dei motori sintetici, e senza
-      // un'auto che accelera suona come una sirena.
+      // Fake gears: the revs climb again at every shift instead of rising flat
+      // to full scale. It's the classic trick of synthetic engines, and without it
+      // an accelerating car sounds like a siren.
       const g = frac * 3.4;
       const rpm = 0.3 + (g - Math.floor(g)) * 0.7;
       const eng = ENGINE[v.kind];
@@ -1321,16 +1321,16 @@ export class AudioSystem {
         this.engineSamples(E, eng, bufs, rpm, frac, v.throttle > 0.1, spec);
         E.target = duck * SMP.engine * (0.55 + rpm * 0.55 + (v.throttle > 0.1 ? 0.15 : 0));
       } else if (spec.air === 'rotor' && this.samples.get('heli')) {
-        // L'elicottero è il suo rotore (`updatePolice`): un motore sotto lo impasta.
+        // The helicopter is its rotor (`updatePolice`): an engine underneath muddies it.
         E.target = 0;
       } else {
-        // Un autobus non gira come una sportiva: la cilindrata sta nella massa.
+        // A bus doesn't rev like a sports car: the displacement is in the mass.
         const base = spec.marine ? 30 : spec.air ? 74 : 64 / Math.sqrt(spec.mass);
         const f = base * (0.85 + rpm * 1.9);
         E.o1.frequency.value = f;
         E.o2.frequency.value = f * 1.012;
         E.lp.frequency.value = 320 + rpm * 2000 + frac * 900;
-        // Sull'acqua il soffio è lo scafo che sbatte, e conta più del motore.
+        // On water the breath is the hull slapping, and it counts more than the engine.
         E.air.frequency.value = spec.marine ? 480 : 900 + frac * 1400;
         E.ag.gain.value = spec.marine ? 0.45 + frac * 0.7 : 0.18 + frac * 0.35;
         E.target = duck * (0.028 + rpm * 0.036 + (v.throttle > 0.1 ? 0.012 : 0));
@@ -1339,24 +1339,24 @@ export class AudioSystem {
     E.syn.gain.value = sampled ? 0 : 1;
     E.smp.gain.value = sampled ? 1 : 0;
 
-    // Traffico attorno e gomme: una passata sola sui veicoli vicini. Dentro un
-    // edificio `vehicleGrid` è vuota per costruzione, quindi non serve una guardia.
+    // Surrounding traffic and tyres: a single pass over nearby vehicles. Inside a
+    // building `vehicleGrid` is empty by construction, so no guard is needed.
     let hum = 0;
     let slip = 0;
     const near3 = this._near;
     const nd = this._nearD;
     near3.length = 0;
     nd.length = 0;
-    // `_q` è riusato: una query per frame che alloca un array è una query che
-    // alloca 60 array al secondo.
+    // `_q` is reused: a query per frame that allocates an array is a query that
+    // allocates 60 arrays a second.
     for (const o of game.vehicleGrid.queryCircle(this.lx, this.ly, 900, this._q)) {
       if (o.dead || o === v) continue;
       const d = Math.hypot(o.x - this.lx, o.y - this.ly);
       const near = 1 - d / 900;
       if (Math.abs(o.speed) > 20) hum += near * near * clamp(Math.abs(o.speed) / 300, 0, 1);
       if (o.slip > 60) slip = Math.max(slip, near * clamp((o.slip - 60) / 200, 0, 1));
-      // Le tre più vicine che si muovono, tenute ordinate a mano: un `sort` a ogni
-      // frame su quaranta auto costerebbe più di tutto il resto di questa funzione.
+      // The three nearest moving ones, kept sorted by hand: a `sort` every
+      // frame on forty cars would cost more than all the rest of this function.
       if (d < PASS_R && Math.abs(o.speed) > 25 && ENGINE[o.kind]) {
         let i = near3.length;
         while (i > 0 && nd[i - 1] > d) i--;
@@ -1385,14 +1385,14 @@ export class AudioSystem {
   }
 
   /**
-   * Motore del giocatore sui campioni. Il giro basso accelera col contagiri fino a
-   * dove suonerebbe di cartone, e lì il giro alto lo ha già sostituito: è il modo
-   * in cui si fanno i motori dei giochi di guida con due sole registrazioni.
+   * The player's engine on samples. The low rev accelerates with the rev counter up to
+   * where it would sound like cardboard, and by then the high rev has already replaced it: it's the way
+   * driving games make engines with only two recordings.
    */
   engineSamples(E, eng, bufs, rpm, frac, onGas, spec) {
     if (this._engSet !== eng.set) {
-      // Cambio di mezzo: via le sorgenti vecchie, dentro quelle nuove. Succede
-      // salendo a bordo, cioè col letto a zero, quindi non si sente lo stacco.
+      // Change of vehicle: out with the old sources, in with the new ones. It happens
+      // on getting on board, that is with the bed at zero, so the cut isn't heard.
       for (const k in E.loops) { E.loops[k].stop(); E.loops[k].disconnect(); }
       E.loops = {};
       this._engSet = eng.set;
@@ -1405,12 +1405,12 @@ export class AudioSystem {
       hi.playbackRate.value = p * (0.78 + (rpm - 0.3) * 0.5);
       const x = clamp((rpm - 0.42) / 0.36, 0, 1);
       const w = x * x * (3 - 2 * x);
-      // Incrocio a potenza costante: con due guadagni lineari a metà strada il
-      // motore perderebbe 3 dB proprio dove la marcia sale.
+      // Constant-power crossfade: with two linear gains, halfway the
+      // engine would lose 3 dB precisely where the gear rises.
       E.sl.gain.value = Math.cos(w * Math.PI / 2);
       E.sh.gain.value = Math.sin(w * Math.PI / 2);
     } else {
-      // Barca e aereo hanno un giro solo: niente marce, la velocità e basta.
+      // Boat and plane have a single rev: no gears, just the speed.
       lo.playbackRate.value = p * (0.8 + frac * 0.55 + (rpm - 0.3) * (spec.marine ? 0 : 0.2));
       E.sl.gain.value = 1;
       E.sh.gain.value = 0;
@@ -1418,7 +1418,7 @@ export class AudioSystem {
     E.slp.frequency.value = onGas ? 9000 : 2200 + rpm * 2500;
   }
 
-  /** Il motore delle tre auto più vicine: vedi `buildPassby`. */
+  /** The engine of the three nearest cars: see `buildPassby`. */
   updatePassby(dt, duck) {
     const near = this._near;
     const slots = this._pass;
@@ -1431,8 +1431,8 @@ export class AudioSystem {
       let taken = false;
       for (const s of slots) if (s.veh === o) taken = true;
       if (taken) continue;
-      // Una voce si cede solo quando è già sfumata: cambiare file a volume pieno
-      // si sentirebbe come un motore che salta.
+      // A voice is handed over only when it has already faded: changing file at full volume
+      // would sound like an engine skipping.
       for (const s of slots) {
         if (s.keep || s.lv > 0.004) continue;
         this._assignPass(s, o);
@@ -1480,12 +1480,12 @@ export class AudioSystem {
     s.src = src;
     s.veh = o;
     s.keep = true;
-    // Ogni auto un filo diversa dalle altre, sempre la stessa: due berline che
-    // passano insieme non devono sembrare un'eco.
+    // Each car slightly different from the others, always the same: two saloons
+    // passing together mustn't sound like an echo.
     s.rate = eng.pitch * (0.94 + ((o.id * 37) % 13) / 100);
   }
 
-  /** Sirena della volante più vicina ed elicottero: una voce ciascuno. */
+  /** Siren of the nearest squad car and helicopter: one voice each. */
   updatePolice(dt, game, duck) {
     const beds = this.beds;
     const P = game.police;
@@ -1503,21 +1503,21 @@ export class AudioSystem {
     };
     scan(P.cars);
     scan(P.boats);
-    // Anche le volanti di quartiere (`life.js`) hanno la sirena accesa: sono
-    // veicoli come gli altri, e senza questa riga un inseguimento che non
-    // riguarda il giocatore sarebbe muto.
+    // The neighbourhood squad cars (`life.js`) have their sirens on too: they're
+    // vehicles like the others, and without this line a chase that doesn't
+    // involve the player would be silent.
     if (game.life) scan(game.life.units);
     if (best) {
       const f = 1 - bestD / 1400;
       beds.siren.target = duck * (0.022 + 0.04 * f) * Math.min(1.6, 0.7 + count * 0.3);
       if (beds.siren.pan) beds.siren.pan.pan.value = clamp((best.x - this.lx) / PAN_W, -1, 1);
-      // Effetto Doppler: la volante che ti supera cala di tono. Costa una riga e
-      // è l'unica cosa che fa sentire *dove sta andando* invece che dov'è.
+      // Doppler effect: the squad car overtaking you drops in pitch. It costs one line and
+      // it's the only thing that makes you hear *where it's going* instead of where it is.
       const dx = (best.x - this.lx) / (bestD || 1);
       const dy = (best.y - this.ly) / (bestD || 1);
       const closing = -(best.vx * dx + best.vy * dy);
       beds.siren.osc.frequency.value = 700 * (1 + clamp(closing / 2400, -0.12, 0.12));
-      beds.siren.lfo.frequency.value = bestD < 500 ? 2.4 : 1.4;   // vicino diventa un yelp
+      beds.siren.lfo.frequency.value = bestD < 500 ? 2.4 : 1.4;   // up close it becomes a yelp
       const S = beds.siren;
       const w = this._loop(S, 'siren_wail', S.wail);
       const y = this._loop(S, 'siren_yelp', S.yelp);
@@ -1537,7 +1537,7 @@ export class AudioSystem {
 
     const c = P.chopper;
     const air = game.player.vehicle;
-    // Rotore: quello della polizia o quello che stai pilotando, il più forte dei due.
+    // Rotor: the police one or the one you're piloting, whichever is louder.
     let rx = 0;
     let rg = 0;
     let rate = 11;
@@ -1560,7 +1560,7 @@ export class AudioSystem {
     if (beds.rotor.pan) beds.rotor.pan.pan.value = clamp((rx - this.lx) / PAN_W, -1, 1);
   }
 
-  /** Incendi: un letto di crepitio più qualche scoppiettio secco. */
+  /** Fires: a crackling bed plus a few sharp pops. */
   updateFires(dt, game, duck) {
     const fires = game.projectiles?.fires;
     if (!fires || !fires.length) return;
@@ -1577,7 +1577,7 @@ export class AudioSystem {
     const fs = this._loop(F, 'fire');
     F.syn.gain.value = fs ? 0 : 1;
     F.smp.gain.value = fs ? SMP.fire : 0;
-    // Il registrato scoppietta da sé: i colpetti sintetici servono solo al ripiego.
+    // The recording crackles by itself: the synthetic pops are only for the fallback.
     if (!near || fs) return;
     this._crackle -= dt;
     if (this._crackle > 0) return;
@@ -1587,7 +1587,7 @@ export class AudioSystem {
     this._noise(this._filter(out, 'bandpass', 900 + Math.random() * 1800, 3), { dur: 0.06, peak: 0.7 });
   }
 
-  /** Passi del giocatore: contati in pixel percorsi, non a tempo. */
+  /** The player's footsteps: counted in pixels travelled, not by time. */
   updateWalk(dt, game) {
     const pl = game.player;
     if (!pl.onFoot || pl.dying || game.paused) { this._stepD = 0; return; }
@@ -1600,7 +1600,7 @@ export class AudioSystem {
     this.step(pl.x, pl.y, this._surface(game, pl, wet));
   }
 
-  /** Un passo su `surface` (`step_asphalt`, `step_grass`, `step_indoor`, `step_wet`). */
+  /** A footstep on `surface` (`step_asphalt`, `step_grass`, `step_indoor`, `step_wet`). */
   step(x, y, surface) {
     const smp = this._any(surface);
     if (smp) {
@@ -1610,7 +1610,7 @@ export class AudioSystem {
     }
     const out = this._at(x, y, 0.09, 0.09);
     if (!out) return;
-    // Dentro si cammina su piastrelle, fuori sull'asfalto bagnato o asciutto.
+    // Inside you walk on tiles, outside on wet or dry asphalt.
     const wet = surface === 'step_wet';
     const f = surface === 'step_indoor' ? 1500 : (wet ? 1100 : 620);
     this._noise(this._filter(out, 'bandpass', f * (0.9 + Math.random() * 0.2), 1.4),
@@ -1618,9 +1618,9 @@ export class AudioSystem {
   }
 
   /**
-   * Su cosa poggia il piede. La pioggia vince su tutto (una pozza è una pozza anche
-   * in un campo); l'erba è la campagna fuori dalle strade, dove `urbanAt` scende:
-   * in città i marciapiedi sono asfalto anche accanto a un'aiuola.
+   * What the foot rests on. Rain beats everything (a puddle is a puddle even
+   * in a field); grass is the countryside off the roads, where `urbanAt` drops:
+   * in the city the pavements are asphalt even next to a flowerbed.
    */
   _surface(game, pl, wet) {
     if (game.indoors) return 'step_indoor';
@@ -1630,7 +1630,7 @@ export class AudioSystem {
     return 'step_asphalt';
   }
 
-  /** Il tuono segue il lampo con il ritardo del suono: è quello che dà la distanza. */
+  /** Thunder follows lightning with the delay of sound: that's what gives the distance. */
   updateThunder(dt, game) {
     const f = game.dayCycle.flash;
     if (f > 0.35 && this._flash <= 0.35) {
@@ -1640,40 +1640,40 @@ export class AudioSystem {
     this._flash = f;
   }
 
-  // --- suoni: armi ------------------------------------------------------------
+  // --- sounds: weapons ---------------------------------------------------------
 
   /**
-   * Uno sparo. Tre strati: lo schiocco (rumore in banda stretta), il corpo (il
-   * tonfo basso sotto) e la coda che rimbalza fra i palazzi. Passa di qui *tutto*
-   * quello che spara — giocatore, polizia, teppisti — perché `weapons.shoot` è
-   * l'unico imbuto del fuoco.
+   * A shot. Three layers: the crack (narrow-band noise), the body (the
+   * low thump underneath) and the tail bouncing between buildings. *Everything*
+   * that shoots goes through here — player, police, thugs — because `weapons.shoot` is
+   * the single funnel for fire.
    */
   /**
-   * Una bocca da fuoco. Il timbro non dipende solo dall'arma ma **da quanto è
-   * lontana**: prima le armi dei nemici erano le tue un po' più piano, e a
-   * orecchio non c'era modo di distinguere «ti stanno sparando addosso» da «si
-   * spara da qualche parte» (§6). Non è una questione di volume — quello lo fa
-   * già `_at` — è che l'aria si mangia lo schiocco e lascia il rimbombo: a
-   * duecento metri di uno sparo arriva la coda, non il crack.
+   * A firearm. The timbre doesn't depend only on the weapon but **on how
+   * far away it is**: before, enemies' weapons were yours a little quieter, and by
+   * ear there was no way to tell “they're shooting at you” from “there's
+   * shooting somewhere” (§6). It isn't a question of volume — `_at` already
+   * does that — it's that the air eats the crack and leaves the boom: at
+   * two hundred metres from a shot the tail arrives, not the crack.
    */
   shot(spec, x, y, fromPlayer = false) {
     const tone = GUN_TONE[spec.id] || gunTone(spec);
-    // La tua arma è sempre all'orecchio, anche se la camera è scivolata via col
-    // mirino: sei tu che premi il grilletto.
+    // Your weapon is always at your ear, even if the camera has slid away with the
+    // scope: you're the one pulling the trigger.
     const far = fromPlayer ? 0
       : clamp(Math.hypot(x - this.lx, y - this.ly) / FAR_RANGE, 0, 1);
-    const boom = far * far;   // il rimbombo cresce tardi: da vicino resta uno sparo
+    const boom = far * far;   // the boom grows late: up close it stays a shot
     if (this.shotSample(spec, tone, x, y, fromPlayer, far, boom)) return;
     const tailDur = tone.tail + boom * FAR_TAIL;
     const out = this._at(x, y, tone.gain * (fromPlayer ? 1 : 0.85), tone.dec + tailDur + 0.2);
     if (!out) return;
-    // Lo schiocco perde acuti e mordente con la distanza…
+    // The crack loses highs and bite with distance…
     const cf = tone.f * (1 - 0.5 * far);
     const crack = this._filter(out, 'bandpass', cf, 0.8, { f1: cf * 0.45, sweep: tone.dec });
     this._noise(crack, { dur: tone.dec, peak: 0.9 * (1 - 0.55 * far), attack: 0.001 });
-    // …il colpo basso no, i bassi viaggiano.
+    // …the low thump doesn't, the lows travel.
     this._tone(out, { type: 'triangle', f0: tone.body, f1: tone.body * 0.4, dur: tone.dec * 1.6, peak: 0.7, attack: 0.002 });
-    // …e quello che resta è la coda: più lunga, più cupa e in ritardo.
+    // …and what remains is the tail: longer, darker and delayed.
     if (tailDur > 0.06) {
       const tail = this._filter(out, 'lowpass', 1400 - 950 * far, 0.7, { f1: 300, sweep: tailDur });
       this._noise(tail, {
@@ -1684,15 +1684,15 @@ export class AudioSystem {
   }
 
   /**
-   * A3: lo sparo registrato. Da vicino il colpo, che con la distanza perde gli acuti
-   * (lo stesso passa-basso che il sintetico fa sullo schiocco); da lontano entra
-   * `gun_far`, un colpo già sentito fra i palazzi, che è la coda che prima si
-   * faceva col rumore rosa. Torna `false` se il file non c'è.
+   * A3: the recorded shot. Up close the hit, which loses highs with distance
+   * (the same low-pass the synthesised one applies to the crack); from afar
+   * `gun_far` comes in, a shot already heard between buildings, which is the tail that used to be
+   * made with pink noise. Returns `false` if the file isn't there.
    */
   shotSample(spec, tone, x, y, fromPlayer, far, boom) {
     if (spec.id === 'minigun') {
       if (!this.samples.get('gun_minigun')) return false;
-      // Il volume con la distanza come in `_at`, senza aprire una voce a colpo.
+      // Volume with distance as in `_at`, without opening a voice per shot.
       const d = fromPlayer ? 0 : Math.hypot(x - this.lx, y - this.ly);
       const f = clamp(1 - d / HEAR, 0, 1);
       this._miniG = tone.gain * f * f;
@@ -1718,7 +1718,7 @@ export class AudioSystem {
     return true;
   }
 
-  /** Grilletto a vuoto: il click è l'unico modo di dire "è finito" senza un toast. */
+  /** Dry fire: the click is the only way to say "it's empty" without a toast. */
   dryFire(x, y) {
     const smp = this.samples.get('dry_fire');
     if (smp) {
@@ -1732,14 +1732,14 @@ export class AudioSystem {
     this._tone(out, { type: 'square', f0: 900, f1: 400, dur: 0.04, peak: 0.12 });
   }
 
-  /** Mischia: il fendente si sente sempre, il tonfo solo se ha preso qualcosa. */
+  /** Melee: the swing is always heard, the thud only if it hit something. */
   melee(spec, x, y, hit) {
     const out = this._at(x, y, 0.45, 0.6);
     if (!out) return;
     const whoosh = this.samples.get('swing');
     const hb = this.samples.get(MELEE_HIT[spec.id] || 'hit_punch');
     if (whoosh && hb) {
-      // La katana fende più svelta di una mazza: stesso fruscio, più acuto.
+      // The katana slices faster than a bat: same whoosh, higher.
       const r = (spec.id === 'katana' ? 1.15 : spec.id === 'fists' ? 1.3 : 1) * (0.94 + Math.random() * 0.12);
       this._play(out, whoosh, { rate: r, gain: spec.id === 'fists' ? 0.25 : 0.4 });
       if (hit) this._play(out, hb, { rate: 0.93 + Math.random() * 0.14, t: 0.05 });
@@ -1753,7 +1753,7 @@ export class AudioSystem {
     this._noise(this._filter(out, 'bandpass', sharp ? 3200 : 700, sharp ? 4 : 1.2), { dur: 0.09, peak: 0.7, attack: 0.001 });
   }
 
-  /** Lancio di una granata o di una molotov: solo il fruscio del braccio. */
+  /** Throwing a grenade or a molotov: only the whoosh of the arm. */
   throwItem(x, y) {
     const smp = this.samples.get('throw');
     const out = this._at(x, y, smp ? 0.24 : 0.3, smp ? smp.duration : 0.25);
@@ -1767,18 +1767,18 @@ export class AudioSystem {
   }
 
   /**
-   * Onda d'urto. `size` 0..1 scala tutto: una mina e un serbatoio che salta sono
-   * lo stesso suono a due dimensioni diverse. Il rimbombo lungo è quello che la fa
-   * sembrare grossa — senza coda, un'esplosione è solo un tonfo.
+   * Shock wave. `size` 0..1 scales everything: a mine and a tank blowing up are
+   * the same sound at two different sizes. The long boom is what makes it
+   * seem big — without a tail, an explosion is just a thud.
    */
   explosion(x, y, size = 1) {
     const s = clamp(size, 0.35, 1.4);
-    // Una mina o una granata sono lo scoppio corto, un'auto o un serbatoio il
-    // botto lungo coi detriti; dentro ogni famiglia la taglia la fa il `rate`.
+    // A mine or a grenade is the short blast, a car or a tank the
+    // long bang with debris; within each family the size comes from the `rate`.
     const smp = this.samples.get(s < 0.85 ? 'explosion_small' : 'explosion');
     if (smp) {
       const rate = (s < 0.85 ? 1.15 - s * 0.25 : 1.2 - s * 0.25) * (0.96 + Math.random() * 0.08);
-      // Il registrato è denso fino in fondo: a pari picco pesa il doppio del sintetico.
+      // The recording is dense all the way through: at equal peak it weighs twice the synthesised one.
       const o = this._at(x, y, (s < 0.85 ? 1.1 : 0.85) * s, smp.duration / rate);
       if (o) this._play(o, smp, { rate });
       return;
@@ -1788,18 +1788,18 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 120 * s, f1: 26, dur: 0.7 * s, sweep: 0.5 * s, peak: 1, attack: 0.005 });
     const blast = this._filter(out, 'lowpass', 3200, 0.8, { f1: 180, sweep: 0.9 * s });
     this._noise(blast, { dur: 1.1 * s, peak: 0.9, attack: 0.004 });
-    // Coda: il rimbombo fra le facciate. Parte un attimo dopo, o si impasta col botto.
+    // Tail: the boom between the facades. It starts a moment later, or it muddles with the bang.
     const tail = this._filter(out, 'lowpass', 700, 0.6);
     this._noise(tail, { dur: 1.4 * s, peak: 0.2, attack: 0.15, t: 0.08, pink: true });
   }
 
-  /** Vetro che si rompe e vampata: la molotov non esplode, si spacca. */
+  /** Glass breaking and a flare-up: the molotov doesn't explode, it shatters. */
   firebomb(x, y) {
     const smp = this.samples.get('molotov');
     const out = this._at(x, y, 0.75, smp ? smp.duration : 1.1);
     if (!out) return;
     if (smp) {
-      // Il file è quasi tutto vampata: il vetro che si spacca lo mette quello degli urti.
+      // The file is almost all flare-up: the shattering glass comes from the impact sound.
       const gl = this.samples.get('glass');
       if (gl) this._play(out, gl, { rate: 1.1 + Math.random() * 0.1, gain: 0.45 });
       this._play(out, smp, { rate: 0.95 + Math.random() * 0.1, t: 0.03, gain: 0.7 });
@@ -1812,20 +1812,20 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 90, f1: 40, dur: 0.4, peak: 0.5 });
   }
 
-  // --- suoni: veicoli ---------------------------------------------------------
+  // --- sounds: vehicles --------------------------------------------------------
 
-  /** Urto. `force` è l'impatto in px/s: sotto i 90 è una toccata, sopra è lamiera. */
+  /** Impact. `force` is the impact in px/s: below 90 it's a touch, above it's sheet metal. */
   impact(x, y, force) {
     const f = clamp(force / 320, 0.12, 1.2);
     const light = this.samples.get('crash_light');
     const heavy = this.samples.get('crash_heavy');
     if (light && heavy) {
-      // Sotto mezza botta il paraurti, sopra la lamiera; il vetro sopra le due.
-      // Il `rate` a caso è la ragione per cui dieci urti di fila non sono lo stesso urto.
+      // Below half a knock the bumper, above it the sheet metal; glass above both.
+      // The random `rate` is the reason ten impacts in a row aren't the same impact.
       const big = f > 0.45;
       const buf = big ? heavy : light;
-      // Il registrato dura più del sintetico (la lamiera si assesta): i colpetti fra
-      // auto in coda, che sono la maggioranza, vanno tenuti molto sotto.
+      // The recording lasts longer than the synthesised one (the metal settles): the taps between
+      // cars in a queue, which are the majority, must be kept well below.
       const out = this._at(x, y, 0.55 * Math.pow(f, 0.9), buf.duration + 0.2);
       if (!out) return;
       this._play(out, buf, { rate: 0.9 + Math.random() * 0.2 });
@@ -1838,14 +1838,14 @@ export class AudioSystem {
     const crunch = this._filter(out, 'bandpass', 1200 + Math.random() * 600, 1.1, { f1: 400, sweep: 0.2 });
     this._noise(crunch, { dur: 0.16 + f * 0.2, peak: 0.9, attack: 0.001 });
     this._tone(out, { type: 'triangle', f0: 140, f1: 52, dur: 0.22, peak: 0.6 * f, attack: 0.002 });
-    // Sopra una certa botta si sente anche il vetro.
+    // Above a certain knock the glass is heard too.
     if (f > 0.55) {
       const gl = this._filter(out, 'highpass', 3000, 0.8);
       this._noise(gl, { dur: 0.3, peak: 0.35, attack: 0.005, t: 0.02 });
     }
   }
 
-  /** Clacson: due quadre a distanza di quinta, nasali come vuole la strada. */
+  /** Horn: two square waves a fifth apart, nasal as the street demands. */
   honk(v) {
     const x = v ? v.x : null;
     const y = v ? v.y : null;
@@ -1854,7 +1854,7 @@ export class AudioSystem {
     if (smp) {
       const out = this._at(x, y, heavy ? 0.3 : 0.22, smp.duration + 0.1);
       if (!out) return;
-      // Ogni mezzo il suo clacson, sempre lo stesso: l'altezza viene dall'id.
+      // Each vehicle its own horn, always the same: the pitch comes from the id.
       const rate = v ? 0.9 + ((v.id * 53) % 21) / 100 : 1;
       this._play(out, smp, { rate });
       return;
@@ -1867,7 +1867,7 @@ export class AudioSystem {
     this._tone(bp, { type: 'square', f0: f * 1.5, dur: 0.42, peak: 0.3, attack: 0.012 });
   }
 
-  /** Portiera d'auto: salire, scendere, la volante che ti carica. */
+  /** Car door: getting in, getting out, the squad car picking you up. */
   carDoor(x = null, y = null) {
     const smp = this.samples.get('car_door');
     if (!smp) return this.doorClose(x, y);
@@ -1884,9 +1884,9 @@ export class AudioSystem {
   }
 
   /**
-   * Le manette: tre scatti di cricchetto sempre più fitti e il clack del dente che
-   * aggancia. Sono tutti suoni **corti e acuti** — è quello che le distingue da una
-   * porta — e senza coda: lo spazio lo aggiunge già il bus.
+   * The handcuffs: three ratchet clicks, ever closer together, and the clack of the tooth
+   * catching. They're all **short, high** sounds — that's what distinguishes them from a
+   * door — and without a tail: the bus already adds the space.
    */
   handcuffs() {
     const smp = this.samples.get('handcuffs');
@@ -1906,7 +1906,7 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 330, f1: 180, dur: 0.1, peak: 0.4, attack: 0.001, t: 0.21 });
   }
 
-  /** Tuffo in acqua: la banda sale e poi ricade, come lo spruzzo. */
+  /** Plunge into water: the band rises and then falls back, like the splash. */
   splash(x, y, size = 1) {
     const smp = this.samples.get('splash');
     if (smp) {
@@ -1922,23 +1922,23 @@ export class AudioSystem {
     this._noise(lp, { dur: 0.7 * size, peak: 0.4, attack: 0.06, t: 0.06, pink: true });
   }
 
-  // --- suoni: persone ---------------------------------------------------------
+  // --- sounds: people ----------------------------------------------------------
 
   /**
-   * Un grido. Non è una voce campionata e non prova a esserlo: è un dente di sega
-   * dentro una formante stretta, con vibrato e una discesa di tono. Stilizzato,
-   * corto e piano — di più suonerebbe finto invece che stilizzato.
+   * A scream. It isn't a sampled voice and doesn't try to be: it's a sawtooth
+   * inside a narrow formant, with vibrato and a pitch drop. Stylised,
+   * short and quiet — any more would sound fake instead of stylised.
    */
   /**
-   * Un grido. `voice` è il timbro di chi lo tira (vedi `VOICES`), `hurt` alza il
-   * tono e accorcia — è il verso di chi ha visto arrivare la macchina, non di chi
-   * ha sentito uno sparo lontano.
+   * A scream. `voice` is the timbre of whoever screams it (see `VOICES`), `hurt` raises the
+   * pitch and shortens it — it's the cry of someone who saw the car coming, not of someone who
+   * heard a distant shot.
    */
   scream(x, y, voice = 'uomo', hurt = false) {
     const v = VOICES[voice] || VOICES.uomo;
     const smp = this._any(`scream_${VOICES[voice] ? voice : 'uomo'}`);
     if (smp) {
-      // Chi ha visto arrivare la macchina grida più acuto e più corto: lo fa il `rate`.
+      // Whoever saw the car coming screams higher and shorter: the `rate` does it.
       const rate = (hurt ? 1.14 : 1) * (0.94 + Math.random() * 0.12);
       const o = this._at(x, y, v.gain * 0.18, smp.duration / rate);
       if (o) this._play(o, smp, { rate });
@@ -1948,8 +1948,8 @@ export class AudioSystem {
     if (!out) return;
     const f0 = (v.f0[0] + Math.random() * (v.f0[1] - v.f0[0])) * (hurt ? 1.18 : 1);
     const dur = hurt ? 0.4 : 0.55;
-    // Due formanti in parallelo: è quello che rende una voce *quella* voce. La
-    // seconda è più stretta e più piano, come nel tratto vocale vero.
+    // Two formants in parallel: that's what makes a voice *that* voice. The
+    // second is narrower and quieter, as in the real vocal tract.
     const osc = this._tone(this._filter(out, 'bandpass', v.f1, 3.2),
       { type: 'sawtooth', f0, f1: f0 * 0.6, dur, sweep: dur * 0.9, peak: 0.3 * v.rough, attack: 0.05 });
     this._tone(this._filter(out, 'bandpass', v.f2, 6),
@@ -1964,12 +1964,12 @@ export class AudioSystem {
     vib.stop(this.ctx.currentTime + dur + 0.05);
   }
 
-  /** Colpo incassato: un grugnito corto, più cupo per il giocatore. */
-  /** Il verso di chi incassa. Stesso timbro del grido: è la stessa gola. */
+  /** Hit taken: a short grunt, darker for the player. */
+  /** The cry of whoever takes a hit. Same timbre as the scream: it's the same throat. */
   hurt(x, y, isPlayer = false, voice = 'uomo') {
     const smp = this._any(`hurt_${isPlayer || !VOICES[voice] ? 'uomo' : voice}`);
     if (smp) {
-      // Il protagonista ha la gola dell'uomo, un po' più bassa: si riconosce dagli altri.
+      // The protagonist has the man's throat, a little lower: he's recognisable from the others.
       const rate = (isPlayer ? 0.9 : 1) * (0.94 + Math.random() * 0.12);
       const o = this._at(x, y, isPlayer ? 0.07 : 0.045, smp.duration / rate);
       if (o) this._play(o, smp, { rate });
@@ -1985,18 +1985,18 @@ export class AudioSystem {
   }
 
   /**
-   * Due parole in un capannello. Non è un grido a volume basso: è la stessa gola
-   * a volume di conversazione — fondamentale più bassa, formante sola, niente
-   * vibrato. Due sillabe e non una, perché una sillaba sola si sente come un
-   * verso; e non tre, perché tre sillabe sono una frase, e una frase vorrebbe
-   * delle parole.
+   * A few words in a huddle. It isn't a scream at low volume: it's the same throat
+   * at conversation volume — lower fundamental, a single formant, no
+   * vibrato. Two syllables and not one, because a single syllable sounds like a
+   * cry; and not three, because three syllables are a sentence, and a sentence would want
+   * words.
    */
   chatter(x, y, voice = 'uomo') {
     const v = VOICES[voice] || VOICES.uomo;
     const smp = this.samples.get('chatter');
     if (smp) {
-      // Un file solo per tutti: un tratto a caso, spostato di tono verso la voce di
-      // chi parla. Mezzo secondo, come le due sillabe del ripiego.
+      // A single file for everyone: a random stretch, pitch-shifted towards the voice of
+      // the speaker. Half a second, like the fallback's two syllables.
       const rate = CHAT_RATE[voice] || 1;
       const len = 0.55 + Math.random() * 0.25;
       const o = this._at(x, y, v.gain * 0.09, len / rate);
@@ -2016,7 +2016,7 @@ export class AudioSystem {
     }
   }
 
-  /** Corpo che cade. La carne non risuona: tonfo basso e niente coda. */
+  /** A body falling. Flesh doesn't resonate: a low thud and no tail. */
   bodyFall(x, y) {
     const smp = this.samples.get('body_fall');
     if (smp) {
@@ -2030,7 +2030,7 @@ export class AudioSystem {
     this._noise(this._filter(out, 'lowpass', 500, 0.8), { dur: 0.12, peak: 0.4, attack: 0.004 });
   }
 
-  /** Morte del giocatore: la stessa discesa che fa il ricercato, al contrario. */
+  /** Player death: the same descent as the wanted level, in reverse. */
   playerDown() {
     if (this._flat('player_down', 0.42, this.sfx)) return;
     const out = this._at(null, null, 0.5, 1.4);
@@ -2039,14 +2039,14 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 110, f1: 40, dur: 1.3, sweep: 1.1, peak: 0.35, attack: 0.05 });
   }
 
-  // --- suoni: mondo e interfaccia ---------------------------------------------
+  // --- sounds: world and interface ---------------------------------------------
 
-  // --- regia dei pannelli (`ui/cutscene.js`) ----------------------------------
+  // --- panel direction (`ui/cutscene.js`) --------------------------------------
 
   /**
-   * Letti tenuti finché il pannello è a schermo: `{ kkachi, sirenFar }` sono guadagni
-   * (la scala di `beds.kkachi` in strada: 0.02 sotto una battuta, 0.05 nei silenzi).
-   * `null` li spegne con la rampa normale; `sceneStop` li taglia.
+   * Beds held while the panel is on screen: `{ kkachi, sirenFar }` are gains
+   * (the scale of `beds.kkachi` in the street: 0.02 under a line, 0.05 in the silences).
+   * `null` switches them off with the normal ramp; `sceneStop` cuts them.
    */
   scene(levels) {
     const lv = this.sceneLv;
@@ -2054,14 +2054,14 @@ export class AudioSystem {
     lv.sirenFar = levels?.sirenFar || 0;
     if (!this.beds) return;
     this.beds.kkachi.smooth = this.beds.sirenFar.smooth = 0.3;
-    // Un pannello nuovo riapre il bus chiuso da un salto precedente.
+    // A new panel reopens the bus closed by a previous skip.
     if (this.ctx && levels) {
       this.sceneBus.gain.cancelScheduledValues(this.ctx.currentTime);
       this.sceneBus.gain.setValueAtTime(1, this.ctx.currentTime);
     }
   }
 
-  /** Salto o fine: zittisce subito letti e colpi della scena (silenzio in ~0,25 s). */
+  /** Skip or end: immediately silences the scene's beds and hits (silence in ~0.25 s). */
   sceneStop() {
     const lv = this.sceneLv;
     lv.kkachi = 0;
@@ -2071,16 +2071,16 @@ export class AudioSystem {
     this.sceneBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
   }
 
-  /** Colpo secco di un pannello, temporizzato da `ui/cutscene.js`. */
+  /** A panel's one-shot, timed by `ui/cutscene.js`. */
   sceneSfx(kind, vol = 1) {
     if (kind === 'dog') this.dog(vol);
   }
 
   /**
-   * Un cane che abbaia lontano: tre latrati, ognuno con la sua eco di vicolo. Lontano
-   * vuol dire poco corpo (passa-basso a 1,1 kHz, niente attacco), piano, e un'eco
-   * a un quinto di secondo che è il riverbero di un vicolo vero. Dal bus di scena
-   * entra anche nel convolutore dello spazio.
+   * A dog barking in the distance: three barks, each with its alley echo. Distant
+   * means little body (low-pass at 1.1 kHz, no attack), quiet, and an echo
+   * at a fifth of a second that is the reverb of a real alley. From the scene bus
+   * it also enters the space's convolver.
    */
   dog(vol = 1) {
     if (this._flat('dog_far', 0.07 * vol, this.sceneBus)) return;
@@ -2098,10 +2098,10 @@ export class AudioSystem {
     }
   }
 
-  /** Tuono. `far` 0..1: vicino è uno schianto, lontano è solo rimbombo che arriva dopo. */
+  /** Thunder. `far` 0..1: up close it's a crash, far away it's only a rumble arriving later. */
   thunder(far = 0.5) {
     const delay = 0.15 + far * 2.2;
-    // I tre file sono normalizzati allo stesso picco: la distanza la rifà il livello.
+    // The three files are normalised to the same peak: the level redoes the distance.
     const [name, lv] = far < 0.3 ? ['thunder_near', 0.5] : far < 0.65 ? ['thunder_mid', 0.4] : ['thunder_far', 0.24];
     const smp = this.samples.get(name);
     if (smp) {
@@ -2120,7 +2120,7 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 48, f1: 26, dur: 1.8, peak: 0.35, attack: 0.2, t: delay });
   }
 
-  /** Campanello della porta di un negozio: due tintinni, come nei 편의점. */
+  /** A shop door chime: two tinkles, as in the 편의점. */
   bell() {
     if (this._flat('shop_bell', 0.1)) return;
     const out = this._at(null, null, 0.3, 0.9, this.uiBus);
@@ -2129,7 +2129,7 @@ export class AudioSystem {
     this._tone(out, { type: 'sine', f0: 2080, dur: 0.6, peak: 0.28, attack: 0.002, t: 0.1 });
   }
 
-  /** Raccolta a terra: due note che salgono, l'unica cosa che dice "preso". */
+  /** Pickup on the ground: two rising notes, the only thing that says "got it". */
   pickup(kind = 'ammo') {
     if (this._flat(`pickup_${PICKUP_SMP[kind] ? kind : 'ammo'}`, PICKUP_SMP[kind] || 0.26, this.uiBus, { rate: 0.97 + Math.random() * 0.06 })) return;
     const out = this._at(null, null, 0.3, 0.4, this.uiBus);
@@ -2139,7 +2139,7 @@ export class AudioSystem {
     this._tone(out, { type: 'triangle', f0: base * 1.5, dur: 0.22, peak: 0.34, t: 0.08 });
   }
 
-  /** Contanti: registratore di cassa. Due blip metallici e un frusciare di carta. */
+  /** Cash: a cash register. Two metallic blips and a rustle of paper. */
   cash(gain = true) {
     if (this._flat(gain ? 'cash_in' : 'cash_out', gain ? 0.18 : 0.6)) return;
     const out = this._at(null, null, 0.34, 0.6, this.uiBus);
@@ -2150,7 +2150,7 @@ export class AudioSystem {
     this._noise(this._filter(out, 'bandpass', 3200, 3), { dur: 0.16, peak: 0.2, attack: 0.02, t: 0.05 });
   }
 
-  /** Una stella in più: tre note che salgono, secche. Una in meno: due che scendono. */
+  /** One more star: three rising notes, dry. One fewer: two falling. */
   star(up = true) {
     if (this._flat(up ? 'star_up' : 'star_down', up ? 0.22 : 0.2)) return;
     const out = this._at(null, null, 0.42, 0.9, this.uiBus);
@@ -2165,15 +2165,15 @@ export class AudioSystem {
     }
   }
 
-  /** Interfaccia: 'move' scorrere, 'ok' confermare, 'deny' rifiutare, 'open'/'close'. */
+  /** Interface: 'move' scroll, 'ok' confirm, 'deny' refuse, 'open'/'close'. */
   /**
-   * Lo scatto della portante che apre e chiude una chiamata di 까치. Passa dal
-   * bus dell'ambiente e non da quello dell'interfaccia: non è un clic di menu, è
-   * una cosa che succede dentro il cruscotto e deve abbassarsi con tutto il resto
-   * quando il mondo si abbassa.
+   * The click of the carrier that opens and closes a 까치 call. It goes through the
+   * ambience bus and not the interface one: it isn't a menu click, it's
+   * something happening inside the dashboard and it must duck with everything else
+   * when the world is lowered.
    */
   squelch(open = true) {
-    // I due file non pesano uguale: l'apertura è uno scatto, la chiusura un soffio pieno.
+    // The two files don't weigh the same: the opening is a click, the closing a full breath.
     if (this._flat(open ? 'squelch_open' : 'squelch_close', open ? 0.2 : 0.04, this.amb)) return;
     const out = this._at(null, null, 0.26, 0.22, this.amb);
     if (!out) return;
@@ -2208,8 +2208,8 @@ export class AudioSystem {
   }
 
   /**
-   * Campione di prova per il mixer: suona **sul bus che si sta regolando**, o si
-   * finirebbe per tarare «Ambiente» ascoltando un clic che passa da un'altra parte.
+   * Test sample for the mixer: it plays **on the bus being adjusted**, or you'd
+   * end up calibrating “Ambience” while listening to a click going somewhere else.
    */
   preview(bus) {
     const dest = bus === 'ambient' ? this.amb : bus === 'ui' ? this.uiBus
@@ -2220,8 +2220,8 @@ export class AudioSystem {
       const lp = this._filter(out, 'lowpass', 900, 0.8, { f1: 300, sweep: 0.4 });
       this._noise(lp, { dur: 0.4, peak: 0.7, attack: 0.04, pink: true });
     } else if (bus === 'music') {
-      // Un accordo, non un clic: la musica si regola su quello che suonerà, e
-      // quasi sempre in quel momento non sta suonando niente.
+      // A chord, not a click: music is adjusted on what it will play, and
+      // almost always at that moment nothing is playing.
       for (const n of [0, 3, 7]) {
         this._tone(out, { type: 'triangle', f0: 220 * Math.pow(2, n / 12), dur: 0.5, peak: 0.3, attack: 0.02 });
       }
@@ -2231,7 +2231,7 @@ export class AudioSystem {
     }
   }
 
-  /** Cambio d'arma: lo scatto metallico della barra. */
+  /** Weapon change: the metallic click of the bar. */
   weaponSwitch() {
     const smp = this.samples.get('weapon_switch');
     const out = this._at(null, null, 0.24, smp ? smp.duration : 0.15, this.uiBus);
@@ -2244,7 +2244,7 @@ export class AudioSystem {
     this._noise(this._filter(out, 'bandpass', 1500, 5), { dur: 0.06, peak: 0.3, attack: 0.001, t: 0.04 });
   }
 
-  /** Mina che si arma: un bip solo, in mezzo alla strada si sente. */
+  /** Mine arming: a single beep, it can be heard in the middle of the street. */
   beep(x, y) {
     const out = this._at(x, y, 0.22, 0.2);
     if (!out) return;
@@ -2253,10 +2253,10 @@ export class AudioSystem {
 }
 
 /**
- * Timbro di un'arma che non ha una riga in `GUN_TONE`: si ricava da cadenza e
- * danno. Un'arma nuova suona subito come qualcosa — piccola e veloce diventa
- * acuta e corta, lenta e pesante diventa cupa e lunga — e la riga a mano resta
- * un affinamento, non un obbligo (vedi la skill `/seoul-suono`).
+ * Timbre of a weapon that has no row in `GUN_TONE`: it's derived from rate of fire and
+ * damage. A new weapon immediately sounds like something — small and fast becomes
+ * high and short, slow and heavy becomes dark and long — and the hand-written row remains
+ * a refinement, not an obligation (see the `/seoul-suono` skill).
  */
 function gunTone(spec) {
   const heft = clamp((spec.damage || 20) / 90, 0.12, 1);

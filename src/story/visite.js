@@ -1,45 +1,45 @@
-// Le «visite che cambiano»: chi risponde in modo diverso quando la storia è avanzata.
+// The “visits that change”: people who answer differently once the story has moved on.
 //
-// Il copione sta in `docs/storia/07-radio-kkachi.md`, in fondo: sono **facoltative e
-// non le segnala nessuno**, come le chiamate di 까치. Non sono missioni — non hanno
-// fasi, non hanno un blip, non stanno nella catena di `campaign.js` — e non sono radio:
-// sono un personaggio che c'è sempre, nello stesso posto, e che dice una cosa diversa.
+// The script is in `docs/storia/07-radio-kkachi.md`, at the end: they are **optional and
+// nobody signposts them**, like 까치's calls. They are not missions — they have no
+// phases, no blip, and aren't in the `campaign.js` chain — and they are not radio:
+// they are a character who is always there, in the same place, and says something different.
 //
-// Quella di Jo Ok-bun è la prima, perché M6 è la prima missione che la rende possibile. La
-// seconda è **il commesso del 편의점 di Itaewon dopo M8** (§5.42). La terza è **Chun-sik dopo M9**
-// (tappa G1b, §5.46).
+// Jo Ok-bun's is the first, because M6 is the first mission that makes it possible. The
+// second is **the clerk at the Itaewon 편의점 after M8** (§5.42). The third is **Chun-sik after M9**
+// (stage G1b, §5.46).
 //
-// **Il punto è fisso, non di fase** (`MissionSystem.standing`): una fase sta in piedi finché
-// la missione è in corso, e Jo sta dietro il suo banco per tutta la partita. E come per
-// ogni punto interattivo del gioco **non porta nessun nome che dica cosa ci si può
-// chiedere**: il suggerimento è «parla con Jo», prima e dopo, perché la domanda giusta è
-// quella che il giocatore deve comporre da solo — è una delle tre condizioni del finale C
+// **The point is fixed, not tied to a phase** (`MissionSystem.standing`): a phase stands as long as
+// the mission is under way, and Jo stands behind her counter for the whole game. And as with
+// every interactive point in the game **it carries no label saying what you can
+// ask**: the prompt is “talk to Jo”, before and after, because the right question is
+// the one the player must put together alone — it is one of the three conditions of ending C
 // (`06-finali-ed-epilogo.md`).
 import { defineJo, sites as sitiM2 } from './m2.js';
 import { defineChunsik, poolSite } from './m1.js';
 import { findShop } from './places.js';
 
 /**
- * Cosa succede **dopo M6**. «La domanda giusta è dirle che 구만기 è inciso sul proprio
- * orologio»: i due ingredienti — il nome e l'orologio — il giocatore li ha dalla fine di
- * M2, e **li mette in fila lui**. Qui non c'è una scelta di dialogo (`ui/dialogue.js` non
- * ha opzioni, ed è stato deciso così): chi arriva al banco dopo M6 e le parla fa quella
- * domanda, perché è quella che Jae-min ha in testa. **Scelta nostra**, e va dichiarata.
+ * What happens **after M6**. “The right question is to tell her that 구만기 is engraved on your own
+ * watch”: the player has had both ingredients — the name and the watch — since the end of
+ * M2, and **puts them together themselves**. There is no dialogue choice here (`ui/dialogue.js` has no
+ * options, and that was a deliberate decision): whoever reaches the counter after M6 and talks to her asks that
+ * question, because it is the one Jae-min has in mind. **Our choice**, and it must be stated.
  */
 export function attachVisite(game) {
   const M = game.missions;
 
-  // Jo esiste da M2 in poi, anche dopo un caricamento (`prepare` di M2 non gira più).
+  // Jo exists from M2 onwards, even after loading (M2's `prepare` no longer runs).
   M.afterRestore((g) => { if (M.isDone('m2')) defineJo(g); });
 
   const punto = {
     id: 'jo-visita',
     key: 'E',
-    text: 'parla con Jo',
+    text: 'talk to Jo',
     reach: 56,
     x: 0,
     y: 0,
-    // Prima di M2 il banco non è suo: è un negozio. E morta non risponde.
+    // Before M2 the counter isn't hers: it's a shop. And dead, she doesn't answer.
     when: (g) => {
       const s = sitiM2(g).pawn;
       if (s) { punto.shop = s.id; punto.level = s.level; }
@@ -47,52 +47,52 @@ export function attachVisite(game) {
     },
     run: (ctx) => {
       if (!M.isDone('m6')) {
-        // La stessa riga con cui ci si congeda in M2, e **non una spiegazione**: Jo non
-        // dice che non sa. Dice che la domanda è un'altra.
-        ctx.talk([{ who: 'Jo', text: '«Torna quando sai fare la domanda giusta.»' }]);
+        // The same line you take your leave with in M2, and **not an explanation**: Jo doesn't
+        // say she doesn't know. She says the question is a different one.
+        ctx.talk([{ who: 'Jo', text: '“Come back when you know the right question.”' }]);
         return;
       }
       if (M.flag('accendino')) {
-        ctx.talk([{ who: 'Jo', text: '«Quello che dovevo darti te l\'ho dato. Il resto è sugli scaffali, e lo sai dove.»' }]);
+        ctx.talk([{ who: 'Jo', text: '“I gave you what I had to give you. The rest is on the shelves, and you know where.”' }]);
         return;
       }
       ctx.talk([
-        { who: 'Jae-min', text: '«구만기. È inciso sul retro del mio orologio.»' },
-        { who: 'Jo', text: '«Adesso sì.» (si volta e va allo scaffale giusto, senza tastare)' },
-        { text: 'Jo mette sul banco un accendino. Sul fondo, una scritta a punta: 구만기.' },
-        { who: 'Jo', text: '«Tuo padre lo ha impegnato il giorno che ti ha preso. Non è mai tornato a riprenderlo.»' },
+        { who: 'Jae-min', text: '“구만기. It\'s engraved on the back of my watch.”' },
+        { who: 'Jo', text: '“Now you do.” (turns and goes to the right shelf without feeling her way)' },
+        { text: 'Jo puts a lighter on the counter. On the bottom, scratched in with a point: 구만기.' },
+        { who: 'Jo', text: '“Your father pawned it the day he took you in. He never came back for it.”' },
       ], () => {
         M.setFlag('accendino');
-        game.hud.toast('Un accendino inciso: 구만기', 4);
+        game.hud.toast('An engraved lighter: 구만기', 4);
         game.audio?.ui('ok');
       });
     },
   };
   M.standing(punto);
 
-  // **Il commesso dopo M8.** «Ah, lei è l'altro» — e basta: non aggiunge niente, mai, per tutto il
-  // resto del gioco. A differenza di Jo **non è un punto da premere**: il 편의점 ha già il suo `E`
-  // (il listino), e una visita permanente sullo stesso bancone lo avrebbe tolto a chi ha fame. Parla
-  // da sé la prima volta che si entra dopo M8, **una volta sola** (`flag commesso`, che il
-  // salvataggio porta già). Scelta nostra. La riga di prima di M8 — «…di nuovo?» — è già nella
-  // cutscene e in M3, e non si ripete.
+  // **The clerk after M8.** “Ah, you're the other one” — and that's it: he adds nothing, ever, for the
+  // rest of the game. Unlike Jo **he is not a point to press**: the 편의점 already has its `E`
+  // (the price list), and a permanent visit on the same counter would have taken it away from the hungry. He speaks
+  // on his own the first time you walk in after M8, **once only** (`flag commesso`, which the
+  // save already carries). Our choice. The line from before M8 — “…again?” — is already in the
+  // cutscene and in M3, and isn't repeated.
   let conv;
   game.on('floorShown', (shop, idx) => {
     if (!M.isDone('m8') || M.flag('commesso')) return;
-    // La stessa ricerca di M3: due 편의점 sarebbero due commessi.
+    // The same search as M3: two 편의점 would mean two clerks.
     conv = conv || findShop(game, 'conv', { district: 'itaewon', near: game.city.spawn });
     if (!conv || shop.id !== conv.id || idx !== conv.level) return;
     M.setFlag('commesso');
     game.dialogue.play(game, [
-      { who: 'Commesso', text: '«Ah, lei è l\'altro.»' },
-      { text: 'Alza gli occhi dal telefono, lo guarda un secondo, e li riabbassa.' },
+      { who: 'Clerk', text: '“Oh, you\'re the other one.”' },
+      { text: 'He looks up from his phone, looks at him for a second, and looks back down.' },
     ]);
   });
 
-  // **Chun-sik al 당구장.** Prima di M9 ordina per due e parla di Dong-hyeok al presente; dopo, per uno
-  // e al passato, con la sola riga del copione. Scelte nostre, prese con l'utente: dopo M9 resta a
-  // Busan (scende a 서면), quindi **al suo sgabello non c'è** finché M10 non è finita — il tempo di un
-  // treno —; e come Jo è un punto da premere, non una battuta che parte da sola.
+  // **Chun-sik at the 당구장.** Before M9 he orders for two and talks about Dong-hyeok in the present tense; after, for one
+  // and in the past tense, with the script's only line. Our choices, made with the user: after M9 he stays in
+  // Busan (he gets off at 서면), so **he isn't on his stool** until M10 is over — the time of a
+  // train ride —; and like Jo he is a point to press, not a line that starts on its own.
   const lontano = () => M.active === 'm9' || M.active === 'm10' || (M.isDone('m9') && !M.isDone('m10'));
   const chunsik = () => {
     if (!M.isDone('m1') || game.actors.isDead('chunsik')) return;
@@ -103,7 +103,7 @@ export function attachVisite(game) {
   game.on('missionStart', chunsik);
   game.on('missionDone', chunsik);
   const ordine = {
-    id: 'chunsik-visita', key: 'E', text: 'parla con Chun-sik', reach: 50, x: 0, y: 0,
+    id: 'chunsik-visita', key: 'E', text: 'talk to Chun-sik', reach: 50, x: 0, y: 0,
     when: () => {
       const s = poolSite(game);
       if (s) { ordine.shop = s.id; ordine.level = s.level; }
@@ -112,14 +112,14 @@ export function attachVisite(game) {
     run: (ctx) => {
       if (!M.isDone('m9')) {
         ctx.talk([
-          { text: 'Chun-sik ordina al telefono: due 짜장면, uno senza cipolla.' },
-          { who: 'Chun-sik', text: '«Quello senza cipolla è di tuo padre. Lo prende sempre così.»' },
+          { text: 'Chun-sik orders on the phone: two 짜장면, one without onion.' },
+          { who: 'Chun-sik', text: '“The one without onion is your father\'s. He always has it like that.”' },
         ]);
         return;
       }
       ctx.talk([
-        { text: 'Chun-sik ordina al telefono un 짜장면. Uno solo, e riattacca.' },
-        { who: 'Chun-sik', text: '«Tuo padre lo prendeva senza cipolla.» (pausa) «Adesso lo posso dire.»' },
+        { text: 'Chun-sik orders a 짜장면 on the phone. Just one, and hangs up.' },
+        { who: 'Chun-sik', text: '“Your father used to have it without onion.” (pause) “I can say that now.”' },
       ]);
     },
   };
@@ -132,8 +132,8 @@ export function attachVisite(game) {
     ordine.y = p ? p.y + 22 : f.entry.y;
   });
 
-  // Jo sta dove `actors` l'ha messa, non dove pare a noi: la posizione si riprende a ogni
-  // volta che il piano si apre (è lo stesso trucco di `joPoint` in M2).
+  // Jo stands where `actors` put her, not where we please: the position is read again every
+  // time the floor plan opens (the same trick as `joPoint` in M2).
   game.on('floorShown', (shop, idx, f) => {
     const s = sitiM2(game).pawn;
     if (!s || shop.id !== s.id || idx !== s.level) return;

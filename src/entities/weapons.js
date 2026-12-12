@@ -1,27 +1,27 @@
-// Armi e risoluzione dei colpi.
+// Weapons and hit resolution.
 //
-// Tutte le bocche da fuoco sono hitscan: a 500-900 px di gittata un proiettile
-// vero arriverebbe comunque nello stesso frame, e il tracciante disegnato si legge
-// meglio di uno sprite che vola. I proiettili veri li vogliono solo gli esplosivi
-// (`thrown: true`), che volano lenti e in alto: lì il tempo di volo *è* l'arma, e
-// li gestisce `projectiles.js`.
+// All firearms are hitscan: at 500-900 px of range a real bullet
+// would arrive in the same frame anyway, and a drawn tracer reads
+// better than a flying sprite. Only explosives need real projectiles
+// (`thrown: true`), which fly slowly and high: there the flight time *is* the weapon, and
+// `projectiles.js` handles them.
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { PROJ } from '../render/camera.js';
 import { angleDiff, clamp, wrapAngle } from '../core/math.js';
 
-// spread è in radianti di deviazione standard; rate è il tempo fra due colpi.
-// `slot` è la fila della barra armi (tasto 1-6): dentro una fila si scorre premendo
-// di nuovo lo stesso tasto. `driveby: false` = non si usa dal finestrino.
-// `price` e `ammoPrice` sono il listino dei negozi (fase 3): stanno qui perché la
-// tabella armi è l'unica fonte di verità sulle armi, e il banco dei pegni ricompra
-// a una frazione dello stesso numero.
+// spread is in radians of standard deviation; rate is the time between two shots.
+// `slot` is the weapon bar row (keys 1-6): within a row you cycle by pressing
+// the same key again. `driveby: false` = can't be used from the car window.
+// `price` and `ammoPrice` are the shops' price list (phase 3): they live here because the
+// weapons table is the single source of truth about weapons, and the pawnshop buys back
+// at a fraction of the same number.
 export const WEAPONS = {
   fists: {
-    id: 'fists', label: 'pugni', hangul: '맨주먹', melee: true, slot: 0,
+    id: 'fists', label: 'fists', hangul: '맨주먹', melee: true, slot: 0,
     damage: 15, rate: 0.34, range: 36, arc: 1.15, knock: 130, infinite: true,
   },
   bat: {
-    id: 'bat', label: 'mazza', hangul: '방망이', melee: true, slot: 0,
+    id: 'bat', label: 'bat', hangul: '방망이', melee: true, slot: 0,
     price: 18000,
     damage: 46, rate: 0.52, range: 50, arc: 1.35, knock: 260, infinite: true,
   },
@@ -31,13 +31,13 @@ export const WEAPONS = {
     damage: 92, rate: 0.4, range: 64, arc: 1.55, knock: 230, infinite: true,
   },
   pistol: {
-    id: 'pistol', label: 'pistola', hangul: '권총', slot: 1,
+    id: 'pistol', label: 'pistol', hangul: '권총', slot: 1,
     price: 65000, ammoPrice: 9000,
     damage: 27, rate: 0.22, range: 640, spread: 0.028, pellets: 1,
     shake: 1.6, maxAmmo: 180, pickup: 34,
   },
   shotgun: {
-    id: 'shotgun', label: 'pompa', hangul: '산탄총', slot: 2,
+    id: 'shotgun', label: 'shotgun', hangul: '산탄총', slot: 2,
     price: 145000, ammoPrice: 15000,
     damage: 13, rate: 0.84, range: 330, spread: 0.105, pellets: 8,
     shake: 4.4, knock: 210, maxAmmo: 60, pickup: 14,
@@ -49,17 +49,17 @@ export const WEAPONS = {
     shake: 1.1, maxAmmo: 420, pickup: 90,
   },
   rifle: {
-    id: 'rifle', label: 'fucile d\'assalto', hangul: '돌격소총', auto: true, slot: 3,
+    id: 'rifle', label: 'assault rifle', hangul: '돌격소총', auto: true, slot: 3,
     price: 380000, ammoPrice: 34000,
     damage: 24, rate: 0.105, range: 780, spread: 0.042, pellets: 1,
     shake: 2, maxAmmo: 300, pickup: 75, driveby: false,
   },
-  // Il mirino (tasto destro) allarga il campo inquadrato invece di stringerlo: in
-  // una visuale dall'alto "zoomare" su un bersaglio a 1500 px vorrebbe dire non
-  // vederlo proprio. `pierce` è quello che rende la palla da cecchino diversa da
-  // una pallottola grossa: passa da parte a parte e prende chi c'è dietro.
+  // Aiming (right button) widens the framed area instead of narrowing it: in
+  // a top-down view “zooming” in on a target 1500 px away would mean not
+  // seeing it at all. `pierce` is what makes the sniper round different from
+  // a big bullet: it goes right through and hits whoever is behind.
   sniper: {
-    id: 'sniper', label: 'fucile di precisione', hangul: '저격총', slot: 4,
+    id: 'sniper', label: 'sniper rifle', hangul: '저격총', slot: 4,
     price: 620000, ammoPrice: 48000,
     damage: 145, rate: 1.35, range: 1900, spread: 0.004, pellets: 1, pierce: 2,
     shake: 6.5, maxAmmo: 30, pickup: 8, scope: 2.3, driveby: false,
@@ -70,8 +70,8 @@ export const WEAPONS = {
     damage: 12, rate: 0.045, range: 660, spread: 0.115, pellets: 1,
     shake: 1.4, maxAmmo: 600, pickup: 180, spinUp: 0.8, heavy: 0.56, driveby: false,
   },
-  // Esplosivi: `thrown` li manda a `projectiles.js`. `fuse: 0` significa "esplode
-  // (o si rompe) al primo contatto".
+  // Explosives: `thrown` sends them to `projectiles.js`. `fuse: 0` means “explodes
+  // (or breaks) on first contact”.
   molotov: {
     id: 'molotov', label: 'molotov', hangul: '화염병', slot: 5, thrown: true,
     price: 26000,
@@ -79,22 +79,22 @@ export const WEAPONS = {
     fire: { r: 78, life: 9.5, dps: 26 }, maxAmmo: 20, pickup: 5,
   },
   grenade: {
-    id: 'grenade', label: 'granata', hangul: '수류탄', slot: 5, thrown: true,
+    id: 'grenade', label: 'grenade', hangul: '수류탄', slot: 5, thrown: true,
     price: 45000,
     rate: 1, range: 480, fuse: 2.2, shake: 3,
     blast: { r: 155, dmg: 190 }, maxAmmo: 20, pickup: 5,
   },
   mine: {
-    id: 'mine', label: 'mina', hangul: '지뢰', slot: 5, thrown: true, placed: true,
+    id: 'mine', label: 'mine', hangul: '지뢰', slot: 5, thrown: true, placed: true,
     price: 62000,
     rate: 0.85, range: 60, shake: 0,
     blast: { r: 140, dmg: 220 }, maxAmmo: 10, pickup: 3,
   },
 };
 
-// Barra armi: una fila per tasto (1-6). Ripremendo il tasto si scorre la fila —
-// da cinque armi in su i tasti singoli non bastano più, e una rotella sola su
-// undici voci è ingiocabile.
+// Weapon bar: one row per key (1-6). Pressing the key again cycles the row —
+// from five weapons up, single keys aren't enough any more, and a single wheel over
+// eleven entries is unplayable.
 export const WEAPON_SLOTS = [
   ['fists', 'bat', 'katana'],
   ['pistol'],
@@ -104,15 +104,15 @@ export const WEAPON_SLOTS = [
   ['molotov', 'grenade', 'mine'],
 ];
 
-// Ordine della rotella: la barra letta da sinistra a destra.
+// Wheel order: the bar read from left to right.
 export const WEAPON_ORDER = WEAPON_SLOTS.flat();
 
 const PED_HIT_R = 11;
 const PLAYER_HIT_R = 10;
 
-// --- geometria dei raggi -----------------------------------------------------
+// --- ray geometry ------------------------------------------------------------
 
-/** Primo t>=0 in cui il raggio entra nell'AABB, oppure null (metodo delle slab). */
+/** First t>=0 at which the ray enters the AABB, or null (slab method). */
 function rayAabb(ox, oy, dx, dy, r) {
   let tmin = 0;
   let tmax = Infinity;
@@ -138,7 +138,7 @@ function rayAabb(ox, oy, dx, dy, r) {
   return tmin;
 }
 
-/** Primo t>=0 in cui il raggio tocca il cerchio, oppure null. */
+/** First t>=0 at which the ray touches the circle, or null. */
 function rayCircle(ox, oy, dx, dy, cx, cy, rad) {
   const mx = ox - cx;
   const my = oy - cy;
@@ -151,7 +151,7 @@ function rayCircle(ox, oy, dx, dy, cx, cy, rad) {
   return t < 0 ? 0 : t;
 }
 
-/** I tre cerchi di ingombro di un veicolo, gli stessi usati dalla fisica. */
+/** A vehicle's three bounding circles, the same ones the physics uses. */
 function vehicleCircles(v, spec, out) {
   const cos = Math.cos(v.angle);
   const sin = Math.sin(v.angle);
@@ -166,9 +166,9 @@ function vehicleCircles(v, spec, out) {
 const _circ = new Float64Array(6);
 
 /**
- * Traccia un raggio nel mondo e restituisce il primo bersaglio incontrato.
- * `ignore` è l'entità che spara (e il suo veicolo), che non deve auto-colpirsi.
- * `skip` è l'insieme di chi il raggio ha già trapassato (proiettili perforanti).
+ * Casts a ray through the world and returns the first target hit.
+ * `ignore` is the shooting entity (and its vehicle), which must not hit itself.
+ * `skip` is the set of those the ray has already passed through (piercing rounds).
  */
 export function rayCast(game, ox, oy, dx, dy, maxDist, ignore = null, ignoreVehicle = null, skip = null) {
   let bd = maxDist;
@@ -182,10 +182,10 @@ export function rayCast(game, ox, oy, dx, dy, maxDist, ignore = null, ignoreVehi
   const qw = Math.abs(ex - ox) + 60;
   const qh = Math.abs(ey - oy) + 60;
 
-  // Muri, edifici e arredo solido — o le pareti del piano, se si è dentro un
-  // edificio: `game.area()` restituisce la griglia giusta e il resto non cambia.
-  // I solidi `vehicleOnly` (gradini, transenne) fermano le auto ma non i
-  // proiettili: si spara sopra.
+  // Walls, buildings and solid furniture — or the floor plan's walls, if you are inside a
+  // building: `game.area()` returns the right grid and nothing else changes.
+  // `vehicleOnly` solids (steps, barriers) stop cars but not
+  // bullets: you shoot over them.
   for (const s of game.area().grid.queryRect(qx, qy, qw, qh)) {
     if (s.vehicleOnly) continue;
     const t = rayAabb(ox, oy, dx, dy, s);
@@ -214,8 +214,8 @@ export function rayCast(game, ox, oy, dx, dy, maxDist, ignore = null, ignoreVehi
     if (t !== null && t < bd) { bd = t; hit = pl; type = 'player'; }
   }
 
-  // Elicottero: si colpisce dove lo si *vede*, cioè alla sua posizione proiettata.
-  // In una visuale 2.5D mirare alla sua verticale a terra sarebbe incomprensibile.
+  // Helicopter: it is hit where it is *seen*, that is at its projected position.
+  // In a 2.5D view aiming at the point on the ground below it would be incomprehensible.
   const chop = game.police && game.police.chopper;
   if (chop && ignore === pl) {
     const f = chop.z / PROJ;
@@ -228,7 +228,7 @@ export function rayCast(game, ox, oy, dx, dy, maxDist, ignore = null, ignoreVehi
   return { dist: bd, x: ox + dx * bd, y: oy + dy * bd, hit, type };
 }
 
-/** Linea di tiro libera fra due punti (solo muri). */
+/** Clear line of fire between two points (walls only). */
 export function hasLineOfSight(game, ax, ay, bx, by) {
   const dx = bx - ax;
   const dy = by - ay;
@@ -244,13 +244,13 @@ export function hasLineOfSight(game, ax, ay, bx, by) {
 }
 
 /**
- * Magnetismo di mira: la direzione richiesta viene piegata di pochi gradi verso
- * il bersaglio più allineato al cursore. Senza, con la parallasse 2.5D e i pedoni
- * larghi 20 px, mancare uno a 400 px è la norma; con un aggancio duro, invece,
- * si smette di mirare del tutto.
+ * Aim assist: the requested direction is bent a few degrees towards
+ * the target best aligned with the cursor. Without it, with 2.5D parallax and pedestrians
+ * 20 px wide, missing one at 400 px is the norm; with a hard lock, on the other hand,
+ * you stop aiming altogether.
  */
-const ASSIST_WINDOW = 0.17; // cono di ricerca (~10°)
-const ASSIST_BEND = 0.09;   // correzione massima (~5°)
+const ASSIST_WINDOW = 0.17; // search cone (~10°)
+const ASSIST_BEND = 0.09;   // maximum correction (~5°)
 
 export function assistAim(game, ox, oy, ang, maxDist, ignore = null) {
   const dx = Math.cos(ang);
@@ -268,7 +268,7 @@ export function assistAim(game, ox, oy, ang, maxDist, ignore = null) {
     const dev = angleDiff(ang, Math.atan2(p.y - oy, p.x - ox));
     if (Math.abs(dev) > ASSIST_WINDOW) continue;
     if (!hasLineOfSight(game, ox, oy, p.x, p.y)) continue;
-    // Chi ti sta sparando addosso ha la precedenza sul passante che gli sta dietro.
+    // Whoever is shooting at you takes priority over the passer-by standing behind them.
     const score = (p.hostile ? 2 : 0) - Math.abs(dev) * 4 - d / 4000;
     if (score > bestScore) { bestScore = score; bestDev = dev; }
   }
@@ -276,16 +276,16 @@ export function assistAim(game, ox, oy, ang, maxDist, ignore = null) {
   return wrapAngle(ang + clamp(bestDev, -ASSIST_BEND, ASSIST_BEND));
 }
 
-// --- fuoco -------------------------------------------------------------------
+// --- fire --------------------------------------------------------------------
 
-/** Deviazione gaussiana (Box-Muller ridotto): la coda larga è la sensazione giusta. */
+/** Gaussian deviation (reduced Box-Muller): the wide tail is the right feel. */
 function gauss() {
   return (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
 }
 
 /**
- * Spara un colpo (o una rosa) dalla posizione data. `owner` è chi spara: serve a
- * non colpirsi da soli e a decidere chi si prende la colpa del cadavere.
+ * Fires one shot (or a spread) from the given position. `owner` is the shooter: it is used
+ * so as not to hit yourself and to decide who takes the blame for the body.
  */
 export function shoot(game, owner, spec, ox, oy, ang, opts = {}) {
   const spreadMul = opts.spreadMul || 1;
@@ -293,17 +293,17 @@ export function shoot(game, owner, spec, ox, oy, ang, opts = {}) {
   const ignoreVehicle = opts.ignoreVehicle || null;
 
   game.fx.addMuzzle(ox, oy, ang);
-  // Qui passa *tutto* quello che spara — giocatore, polizia, teppisti — quindi un
-  // punto solo basta a dare un suono a ogni bocca da fuoco del gioco.
+  // *Everything* that shoots goes through here — player, police, thugs — so a
+  // single point is enough to give a sound to every firearm in the game.
   game.audio?.shot(spec, ox, oy, fromPlayer);
   for (let i = 0; i < (spec.pellets || 1); i++) {
     const a = ang + gauss() * spec.spread * spreadMul;
     const dx = Math.cos(a);
     const dy = Math.sin(a);
 
-    // Un colpo perforante non è un colpo che fa più danno: è un colpo che *non si
-    // ferma*. Si rilancia il raggio da dove ha trapassato, tenendo memoria di chi
-    // ha già bucato, finché non finisce la perforazione o la gittata.
+    // A piercing shot isn't one that does more damage: it's one that *doesn't
+    // stop*. The ray is cast again from where it passed through, remembering what it
+    // has already holed, until the penetration or the range runs out.
     let x = ox, y = oy;
     let left = spec.range;
     let pierce = spec.pierce || 0;
@@ -321,10 +321,10 @@ export function shoot(game, owner, spec, ox, oy, ang, opts = {}) {
           game.damagePlayer(spec.damage, dx, dy, owner);
           break;
         case 'vehicle':
-          // La lamiera assorbe: servono parecchi colpi per far saltare un'auto.
+          // Bodywork absorbs: it takes quite a few shots to blow up a car.
           game.damageVehicle(h.hit, spec.damage * 0.55, h.x, h.y, owner);
-          // Un po' di piombo passa dal finestrino: sotto inseguimento restare in
-          // macchina non deve essere gratis.
+          // A little lead gets through the window: during a chase, staying in the
+          // car must not come free.
           if (h.hit.driver === 'player' && !fromPlayer) game.damagePlayer(spec.damage * 0.16, dx, dy);
           break;
         case 'chopper':
@@ -336,7 +336,7 @@ export function shoot(game, owner, spec, ox, oy, ang, opts = {}) {
           game.fx.addDust(h.x, h.y, -dx * 30, -dy * 30, 2);
       }
 
-      // Solo la carne si trapassa: un muro ferma anche il calibro grosso.
+      // Only flesh is pierced: a wall stops even a heavy calibre.
       if (pierce <= 0 || h.type !== 'ped') break;
       pierce--;
       passed.add(h.hit);
@@ -349,7 +349,7 @@ export function shoot(game, owner, spec, ox, oy, ang, opts = {}) {
   game.alarm(ox, oy, 460, owner);
 }
 
-/** Colpo in mischia: cono davanti al personaggio, il primo bersaglio incassa. */
+/** Melee hit: a cone in front of the character, the first target takes it. */
 export function meleeSwing(game, owner, spec, ox, oy, ang) {
   const fromPlayer = owner === game.player;
   game.fx.addSwing(ox, oy, ang, spec.range);
@@ -381,7 +381,7 @@ export function meleeSwing(game, owner, spec, ox, oy, ang) {
     return true;
   }
 
-  // Niente pedoni: si prende a mazzate la carrozzeria.
+  // No pedestrians: you take the bat to the bodywork.
   for (const v of game.vehicleGrid.queryCircle(ox, oy, spec.range + 60)) {
     if (v === owner) continue;
     const spec2 = VEHICLE_TYPES[v.kind];
@@ -396,8 +396,8 @@ export function meleeSwing(game, owner, spec, ox, oy, ang) {
       return true;
     }
   }
-  // Colpo a vuoto: resta il fendente, che è comunque quello che dice al giocatore
-  // che l'arma ha risposto al click.
+  // A miss: the swing remains, which is what tells the player anyway
+  // that the weapon responded to the click.
   game.audio?.melee(spec, ox, oy, false);
   return false;
 }

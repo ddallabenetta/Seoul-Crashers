@@ -1,67 +1,67 @@
-// I cortili cambiano padrone, e il cambio resta.
+// Yards change hands, and the change sticks.
 //
-// Fino a qui un territorio era un dato di generazione: nasceva dalla seed con la
-// sua banda, il suo tag a terra e il suo banco, e restava di quella banda per
-// sempre — anche dopo una guerra che ne aveva stesi sei (§5.26). Da qui in poi il
-// padrone è **stato di partita**: si conquista, si compra, si perde, e sta nel
-// salvataggio.
+// Until now a territory was a generation datum: it was born from the seed with
+// its gang, its tag on the ground and its stall, and stayed that gang's for
+// ever — even after a war that had laid out six of them (§5.26). From here on the
+// owner is **game state**: it's conquered, bought, lost, and it lives in the
+// save.
 //
-// Due scelte spiegano tutto il file.
+// Two choices explain the whole file.
 //
-// **Il padrone si scrive sul cortile, non in una tabella a parte.** Chi legge
-// `t.gang`, `t.color`, `t.hangul` e `t.trade` è già mezza base di codice — il tag
-// sull'asfalto (`render/ground.js`), i due rettangoli sulle carte (`ui/hud.js`,
-// `ui/mapview.js`), l'anello sotto i piedi dei suoi (`render/scene.js`), il
-// listino del banco (`entities/shops.js`), chi decide se prendersela con te
-// (`entities/pedestrians.js`). Tenere il padrone da un'altra parte avrebbe voluto
-// dire insegnare a tutti quei punti che esiste una seconda verità. Qui invece si
-// riscrivono i campi che c'erano già, e il resto del gioco non si accorge di
-// niente: **cambiare padrone è cambiare quei cinque campi**.
+// **The owner is written on the yard, not in a separate table.** Whoever reads
+// `t.gang`, `t.color`, `t.hangul` and `t.trade` is already half the codebase — the tag
+// on the asphalt (`render/ground.js`), the two rectangles on the maps (`ui/hud.js`,
+// `ui/mapview.js`), the ring under its men's feet (`render/scene.js`), the
+// stall's price list (`entities/shops.js`), whoever decides whether to come after you
+// (`entities/pedestrians.js`). Keeping the owner somewhere else would have meant
+// teaching all those places that a second truth exists. Here instead the
+// fields that were already there are rewritten, and the rest of the game notices
+// nothing: **changing owner is changing those five fields**.
 //
-// **Nel salvataggio va solo la differenza.** Ogni cortile si ricorda il padrone
-// di nascita (`gang0`), quindi uno slot contiene le poche righe in cui la partita
-// si è discostata dalla seed — di solito zero, al massimo sei. È la stessa regola
-// del resto del file di salvataggio (§5.15): si scrive quello che il giocatore ha
-// cambiato, non quello che Seoul sa rifare da sola.
+// **Only the difference goes into the save.** Every yard remembers its birth
+// owner (`gang0`), so a slot holds the few rows in which the game
+// has diverged from the seed — usually zero, six at most. It's the same rule
+// as the rest of the save file (§5.15): what is written is what the player has
+// changed, not what Seoul can rebuild by itself.
 import { GANGS } from '../world/districts.js';
 import { marketOf, won } from './shops.js';
 
 /**
- * La banda del padre (§5.28, `docs/storia/01-personaggi.md`). Un cortile preso dal
- * giocatore passa a loro, e ci si dipinge il loro tag.
+ * The father's gang (§5.28, `docs/storia/01-personaggi.md`). A yard taken by the
+ * player passes to them, and their tag is painted on it.
  *
- * **Ma «del 백호파» non vuol dire «tuo».** I due cortili che la Tigre Bianca ha
- * dalla seed non rispondono a Jae-min: che la banda di suo padre non gli obbedisca
- * ancora è la storia dell'Atto I, non un dettaglio da smentire con una rendita
- * regalata al primo minuto di partita. Tuo è quello che ti sei preso, e lo dice
- * `t.held` — l'unico campo che questo file aggiunge a un territorio.
+ * **But “백호파's” doesn't mean “yours”.** The two yards the White Tiger has
+ * from the seed don't answer to Jae-min: that his father's gang doesn't obey him
+ * yet is the story of Act I, not a detail to contradict with an income
+ * handed out in the first minute of the game. Yours is what you've taken, and
+ * `t.held` says so — the only field this file adds to a territory.
  */
 export const PLAYER_GANG = 'baekho';
 
-// Quanto si sta dentro un cortile sgombro perché diventi tuo. Sei secondi sono
-// abbastanza da non prenderlo per sbaglio passandoci in mezzo e pochi da non
-// annoiare: il tempo lo occupa la barra, non l'attesa.
+// How long you stay inside a cleared yard for it to become yours. Six seconds is
+// enough not to take it by mistake passing through and short enough not to
+// bore: the bar fills the time, not the waiting.
 const TAKE_TIME = 6;
-// Quanto lascia un cortile, per ora di gioco (un'ora di gioco è un minuto vero).
-// Il metro di paragone è la cassa di un negozio, ₩20.000-90.000: un cortile ci
-// arriva in una giornata piena e senza stelle addosso, che è esattamente la
-// differenza fra una rendita e una rapina.
+// How much a yard yields per game hour (a game hour is a real minute).
+// The yardstick is a shop's till, ₩20,000-90,000: a yard gets
+// there in a full day with no stars on you, which is exactly the
+// difference between an income and a robbery.
 const POT_PER_HOUR = 2000;
-// Oltre questo la busta non cresce più. Senza tetto, tornare dopo una settimana
-// di gioco varrebbe più che tornare tutti i giorni — cioè il contrario di quello
-// che un cortile deve chiedere al giocatore.
+// Beyond this the envelope stops growing. Without a cap, coming back after a week
+// of play would be worth more than coming back every day — the opposite of what
+// a yard should ask of the player.
 const POT_CAP_HOURS = 20;
-// Il minimo che vale la pena raccogliere: sotto, la busta si lascia lì e non
-// compare nemmeno il suggerimento.
+// The minimum worth collecting: below it, the envelope is left there and
+// the hint doesn't even appear.
 const POT_MIN = 1500;
-// Quanto vuole un capocortile per farsi da parte. Si ripaga in tre o quattro
-// buste piene, ed è il prezzo *senza* morti: la via veloce costa piombo e stelle.
+// How much a yard boss wants to step aside. It pays for itself in three or four
+// full envelopes, and it's the price *without* deaths: the quick way costs lead and stars.
 const YARD_PRICE = 320000;
-// Un salto di orologio più lungo di così non è tempo passato: è un caricamento o
-// un viaggio in metro. La busta non lo conta.
+// A clock jump longer than this isn't time passed: it's a load or
+// a metro ride. The envelope doesn't count it.
 const CLOCK_JUMP = 26 * 60;
 
-/** Minuti di gioco assoluti: l'orologio del giorno più i giorni passati. */
+/** Absolute game minutes: the time of day plus the days passed. */
 function clockMinutes(game) {
   const c = game.dayCycle;
   return c ? c.day * 24 * 60 + c.hour * 60 : 0;
@@ -70,19 +70,19 @@ function clockMinutes(game) {
 export class TurfSystem {
   constructor(city) {
     this.city = city;
-    this.actions = [];     // suggerimenti per l'HUD, come `shops.actions`
-    this.taking = null;    // il cortile che si sta prendendo adesso
+    this.actions = [];     // hints for the HUD, like `shops.actions`
+    this.taking = null;    // the yard being taken right now
     this.takeT = 0;
-    this.clockAt = null;   // orologio all'ultimo giro di busta
-    this.told = false;     // la busta si spiega una volta sola, alla prima presa
+    this.clockAt = null;   // clock at the last envelope tick
+    this.told = false;     // the envelope is explained only once, at the first take
     this.adopt();
   }
 
   /**
-   * Il padrone di nascita e una chiave stabile, una volta sola per partita. La
-   * chiave sono le coordinate del centro e non l'indice in `city.turfs`: quella
-   * lista è la somma di tre città (`world/korea.js`) e un giorno potrebbe essere
-   * costruita in un altro ordine, mentre un cortile sta dove sta.
+   * The birth owner and a stable key, only once per game. The
+   * key is the centre's coordinates and not the index in `city.turfs`: that
+   * list is the sum of three cities (`world/korea.js`) and one day it could be
+   * built in another order, whereas a yard stays where it is.
    */
   adopt() {
     for (const t of this.city.turfs || []) {
@@ -94,10 +94,10 @@ export class TurfSystem {
     }
   }
 
-  /** L'hai preso tu. */
+  /** You took it. */
   mine(t) { return !!t && !!t.held; }
 
-  /** Il cortile che contiene un punto, col margine con cui lo si «entra». */
+  /** The yard that contains a point, with the margin by which it is “entered”. */
   turfAt(x, y, pad = 0) {
     for (const t of this.city.turfs || []) {
       if (x > t.x - pad && x < t.x + t.w + pad && y > t.y - pad && y < t.y + t.h + pad) return t;
@@ -105,7 +105,7 @@ export class TurfSystem {
     return null;
   }
 
-  /** L'identità della banda, scritta sul cortile: è tutto quello che «padrone» vuol dire. */
+  /** The gang's identity, written on the yard: it's all that “owner” means. */
   setGang(t, id) {
     const g = GANGS.find((q) => q.id === id);
     if (!g) return;
@@ -117,18 +117,18 @@ export class TurfSystem {
   }
 
   /**
-   * Passa di mano. `how` dice come (`force`, `deal`, `work`, `war`) e finisce sul bus:
-   * una missione che vuole sapere *in che modo* hai preso un cortile — M5 ne
-   * conta tre e non le importa quale — non deve guardare dentro questo file.
+   * Changes hands. `how` says how (`force`, `deal`, `work`, `war`) and ends up on the bus:
+   * a mission that wants to know *how* you took a yard — M5
+   * counts three and doesn't care which — must not look inside this file.
    */
   claim(t, gangId, game, how = 'force') {
     if (!t) return false;
-    // Tuo se te lo sei preso tu. Una guerra fra bande può portare un cortile al
-    // 백호파 senza che tu ci fossi (`entities/life.js`): quello è della banda, e
-    // la banda non ti deve niente.
-    // `work` è la terza strada di M5: si rubano le auto che il cortile smontava e il
-    // padrone se ne va da solo. Nessuno ha sparato e nessuno ha pagato, ma il cortile
-    // è di chi l'ha svuotato quanto negli altri due modi.
+    // Yours if you took it yourself. A war between gangs can bring a yard to the
+    // 백호파 without you being there (`entities/life.js`): that one is the gang's, and
+    // the gang owes you nothing.
+    // `work` is M5's third road: you steal the cars the yard was stripping and the
+    // owner leaves by himself. Nobody shot and nobody paid, but the yard
+    // belongs to whoever emptied it as much as in the other two ways.
     const held = gangId === PLAYER_GANG && (how === 'force' || how === 'deal' || how === 'work');
     if (t.gang === gangId && !!t.held === held) return false;
     const wasMine = this.mine(t);
@@ -138,12 +138,12 @@ export class TurfSystem {
     this.setGang(t, gangId);
     t.held = held;
     t.pot = 0;
-    // Il cartello che si legge entrando adesso dice un'altra cosa: va riletto.
+    // The sign read on entering now says something else: it has to be read again.
     t.warned = false;
-    // Gli uomini di prima non passano al padrone nuovo: chi è ancora in piedi
-    // lascia il cortile e torna a essere un passante. I successori arrivano dallo
-    // streaming (`pedestrians.spawnTurf`) appena il giocatore si allontana, che è
-    // anche il motivo per cui il cortile resta vuoto finché gli stai dentro.
+    // The previous men don't pass to the new owner: whoever is still standing
+    // leaves the yard and goes back to being a passer-by. Their successors arrive from
+    // streaming (`pedestrians.spawnTurf`) as soon as the player moves away, which is
+    // also why the yard stays empty as long as you're in it.
     for (const p of game.peds) {
       if (p.turf !== t) continue;
       p.turf = null;
@@ -155,47 +155,47 @@ export class TurfSystem {
     t.dealerT = 0;
     this.taking = null;
     this.takeT = 0;
-    // Il tag a terra è dipinto dentro un tile in cache: senza questo il cortile
-    // resta del colore di prima finché la cache non gira da sola, cioè finché non
-    // si attraversa mezza città (§4).
+    // The tag on the ground is painted inside a cached tile: without this the yard
+    // stays its old colour until the cache turns over by itself, that is until
+    // you cross half the city (§4).
     game.scene?.ground?.invalidateRect(t);
-    // `wasMine` esce con l'evento perché dopo questa riga non c'è più modo di
-    // saperlo: il cortile è già del padrone nuovo. Serve a chi deve raccontare
-    // una perdita, non a chi conta le prese (Kkachi, §5.32).
+    // `wasMine` goes out with the event because after this line there's no longer a way to
+    // know it: the yard already belongs to the new owner. It's for whoever has to tell of
+    // a loss, not for whoever counts the takes (Kkachi, §5.32).
     game.emit('turfClaimed', t, gangId, how, wasMine);
 
     if (held) {
-      // L'insegna vecchia si mostra solo se era di un'altra banda: «백호파 → 백호파»
-      // sarebbe un passaggio di mano che non si vede.
-      game.hud.toast(before === t.hangul ? `${t.hangul} · ${place} è tuo` : `${before} → ${t.hangul} · ${place} è tuo`, 3.2);
-      // Cosa vuol dire averne uno si dice **una volta sola**, alla prima presa: da
-      // lì in poi il giocatore lo sa, e il gioco non spiega due volte (§7).
+      // The old sign is shown only if it was another gang's: “백호파 → 백호파”
+      // would be a change of hands nobody sees.
+      game.hud.toast(before === t.hangul ? `${t.hangul} · ${place} is yours` : `${before} → ${t.hangul} · ${place} is yours`, 3.2);
+      // What it means to own one is said **only once**, at the first take: from
+      // then on the player knows, and the game doesn't explain twice (§7).
       if (!this.told) {
         this.told = true;
-        game.hud.toast('Un cortile tuo mette da parte una busta: torna a prenderla', 5);
-        if (before !== t.hangul) game.hud.toast(`E il suo banco adesso tratta ${t.trade}, non più ${beforeTrade}`, 5.5);
+        game.hud.toast('A yard of yours puts cash aside in an envelope: come back to collect it', 5);
+        if (before !== t.hangul) game.hud.toast(`And its counter now deals in ${t.trade}, no longer ${beforeTrade}`, 5.5);
       }
       game.audio?.ui('ok');
     } else if (wasMine) {
-      game.hud.toast(`${place} — te l'ha preso il ${t.hangul}`, 3.6);
+      game.hud.toast(`${place} — the ${t.hangul} took it from you`, 3.6);
       game.audio?.ui('deny');
     }
     return true;
   }
 
-  /** Quanto vuole il capocortile. Il quartiere pesa come su tutto il resto (§5.8). */
+  /** How much the yard boss wants. The neighbourhood weighs in as on everything else (§5.8). */
   price(t) {
     const mul = marketOf(t.district).goods;
     return Math.max(5000, Math.round(YARD_PRICE * mul / 5000) * 5000);
   }
 
   /**
-   * La riga con cui un cortile si compra, da mettere in cima al listino del suo
-   * banco (`shops.gangStock`). Sta qui e non lì perché il prezzo, il padrone e il
-   * passaggio di mano sono roba di questo file: `shops` chiede e basta.
+   * The row by which a yard is bought, to put at the top of its
+   * stall's price list (`shops.gangStock`). It's here and not there because the price, the owner and the
+   * change of hands belong to this file: `shops` just asks.
    *
-   * I soldi li scala il pannello (`ui/shopmenu.js`), come per ogni altro
-   * articolo, quindi `buy` non tocca il portafoglio.
+   * The panel deducts the money (`ui/shopmenu.js`), as for every other
+   * item, so `buy` doesn't touch the wallet.
    */
   stockItem(t, game) {
     if (!t || this.mine(t)) return null;
@@ -203,25 +203,25 @@ export class TurfSystem {
     const place = t.place;
     return {
       key: `yard:${t.key}`,
-      // L'insegna della riga è il posto, e il mestiere lo dice il dettaglio: un
-      // «il cortile — Il cortile dietro il club» si legge due volte per capirlo.
+      // The row's sign is the place, and the detail says the trade: a
+      // “the yard — The yard behind the club” has to be read twice to make sense of it.
       label: place,
       hangul: '마당',
       base: YARD_PRICE,
       mul,
       price: this.price(t),
-      detail: () => 'il cortile passa a te, gli uomini se ne vanno',
+      detail: () => 'the yard becomes yours and the crew moves out',
       buy: (g) => {
         if (!this.claim(t, PLAYER_GANG, g, 'deal')) return null;
-        // Il pannello ha in testa l'insegna di chi il cortile non ce l'ha più:
-        // si chiude invece di restare aperto su un banco che non esiste.
+        // The panel is headed by the sign of someone who no longer has the yard:
+        // it closes instead of staying open on a stall that doesn't exist.
         g.shopMenu.close(g);
-        return `${place} — è tuo`;
+        return `${place} — it is yours`;
       },
     };
   }
 
-  // --- il frame -----------------------------------------------------------------
+  // --- the frame ----------------------------------------------------------------
 
   update(dt, game) {
     this.actions.length = 0;
@@ -248,10 +248,10 @@ export class TurfSystem {
   }
 
   /**
-   * La busta cresce sull'**orologio**, non sui secondi veri: dormire in un futon
-   * fino a domani deve valere una giornata di cortile, e infatti il letto sposta
-   * le lancette (§5.8). Il salto di un caricamento o di un viaggio in metro no —
-   * quello è tempo che il quartiere non ha vissuto.
+   * The envelope grows on the **clock**, not on real seconds: sleeping on a futon
+   * until tomorrow should be worth a day of yard, and indeed the bed moves
+   * the hands (§5.8). The jump of a load or a metro ride doesn't —
+   * that's time the neighbourhood hasn't lived.
    */
   earn(game) {
     const now = clockMinutes(game);
@@ -268,30 +268,30 @@ export class TurfSystem {
   }
 
   /**
-   * La busta di un cortile tuo. Il tasto è **`F`**, non `E`: `F` è già il tasto
-   * dei soldi (la cassa di un negozio, il mezzo al 전당포), e soprattutto `E`
-   * dentro il proprio recinto è occupato dal banco della banda — con la busta lì
-   * sopra, prendersi un cortile avrebbe voluto dire non poterci più comprare
-   * niente.
+   * The envelope of a yard of yours. The key is **`F`**, not `E`: `F` is already the
+   * money key (a shop's till, the medium at the 전당포), and above all `E`
+   * inside your own compound is taken by the gang's stall — with the envelope
+   * there too, taking a yard would have meant you could no longer buy
+   * anything there.
    */
   offerPot(t, game) {
     const amount = Math.round(t.pot || 0);
     this.actions.push({
       key: 'F',
-      // I nomi dei cortili cominciano con l'articolo («Il vicolo dei debiti»),
-      // quindi il posto va davanti: «la busta di Il vicolo» non lo scrive nessuno.
+      // Yard names already read as places (“Debt Alley”, “The yard behind the club”),
+      // so the place goes first: “Debt Alley — the envelope”, not “the envelope of Debt Alley”.
       text: amount >= POT_MIN
-        ? `${t.hangul} · ${t.place} — la busta: ${won(amount)}`
-        : `${t.hangul} · ${t.place} — nella busta non c'è ancora niente`,
+        ? `${t.hangul} · ${t.place} — the envelope: ${won(amount)}`
+        : `${t.hangul} · ${t.place} — the envelope is still empty`,
       run: () => {
         if (amount < POT_MIN) {
-          game.hud.toast('La busta si riempie da sola: torna più tardi', 2.6);
+          game.hud.toast('The envelope fills up on its own: come back later', 2.6);
           game.audio?.ui('deny');
           return;
         }
         t.pot = 0;
         game.player.money += amount;
-        game.hud.toast(`${t.place} — la busta: ${won(amount)}`, 2.8);
+        game.hud.toast(`${t.place} — the envelope: ${won(amount)}`, 2.8);
         game.audio?.cash(false);
       },
     });
@@ -299,11 +299,11 @@ export class TurfSystem {
   }
 
   /**
-   * Prendersi un cortile a mani proprie. Si prende **stando dentro**: un cortile
-   * ripulito col fucile di precisione da un tetto sarebbe un cortile in cui non
-   * sei mai entrato, e il tag lo si dipinge da vicino. Basta che ne resti in
-   * piedi uno dei loro *dentro il recinto* perché la presa non cominci — chi è
-   * scappato in strada ha già lasciato il posto.
+   * Taking a yard with your own hands. It's taken **by standing inside**: a yard
+   * cleared with a sniper rifle from a rooftop would be a yard you never
+   * entered, and the tag is painted up close. It's enough that one of theirs is still
+   * standing *inside the compound* for the take not to start — whoever
+   * ran out into the street has already given up the place.
    */
   advance(t, dt, game) {
     const guarded = game.peds.some((p) => p.turf === t && !p.dead && !p.gone
@@ -318,15 +318,15 @@ export class TurfSystem {
     this.claim(t, PLAYER_GANG, game, 'force');
   }
 
-  /** Frazione di presa fatta, per la barra dell'HUD. 0 se non si sta prendendo niente. */
+  /** Fraction of the take done, for the HUD bar. 0 if nothing is being taken. */
   get progress() {
     return this.taking ? Math.min(1, this.takeT / TAKE_TIME) : 0;
   }
 
   /**
-   * I tasti delle proprie azioni se li legge il sistema, come fanno le missioni
-   * (`core/missions.js`): l'HUD mostra e non decide, e `shops` non deve sapere
-   * che esistono i cortili.
+   * The keys for its own actions are read by the system, as missions do
+   * (`core/missions.js`): the HUD shows and doesn't decide, and `shops` mustn't know
+   * that yards exist.
    */
   readActions(game) {
     const pl = game.player;
@@ -338,7 +338,7 @@ export class TurfSystem {
     }
   }
 
-  // --- salvataggio ---------------------------------------------------------------
+  // --- saving -------------------------------------------------------------------
 
   snapshot() {
     const owners = {};
@@ -369,7 +369,7 @@ export class TurfSystem {
     this.told = !!data.told;
   }
 
-  /** Partita nuova: Seoul torna quella della seed. */
+  /** New game: Seoul goes back to the seed's. */
   reset(game) {
     for (const t of this.city.turfs || []) {
       if (t.gang !== t.gang0) {

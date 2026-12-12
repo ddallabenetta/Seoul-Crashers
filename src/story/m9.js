@@ -1,42 +1,42 @@
-// M9 · «Gyeongbu» — 경부
+// M9 · “Gyeongbu” — 경부
 //
-// Il copione sta in `docs/storia/05-atto-3.md`. L'autostrada da Seoul all'ingresso di Busan, **all'alba,
-// `05:10`**, con Chun-sik sul sedile del passeggero. È la missione fatta di una conversazione: le
-// fasi sono tre tratte, e in ognuna **la cosa che conta è quello che lui dice** — il quarto ribaltamento
-// (ha consegnato lui Dong-hyeok, perché lui glielo ha chiesto) arriva «senza pannello, senza musica,
-// con l'auto a duecento».
+// The script is in `docs/storia/05-atto-3.md`. The motorway from Seoul to the entrance of Busan, **at dawn,
+// `05:10`**, with Chun-sik in the passenger seat. It's the mission made of a conversation: the
+// phases are three stretches, and in each **what matters is what he says** — the fourth reversal
+// (he handed Dong-hyeok over, because Dong-hyeok asked him to) arrives “with no panel, no music,
+// with the car doing two hundred”.
 //
-// Quello che la missione chiede al motore, e che il motore adesso sa (§5.43):
+// What the mission asks of the engine, and what the engine now knows (§5.43):
 //
-//   · **un passeggero che parla mentre si guida** (`core/passenger.js`). Chun-sik non ferma il mondo:
-//     la sua coda di righe scorre da sola, si ferma se si scende dall'auto e riprende se si risale. Con
-//     lui a bordo la radio di 까치 tace — è la ragione per cui la chiamata 17 si innesca «da solo»;
-//   · **la nebbia bassa** (`dayCycle.fogTarget`): un velo che si addensa verso i bordi, fitta alla prima
-//     area di servizio e via via più rada fino a sparire a metà strada («sole pieno nella seconda
-//     metà»). Non è un meteo: non tocca luce, traffico né asfalto;
-//   · **il silenzio** (`passenger.hush`): per la confessione la musica della caccia e la radio vera si
-//     fermano. È quello che il copione chiede, e il solo posto del gioco in cui lo chiede.
+//   · **a passenger who talks while you drive** (`core/passenger.js`). Chun-sik doesn't stop the world:
+//     his queue of lines scrolls by itself, stops if you get out of the car and resumes if you get back in. With
+//     him on board 까치's radio is silent — that's why call 17 triggers “alone”;
+//   · **low fog** (`dayCycle.fogTarget`): a veil that thickens towards the edges, dense at the first
+//     service area and gradually thinner until it vanishes halfway (“full sun in the second
+//     half”). It isn't weather: it doesn't touch light, traffic or asphalt;
+//   · **silence** (`passenger.hush`): for the confession the chase music and the real radio
+//     stop. It's what the script asks for, and the only place in the game where it asks for it.
 //
-// Scelte che il copione non dice, e vanno dichiarate:
+// Choices the script doesn't state, which must be declared:
 //
-//   · **si parte alla prima area di servizio della Gyeongbu** (`휴게소`, a un terzo del corridoio): il
-//     copione dice «all'uscita di Seoul», e la Gyeongbu non ha altre aree di servizio che le due che ha.
-//     Il blip porta lì e si aspetta l'alba come in M6 e R3;
-//   · **«morire riporta all'ultima area di servizio»** vale alla lettera: chi muore (o si fa arrestare)
-//     riparte dall'area che ha superato per ultima, **con un'auto nuova e Chun-sik già a bordo** — la
-//     concessione artificiale che il copione dichiara. Lo stesso se l'auto salta con lui ancora in
-//     piedi: dopo due secondi la tratta ricomincia, **e la conversazione dall'inizio della tratta**;
-//   · **il convoglio è fatto di quattro mezzi** (tre furgoni e un SUV di scorta) che partono davanti a
-//     chi guida a ~150 px/s. Sparano quando si è a tiro e il SUV prova a speronare: nessuno chiama il
-//     112 per un convoglio privato, quindi **sulla Gyeongbu non ci sono stelle** finché non si arriva
-//     al blocco (le azzera la fase);
-//   · **il blocco è a quattro stelle**, e al blocco c'è la polizia vera (`police.makeRoadblock`): si
-//     passa, si aggira o si lascia l'auto. Arrivati al piazzale di 서면 le stelle cadono — come in M4,
-//     è la tavola dopo, e con le volanti addosso quella scena non si guarda;
-//   · **la radio non cambia stazione con i chilometri**: le stazioni sono stream veri (§5.14) e il gioco
-//     non sa quali siano. Chun-sik commenta quella che trova accesa, una volta;
-//   · **a piedi non parla**: se si lascia l'auto la coda si ferma, e al piazzale quello che manca lo
-//     dice in un dialogo.
+//   · **you set off from the first Gyeongbu service area** (`휴게소`, a third of the way along the corridor): the
+//     script says “at the Seoul exit”, and the Gyeongbu has no service areas other than the two it has.
+//     The blip leads there and you wait for dawn as in M6 and R3;
+//   · **“dying takes you back to the last service area”** holds literally: whoever dies (or gets arrested)
+//     restarts from the area they passed last, **with a new car and Chun-sik already on board** — the
+//     artificial concession the script declares. The same if the car blows up with him still
+//     alive: after two seconds the stretch starts again, **and the conversation from the start of the stretch**;
+//   · **the convoy is made of four vehicles** (three vans and an escort SUV) that set off ahead of
+//     whoever is driving at ~150 px/s. They shoot when you're in range and the SUV tries to ram: nobody calls
+//     112 about a private convoy, so **there are no stars on the Gyeongbu** until you reach
+//     the roadblock (the phase clears them);
+//   · **the roadblock is four stars**, and at the roadblock there are real police (`police.makeRoadblock`): you
+//     get through, go round or leave the car. Once at the 서면 square the stars drop — as in M4,
+//     it's the next board, and with squad cars on you that scene can't be watched;
+//   · **the radio doesn't change station with the kilometres**: the stations are real streams (§5.14) and the game
+//     doesn't know which they are. Chun-sik comments on whichever he finds on, once;
+//   · **on foot he doesn't talk**: if you leave the car the queue stops, and at the square what's left
+//     he says in a dialogue.
 import { panelPhase } from '../core/missions.js';
 import { createVehicle } from '../entities/vehicle.js';
 import { WEAPONS, shoot } from '../entities/weapons.js';
@@ -48,26 +48,26 @@ import {
 } from '../render/panelkit.js';
 import { figure, unitScale } from '../render/pixelkit.js';
 
-/** Le 05:10. */
+/** 05:10. */
 const ALBA = 5 + 10 / 60;
 const ALBA_DA = ALBA - 0.15;
 const ALBA_A = 9;
-/** A che distanza dall'area di servizio comincia l'attesa dell'alba. */
+/** At what distance from the service area the wait for dawn begins. */
 const ARRIVO = 420;
-/** Dove finisce la nebbia: a metà fra le due aree di servizio. */
+/** Where the fog ends: halfway between the two service areas. */
 const NEBBIA_FINE = 0.5;
-/** Da dove (x) comincia il convoglio: è la seconda metà del primo tratto. */
+/** From where (x) the convoy begins: it's the second half of the first stretch. */
 const CONVOGLIO_X = 9300;
-/** Quanto davanti al giocatore nasce il convoglio, e a che velocità va. */
+/** How far ahead of the player the convoy spawns, and at what speed it goes. */
 const CONVOGLIO_DAVANTI = 950;
 const CONVOGLIO_VEL = 150;
-/** Il convoglio è «passato» quando l'ultimo mezzo è così indietro. */
+/** The convoy has “passed” when the last vehicle is this far behind. */
 const SUPERATO = 620;
-/** A che distanza dal blocco il ricercato sale a quattro stelle. */
+/** At what distance from the roadblock the wanted level rises to four stars. */
 const BLOCCO_RAGGIO = 1500;
-/** Arrivo al piazzale. */
+/** Arrival at the square. */
 const PIAZZALE = 230;
-/** Quanto dopo lo scoppio dell'auto la tratta ricomincia. */
+/** How long after the car blows up the stretch starts again. */
 const RIPARTE_DOPO = 2.2;
 
 const BOSS = { who: 'Chun-sik' };
@@ -84,72 +84,72 @@ function sites(game) {
   return M9._sites;
 }
 
-/** La quota della Gyeongbu all'ascissa `x`: dal §5.49 la strada fa anse. */
+/** The Gyeongbu's y at abscissa `x`: since §5.49 the road has bends. */
 const gy = (s, x) => (s.ex.yAt ? s.ex.yAt(x) : s.ex.y);
 
 const ok = (s) => s.ex && s.A && s.B && s.ing && s.piaz;
 
-/** L'ora come la scrive un orologio: serve al narratore del pannello 4. */
+/** The time as a clock writes it: panel 4's narrator needs it. */
 export function oraDetta(dc) {
   return `${String(Math.floor(dc.hour)).padStart(2, '0')}:${String(dc.minutes).padStart(2, '0')}`;
 }
 let ORA = '09:40';
 
-// --- la conversazione ---------------------------------------------------------------------------
+// --- the conversation ---------------------------------------------------------------------------
 
 /**
- * Le tre tratte. **Chun-sik parla al presente di chi è assente** (`01-personaggi.md`, il suo tic):
- * «tuo padre dice», mai «diceva». Lo dice ogni volta ed è l'unico indizio che il giocatore ha avuto
- * fino a qui, e che questa tratta rende — con la confessione — una cosa che si capisce.
+ * The three stretches. **Chun-sik speaks of the absent in the present tense** (`01-personaggi.md`, his tic):
+ * “your father says”, never “used to say”. He says it every time, and it's the only clue the player has had
+ * up to here, which this stretch turns — with the confession — into something that makes sense.
  */
 const NEBBIA = [
-  { text: '«Trent\'anni fa il quartiere era due strade e un cane. Il cane comandava, ragazzo.»' },
-  { text: '«Tuo padre dice che il cane aveva più autorità del sindaco, e che il sindaco lo sapeva.»' },
-  { text: '«Una volta gli ha dato del lei. Al cane. Per rispetto. Il cane gli ha mangiato una scarpa.»' },
-  { text: '«Il giorno dopo il cane gli ha riportato la scarpa. Una. Tuo padre dice che è così che si tratta: ti restituiscono metà e tu sei grato.»' },
-  { text: '«Il cane è morto vecchio, d\'inverno. Sono venuti in trecento al funerale e metà non sapeva di chi.»' },
+  { text: '“Thirty years ago the neighbourhood was two streets and a dog. The dog was in charge, boy.”' },
+  { text: '“Your father says the dog had more authority than the mayor, and the mayor knew it.”' },
+  { text: '“Once he called it sir. The dog. Out of respect. The dog ate one of his shoes.”' },
+  { text: '“The next day the dog brought the shoe back. Just the one. Your father says that\'s how you negotiate: they give you back half and you\'re grateful.”' },
+  { text: '“The dog died old, in winter. Three hundred people came to the funeral and half of them didn\'t know whose it was.”' },
 ];
 
 const CONVOGLIO = [
-  { text: '«Eccoli. Tre furgoni e uno che li accompagna per sentirsi utile.»' },
-  { text: '«Dicevo. Il fornaio di 마포 aveva un figlio che sapeva a memoria tutti i prezzi, e nessuno gli ha mai chiesto di fare le divisioni.»' },
-  { text: '«Abbassati un po\', ragazzo. Il parabrezza costa meno di te.»' },
-  { text: '«Tuo padre dice che a un furgone non si spara al motore. Si spara a chi sta guidando, e si dice scusi.»' },
+  { text: '“Here they are. Three vans and one tagging along to feel useful.”' },
+  { text: '“As I was saying. The baker in 마포 had a son who knew every price by heart, and nobody ever asked him to do division.”' },
+  { text: '“Keep your head down a bit, boy. The windscreen costs less than you do.”' },
+  { text: '“Your father says you don\'t shoot a van in the engine. You shoot the driver, and you say sorry.”' },
 ];
 
 /**
- * **La confessione.** Il copione la scrive in sei battute da leggere una volta sola a duecento
- * all'ora, quindi **ognuna dice una cosa e una sola**: chi l'ha consegnato, quanto ha preso, chi
- * gliel'ha chiesto, cosa ha comprato, perché non si è mai difeso, perché ne parla adesso. Non c'è
- * un pannello, non c'è musica: c'è la coda del passeggero e il silenzio che `hush` fa fare al resto.
+ * **The confession.** The script writes it in six lines to be read only once at two hundred
+ * an hour, so **each says one thing and one only**: who handed him over, how much he got, who
+ * asked him to, what he bought, why he never defended himself, why he's talking about it now. There's no
+ * panel, there's no music: there's the passenger's queue and the silence `hush` imposes on the rest.
  */
 const CONFESSIONE = [
-  { text: '«L\'ho consegnato io, tuo padre. A loro. Dodici anni fa.»' },
-  { who: 'Jae-min', text: '(non risponde)', hold: 2.6 },
-  { text: '«Vuoi sapere quanto mi hanno dato? Niente. Non ho preso niente, ragazzo, e questa è la parte che nessuno mi crede da dodici anni.»' },
-  { text: '«Me lo ha chiesto lui. In un parcheggio a 김포, di notte, con la macchina accesa. Mi ha detto: consegnami a Hanseong, e loro lasciano stare il quartiere finché io resto sparito. Gli ho detto di no per due ore. Poi ho detto di sì.»' },
-  { who: 'Jae-min', text: '«E la gente cosa ha capito?»' },
-  { text: '«Che ho venduto il mio capo. Va bene così: per difendermi dovevo spiegare, e a spiegarlo il patto si rompeva. Quel patto ha tenuto in piedi tremila persone per dodici anni.»' },
-  { who: 'Jae-min', text: '«Perché me lo dici adesso?»' },
-  { text: '«Perché i dodici anni sono finiti martedì. E perché tu mi credi una carogna, e io ti ho tenuto in braccio.»' },
+  { text: '“I was the one who handed your father over. To them. Twelve years ago.”' },
+  { who: 'Jae-min', text: '(no answer)', hold: 2.6 },
+  { text: '“Want to know how much they gave me? Nothing. I took nothing, boy, and that\'s the part nobody has believed for twelve years.”' },
+  { text: '“He asked me to. In a car park in 김포, at night, with the engine running. He said: hand me over to Hanseong, and they\'ll leave the neighbourhood alone as long as I stay gone. I said no for two hours. Then I said yes.”' },
+  { who: 'Jae-min', text: '“And what did people think?”' },
+  { text: '“That I sold out my boss. That\'s fine: to defend myself I\'d have had to explain, and explaining it would have broken the deal. That deal kept three thousand people on their feet for twelve years.”' },
+  { who: 'Jae-min', text: '“Why are you telling me now?”' },
+  { text: '“Because the twelve years ran out on Tuesday. And because you think I\'m a rat, and I held you in my arms.”' },
 ];
 
-/** Quello che Chun-sik dice di una stazione che trova accesa. Una volta sola, e a tratta pulita. */
-const RADIO = { text: '«Questa la conosco. La mettevano al 당구장 quando il padrone voleva che la gente andasse a casa.»' };
+/** What Chun-sik says about a station he finds on. Only once, and on a clean stretch. */
+const RADIO = { text: '“I know this one. They played it at the 당구장 when the owner wanted people to go home.”' };
 
-/** Il passeggero dice una coda di righe, dall'inizio: è la punizione del tratto. */
+/** The passenger says a queue of lines, from the start: it's the stretch's punishment. */
 function parla(ctx, righe) {
   ctx.game.passenger.say(righe.map((r) => ({ who: BOSS.who, ...r })), { front: true });
 }
 
-// --- dove sta il giocatore sulla strada -----------------------------------------------------------
+// --- where the player is on the road ------------------------------------------------------------
 
-/** La nebbia: 0,8 alla prima area di servizio, zero a metà dei due tratti di pianura. */
+/** The fog: 0.8 at the first service area, zero halfway along the two flat stretches. */
 function nebbia(game) {
   const s = sites(game);
   if (!s.ex) return;
   const pl = game.player;
-  // Solo sull'autostrada: chi è ancora a Seoul, o in un'altra città, non è nella nebbia delle risaie.
+  // Only on the motorway: whoever is still in Seoul, or in another city, isn't in the paddy-field fog.
   const ey = gy(s, pl.x);
   const sulla = pl.y > ey - 900 && pl.y < ey + 700 && pl.x > s.ex.exit.x - 400;
   if (!sulla || game.indoors) return;
@@ -159,7 +159,7 @@ function nebbia(game) {
   game.dayCycle.fogTarget = 0.82 * k;
 }
 
-// --- auto nuova, e l'area di servizio da cui si riparte -----------------------------------------
+// --- new car, and the service area you restart from ---------------------------------------------
 
 function rimuovi(game, v) {
   const i = game.vehicles.indexOf(v);
@@ -167,10 +167,10 @@ function rimuovi(game, v) {
 }
 
 /**
- * «Morire riporta all'ultima area di servizio.» **Un'auto nuova, e lui è già a bordo**: la sola
- * concessione artificiale del copione. L'area è l'ultima che si è superata (`state.check`: 0 la prima,
- * 1 la seconda), e l'auto nasce sulla corsia verso est — in Corea si guida a destra, quindi a sud — un
- * paio di isolati prima del parcheggio, con la strada libera davanti e dietro.
+ * “Dying takes you back to the last service area.” **A new car, and he's already on board**: the script's only
+ * artificial concession. The area is the last one passed (`state.check`: 0 the first,
+ * 1 the second), and the car spawns in the eastbound lane — in Korea you drive on the right, so the south one — a
+ * couple of blocks before the car park, with the road clear ahead and behind.
  */
 function riparti(ctx, motivo) {
   const game = ctx.game;
@@ -201,16 +201,16 @@ function riparti(ctx, motivo) {
   if (motivo) ctx.toast(motivo, 4);
 }
 
-/** Su quale area si riparte, secondo dove si è arrivati. */
+/** Which area you restart from, according to how far you've got. */
 function aggiornaArea(ctx) {
   const s = sites(ctx.game);
   if (!ctx.state.check && ctx.game.player.x > s.B.x && ctx.game.player.y < gy(s, ctx.game.player.x) + 900) ctx.state.check = 1;
 }
 
 /**
- * Quello che ogni tratta fa ogni frame: la nebbia, l'area superata, e l'auto. **Se l'auto salta con
- * il giocatore ancora in piedi** la tratta ricomincia dopo due secondi, con una nuova. Se invece muore
- * lui, ci pensa la ripresa della fase (`enter` → `ripresa`).
+ * What each stretch does every frame: the fog, the area passed, and the car. **If the car blows up with
+ * the player still alive** the stretch starts again after two seconds, with a new one. If instead
+ * the player dies, the phase resume takes care of it (`enter` → `ripresa`).
  */
 function comune(dt, ctx) {
   const game = ctx.game;
@@ -224,21 +224,21 @@ function comune(dt, ctx) {
   if (M9._auto && M9._auto.dead && !pl.dying) {
     st.crollo = (st.crollo || 0) + dt;
     if (st.crollo > RIPARTE_DOPO) {
-      riparti(ctx, 'L\'auto è andata: se ne trova un\'altra, e Chun-sik ricomincia dal tratto');
+      riparti(ctx, 'The car is wrecked: you find another one, and Chun-sik picks up from that stretch');
       game.missions.replay(game);
     }
   }
 }
 
 /**
- * Entrando in una tratta: se nel frattempo si è morti (o arrestati), si riparte dall'area di servizio.
- * Il contatore sta nel taccuino, quindi sopravvive al salvataggio senza stato nuovo.
+ * Entering a stretch: if in the meantime you've died (or been arrested), you restart from the service area.
+ * The counter is in the notebook, so it survives the save without new state.
  */
 function ripresa(ctx) {
   const game = ctx.game;
   const st = ctx.state;
   const n = (game.stats.deaths || 0) + (game.stats.busted || 0);
-  if (st.morti !== undefined && st.morti !== n) riparti(ctx, 'Si ricomincia dall\'ultima area di servizio');
+  if (st.morti !== undefined && st.morti !== n) riparti(ctx, 'Starting again from the last rest area');
   st.morti = n;
   st.crollo = 0;
   const pl = game.player;
@@ -251,7 +251,7 @@ function bordo(ctx) {
   game.passenger.hush = false;
 }
 
-// --- il convoglio -----------------------------------------------------------------------------
+// --- the convoy -----------------------------------------------------------------------------
 
 function sgomberaConvoglio(game, tutti = false) {
   for (const v of M9._convoglio || []) {
@@ -263,9 +263,9 @@ function sgomberaConvoglio(game, tutti = false) {
 }
 
 /**
- * Tre furgoni e una scorta, in fila davanti a chi guida e **nella sua direzione di marcia**. Nascono
- * sulla corsia (`traffic.spawnScripted`) e vanno a Busan come ogni auto della storia (`sendTo`): il
- * resto del traffico vale per loro come per tutti, e se qualcuno si mette davanti frenano.
+ * Three vans and an escort, in a row ahead of whoever is driving and **in their direction of travel**. They spawn
+ * on the lane (`traffic.spawnScripted`) and go to Busan like every story car (`sendTo`): the
+ * rest of the traffic applies to them as to everyone, and if someone pulls in front they brake.
  */
 function spawnConvoglio(game) {
   const s = sites(game);
@@ -289,8 +289,8 @@ function spawnConvoglio(game) {
 }
 
 /**
- * Il convoglio **spara e sperona**. Chi ha un finestrino aperto tira al giocatore quando è a tiro (pistola,
- * con molta dispersione: sono guidatori); la scorta, quando gli è accanto, gli butta addosso la fiancata.
+ * The convoy **shoots and rams**. Whoever has an open window fires at the player when in range (pistol,
+ * with a lot of spread: they're drivers); the escort, when alongside, throws its side into them.
  */
 function convoglioAgisce(dt, game) {
   const pl = game.player;
@@ -325,9 +325,9 @@ function convoglioRisolto(game) {
   return l.every((v) => v.dead || v.gone || pl.x - v.x > SUPERATO);
 }
 
-// --- i pannelli ---------------------------------------------------------------------------
+// --- the panels --------------------------------------------------------------------------
 
-/** Il cielo dell'alba sopra la nebbia: dal blu notte a un rosa sporco, con le risaie sotto. */
+/** The dawn sky above the fog: from night blue to a dirty pink, with the paddy fields below. */
 function albaCielo(P, opts = {}) {
   const { fog = 0.5, horizon = 0.56 } = opts;
   const ctx = P.ctx;
@@ -335,13 +335,13 @@ function albaCielo(P, opts = {}) {
   glow(P, px(P, 0.72), py(P, horizon), P.h * 0.5, '#ffd9a0', 0.38);
   ctx.fillStyle = '#34433b';
   ctx.fillRect(P.x, py(P, horizon), P.w, P.h * (1 - horizon));
-  // Le risaie: strisce più scure e più chiare che si fanno larghe verso chi guarda.
+  // The paddy fields: darker and lighter strips that widen towards the viewer.
   for (let i = 0; i < 9; i++) {
     const t = i / 9;
     ctx.fillStyle = i % 2 ? 'rgba(88,118,74,0.55)' : 'rgba(40,62,50,0.55)';
     ctx.fillRect(P.x, py(P, horizon + (1 - horizon) * t * t), P.w, P.h * (1 - horizon) * ((i + 1) / 9) ** 2 * 0.12 + 2);
   }
-  // La nebbia: tre veli orizzontali, che sfumano verso l'alto.
+  // The fog: three horizontal veils, fading towards the top.
   for (let i = 0; i < 3; i++) {
     const y = py(P, horizon - 0.04 + i * 0.07);
     const g = ctx.createLinearGradient(0, y - P.h * 0.12, 0, y + P.h * 0.08);
@@ -353,7 +353,7 @@ function albaCielo(P, opts = {}) {
   }
 }
 
-/** Un bicchiere di carta con il coperchio, e il filo di vapore. */
+/** A paper cup with a lid, and the thread of steam. */
 function bicchiere(P, x, y, s) {
   const ctx = P.ctx;
   ctx.fillStyle = '#e8e2d6';
@@ -378,39 +378,39 @@ function bicchiere(P, x, y, s) {
 
 export const APERTURA = [
   {
-    // Il piazzale di un'area di servizio, all'alba. **Due caffè sul tetto dell'auto**: il tetto è
-    // la cosa grande, in primo piano, e i bicchieri ci stanno sopra.
+    // The forecourt of a service area, at dawn. **Two coffees on the car roof**: the roof is
+    // the big thing, in the foreground, and the cups sit on it.
     id: 'm9-1',
     draw(P) {
       const ctx = P.ctx;
       albaCielo(P, { fog: 0.6, horizon: 0.5 });
-      // L'edificio dell'area di servizio, basso e vetrato, con l'insegna accesa.
+      // The service-area building, low and glazed, with the sign lit.
       block(P, px(P, 0.5), py(P, 0.34), P.w * 0.44, P.h * 0.2, '#6d7a82', { lit: 0.7, window: '#ffe7b0', seed: 4, cols: 8, rows: 2 });
       ctx.fillStyle = '#39454c';
       ctx.fillRect(px(P, 0.5), py(P, 0.32), P.w * 0.44, P.h * 0.03);
       sign(P, '휴게소', px(P, 0.72), py(P, 0.31), { size: Math.round(P.h * 0.055), color: '#ffd05a', glowR: 70 });
-      // Il piazzale, bagnato di rugiada.
+      // The forecourt, wet with dew.
       ctx.fillStyle = '#3a3f46';
       ctx.fillRect(P.x, py(P, 0.62), P.w, P.h * 0.38);
       ctx.fillStyle = 'rgba(255,255,255,0.07)';
       for (let i = 0; i < 6; i++) ctx.fillRect(px(P, 0.04 + i * 0.17), py(P, 0.66), P.w * 0.1, 3);
-      // L'auto, di profilo, grande; sul tetto i due bicchieri.
+      // The car, in profile, large; on the roof the two cups.
       const s = P.h * 0.86;
       car(P, px(P, 0.3), py(P, 0.97), s, '#2e3540', { glass: '#1c2736' });
       bicchiere(P, px(P, 0.282), py(P, 0.97) - s * 0.335, P.h * 0.045);
       bicchiere(P, px(P, 0.336), py(P, 0.97) - s * 0.335, P.h * 0.045);
       vignette(P, 0.45);
-      narrator(P, '05:10. 휴게소, area di servizio sulla Seoul-Busan.');
+      narrator(P, '05:10. 휴게소, a rest area on the Seoul-Busan expressway.');
     },
   },
   {
-    // Dentro l'auto. **La cintura**: Chun-sik la tira e la aggancia, e il copione dice di notarlo — non
-    // se la mette mai. Non si spiega perché lo fa; la nota dice dove guardare.
+    // Inside the car. **The seatbelt**: Chun-sik pulls it and buckles it, and the script says to notice it — he
+    // never wears it. Why he does is not explained; the note says where to look.
     id: 'm9-2',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#27324a', '#10151d', 1);
-      // Il vetro davanti, con la strada che si schiarisce.
+      // The windscreen, with the road growing lighter.
       ctx.fillStyle = '#44556a';
       ctx.fillRect(px(P, 0.05), py(P, 0.08), P.w * 0.9, P.h * 0.3);
       const g = ctx.createLinearGradient(0, py(P, 0.08), 0, py(P, 0.38));
@@ -418,14 +418,14 @@ export const APERTURA = [
       g.addColorStop(1, '#c9b08f');
       ctx.fillStyle = g;
       ctx.fillRect(px(P, 0.05), py(P, 0.08), P.w * 0.9, P.h * 0.3);
-      // Il sedile del passeggero, e lui.
+      // The passenger seat, and him.
       ctx.fillStyle = '#4a5160';
       ctx.fillRect(px(P, 0.5), py(P, 0.26), P.w * 0.38, P.h * 0.74);
       ctx.fillStyle = '#394050';
       ctx.fillRect(px(P, 0.5), py(P, 0.26), P.w * 0.04, P.h * 0.74);
       const k = unitScale(P, 0.66, 40);
       const f = figure(P, 'chunsik', px(P, 0.69), py(P, 0.98), k, 'seat', { crop: 40, mood: 'fermo' });
-      // La cintura: un nastro diagonale dalla spalla all'anca, con la fibbia.
+      // The seatbelt: a diagonal strap from shoulder to hip, with the buckle.
       ctx.strokeStyle = '#9aa3b4';
       ctx.lineWidth = Math.max(4, k * 1.5);
       ctx.beginPath();
@@ -434,24 +434,24 @@ export const APERTURA = [
       ctx.stroke();
       ctx.fillStyle = '#ffd05a';
       ctx.fillRect(f.x + k * 16, f.y + k * 36.5, k * 3, k * 2);
-      // Il volante, in basso a sinistra, e la mano di chi guida.
+      // The steering wheel, at the bottom left, and the driver's hand.
       ctx.strokeStyle = '#0a0c10';
       ctx.lineWidth = Math.max(5, P.h * 0.02);
       ctx.beginPath();
       ctx.ellipse(px(P, 0.22), py(P, 0.9), P.w * 0.15, P.h * 0.07, 0, 0, Math.PI * 2);
       ctx.stroke();
       vignette(P, 0.55);
-      speech(P, [{ text: 'Non se la mette mai.', note: true }]);
+      speech(P, [{ text: 'He never wears it.', note: true }]);
     },
   },
   {
-    // La strada davanti: **vuota, dritta, con la nebbia sopra le risaie**. Le tre battute sono
-    // quelle del copione, e l'ultima è il comando che apre la missione.
+    // The road ahead: **empty, straight, with fog over the paddy fields**. The three lines are
+    // the script's, and the last is the command that opens the mission.
     id: 'm9-3',
     draw(P) {
       const ctx = P.ctx;
       albaCielo(P, { fog: 0.85, horizon: 0.3 });
-      // L'asfalto in prospettiva, con la riga di mezzeria che si perde nella nebbia.
+      // The asphalt in perspective, with the centre line vanishing into the fog.
       const vx = px(P, 0.5);
       const vy = py(P, 0.3);
       ctx.fillStyle = '#2b3037';
@@ -475,7 +475,7 @@ export const APERTURA = [
         ctx.closePath();
         ctx.fill();
       }
-      // La nebbia sopra la strada, ancora, più fitta.
+      // The fog over the road, again, thicker.
       const g = ctx.createLinearGradient(0, py(P, 0.2), 0, py(P, 0.42));
       g.addColorStop(0, 'rgba(214,220,226,0)');
       g.addColorStop(0.5, 'rgba(214,220,226,0.5)');
@@ -484,9 +484,9 @@ export const APERTURA = [
       ctx.fillRect(P.x, py(P, 0.2), P.w, P.h * 0.22);
       vignette(P, 0.45);
       speech(P, [
-        { who: 'Chun-sik', text: '«Quattrocento chilometri. Sei ore. Alla fine ti dico una cosa e mi lasci a Busan.»' },
-        { who: 'Jae-min', text: '«Dimmela adesso.»' },
-        { who: 'Chun-sik', text: '«No. Adesso guidi.»' },
+        { who: 'Chun-sik', text: '“Four hundred kilometres. Six hours. At the end I\'ll tell you something and you\'ll drop me in Busan.”' },
+        { who: 'Jae-min', text: '“Tell me now.”' },
+        { who: 'Chun-sik', text: '“No. Now you drive.”' },
       ]);
     },
   },
@@ -494,15 +494,15 @@ export const APERTURA = [
 
 export const CHIUSURA = [
   {
-    // Busan dall'alto, di mattina: **la baia, il ponte, le gru del porto**.
+    // Busan from above, in the morning: **the bay, the bridge, the port cranes**.
     id: 'm9-4',
     draw(P) {
       const ctx = P.ctx;
       wash(P, '#9fc3dd', '#e9dcc4', 0.55);
-      // Le colline di Busan, case addossate.
+      // The hills of Busan, houses packed together.
       skyline(P, py(P, 0.62), { color: '#5d6b74', min: 0.06, max: 0.2, step: 0.04, seed: 9, lit: 0.12 });
       skyline(P, py(P, 0.66), { color: '#46535c', min: 0.04, max: 0.13, step: 0.05, seed: 4 });
-      // Il mare, e le gru del porto a sinistra.
+      // The sea, and the port cranes on the left.
       ctx.fillStyle = '#3d7f9c';
       ctx.fillRect(P.x, py(P, 0.64), P.w, P.h * 0.36);
       ctx.fillStyle = 'rgba(255,255,255,0.18)';
@@ -516,7 +516,7 @@ export const CHIUSURA = [
         ctx.moveTo(x - P.w * 0.03, py(P, 0.34)); ctx.lineTo(x + P.w * 0.05, py(P, 0.34));
         ctx.stroke();
       }
-      // Il ponte: un impalcato basso e due piloni, i cavi a ventaglio.
+      // The bridge: a low deck and two pylons, the cables fanned out.
       ctx.fillStyle = '#d8dde3';
       ctx.fillRect(px(P, 0.34), py(P, 0.585), P.w * 0.62, P.h * 0.016);
       for (const u of [0.52, 0.76]) {
@@ -535,8 +535,8 @@ export const CHIUSURA = [
     },
   },
   {
-    // Il piazzale di 서면. Chun-sik **scende con la sua borsa e non entra da nessuna parte**: resta
-    // lì, in piedi. Il pannello lo fa piccolo in mezzo a un piazzale vuoto.
+    // The 서면 square. Chun-sik **gets out with his bag and doesn't go in anywhere**: he stays
+    // there, standing. The panel makes him small in the middle of an empty square.
     id: 'm9-5',
     draw(P) {
       const ctx = P.ctx;
@@ -547,23 +547,23 @@ export const CHIUSURA = [
       ctx.fillRect(P.x, py(P, 0.52), P.w, P.h * 0.48);
       ctx.fillStyle = 'rgba(0,0,0,0.07)';
       for (let i = 0; i < 9; i++) ctx.fillRect(px(P, i * 0.125), py(P, 0.52), 2, P.h * 0.48);
-      // Lui, in piedi, con la borsa; e l'ombra lunga del mattino.
+      // Him, standing, with the bag; and the long morning shadow.
       const k = unitScale(P, 0.5, 44);
       const f = figure(P, 'chunsik', px(P, 0.62), py(P, 0.66), k, 'stand', { crop: 44, mood: 'fermo' });
-      // La borsa: a tracolla, sul fianco di chi guarda a sinistra.
+      // The bag: over the shoulder, on the viewer's left side.
       ctx.fillStyle = '#5a4630';
       ctx.fillRect(f.x - k * 2, f.y + k * 30, k * 8, k * 7);
       ctx.fillStyle = '#3a2d1e';
       ctx.fillRect(f.x - k * 2, f.y + k * 30, k * 8, k * 1.4);
       vignette(P, 0.3);
       speech(P, [
-        { who: 'Jae-min', text: '«Chi devi vedere?»' },
-        { who: 'Chun-sik', text: '«Nessuno. Ti ho chiesto io di portarmi via da Seoul.»' },
+        { who: 'Jae-min', text: '“Who are you meeting?”' },
+        { who: 'Chun-sik', text: '“Nobody. I\'m the one who asked you to get me out of Seoul.”' },
       ]);
     },
   },
   {
-    // Lo specchietto: l'auto riparte, e **lui diventa piccolo e non si muove**.
+    // The mirror: the car drives off, and **he grows small and doesn't move**.
     id: 'm9-6',
     draw(P) {
       const ctx = P.ctx;
@@ -583,17 +583,17 @@ export const CHIUSURA = [
       wash({ ...P, x: cx - rx, y: cy - ry, w: rx * 2, h: ry * 2 }, '#9fc3dd', '#cfc9bb', 0.5);
       ctx.fillStyle = '#b9b3a4';
       ctx.fillRect(cx - rx, cy + ry * 0.1, rx * 2, ry);
-      // Lui, in fondo, piccolo: la borsa a terra accanto.
+      // Him, in the distance, small: the bag on the ground beside him.
       const k = Math.max(2, Math.floor((ry * 1.0) / 50));
       figure(P, 'chunsik', cx + rx * 0.05, cy + ry * 0.7, k, 'stand', { crop: 50 });
       ctx.restore();
       vignette(P, 0.5);
-      narrator(P, 'Nello specchietto, il piazzale. Non si è mosso.');
+      narrator(P, 'In the mirror, the forecourt. He hasn\'t moved.');
     },
   },
 ];
 
-// --- la missione ------------------------------------------------------------------------------
+// --- the mission ------------------------------------------------------------------------------
 
 export const M9 = {
   id: 'm9',
@@ -606,9 +606,9 @@ export const M9 = {
 
   phases: [
     {
-      // La prima area di servizio sulla Gyeongbu. Il blip porta lì, e lì si aspetta l'alba.
+      // The first service area on the Gyeongbu. The blip leads there, and there you wait for dawn.
       id: 'viaggio',
-      hint: 'L\'area di servizio sulla Gyeongbu — all\'alba',
+      hint: 'The rest area on the Gyeongbu — at dawn',
       enter(ctx) {
         const s = sites(ctx.game);
         if (!ok(s)) { ctx.next(); return; }
@@ -624,15 +624,15 @@ export const M9 = {
     },
 
     {
-      // L'alba. Come M6 e R3 il blip porta dove si aspetta, e l'ora non si guarda girare. **Serve
-      // un'auto**: Chun-sik si siede accanto a chi guida.
+      // Dawn. As in M6 and R3 the blip leads where you wait, and you don't watch the clock turn. **A car
+      // is needed**: Chun-sik sits next to whoever is driving.
       id: 'alba',
-      hint: 'Aspetta l\'alba: Chun-sik arriva alle 05:10',
+      hint: 'Wait for dawn: Chun-sik arrives at 05:10',
       enter(ctx) {
         const s = sites(ctx.game);
         ctx.mark(s.A.x, s.A.y, { label: '휴게소' });
         ctx.point({
-          id: 'aspetta', key: 'F', onFoot: false, text: 'aspetta l\'alba', reach: 440,
+          id: 'aspetta', key: 'F', onFoot: false, text: 'wait for dawn', reach: 440,
           x: s.A.x, y: s.A.y,
           run: (c) => { c.waitUntil(ALBA); c.next(); },
         });
@@ -640,8 +640,8 @@ export const M9 = {
       tick(dt, ctx) {
         nebbia(ctx.game);
         const h = ctx.game.dayCycle.hour;
-        // Chi arriva già alle cinque e dieci, o poco dopo, non aspetta niente. Prima dell'alba e dopo le
-        // nove si aspetta (le nove del mattino sono ormai «dopo»: il giorno dopo).
+        // Whoever arrives already at ten past five, or shortly after, waits for nothing. Before dawn and after
+        // nine you wait (nine in the morning is already “after”: the next day).
         const pl = ctx.game.player;
         if (!pl.onFoot && h >= ALBA_DA && h < ALBA_A) ctx.next();
       },
@@ -650,10 +650,10 @@ export const M9 = {
     panelPhase('m9-apertura', APERTURA),
 
     {
-      // **Tratta 1 — la nebbia.** Guida pulita, nessun nemico. Chun-sik racconta il quartiere di
-      // trent'anni fa, comico e lungo.
+      // **Stretch 1 — the fog.** Clean driving, no enemies. Chun-sik tells of the neighbourhood
+      // thirty years ago, comic and long.
       id: 'nebbia',
-      hint: 'Gyeongbu, prima tratta: guida, e ascolta',
+      hint: 'Gyeongbu, first stretch: drive, and listen',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -669,7 +669,7 @@ export const M9 = {
         comune(dt, ctx);
         const st = ctx.state;
         const s = sites(game);
-        // La radio: una riga sola, e solo se la tratta è pulita.
+        // The radio: a single line, and only if the stretch is clean.
         if (!st.radio && game.radio?.on && !game.radio.isKkachi && game.radio.state === 'acceso' && !game.indoors) {
           st.radio = true;
           game.passenger.say([{ who: BOSS.who, ...RADIO }]);
@@ -679,10 +679,10 @@ export const M9 = {
     },
 
     {
-      // **Tratta 2 — il convoglio.** Tre furgoni e una scorta: superarli, affiancarli, farsi speronare.
-      // La conversazione continua come se niente fosse, ed è il pezzo di tono dell'atto.
+      // **Stretch 2 — the convoy.** Three vans and an escort: overtake them, draw alongside, get rammed.
+      // The conversation carries on as if nothing were happening, and it's the act's tonal set piece.
       id: 'convoglio',
-      hint: 'Il convoglio di 한성개발: superalo',
+      hint: 'The 한성개발 convoy: get past it',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -692,7 +692,7 @@ export const M9 = {
         ripresa(ctx);
         st.convoglio = false;
         ctx.mark(s.ing.approach.x, s.ing.approach.y, { label: '부산' });
-        // Dopo una ripresa da un'area più indietro, il convoglio nasce quando si torna a CONVOGLIO_X.
+        // After a resume from an area further back, the convoy spawns when you return to CONVOGLIO_X.
         parla(ctx, CONVOGLIO);
       },
       tick(dt, ctx) {
@@ -702,7 +702,7 @@ export const M9 = {
         comune(dt, ctx);
         if (game.indoors) return;
         const pl = game.player;
-        // Nessuno chiama il 112 per un convoglio privato.
+        // Nobody calls 112 about a private convoy.
         if (game.wanted.level > 0 && pl.y < gy(s, pl.x) + 700) { game.wanted.heat = 0; game.wanted.level = 0; }
         if (!st.convoglio) {
           if (pl.x < CONVOGLIO_X || pl.y > gy(s, pl.x) + 300) return;
@@ -711,7 +711,7 @@ export const M9 = {
           return;
         }
         convoglioAgisce(dt, game);
-        // Superato (o distrutto) e la coda dei discorsi in pausa: si passa alla confessione.
+        // Overtaken (or destroyed) and the queue of talk paused: on to the confession.
         if (convoglioRisolto(game)) {
           st.libero = (st.libero || 0) + dt;
           if (st.libero > 1.5 && !game.passenger.talking) ctx.next();
@@ -721,10 +721,10 @@ export const M9 = {
     },
 
     {
-      // **La confessione** — il quarto ribaltamento, detto senza pannello e senza musica, con l'auto
-      // che corre. Sei battute, ognuna con una cosa sola.
+      // **The confession** — the fourth reversal, told with no panel and no music, with the car
+      // speeding. Six lines, each with a single thing.
       id: 'confessione',
-      hint: 'Ascolta',
+      hint: 'Listen',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -739,17 +739,17 @@ export const M9 = {
         const game = ctx.game;
         comune(dt, ctx);
         game.passenger.hush = true;
-        // Dalle prime righe a quando ha detto tutto: a piedi la coda si ferma, e non si va avanti.
+        // From the first lines until he has said everything: on foot the queue stops, and you don't move on.
         if (ctx.state.parlato && !game.passenger.talking) ctx.next();
       },
       leave(ctx) { ctx.game.passenger.hush = false; },
     },
 
     {
-      // **Tratta 3 — il blocco.** Il posto di blocco all'ingresso di Busan, a quattro stelle: passare,
-      // aggirare, o lasciare l'auto e proseguire in campagna. Finisce al piazzale di 서면.
+      // **Stretch 3 — the roadblock.** The checkpoint at the entrance of Busan, at four stars: get through,
+      // go round, or leave the car and carry on across country. It ends at the 서면 square.
       id: 'blocco',
-      hint: 'Posto di blocco all\'ingresso di Busan: passa, aggira, o lascia l\'auto',
+      hint: 'Roadblock at the entrance to Busan: get through, go around, or ditch the car',
       enter(ctx) {
         const game = ctx.game;
         const s = sites(game);
@@ -769,9 +769,9 @@ export const M9 = {
           st.blocco = 1;
           game.wanted.add(Math.max(0, 92 - game.wanted.heat), game);
           game.audio?.ui('deny');
-          ctx.toast('Posto di blocco — 부산 입구', 3.2);
+          ctx.toast('Roadblock — 부산 입구', 3.2);
         } else if (st.blocco === 1) {
-          // Il tempo che la polizia si accorga di te, e la strada davanti ha già il suo blocco.
+          // The time it takes the police to notice you, and the road ahead already has its roadblock.
           st.bloccoT = (st.bloccoT || 0) + dt;
           if (st.bloccoT > 0.8) { st.blocco = 2; game.police.makeRoadblock(game); }
         }
@@ -779,7 +779,7 @@ export const M9 = {
           st.fine = true;
           game.wanted.reset();
           game.police.standDown(game, true);
-          // Quello che Chun-sik non ha fatto in tempo a dire, lo dice qui: la tavola dopo non aspetta.
+          // What Chun-sik didn't have time to say, he says here: the next board doesn't wait.
           if (game.passenger.talking) {
             const resto = game.passenger.pending();
             game.passenger.clear();
@@ -799,6 +799,6 @@ export const M9 = {
     game.dayCycle.fogTarget = 0;
     game.missions.setFlag('confessione');
     game.missions.setFlag('gyeongbu');
-    game.hud.toast('경부 — completata', 3.4);
+    game.hud.toast('경부 — complete', 3.4);
   },
 };

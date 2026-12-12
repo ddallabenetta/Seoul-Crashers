@@ -1,179 +1,160 @@
-# La vita degli NPC
+# The life of the NPCs
 
-> §5.26 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
+> §5.26 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
 
-### 5.26 — Cielo, mare, campagna, capannelli e cronaca nera
+### 5.26 — Sky, sea, countryside, huddles and crime news
 
-Fino al §5.25 la Corea era piena di cose e vuota di *fatti*. Le strade avevano traffico, i
-marciapiedi avevano gente, ma tutto quello che succedeva succedeva perché lo faceva succedere
-il giocatore: l'unica sparatoria possibile era la sua, l'unica caccia era quella addosso a lui,
-gli aerei sul piazzale di Gimpo erano arredamento e le barche all'ormeggio non erano mai
-uscite dal porto. La campagna, poi, era paesaggio: campi, serre e cascine senza nessuno dentro.
+Up to §5.25 Korea was full of things and empty of *events*. The streets had traffic, the pavements had people, but
+everything that happened happened because the player made it happen: the only possible shoot-out was theirs, the only
+hunt was the one on their tail, the planes on the Gimpo apron were furniture and the boats at their moorings had never
+left the port. The countryside, for its part, was scenery: fields, greenhouses and farmhouses with nobody in them.
 
-Questa tappa aggiunge un modulo solo — **`src/entities/life.js`** — e dentro ci sono cinque
-cose che gli abitanti fanno per conto loro.
+This stage adds a single module — **`src/entities/life.js`** — and inside it are five things the inhabitants do on
+their own.
 
-**Un modulo, nessuna entità nuova.** È la scelta che regge tutto il resto: un pilota è un
-veicolo di `game.vehicles` con un `ai.mode`, un rapinatore è un pedone di `game.peds` con lo
-stato `errand`. Aggiungere un secondo tipo di abitante avrebbe voluto dire rifare rendering,
-ordinamento radiale, collisioni, audio, streaming e salvataggio — e nessuna delle cinque cose
-qui sotto ha bisogno di qualcosa che un pedone o un veicolo non sappiano già fare.
+**One module, no new entity.** It's the choice that holds up everything else: a pilot is a vehicle in `game.vehicles`
+with an `ai.mode`, a robber is a pedestrian in `game.peds` in the `errand` state. Adding a second kind of inhabitant
+would have meant redoing rendering, radial sorting, collisions, audio, streaming and saving — and none of the five
+things below needs anything that a pedestrian or a vehicle can't already do.
 
-#### Il cielo e il mare hanno qualcuno a bordo
+#### The sky and the sea have someone on board
 
-`traffic.driveAI` ha una riga nuova in testa: se il veicolo ha un `ai.mode`, la guida la scrive
-`life.drive` e la fisica resta quella di tutti gli altri. Da lì passano quattro mestieri —
-`air`, `marine`, `field`, `flee`.
+`traffic.driveAI` has a new line at the top: if the vehicle has an `ai.mode`, its driving is written by `life.drive`
+and the physics stays the same as everyone else's. Four trades go through there — `air`, `marine`, `field`, `flee`.
 
-Il **traffico aereo** è due macchine a stati diverse messe insieme. Il *sorvolo* attraversa
-l'inquadratura a quota di crociera (300-400 px per un'ala, 165-235 per un rotore) e non tocca
-mai terra: serve a dare un cielo alla mappa, costa un veicolo e passa sopra tutto. Il
-*movimento d'aeroporto* esiste solo se c'è una pista entro 3000 px, ed è la stessa retta —
-l'asse della pista — percorsa nei due sensi: `roll` (gas a tavoletta finché `spec.rotate` non
-porta, poi cabra), oppure `final` → `rollout` → `taxi`, cioè discesa sull'asse, frenata e
-rullaggio al piazzale. Chi arriva **si parcheggia e resta lì**: smette di essere di questo file
-e diventa uno dei mezzi fermi che chiunque può rubare, identico a quelli messi al boot.
+**Air traffic** is two different state machines put together. The *flyover* crosses the frame at cruising altitude
+(300-400 px for a fixed wing, 165-235 for a rotor) and never touches the ground: it's there to give the map a sky, it
+costs one vehicle and it passes over everything. *Airport movement* exists only if there's a runway within 3,000 px,
+and it's the same straight line — the runway axis — travelled in both directions: `roll` (full throttle until
+`spec.rotate` is reached, then pull up), or `final` → `rollout` → `taxi`, i.e. descent along the axis, braking and
+taxiing to the apron. Whoever arrives **parks and stays there**: it stops belonging to this file and becomes one of the
+stationary vehicles that anybody can steal, identical to the ones placed at boot.
 
-Le **imbarcazioni** non hanno un grafo da seguire, perché in acqua non c'è. Navigano a vista, e
-l'unica cartina nautica che questo gioco abbia è `city.isWater`: un waypoint viene accettato
-solo se il segmento che ci porta è acqua in **otto campioni**, e davanti alla prua si tasta la
-riva a 130 px + mezzo secondo di velocità. Quel numero è stato tarato e non è cosmetico: con un
-sensore lungo il doppio (`170 + 0.55 × v`) la barca trovava sempre l'altra sponda del Han —
-largo 300 px — e passava la vita a scansare una riva che non stava per toccare, arrivando a
-**112 px/s contro i 208 di crociera**.
+**Boats** have no graph to follow, because on water there isn't one. They navigate by sight, and the only nautical
+chart this game has is `city.isWater`: a waypoint is accepted only if the segment leading to it is water at **eight
+samples**, and ahead of the bow the shore is felt for at 130 px + half a second of speed. That number was tuned and
+isn't cosmetic: with a sensor twice as long (`170 + 0.55 × v`) the boat always found the other bank of the Han — 300 px
+wide — and spent its life dodging a shore it wasn't about to touch, reaching **112 px/s against a cruising 208**.
 
-#### La campagna lavora e rincasa
+#### The countryside works and goes home
 
-Un campo (`block.fields`) è un rettangolo dipinto, non un solido: ci si può stare dentro, ed è
-tutto quello che serve per farci lavorare qualcuno. I braccianti hanno due stati nuovi in
-`pedestrians.js` — `work` e `commute` — e il turno lo detta l'orologio: dalle 6 alle 19 si sta
-nel campo, ci si sposta piano fra un punto e l'altro con lunghe pause, e due che si fermano
-vicini si scambiano una parola. Alle 19 si rincasa: `commute` porta alla porta di una cascina
-dell'isolato, e lì si sparisce — quello che c'è dietro è una facciata, e farceli entrare
-vorrebbe dire una pianta per cascina.
+A field (`block.fields`) is a painted rectangle, not a solid: you can stand inside it, and that's all it takes to have
+somebody work there. Farmhands have two new states in `pedestrians.js` — `work` and `commute` — and the clock sets the
+shift: from 6 to 19 they stay in the field, moving slowly from one spot to another with long pauses, and two who stop
+near each other exchange a word. At 19 they go home: `commute` takes them to the door of a farmhouse on the block, and
+there they disappear — what lies behind it is a façade, and letting them in would mean one floor plan per farmhouse.
 
-È anche l'unico modo di far *sentire* il ciclo giorno-notte fuori città, dove non ci sono
-insegne che si accendono. Al campo c'è anche un **trattore**, che non vaga: fa i solchi, avanti
-e indietro lungo il lato lungo, spostandosi di una fila a ogni testata. Un trattore che gira a
-caso in un campo non si legge come lavoro, si legge come un guasto.
+It's also the only way to make the day-night cycle *felt* outside the city, where there are no signs lighting up. In
+the field there's also a **tractor**, which doesn't wander: it ploughs furrows, back and forth along the long side,
+shifting by one row at each headland. A tractor driving at random around a field doesn't read as work, it reads as a
+breakdown.
 
-#### La gente si raduna e parla
+#### People gather and talk
 
-Un capannello non genera nessuno: prende gente che stava già passando di lì (stato `walk` o
-`idle`, non in panico, non di guardia) e le dà un posto e qualcosa da dire. Due forme sole,
-perché sono due cose diverse: il **cerchio**, in cui tutti guardano il centro, e la **fila**
-davanti a una vetrina, che è l'unico raduno con un davanti. Parla **uno per volta**: due
-nuvolette insieme dall'alto si leggono come un errore di disegno, e una conversazione in cui
-parlano tutti insieme non è una conversazione.
+A huddle spawns nobody: it takes people who were already passing by (state `walk` or `idle`, not panicking, not on
+guard) and gives them a place and something to say. Only two shapes, because they're two different things: the
+**circle**, in which everyone looks at the centre, and the **queue** in front of a shop window, which is the only
+gathering with a front. They speak **one at a time**: two speech bubbles at once seen from above read as a drawing
+error, and a conversation in which everyone talks at once isn't a conversation.
 
-La nuvoletta (`scene.drawBubble`) ha tre puntini e nessun testo. Una battuta scritta andrebbe
-letta, e in una visuale dall'alto, in mezzo al traffico, non si legge niente: quello che serve
-è dire *che* si parla, non *cosa*. Si stacca in proiezione come l'ombrello, perché è una cosa
-sopra la testa. Il suono è nuovo e sta in `audio.chatter`: la stessa gola del grido a volume di
-conversazione — fondamentale più bassa, una formante sola, niente vibrato — e **due sillabe**,
-perché una sola si sente come un verso e tre sono una frase, e una frase vorrebbe delle parole.
+The bubble (`scene.drawBubble`) has three dots and no text. A written line would have to be read, and from a top-down
+view, in the middle of traffic, nothing can be read: what's needed is to say *that* they're talking, not *what*. It
+lifts off in projection like the umbrella, because it's something above the head. The sound is new and lives in
+`audio.chatter`: the same throat as the scream at conversation volume — lower fundamental, a single formant, no
+vibrato — and **two syllables**, because one sounds like a grunt and three are a sentence, and a sentence would want
+words.
 
-#### Rapine, guerre fra bande e la volante che arriva
+#### Robberies, gang wars and the squad car that arrives
 
-Due fatti di cronaca, e la stessa impalcatura sotto.
+Two crime-news events, with the same scaffolding underneath.
 
-La **rapina** (강도) ha quattro tempi: si arriva alla vetrina, si spara un colpo in aria, si
-torna all'auto e si scappa. Il colpo in aria non ha una riga di codice sua: `weapons.shoot`
-chiama già `game.alarm`, quindi è la strada a svuotarsi da sola — ed è anche il modo in cui il
-giocatore capisce da due isolati che sta succedendo qualcosa. La volante arriva **mentre sono
-ancora dentro**, non dopo: è l'unico modo di fargli vedere tutta la scena invece del solo
-finale. Chi arriva alla portiera sale e sparisce; l'auto riparte con `ai.mode = 'flee'` e da lì
-è un inseguimento vero, su strada, con la sirena.
+The **robbery** (강도) has four beats: they reach the shop window, fire a shot into the air, return to the car and
+escape. The shot into the air has no line of code of its own: `weapons.shoot` already calls `game.alarm`, so the street
+empties by itself — and that's also how the player understands from two blocks away that something is happening. The
+squad car arrives **while they're still inside**, not afterwards: it's the only way to show the whole scene instead of
+just the ending. Whoever reaches the car door gets in and disappears; the car pulls away with `ai.mode = 'flee'` and
+from there it's a real chase, on the road, with the siren.
 
-L'auto della fuga **non aspetta in mezzo alla corsia**, e questa è una lezione pagata a schermo:
-una lamiera ferma su una via da 76 px la chiude, il traffico civile le frena dietro e in venti
-secondi c'è la coda di mezzo quartiere. Si cerca prima uno stallo di quelli che il traffico usa
-già (`traffic.parkingSpots`: cortili e vicoli, fuori carreggiata per costruzione — e un'auto che
-aspetta nel vicolo dietro il negozio è anche la scena giusta), e solo in mancanza si ripiega su
-un boulevard, dove restano tre corsie libere.
+The getaway car **doesn't wait in the middle of the lane**, and that's a lesson paid for on screen: a stationary car on
+a 76 px street closes it, civilian traffic brakes behind it and in twenty seconds half the neighbourhood is queuing. It
+first looks for one of the bays that traffic already uses (`traffic.parkingSpots`: yards and alleys, off the
+carriageway by construction — and a car waiting in the alley behind the shop is also the right scene), and only failing
+that does it fall back on a boulevard, where three lanes stay free.
 
-La **guerra fra bande** (전쟁) non crea un posto: usa un territorio che c'era già (`city.turfs`)
-con i suoi uomini dentro, e ci manda una manciata di una banda rivale da **un lato solo** — due
-gruppetti che convergono da punti opposti si leggono come uno spawn, non come un'incursione. Le
-guardie non diventano nemiche del giocatore: cambiano bersaglio per il tempo della sparatoria e
-chi resta in piedi torna al suo giro di ronda. Dopo dodici secondi di fuoco arriva la volante,
-e da quel momento sono nei guai tutti e due.
+The **gang war** (전쟁) doesn't create a place: it uses a turf that was already there (`city.turfs`) with its men
+inside, and sends a handful from a rival gang in from **one side only** — two small groups converging from opposite
+points read as a spawn, not as a raid. The guards don't become the player's enemies: they change target for the length
+of the shoot-out and whoever is left standing goes back to their patrol round. After twelve seconds of gunfire the
+squad car arrives, and from that moment both sides are in trouble.
 
-**Un solo stato per chi ha un compito.** `errand` non sa niente di rapine: chiede a `life.order`
-dove andare e a che velocità, esattamente come `duty` lo chiede a `police.copBehavior`. I
-quattro mestieri (rapinatore, incursore, difensore, agente di quartiere) stanno tutti lì dentro,
-e `pedestrians.js` non sa che esistono. Tre regole di contorno sono quelle che tengono in piedi
-una sparatoria fra NPC, e ognuna nasce da un modo in cui si scioglieva da sola:
+**A single state for whoever has a task.** `errand` knows nothing about robberies: it asks `life.order` where to go and
+at what speed, exactly as `duty` asks `police.copBehavior`. The four trades (robber, raider, defender, beat officer)
+all live in there, and `pedestrians.js` doesn't know they exist. Three side rules are what keep a shoot-out between
+NPCs standing, and each one comes from a way in which it fell apart by itself:
 
-- chi è in `errand` **non entra in panico** — né per gli spari (`alarm` lo salta, come salta la
-  divisa) né per il traffico che passa. Senza, una rapina in riva a un boulevard finiva prima di
-  cominciare, sciolta da un'auto invece che dalla polizia;
-- chi viene colpito da un altro NPC **non scappa**: gira il ferro verso chi l'ha colpito
-  (`p.aggro`, lo scrive `pedestrians.hurt`). Senza, la prima pallottola trasformava l'evento in
-  gente che corre;
-- il giocatore resta un caso a parte: se spari tu a un teppista, vale la vecchia regola e
-  diventa ostile **verso di te**.
+- whoever is in `errand` **doesn't panic** — neither at gunfire (`alarm` skips them, as it skips the uniform) nor at
+  passing traffic. Without that, a robbery beside a boulevard ended before it began, broken up by a car rather than by
+  the police;
+- whoever is hit by another NPC **doesn't run**: they turn their gun on whoever hit them (`p.aggro`, written by
+  `pedestrians.hurt`). Without that, the first bullet turned the event into people running;
+- the player remains a special case: if you shoot a thug, the old rule applies and he turns hostile **towards you**.
 
-**La polizia degli eventi non è la polizia del giocatore.** `PoliceSystem` lavora su un
-bersaglio solo — te — e allargarla a N bersagli avrebbe rimesso in gioco ricercato, assedio,
-arresto, chiodi e sirene. Le volanti di quartiere stanno in una lista a parte (`life.units`) e
-riusano soltanto quello che è già generico: `police.followRoads` e `police.snapToRoad`, che di
-bersagli non sanno niente. Gli agenti sbarcati sono pedoni **con `cop = true`** — anello blu,
-niente panico per le auto, e se gli spari sei tu a finire sul registro della centrale — ma con
-stato `errand` e non `duty`, quindi non passano mai da `copBehavior`. Chi resta ferito sotto il
-45% della salute non lo si finisce: lo si ammanetta.
+**The events' police aren't the player's police.** `PoliceSystem` works on a single target — you — and widening it to
+N targets would have brought back into play wanted level, siege, arrest, stingers and sirens. The neighbourhood squad
+cars live in a separate list (`life.units`) and reuse only what is already generic: `police.followRoads` and
+`police.snapToRoad`, which know nothing about targets. Officers who get out are pedestrians **with `cop = true`** —
+blue ring, no panic at cars, and if you shoot them you're the one who ends up on headquarters' records — but in the
+`errand` state and not `duty`, so they never go through `copBehavior`. Whoever is wounded below 45% health isn't
+finished off: they're handcuffed.
 
-L'unica riga di `audio.js` che li conosce è la sirena: `updatePolice` passa anche su
-`game.life.units`, o un inseguimento che non riguarda il giocatore sarebbe muto.
+The only line of `audio.js` that knows about them is the siren: `updatePolice` also goes over `game.life.units`, or a
+chase that doesn't involve the player would be silent.
 
-#### Ordine di aggiornamento
+#### Update order
 
-`life.update` gira **dopo `police.update` e prima di `traffic.update`**, per la stessa ragione
-per cui ci gira la polizia: scrive gas e sterzo dei mezzi che pilota, e la fisica gliela integra
-il traffico. Gira anche dietro al menu iniziale — un aereo che passa e un capannello sull'angolo
-sono metà di quello che si vede da lì. E passa da `clearWorld`: tiene riferimenti a veicoli e
-pedoni che stanno per sparire, e un evento sopravvissuto continuerebbe a dare ordini a fantasmi.
+`life.update` runs **after `police.update` and before `traffic.update`**, for the same reason the police run there: it
+writes throttle and steering for the vehicles it drives, and traffic integrates their physics. It also runs behind the
+title menu — a plane going over and a huddle on the corner are half of what you see from there. And it goes through
+`clearWorld`: it holds references to vehicles and pedestrians that are about to disappear, and a surviving event would
+keep giving orders to ghosts.
 
-#### Misure
+#### Measurements
 
-`.claude/tools/scenes/life-census.scene` mette le cinque cose una dopo l'altra, ognuna nel posto
-in cui può succedere davvero. Sul mondo attuale:
+`.claude/tools/scenes/life-census.scene` sets the five things up one after another, each in a place where it can
+really happen. On the current world:
 
 | | |
 | --- | --- |
-| quota massima raggiunta da un velivolo pilotato | 397 px |
-| fasi di volo osservate | `roll, cruise, final, rollout, taxi` |
-| imbarcazioni in navigazione · velocità media · campioni piantati | 3 · 150-220 px/s · 0-1 su 180 |
-| braccianti nei campi alle 10 · trattori | 8 · 1 |
-| braccianti rimasti nei campi alle 20 | **0** (tutti rincasati) |
-| capannelli · membri del più grande · campioni con qualcuno che parla | 2 · 6 · 66 su 70 |
-| rapina: fasi percorse | `arrive > rob > escape [> chase]` |
-| sei rapine di fila: volanti arrivate · arrivate alla fuga in auto | 6 su 6 · 5 su 6 |
-| distanza fra l'auto della fuga e la vetrina | 231-325 px |
-| guerra fra bande: caduti · volanti arrivate | 3-4 su 6 · 1 (2 prove su 2) |
-| auto civili piantate da oltre 6 s, **senza** fatti in corso | 7,65 in media · 16 al peggio |
-| le stesse **con** i fatti in corso | 8,53 in media · 13 al peggio |
-| fps con tutto acceso | 58-60 (45 headless, come senza) |
+| maximum altitude reached by a piloted aircraft | 397 px |
+| flight phases observed | `roll, cruise, final, rollout, taxi` |
+| boats under way · average speed · samples stuck | 3 · 150-220 px/s · 0-1 of 180 |
+| farmhands in the fields at 10 · tractors | 8 · 1 |
+| farmhands still in the fields at 20 | **0** (all gone home) |
+| huddles · members of the largest · samples with someone talking | 2 · 6 · 66 of 70 |
+| robbery: phases gone through | `arrive > rob > escape [> chase]` |
+| six robberies in a row: squad cars arrived · reached the getaway car | 6 of 6 · 5 of 6 |
+| distance between the getaway car and the shop window | 231-325 px |
+| gang war: fallen · squad cars arrived | 3-4 of 6 · 1 (2 runs out of 2) |
+| civilian cars stuck for over 6 s, **without** events in progress | 7.65 on average · 16 at worst |
+| the same **with** events in progress | 8.53 on average · 13 at worst |
+| fps with everything on | 58-60 (45 headless, as without) |
 
-Le due righe sulle auto piantate rispondono all'unica domanda che questa tappa poteva far
-finire male: **una scena di regia non deve chiudere una strada.** La differenza fra i due
-scenari sta dentro il rumore del traffico normale — e prima della correzione sull'auto della
-fuga non ci stava affatto.
+The two rows about stuck cars answer the only question that could have made this stage end badly: **a directed scene
+must not close a road.** The difference between the two scenarios is within the noise of normal traffic — and before
+the fix to the getaway car it wasn't at all.
 
-Tre cifre non si interpretano, sono invarianti: un velivolo pilotato **deve** staccare da terra,
-una rapina **deve** arrivare almeno a `escape`, e una guerra fra bande in cui non cade nessuno
-non è una guerra. Che una rapina arrivi a `chase` invece no: se il rapinatore resta a terra o la
-volante gli sfascia l'auto, la fuga non parte — ed è un finale legittimo, non un difetto.
+Three figures aren't to be interpreted, they're invariants: a piloted aircraft **must** leave the ground, a robbery
+**must** reach at least `escape`, and a gang war in which nobody falls isn't a war. A robbery reaching `chase`, on the
+other hand, isn't required: if the robber stays down or the squad car wrecks his car, the escape doesn't start — and
+that's a legitimate ending, not a defect.
 
-Il censimento ha anche trovato **il bug peggiore di questa tappa, e l'ha trovato solo lui**:
-`life.foes` costruiva l'elenco dei nemici come «tutti tranne i miei», e in una rapina — dove il
-proprio gruppo *è* `ev.crew` — un rapinatore si ritrovava fra i bersagli il complice, e con un
-uomo solo in squadra sé stesso. Nel sorgente si legge come corretto: la riga che manca è quella
-che conta. Adesso l'elenco si scrive per ruolo, e `pickFoe` scarta sé stessi per sicurezza.
+The census also found **the worst bug of this stage, and it was the only thing that found it**: `life.foes` built the
+list of enemies as “everyone except mine”, and in a robbery — where one's own group *is* `ev.crew` — a robber found
+his accomplice among the targets, and with a one-man crew, himself. In the source it reads as correct: the missing line
+is the one that matters. Now the list is written by role, and `pickFoe` discards itself just in case.
 
-Tre numeri sono stati **spostati per una misura**, e sono i tre punti in cui questa tappa era
-sbagliata a occhio e giusta nel sorgente: il tastatore di riva delle barche (§ sopra), la
-chiamata della polizia in una guerra fra bande — a dodici secondi la volante partiva sempre a
-cose finite, **zero volanti su tre prove** — e la portata di ingaggio di un rapinatore in fuga,
-che a 380 px lo piantava a duellare con l'agente da un capo all'altro della strada invece di
-correre alla macchina: un minuto pieno di colpi e nessuno a terra.
+Three numbers were **moved because of a measurement**, and they're the three points where this stage was wrong by eye
+and right in the source: the boats' shore feeler (§ above), the police call in a gang war — at twelve seconds the
+squad car always set off after it was all over, **zero squad cars in three runs** — and the engagement range of a
+fleeing robber, which at 380 px kept him duelling with the officer from one end of the street to the other instead of
+running to the car: a full minute of shots and nobody down.

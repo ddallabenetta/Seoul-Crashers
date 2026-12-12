@@ -1,44 +1,44 @@
-// L'arresto in scena (§5.35): ti ammanettano, ti portano a una volante, ti
-// caricano e la volante parte. Prima la barra del fermo arrivava in fondo e il
-// giocatore si ritrovava in cella; adesso quel momento si vede.
+// The arrest on stage (§5.35): they cuff you, take you to a squad car,
+// load you in and the car drives off. Before, the arrest bar reached the end and the
+// player found themselves in a cell; now that moment can be seen.
 //
-// Scelte che spiegano il file:
+// Choices that explain the file:
 //
-// 1. **È in-world.** Il mondo e il traffico continuano a girare (modalità
-//    `arrest` in `core/modes.js`: `worldRuns` sì, `playerRuns` no). Non c'è uno
-//    stacco nero, c'è una dissolvenza *alla fine*.
-// 2. **Non è un'entrata in veicolo.** `player.enterVehicle` conta come un furto
-//    ed emette `onEnterVehicle`; qui il giocatore resta `onFoot` con
-//    `vehicle === null` (radio e tachimetro non si accendono) e semplicemente
-//    non si disegna, come l'agente che sale (`police.boardCop`). Dentro la
-//    volante le sue coordinate seguono quelle dell'auto: è così che la camera
-//    la insegue senza un ramo in `cameraTarget`.
-// 3. **Si chiude sempre in `game.bustPlayer()`**, che resta il punto unico di
-//    chiusura (cauzione, commissariato, `wanted.reset`, evento `busted`,
-//    autosave). Qui dentro non si scrive niente di quello che fa lui.
-// 4. **Ogni anomalia è un arresto frettoloso, non un blocco.** Agente morto,
-//    volante distrutta o sparita, un timeout, `ESC`: si chiude con
-//    `bustPlayer` e basta. L'unica eccezione è il giocatore che muore mentre è
-//    ammanettato: lì la sequenza si annulla e comanda la morte.
+// 1. **It's in-world.** The world and traffic keep running (`arrest`
+//    mode in `core/modes.js`: `worldRuns` yes, `playerRuns` no). There is no
+//    cut to black, there's a fade *at the end*.
+// 2. **It isn't entering a vehicle.** `player.enterVehicle` counts as a theft
+//    and emits `onEnterVehicle`; here the player stays `onFoot` with
+//    `vehicle === null` (radio and speedometer don't come on) and simply
+//    isn't drawn, like the officer getting in (`police.boardCop`). Inside the
+//    squad car their coordinates follow the car's: that's how the camera
+//    follows it without a branch in `cameraTarget`.
+// 3. **It always closes in `game.bustPlayer()`**, which remains the single
+//    closing point (bail, police station, `wanted.reset`, `busted` event,
+//    autosave). Nothing of what it does is written in here.
+// 4. **Every anomaly is a hasty arrest, not a hang.** Officer dead,
+//    squad car destroyed or gone, a timeout, `ESC`: it closes with
+//    `bustPlayer` and that's it. The only exception is the player dying while
+//    cuffed: then the sequence is cancelled and death takes over.
 import { VEHICLE_TYPES } from '../render/sprites.js';
 import { hasLineOfSight } from './weapons.js';
 import { approachAngle, clamp, damp, dist, pointSegment, smoothstep } from '../core/math.js';
 
-const CUFF_T = 0.7;      // le manette: tempo per vederle
-const WAIT_CAR = 5;      // quanto si aspetta la volante prima di rinunciare
-const WALK_MAX = 5;      // quanto può durare il tragitto a piedi
-const BOARD_T = 0.8;    // portiera, giocatore dentro, agente al volante
-const DRIVE_T = 1.6;     // la volante parte e si allontana
-const FADE_T = 0.6;      // dissolvenza prima della cella
-const FADE_IN = 0.9;     // e da nero al commissariato
-const SPAWN_GIVEUP = 1.8; // se entro qui non nasce, niente volante
-const TIMEOUT = 12;      // oltre questo, qualcosa è andato storto
-const CAR_REACH = 380;   // una volante già lì: entro questa distanza si usa
-const NODE_CLEAR = 150;  // dal nodo: oltre il box dell'incrocio e le strisce
-const KERB_REACH = 300;  // oltre questa distanza da una strada non si chiama nessuno
-const WALK = 92;         // passo dell'accompagnamento: svelto, ti portano via di fretta
-const ZOOM_SCENE = 1.8;   // si devono leggere due persone e le manette
-const ZOOM_DRIVE = 2.0;   // e poi si stringe sulla volante che parte
+const CUFF_T = 0.7;      // the cuffs: time to see them
+const WAIT_CAR = 5;      // how long to wait for the squad car before giving up
+const WALK_MAX = 5;      // how long the walk can take
+const BOARD_T = 0.8;    // door, player inside, officer at the wheel
+const DRIVE_T = 1.6;     // the squad car leaves and drives away
+const FADE_T = 0.6;      // fade before the cell
+const FADE_IN = 0.9;     // and from black to the police station
+const SPAWN_GIVEUP = 1.8; // if it isn't spawned within this, no squad car
+const TIMEOUT = 12;      // beyond this, something has gone wrong
+const CAR_REACH = 380;   // a squad car already there: used within this distance
+const NODE_CLEAR = 150;  // from the node: beyond the junction box and the zebra crossing
+const KERB_REACH = 300;  // beyond this distance from a road nobody is called
+const WALK = 92;         // escort pace: brisk, they're taking you away in a hurry
+const ZOOM_SCENE = 1.8;   // two people and the cuffs must be readable
+const ZOOM_DRIVE = 2.0;   // and then it tightens on the departing squad car
 
 export class ArrestSequence {
   constructor() {
@@ -46,7 +46,7 @@ export class ArrestSequence {
     this.reset();
   }
 
-  /** Tutto a riposo. Lo chiama anche `clearWorld`: un caricamento annulla la scena. */
+  /** Everything at rest. `clearWorld` calls it too: a load cancels the scene. */
   reset() {
     this.active = false;
     this.phase = '';
@@ -54,24 +54,24 @@ export class ArrestSequence {
     this.total = 0;
     this.cop = null;
     this.car = null;
-    this.hidden = false;   // il giocatore è già dentro la volante
+    this.hidden = false;   // the player is already inside the squad car
     this.copA = 0;
     this.why = '';
     this.kerb = null;
     this.pre = null;
     this.forced = null;
-    this.pending = false;   // la volante nascerà fra poco (a zoom già stretto)
+    this.pending = false;   // the squad car will spawn shortly (with the zoom already tight)
     this.retries = 0;
     this._stuckT = 0;
-    this.mode = 'short';   // 'car' se c'è una volante, 'short' se non c'è modo
+    this.mode = 'short';   // 'car' if there's a squad car, 'short' if there's no way
     this.copIn = false;
     this.front = { x: 0, y: 0 };
     this.rear = { x: 0, y: 0 };
     this._walkT = 0;
   }
 
-  // --- avvio ------------------------------------------------------------------
-  /** Parte la sequenza. Torna `false` se non può, e chi chiama chiude da sé. */
+  // --- start ------------------------------------------------------------------
+  /** Starts the sequence. Returns `false` if it can't, and the caller closes by itself. */
   start(game, cop) {
     if (this.active) return true;
     const pl = game.player;
@@ -80,8 +80,8 @@ export class ArrestSequence {
     this.active = true;
     this.phase = 'cuff';
     this.cop = cop;
-    // Da che parte sta l'agente: all'inizio gli è addosso (ti ha raggiunto), e due
-    // sagome sovrapposte non si leggono.
+    // Which side the officer is on: at first they are right on top of you (they caught you), and two
+    // overlapping silhouettes can't be read.
     this.copA = Math.hypot(cop.x - pl.x, cop.y - pl.y) > 3 ? Math.atan2(cop.y - pl.y, cop.x - pl.x) : pl.angle;
     pl.vx = 0;
     pl.vy = 0;
@@ -89,16 +89,16 @@ export class ArrestSequence {
     pl.angle = Math.atan2(cop.y - pl.y, cop.x - pl.x) + Math.PI;
     this.pickCar(game);
     game.audio?.handcuffs();
-    game.hud.toast('체포 · In manette', 2.4);
+    game.hud.toast('체포 · Cuffed', 2.4);
     return true;
   }
 
   /**
-   * La volante: la più vicina già lì; altrimenti ne nascerà una **appena fuori
-   * campo**, sul tratto di corsia che porta verso il giocatore (`spawnCar`, a
-   * zoom già stretto: non prima di 0,3 s). Se non c'è una strada abbastanza
-   * vicina, o non si trova un punto dove farla nascere, **nessuna volante**: si
-   * resta ammanettati sul posto e si va alla dissolvenza (`mode: 'short'`).
+   * The squad car: the nearest one already there; otherwise one will spawn **just off
+   * camera**, on the stretch of lane leading towards the player (`spawnCar`, with
+   * the zoom already tight: not before 0.3 s). If there's no road close
+   * enough, or no spot can be found to spawn it, **no squad car**: you
+   * stay cuffed on the spot and go to the fade (`mode: 'short'`).
    */
   pickCar(game) {
     const P = game.police;
@@ -117,7 +117,7 @@ export class ArrestSequence {
     else if (this.kerb) { this.mode = 'car'; this.pending = true; }
   }
 
-  /** Mette una volante al servizio della scena. */
+  /** Puts a squad car at the scene's service. */
   adopt(game, v, fresh) {
     const pl = game.player;
     this.car = v;
@@ -125,8 +125,8 @@ export class ArrestSequence {
     this.pending = false;
     const t = this.kerb || { x: pl.x, y: pl.y };
     const copAi = v.copAi;
-    // Una volante già lì può essere ferma storta: la si riaggancia alla corsia.
-    // Una appena nata ha già la sua.
+    // A squad car already there may be stopped at an angle: it gets hooked back onto the lane.
+    // A freshly spawned one already has its own.
     if (!fresh) copAi.edge = null;
     copAi.jamT = 0;
     copAi.recoverT = 0;
@@ -142,10 +142,10 @@ export class ArrestSequence {
   }
 
   /**
-   * Il posto dove la volante si ferma: il punto di strada più vicino al
-   * giocatore, **spostato fuori dall'incrocio** (mai sul box né sulle strisce:
-   * almeno `NODE_CLEAR` dal nodo, o a metà se l'arco è corto). `null` se non c'è
-   * una strada ragionevole.
+   * The spot where the squad car stops: the road point nearest the
+   * player, **moved out of the junction** (never on the box or the zebra crossing:
+   * at least `NODE_CLEAR` from the node, or halfway if the edge is short). `null` if there's no
+   * reasonable road.
    */
   stopPoint(game) {
     const pl = game.player;
@@ -163,10 +163,10 @@ export class ArrestSequence {
   }
 
   /**
-   * Fa nascere la volante. Prima passata stretta (250-420 px da chi aspetta, fuori
-   * vista, ~1,5-2 s di strada), poi una larga. Il filtro vuole un punto **sulla
-   * corsia, fuori dall'incrocio**, col muso verso il posto di carico, senza auto
-   * ferme davanti e con un percorso (A*) che non giri attorno all'isolato.
+   * Spawns the squad car. First a tight pass (250-420 px from whoever is waiting, out of
+   * sight, ~1.5-2 s of road), then a wide one. The filter wants a point **on the
+   * lane, out of the junction**, nose towards the pick-up spot, with no stopped
+   * cars ahead and with a path (A*) that doesn't go round the block.
    */
   spawnCar(game) {
     const P = game.police;
@@ -200,7 +200,7 @@ export class ArrestSequence {
     return !!v;
   }
 
-  /** La volante si è piantata (~0 per più di 1,2 s senza essere arrivata): via, e se ne fa nascere un'altra. */
+  /** The squad car has stalled (~0 for more than 1.2 s without having arrived): away with it, and another is spawned. */
   respawn(game) {
     const P = game.police;
     const v = this.car;
@@ -212,17 +212,17 @@ export class ArrestSequence {
     P.dropVehicle(v, game, false);
   }
 
-  // --- uscite -----------------------------------------------------------------
-  /** `ESC`, o qualunque cosa vada storta: si chiude subito, nel solito modo. */
+  // --- exits ------------------------------------------------------------------
+  /** `ESC`, or anything going wrong: it closes at once, in the usual way. */
   skip(game) {
     this.finish(game, 'esc');
   }
 
-  /** Rimette a posto quello che la sequenza ha toccato, senza chiudere niente. */
+  /** Puts back what the sequence touched, without closing anything. */
   release(game) {
     if (this.car) {
       this.car.escort = null;
-      // Se qualcuno la vuole ancora, la polizia la guida come una volante qualsiasi.
+      // If anyone still wants it, the police drive it like any squad car.
       this.car.handbrake = false;
     }
     if (this.active) game.camera.releaseZoom();
@@ -233,22 +233,22 @@ export class ArrestSequence {
     this.cop = null;
   }
 
-  /** Il giocatore è morto mentre era ammanettato: comanda la morte, non l'arresto. */
+  /** The player died while cuffed: death takes over, not the arrest. */
   abort(game) {
     this.release(game);
   }
 
-  /** **L'unica uscita**: la dissolvenza è già al massimo e si va in cella. */
+  /** **The only exit**: the fade is already at its maximum and we go to the cell. */
   finish(game, why = 'fine') {
     if (!this.active) return;
-    this.why = why;   // come è finita: serve a chi prova, non al gioco
+    this.why = why;   // how it ended: for tests, not for the game
     this.release(game);
     this.fade = 1;
     game.bustPlayer();
   }
 
-  // --- ciclo ------------------------------------------------------------------
-  /** A fine frame, dopo che la fisica ha integrato l'auto. Gira sempre: la dissolvenza decade da sola. */
+  // --- loop -------------------------------------------------------------------
+  /** At the end of the frame, after the physics has integrated the car. It always runs: the fade decays by itself. */
   update(dt, game) {
     if (!this.active) {
       this.fade = Math.max(0, this.fade - dt / FADE_IN);
@@ -264,7 +264,7 @@ export class ArrestSequence {
 
     const cop = this.cop;
     const car = this.car;
-    // Anomalie: l'agente è caduto prima di salire, o la volante non c'è più.
+    // Anomalies: the officer fell before getting in, or the squad car is gone.
     if (!this.copIn && (cop.dead || cop.gone)) return this.finish(game, cop.dead ? 'agenteMorto' : 'agenteSparito');
     if (car && (car.dead || !game.vehicles.includes(car))) return this.finish(game, car.dead ? 'volanteDistrutta' : 'volanteSparita');
     if (this.mode === 'car' && this.phase !== 'board' && this.phase !== 'drive' && this.phase !== 'fade') this.manageCar(game, dt);
@@ -278,24 +278,24 @@ export class ArrestSequence {
         break;
 
       case 'short':
-        // Nessuna volante raggiungibile: le manette e basta, poi la dissolvenza.
+        // No reachable squad car: just the cuffs, then the fade.
         this.freeze(pl);
         if (this.t >= 0.7) this.go('fade');
         break;
 
       case 'wait':
         if (this.mode === 'short') { this.freeze(pl); this.go('short'); break; }
-        // Si va già verso il punto di carico: la volante ci arriva da sola e
-        // quando si ferma il tragitto è quasi fatto (è metà della durata).
+        // We already head for the pick-up spot: the squad car gets there by itself and
+        // when it stops the walk is almost done (it's half the duration).
         if (!this.pre) this.planPre(pl);
         this.walkPlayer(dt, game);
         if (car && car.escort.state === 'hold') {
           this.planDoors(car, pl);
           this.go('walk');
         } else if (this.total > WAIT_CAR) {
-          // Non è arrivata: se è vicina si ferma lì, altrimenti non si aspetta oltre.
+          // It hasn't arrived: if it's close it stops there, otherwise we don't wait any longer.
           if (car && dist(car.x, car.y, pl.x, pl.y) < 420) {
-            // Scattata per scadenza e non per arrivo: serve a chi prova.
+            // Triggered by timeout and not by arrival: for tests.
             this.forced = { d: Math.round(dist(car.x, car.y, car.escort.x, car.escort.y)), minD: Math.round(car.escort.minD), v: Math.round(car.speed), st: car.escort.state, jam: car.copAi.jamT };
             car.escort.state = 'hold';
           }
@@ -309,12 +309,12 @@ export class ArrestSequence {
         const atFront = dist(cop.x, cop.y, this.front.x, this.front.y) < 14 || dist(cop.x, cop.y, car.x, car.y) < 50;
         const atRear = dist(pl.x, pl.y, this.rear.x, this.rear.y) < 14 || dist(pl.x, pl.y, car.x, car.y) < 50;
         if (atFront && atRear) this.go('board');
-        else if (this._walkT > WALK_MAX) this.go('fade');   // intoppo: niente teletrasporti
+        else if (this._walkT > WALK_MAX) this.go('fade');   // hitch: no teleports
         break;
       }
 
       case 'board':
-        // Il giocatore scivola nella portiera e sparisce; poi sale l'agente.
+        // The player slips through the door and disappears; then the officer gets in.
         this.freeze(pl);
         if (this.t >= 0.25 && !this.hidden) {
           this.hidden = true;
@@ -351,9 +351,9 @@ export class ArrestSequence {
   }
 
   /**
-   * La volante prima che parta: nascita differita (serve lo zoom già stretto, o
-   * `trySpawnCar` la farebbe nascere troppo lontano per restare fuori vista) e
-   * ripresa se si pianta.
+   * The squad car before it leaves: deferred spawn (the zoom must already be tight, or
+   * `trySpawnCar` would spawn it too far away to stay out of sight) and
+   * recovery if it stalls.
    */
   manageCar(game, dt) {
     if (this.pending) {
@@ -378,7 +378,7 @@ export class ArrestSequence {
     pl.vy = 0;
   }
 
-  /** Dentro la volante il giocatore è dove è l'auto: la camera la segue da sola. */
+  /** Inside the squad car the player is where the car is: the camera follows it by itself. */
   ride(car, pl) {
     pl.x = car.x;
     pl.y = car.y;
@@ -387,14 +387,14 @@ export class ArrestSequence {
   }
 
   /**
-   * Le portiere, dal lato in cui il giocatore è già: attraversare la strada o
-   * fare il giro dell'auto è una scena che non serve e una fonte di incastri.
-   * L'agente va a quella davanti, il giocatore a quella dietro.
+   * The doors, on the side the player is already on: crossing the road or
+   * walking round the car is a scene nobody needs and a source of getting stuck.
+   * The officer goes to the front one, the player to the rear one.
    */
   planPre(pl) {
     const k = this.kerb;
     const d = Math.hypot(pl.x - k.x, pl.y - k.y) || 1;
-    // Sul marciapiede, a un passo dalla corsia: non in mezzo alla strada.
+    // On the pavement, one step from the lane: not in the middle of the road.
     const m = Math.min(d, 46);
     this.pre = { x: k.x + ((pl.x - k.x) / d) * m, y: k.y + ((pl.y - k.y) / d) * m };
     this.front = this.pre;
@@ -415,7 +415,7 @@ export class ArrestSequence {
     this.rear = at(-spec.len * 0.1);
   }
 
-  /** Il giocatore segue l'agente, che gli sta davanti; l'ultimo tratto è la sua portiera. */
+  /** The player follows the officer, who is in front; the last stretch is their door. */
   walkPlayer(dt, game) {
     const pl = game.player;
     const cop = this.cop;
@@ -428,8 +428,8 @@ export class ArrestSequence {
       tx = cop.x - Math.cos(cop.angle) * 17;
       ty = cop.y - Math.sin(cop.angle) * 17;
     }
-    // Le altre lamiere si aggirano come fa ogni passante (`deflectAroundCars`);
-    // quella della volante no, perché è lì che si va.
+    // Other bodywork is skirted as any passer-by does (`deflectAroundCars`);
+    // the squad car's isn't, because that's where we're going.
     if (dist(pl.x, pl.y, this.rear.x, this.rear.y) > 60) {
       const cars = game.vehicleGrid.queryCircle(pl.x, pl.y, 90).filter((v) => v !== this.car);
       if (cars.length) {
@@ -450,15 +450,15 @@ export class ArrestSequence {
       pl.angle = approachAngle(pl.angle, Math.atan2(pl.vy, pl.vx), 9 * dt);
       pl.animT += v * dt * 0.16;
     }
-    // Stessi muri e stesse lamiere di quando cammina da solo.
+    // The same walls and bodywork as when walking alone.
     pl.resolveCollisions(game, dt);
   }
 
   /**
-   * L'ordine che `police.copBehavior` dà a un agente mentre dura la scena.
-   * Quello che accompagna sta fermo accanto al giocatore finché la volante non è
-   * lì, poi va alla portiera davanti e si ferma ad aspettare chi lo segue; gli
-   * altri guardano e basta, senza sparare.
+   * The order `police.copBehavior` gives an officer while the scene lasts.
+   * The escorting one stands still beside the player until the squad car is
+   * there, then goes to the front door and stops to wait for whoever follows; the
+   * others just watch, without shooting.
    */
   copOrder(p, game) {
     const pl = game.player;
@@ -467,17 +467,17 @@ export class ArrestSequence {
       return { x: p.x, y: p.y, speed: 0 };
     }
     if (this.phase === 'walk' || (this.phase === 'wait' && this.pre)) {
-      // Se il giocatore è rimasto indietro (un angolo, un lampione) lo si aspetta.
+      // If the player has fallen behind (a corner, a lamp post) they wait for them.
       const lag = dist(p.x, p.y, pl.x, pl.y);
       const atDoor = dist(p.x, p.y, this.front.x, this.front.y) < 42;
-      // Scansare le lamiere va bene finché non si è vicini alla volante: lì si
-      // va *contro* una lamiera, che è la portiera (vedi `pedestrians.js`).
+      // Skirting bodywork is fine until you are close to the squad car: there you
+      // walk *into* a piece of bodywork, which is the door (see `pedestrians.js`).
       p.escort = dist(p.x, p.y, this.front.x, this.front.y) < 70;
       return { x: this.front.x, y: this.front.y, speed: lag > 52 && !atDoor ? 0 : WALK };
     }
     if (this.phase === 'board') return { x: this.front.x, y: this.front.y, speed: 0 };
     if (this.phase === 'cuff' || this.phase === 'short') {
-      // Si mette a fianco del giocatore e lo guarda.
+      // It stands beside the player and looks at them.
       const gx = pl.x + Math.cos(this.copA) * 26;
       const gy = pl.y + Math.sin(this.copA) * 26;
       if (dist(p.x, p.y, gx, gy) > 4) return { x: gx, y: gy, speed: 40 };
@@ -486,8 +486,8 @@ export class ArrestSequence {
     return { x: p.x, y: p.y, speed: 0 };
   }
 
-  // --- disegno ----------------------------------------------------------------
-  /** La dissolvenza: sopra l'HUD e sotto i menu. */
+  // --- drawing ----------------------------------------------------------------
+  /** The fade: above the HUD and below the menus. */
   draw(ctx, game) {
     if (this.fade <= 0.001) return;
     ctx.save();

@@ -1,82 +1,78 @@
-# Engine e prestazioni: misurare per sistema, toccare solo dove si vede
+# Engine and performance: measure per system, only touch what shows
 
-> §5.45 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> La tabella delle modalità: [§5.27](16-impianto-della-campagna.md).
+> §5.45 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> The modes table: [§5.27](16-impianto-della-campagna.md).
 
-### 5.45 — Tappa T4 del rework: una misura onesta, quattro risparmi e tre rami in meno
+### 5.45 — Stage T4 of the rework: an honest measurement, four savings and three fewer branches
 
-La tappa era stata concordata come **«misura per sistema, poi solo dove si vede»**, e non come una
-caccia ai millisecondi. Il gioco gira a 60 fps sulle macchine vere: lo scopo era sapere **dove**
-va il tempo di un frame, così che le tappe dei contenuti (Atto III, finali, corridoio) non lo
-spendano alla cieca. I risparmi fatti sono quelli che la misura ha indicato e che non cambiano
-un pixel a schermo.
+The stage had been agreed as **“measure per system, then only where it shows”**, not as a hunt for
+milliseconds. The game runs at 60 fps on real machines: the aim was to know **where** a frame's time goes,
+so that the content stages (Act III, endings, corridor) don't spend it blindly. The savings made are the
+ones the measurement pointed to and that don't change a pixel on screen.
 
 ---
 
-## 1. La misura: `costo.scene`
+## 1. The measurement: `costo.scene`
 
-Quattro scenari fissi: `centro` (Seoul di giorno, a piedi), `inseguimento` (in auto con le
-stelle), `notte` (temporale) e `busan`. Sono ripetibili perché la scena **ferma il loop vero e
-guida i frame a mano** (`update(1/60)` + `render()`), sostituisce `Math.random` con un LCG a
-seme fisso e blocca ora e meteo. Ogni metodo interessante è avvolto da un cronometro, e per ogni
-voce si prende **il miglior blocco da 100 frame** dopo 240 di riscaldamento: il carico della
-macchina sporca la media, il minimo regge.
+Four fixed scenarios: `centro` (Seoul by day, on foot), `inseguimento` (in a car with stars), `notte`
+(thunderstorm) and `busan`. They're repeatable because the scene **stops the real loop and drives the frames
+by hand** (`update(1/60)` + `render()`), replaces `Math.random` with a fixed-seed LCG and locks the time and
+weather. Every interesting method is wrapped in a stopwatch, and for each entry **the best block of 100
+frames** after 240 of warm-up is taken: the machine's load dirties the average, the minimum holds.
 
-Cosa **non** è: è tempo di JS in headless con rasterizzazione software, dove il disegno su
-canvas costa molto più che su una GPU. Serve a confrontare prima e dopo, mai a prevedere i fps
-di una macchina vera. Confronto onesto: due alberi, run in coppia contemporanea, almeno tre
-coppie. `performance.now()` ha risoluzione di 100 µs, quindi reggono le somme su centinaia di
-frame e non il frame singolo.
+What it **isn't**: it's JS time in headless mode with software rasterisation, where drawing on a canvas costs
+much more than on a GPU. It's for comparing before and after, never for predicting a real machine's fps.
+Honest comparison: two trees, runs in simultaneous pairs, at least three pairs. `performance.now()` has a
+100 µs resolution, so sums over hundreds of frames hold up and single frames don't.
 
-## 2. Quello che la misura ha indicato
+## 2. What the measurement pointed to
 
-- **`SpatialGrid.queryRect`** era la voce più alta di JS puro. Deduplicava i risultati con una
-  `Map` oggetto→query, scritta per ogni oggetto di ogni query. Adesso la deduplica è un intero
-  sull'oggetto (`_gq`), con un contatore unico per tutte le griglie, perché un edificio sta sia
-  in `buildingGrid` sia in `solidGrid`. Le griglie di soli punti (veicoli e pedoni, rifatte a
-  ogni frame) non deduplicano affatto, perché un punto sta in una cella sola. L'ordine dei
-  risultati non cambia, quindi non cambia niente che dipenda dall'ordine.
-- **La fila di profondità della scena** (`render/scene.js`) creava qualche centinaio di
-  letterali `{t,o,d}` a ogni frame: adesso le voci si riusano da un pool (`_pool`, `entry`).
-- **Le macchie a terra** (`fx.drawDecals`) facevano save/translate/rotate/restore anche a mille
-  pixel dallo schermo, e dopo un inseguimento le tracce di gomma sono centinaia: adesso si
-  saltano quelle fuori dal rettangolo inquadrato, con un margine pari alla loro diagonale.
-- **`won()`** chiamava `toLocaleString` a ogni frame con lo stesso numero, per l'HUD: una cache
-  piccola, svuotata sopra 512 voci.
+- **`SpatialGrid.queryRect`** was the highest pure-JS entry. It deduplicated results with an object→query
+  `Map`, written for every object of every query. Now deduplication is an integer on the object (`_gq`), with
+  a single counter for all the grids, because a building sits in both `buildingGrid` and `solidGrid`.
+  Point-only grids (vehicles and pedestrians, rebuilt every frame) don't deduplicate at all, because a point
+  sits in a single cell. The order of results doesn't change, so nothing that depends on the order changes.
+- **The scene's depth queue** (`render/scene.js`) created a few hundred `{t,o,d}` literals every frame: now
+  the entries are reused from a pool (`_pool`, `entry`).
+- **The ground marks** (`fx.drawDecals`) did save/translate/rotate/restore even a thousand pixels off screen,
+  and after a chase the tyre marks number in the hundreds: now those outside the framed rectangle are skipped,
+  with a margin equal to their diagonal.
+- **`won()`** called `toLocaleString` every frame with the same number, for the HUD: a small cache, cleared
+  above 512 entries.
 
-### Quanto si è guadagnato
+### How much was gained
 
-Tre coppie in parallelo, albero prima di T4 contro albero dopo (che contiene anche G1 e la correzione delle
-guardie: di G1 nel disegno c'è solo il velo della nebbia, che fuori da M9 è spento), mediana delle tre, ms di JS per frame:
+Three pairs in parallel, the tree before T4 against the tree after (which also contains G1 and the guards
+fix: of G1, the drawing only has the fog veil, which is off outside M9), median of the three, ms of JS per
+frame:
 
-| Scenario | `update` totale | `render.scena` | Nota |
+| Scenario | total `update` | `render.scena` | Note |
 | --- | --- | --- | --- |
-| centro | 0,67 → 0,61 | 11,4 → 12,4 | il disegno oscilla di ±1 ms fra coppie: pari |
-| inseguimento | 0,84 → 0,81 | 18,6 → 16,8 | è qui che le macchie fuori campo pesano: −1,7 ms |
-| notte | 0,37 → 0,37 | 14,4 → 12,3 | una coppia su tre rumorosa (19 contro 12) |
+| centro | 0.67 → 0.61 | 11.4 → 12.4 | drawing swings by ±1 ms between pairs: even |
+| inseguimento | 0.84 → 0.81 | 18.6 → 16.8 | this is where off-screen marks weigh: −1.7 ms |
+| notte | 0.37 → 0.37 | 14.4 → 12.3 | one pair in three noisy (19 against 12) |
 
-**Il guadagno è piccolo**, e onestamente fuori dal rumore solo nell'inseguimento. Era quello che la misura
-diceva prima di toccare niente: il JS della simulazione sta sotto il millisecondo, e il resto è disegno su
-canvas, che in headless costa molto più che su una GPU. Lo scenario `busan` in due coppie su tre aveva
-misurato una modalità diversa da `play` per un blocco intero (tutto a zero): la scena adesso scrive `modi`, il
-conto dei frame per modalità, e un risultato vale solo se è `play: 800`.
+**The gain is small**, and honestly outside the noise only in the chase. That's what the measurement said
+before touching anything: the simulation's JS stays under a millisecond, and the rest is canvas drawing,
+which in headless mode costs much more than on a GPU. In two pairs out of three the `busan` scenario had
+measured a mode other than `play` for a whole block (all zeros): the scene now writes `modi`, the count of
+frames per mode, and a result only counts if it's `play: 800`.
 
-## 3. Tre rami in meno in `main.js`
+## 3. Three fewer branches in `main.js`
 
-`main.update` aveva tre rami scritti a mano (cutscene, titolo, dialogo) e `main.render` due. Ora
-la tabella delle modalità (`core/modes.js`, §5.27) ha tre campi facoltativi:
+`main.update` had three hand-written branches (cutscene, title, dialogue) and `main.render` two. Now the
+modes table (`core/modes.js`, §5.27) has three optional fields:
 
-- `step(game, dt)`: la modalità si prende tutto l'update, e chiude da sé il frame;
-- `frame(game, ctx)`: si prende tutto il disegno, senza la città sotto (i pannelli);
-- `overlay(game, ctx)`: la città si disegna e poi si disegna questo al posto di HUD e pannelli
-  (il titolo).
+- `step(game, dt)`: the mode takes over the whole update, and closes the frame itself;
+- `frame(game, ctx)`: it takes over the whole drawing, without the city underneath (the panels);
+- `overlay(game, ctx)`: the city is drawn and then this is drawn instead of the HUD and panels (the title).
 
-Una modalità senza questi campi gira come il gioco. Aggiungerne una nuova che si prende il
-frame, come i titoli di coda della tappa H, è quindi una riga in tabella e non un `if` in più.
+A mode without these fields runs like the game. Adding a new one that takes over the frame, like the end
+credits of stage H, is therefore a line in the table and not one more `if`.
 
-## 4. Cose da sapere
+## 4. Things to know
 
-- **La misura non è in CI.** Si lancia a mano quando una tappa aggiunge qualcosa che gira a ogni
-  frame, e si confronta con l'albero di prima.
-- **I veli a schermo intero** (luce, pioggia) restano non misurabili onestamente in headless,
-  come già detto in §5.11.
+- **The measurement isn't in CI.** It's run by hand when a stage adds something that runs every frame, and
+  compared with the previous tree.
+- **The full-screen veils** (light, rain) remain impossible to measure honestly in headless mode, as already
+  said in §5.11.

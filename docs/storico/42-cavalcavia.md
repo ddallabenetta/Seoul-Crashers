@@ -1,64 +1,68 @@
-# Il cavalcavia
+# The flyover
 
-> §5.53 del progetto. Indice generale e mappa dei rimandi: [HANDOFF.md](../../HANDOFF.md).
-> Prima: [§5.49](38-gyeongbu-curva.md) (le strade curve, dove il cavalcavia era stato lasciato fuori) e
-> [§5.52](41-campagna.md) (le provinciali).
+> §5.53 of the project. General index and cross-reference map: [HANDOFF.md](../../HANDOFF.md).
+> Before: [§5.49](38-gyeongbu-curva.md) (curved roads, where the flyover had been left out) and
+> [§5.52](41-campagna.md) (the provincial roads).
 
-### 5.53 — Due strade che si incrociano senza toccarsi
+### 5.53 — Two roads that cross without touching
 
-Il §5.49 l'aveva rinviato: «il grafo non ha livelli, e collisioni, `senseAhead` e pedoni assumono che due cose
-nello stesso punto si tocchino». La soluzione tiene il grafo piatto e mette il livello sulle entità.
+§5.49 had postponed it: “the graph has no levels, and collisions, `senseAhead` and pedestrians assume that
+two things at the same point touch”. The solution keeps the graph flat and puts the level on the entities.
 
-- **Il grafo non cambia.** Le due strade si incrociano senza un nodo comune, e questo basta perché traffico, A*
-  della polizia e itinerario non le colleghino. Gli archi della strada di sopra che passano sotto la rampa
-  hanno `deck` (l'id del cavalcavia).
-- **Ogni entità porta `level` e `lz`** (`world/overpass.js`). `level` è 0 a terra e 1 sulla strada di sopra,
-  `lz` l'altezza a cui sta. Si passa a 1 **solo dal piede della rampa**, entrando nella carreggiata dove
-  l'impalcato è sotto `STEP` (10 px); si torna a 0 scendendo dall'altro piede. `updateLevel` lo calcola per
-  veicoli (`resolveVehicleCollisions`), giocatore a piedi (`resolveCollisions`) e pedoni (dopo le lamiere);
-  fuori dal riquadro di un cavalcavia azzera e non costa niente.
-- **Due cose si toccano solo alla stessa quota**: `sameLevel` confronta le `lz` (scarto massimo 16 px). Lo usano
-  l'urto fra veicoli, le auto contro il giocatore, il pedone che scappa o viene investito, `crossingIsSafe`, e
-  in `traffic.js` `senseAhead` (veicoli, pedoni, giocatore), `laneProbe`, `boxBlocked` e `startRecovery`.
-  Confrontare le quote e non i livelli fa sì che al piede della rampa, dove `lz` è quasi zero, chi sale e chi
-  lo segue si vedano ancora.
-- **Dove sbattere** (`levelPush`): chi sta sopra ha i parapetti a `hw` dalla mezzeria; chi sta sotto trova la
-  rampa come un terrapieno (spinto fuori di lato) e, sotto l'impalcato, le spalle del ponte al bordo del
-  corridoio della strada di sotto (mezza carreggiata più `PAD`, 26 px). Per i veicoli la spinta passa da
-  `applyImpact` come un muro.
-- **Chi nasce sopra.** Un'auto del traffico che compare su un arco `deck`, allineata con lui, sale subito
-  (`deckHint`): senza, nasceva a terra dentro il terrapieno e veniva sputata di lato. Il giocatore che scende
-  da un'auto prende la quota dell'auto; il salvataggio registra `level` (campo opzionale: gli slot vecchi
-  valgono 0).
-- **Pendenza.** Chi sta sopra sente anche la rampa (`deckRise`, sommata al campo di quota). Il profilo è dritto
-  con due raccordi parabolici (`EASE` 0,2): impalcato a `DECK_Z` 40, rampe da `RAMP` 520 px, pendenza massima
-  ~9,6%. Con una smoothstep e rampe da 420 si arrivava al 14% e i trattori (accel 105) restavano piantati a metà.
-- **Disegno** (`render/overpassdraw.js`). La strada dipinta a terra salta il tratto (`curve.gaps`,
-  `overpass.splitAround`, usati da `ground.js` per asfalto e segnaletica); la scena lo disegna come un volume
-  nella stessa proiezione lineare dei palazzi: pile, muri dei terrapieni (sopra la strada di sotto solo la
-  fascia dell'impalcato), piano stradale con alone scuro, segnaletica, giunti e parapetti. L'ombra
-  dell'impalcato e una fascia buia fissa vanno nel passaggio delle ombre, sotto tutto quello che sta a terra;
-  chi ha `level` 1 esce dalla fila ordinata e si disegna dopo gli impalcati, con l'ombra sul piano e
-  `lz` aggiunta alla sua quota di proiezione. La carta resta com'era: la provinciale è disegnata dopo la
-  Gyeongbu e ci passa sopra da sé.
+- **The graph doesn't change.** The two roads cross without a shared node, and that's enough for traffic,
+  the police A* and the route not to connect them. The edges of the upper road that pass over the ramp have
+  `deck` (the flyover's id).
+- **Every entity carries `level` and `lz`** (`world/overpass.js`). `level` is 0 on the ground and 1 on the
+  upper road, `lz` the height it's at. You switch to 1 **only from the foot of the ramp**, entering the
+  carriageway where the deck is below `STEP` (10 px); you return to 0 coming down the other foot.
+  `updateLevel` computes it for vehicles (`resolveVehicleCollisions`), the player on foot
+  (`resolveCollisions`) and pedestrians (after the vehicles); outside a flyover's box it resets and costs
+  nothing.
+- **Two things only touch at the same height**: `sameLevel` compares the `lz` values (maximum gap 16 px).
+  It's used by vehicle collisions, cars against the player, a pedestrian fleeing or being run over,
+  `crossingIsSafe`, and in `traffic.js` by `senseAhead` (vehicles, pedestrians, player), `laneProbe`,
+  `boxBlocked` and `startRecovery`. Comparing heights rather than levels means that at the foot of the ramp,
+  where `lz` is almost zero, whoever is climbing and whoever is following can still see each other.
+- **What you bump into** (`levelPush`): whoever is on top has the parapets at `hw` from the centre line;
+  whoever is underneath finds the ramp like an embankment (pushed out sideways) and, under the deck, the
+  bridge abutments at the edge of the lower road's corridor (half the carriageway plus `PAD`, 26 px). For
+  vehicles the push goes through `applyImpact` like a wall.
+- **Whoever spawns on top.** A traffic car that appears on a `deck` edge, aligned with it, goes up straight
+  away (`deckHint`): without that, it spawned on the ground inside the embankment and got spat out sideways.
+  The player getting out of a car takes the car's height; the save records `level` (optional field: old
+  slots count as 0).
+- **Gradient.** Whoever is on top also feels the ramp (`deckRise`, added to the elevation field). The
+  profile is straight with two parabolic blends (`EASE` 0.2): deck at `DECK_Z` 40, ramps of `RAMP` 520 px,
+  maximum gradient ~9.6%. With a smoothstep and 420 ramps it reached 14% and tractors (accel 105) got stuck
+  halfway up.
+- **Drawing** (`render/overpassdraw.js`). The road painted on the ground skips the stretch (`curve.gaps`,
+  `overpass.splitAround`, used by `ground.js` for tarmac and markings); the scene draws it as a volume in the
+  same linear projection as the buildings: piers, embankment walls (over the lower road only the deck's
+  band), road surface with a dark halo, markings, joints and parapets. The deck's shadow and a fixed dark band
+  go into the shadow pass, under everything on the ground; whoever has `level` 1 leaves the sorted queue and
+  is drawn after the decks, with the shadow on the surface and `lz` added to their projection height. The map
+  stays as it was: the provincial road is drawn after the Gyeongbu and passes over it by itself.
 
-**Dove sta.** Ogni provinciale di `campagna.STRADE` che taglia la Gyeongbu ne riceve uno da sé
-(`campagna.cavalcavia` → `overpass.findOverpasses`, con l'incrocio a più di ~0,35 di seno e spazio per le due
-rampe). Oggi ce n'è uno: la **Statale 1** nuova, da Cheonan (porta ovest, nuova) a Jeonju (porta nord, nuova),
-che passa sopra la Gyeongbu a `(4979, 9163)`. Cheonan e Jeonju cambiano disegno per le porte in più; Seoul no.
+**Where it is.** Every provincial road in `campagna.STRADE` that cuts across the Gyeongbu gets one
+automatically (`campagna.cavalcavia` → `overpass.findOverpasses`, with the crossing at more than ~0.35 sine
+and room for both ramps). Today there's one: the new **Route 1**, from Cheonan (west gate, new) to Jeonju
+(north gate, new), which passes over the Gyeongbu at `(4979, 9163)`. Cheonan and Jeonju change layout for the
+extra gates; Seoul doesn't.
 
-Misurato: un'auto guidata sopra sale a 40 e scende senza un graffio, due sotto (nei due sensi) restano a 0;
-di lato contro la rampa ci si ferma col muso sul terrapieno; a piedi i parapetti tengono a 29 px dalla mezzeria
-(`hw` 38 meno il raggio), dal piede si sale fino in cima e sotto l'impalcato si resta a terra. In 60 s di
-traffico vicino all'incrocio 24 mezzi, 15 passati sopra e 8 sotto, nessuno al livello sbagliato su un arco
-`deck` e nessuno fermo più di 6 s. `campagna-census` (con l'eccezione dell'incrocio sotto il cavalcavia),
-`korea-census`, `regioni-census`, `atto-3` (66 voci), `kkachi`, `itinerario` passano; la scena nuova è `cavalcavia.scene`.
+Measured: a car driven over it climbs to 40 and comes down without a scratch, two underneath (in both
+directions) stay at 0; side-on against the ramp you stop with your nose on the embankment; on foot the
+parapets hold at 29 px from the centre line (`hw` 38 minus the radius), from the foot you climb to the top
+and under the deck you stay on the ground. In 60 s of traffic near the crossing, 24 vehicles, 15 went over
+and 8 under, none at the wrong level on a `deck` edge and none stopped for more than 6 s. `campagna-census`
+(with the exception of the crossing under the flyover), `korea-census`, `regioni-census`, `atto-3` (66
+entries), `kkachi`, `itinerario` pass; the new scene is `cavalcavia.scene`.
 
-**Lasciato fuori.** I colpi e le esplosioni ignorano i livelli: da sopra si spara a chi passa sotto e viceversa,
-che è plausibile e costa zero. Nessun cavalcavia dentro le città: la maglia di Seoul è un reticolo di nodi a
-ogni incrocio, e una sopraelevata vorrebbe archi senza nodi lunghi un quartiere. Un edificio alto vicino a un
-impalcato verrebbe coperto dall'impalcato (si disegna dopo la fila ordinata): in campagna non ce ne sono.
+**Left out.** Shots and explosions ignore levels: from above you can shoot whoever passes underneath and vice
+versa, which is plausible and costs nothing. No flyovers inside the cities: Seoul's grid is a lattice with a
+node at every junction, and an elevated road would need node-less edges a neighbourhood long. A tall building
+next to a deck would be covered by the deck (it's drawn after the sorted queue): in the countryside there are
+none.
 
-Per aggiungerne un altro: una provinciale in `STRADE` che tagli la Gyeongbu lontano dagli innesti. Per farlo fra
-due strade qualunque, `findOverpasses(sopra, sotto)` vuole due spezzate con `pts` e `width`; poi gli archi di
-sopra vanno marcati `deck` e la curva di sopra riceve `gaps`, come in `campagna.cavalcavia`.
+To add another: a provincial road in `STRADE` that cuts across the Gyeongbu away from the junctions. To do it
+between any two roads, `findOverpasses(sopra, sotto)` wants two polylines with `pts` and `width`; then the
+upper edges must be marked `deck` and the upper curve gets `gaps`, as in `campagna.cavalcavia`.

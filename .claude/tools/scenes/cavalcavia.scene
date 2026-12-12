@@ -1,12 +1,12 @@
-// **Il cavalcavia** (§5.53), giocato davvero: un'auto guidata sopra, due sotto nei due sensi, una di lato
-// contro la rampa, il giocatore a piedi sui parapetti e su per la rampa, poi un minuto di traffico vicino
-// all'incrocio. **Asserisce**: ogni voce `false` è un difetto.
+// **The overpass** (§5.53), really played: one car driven over it, two under it in both directions, one sideways
+// against the ramp, the player on foot on the parapets and up the ramp, then a minute of traffic near
+// the junction. **Asserts**: every `false` entry is a defect.
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/cavalcavia.scene \
 //     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
 //
-// `window.__OUT` ha anche i numeri (quote, danni, quante auto sopra e sotto). ~2 minuti.
+// `window.__OUT` also has the numbers (heights, damage, how many cars over and under). ~2 minutes.
 const { createVehicle } = await import('/src/entities/vehicle.js');
 const { locate, DECK_Z } = await import('/src/world/overpass.js');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,7 +29,7 @@ const board = (v) => {
   pl.x = v.x; pl.y = v.y; pl.enterVehicle(v, game);
 };
 
-// Guida a vista lungo una spezzata, frenando per chi sta davanti alla stessa quota.
+// Drives by sight along a polyline, braking for whoever is ahead at the same height.
 async function drive(pts, s0, s1, lane) {
   const cu = cum(pts);
   const p = at(pts, cu, s0);
@@ -78,7 +78,7 @@ OUT.sotto = [sotto, sotto2];
 OUT.sottoRestaATerra = sotto.maxLz === 0 && sotto2.maxLz === 0 && sotto.arrivata && sotto2.arrivata;
 OUT.sottoSenzaUrti = sotto.danno === 0 && sotto2.danno === 0;
 
-// Di lato contro la rampa: ci si ferma col muso sul terrapieno.
+// Sideways against the ramp: it stops with its nose on the embankment.
 const lato = [];
 for (const side of [1, -1]) {
   const p = ptAtS(ov.s0 + 300);
@@ -93,7 +93,7 @@ for (const side of [1, -1]) {
 OUT.lato = lato;
 OUT.latoNonSiSale = lato.every((l) => l.level === 0 && l.minAd > ov.hw);
 
-// A piedi: in cima i parapetti tengono, dal piede si sale, sotto si resta sotto.
+// On foot: at the top the parapets hold, from the foot you go up, below you stay below.
 if (!pl.onFoot) pl.exitVehicle(game, true);
 await wait(300);
 let piedi = 0;
@@ -121,7 +121,7 @@ pl.x = mid.x; pl.y = mid.y; pl.level = 0; pl.lz = 0;
 await wait(500);
 OUT.sottoAPiediResta = pl.level === 0;
 
-// Un minuto di traffico vicino all'incrocio.
+// A minute of traffic near the junction.
 pl.x = mid.x + 330; pl.y = mid.y + 200;
 const visti = new Set(), su = new Set(), giu = new Set(), fermo = new Map();
 let livelloSbagliato = 0;

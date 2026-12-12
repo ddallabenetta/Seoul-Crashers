@@ -1,7 +1,7 @@
-// Mappa della città: a tutto schermo dal tasto M o dal menu di pausa, e in
-// riquadro come anteprima nel menu. Si apre sul quartiere dove si è, con la carta
-// a tasselli (`world/maptiles.js`) che regge lo zoom; allontanandosi si arriva a
-// tutta la Corea. Ci si mettono i punti del navigatore (`world/waypoints.js`).
+// City map: full screen from the M key or the pause menu, and in a
+// box as a preview in the menu. It opens on the neighbourhood you are in, with the
+// tiled map (`world/maptiles.js`) handling zoom; zooming out takes you to
+// the whole of Korea. Navigation waypoints are placed on it (`world/waypoints.js`).
 import { DISTRICTS } from '../world/districts.js';
 import { clamp, PX_PER_M } from '../core/math.js';
 import { VEHICLE_TYPES } from '../render/sprites.js';
@@ -9,8 +9,8 @@ import { roundPath, drawRoutePath, drawMissionPin, fmtDistance } from './hud.js'
 import { uiLayout, ellipsisText } from './layout.js';
 import { MAX_WAYPOINTS } from '../world/waypoints.js';
 
-// Quanta città si vede all'apertura: px di mondo sulla media geometrica dei due lati,
-// così un telefono in verticale non si apre né troppo vicino né troppo lontano.
+// How much city is visible on opening: world px over the geometric mean of the two sides,
+// so a phone in portrait opens neither too close nor too far.
 const OPEN_SPAN = 2600;
 const MAX_SCALE = 1.7;
 const HOLD_S = 0.55;
@@ -44,7 +44,7 @@ export class MapView {
     return Math.min(w / this.city.w, h / this.city.h) * 0.92;
   }
 
-  /** Riapre centrata sul giocatore, alla scala del quartiere. */
+  /** Reopens centred on the player, at neighbourhood scale. */
   recenter(game, w, h) {
     this.cx = game.player.x;
     this.cy = game.player.y;
@@ -63,7 +63,7 @@ export class MapView {
     this.cy += before.y - after.y;
   }
 
-  /** Il centro resta dentro la carta; quando la carta sta tutta a schermo, si centra. */
+  /** The centre stays inside the map; when the whole map fits on screen, it is centred. */
   clampCenter(w, h) {
     const hw = w / 2 / this.scale;
     const hh = h / 2 / this.scale;
@@ -75,7 +75,7 @@ export class MapView {
     if (hh * 2 >= H) this.cy = H / 2;
   }
 
-  /** Il punto sotto il cursore, cercato in px di schermo e non di mondo. */
+  /** The point under the cursor, searched in screen px rather than world px. */
   pinAt(game, sx, sy, w, h) {
     const wps = game.waypoints;
     if (!wps) return null;
@@ -94,7 +94,7 @@ export class MapView {
     }
     const at = this.toWorld(sx, sy, w, h);
     if (wps.full) {
-      game.hud?.toast(`Al massimo ${MAX_WAYPOINTS} punti: togline uno col tasto destro`, 2.6);
+      game.hud?.toast(`${MAX_WAYPOINTS} waypoints at most: remove one with the right button`, 2.6);
       game.audio?.ui('deny');
       return;
     }
@@ -116,7 +116,7 @@ export class MapView {
     const my = input.mouse.y;
     if (input.mouse.wheel) this.zoomAt(input.mouse.wheel > 0 ? 0.84 : 1.19, mx, my, w, h);
 
-    // Tastiera: WASD e frecce spostano, + e − zoomano attorno al centro.
+    // Keyboard: WASD and arrows pan, + and − zoom around the centre.
     const pan = 620 * dt / this.scale;
     if (input.isDown('KeyA') || input.isDown('ArrowLeft')) this.cx -= pan;
     if (input.isDown('KeyD') || input.isDown('ArrowRight')) this.cx += pan;
@@ -131,8 +131,8 @@ export class MapView {
       if (wp) { game.waypoints.remove(wp.n); game.audio?.ui('close'); }
     }
 
-    // Trascinare sposta; un clic fermo su un punto lo attiva; tenere premuto
-    // (il tasto destro di chi non ha il mouse) mette o toglie un punto.
+    // Dragging pans; a still click on a point activates it; holding down
+    // (the right button for those without a mouse) places or removes a point.
     if (input.mouse.pressed) {
       this.drag = { x: mx, y: my, lx: mx, ly: my, moved: 0, t: 0, held: false };
     }
@@ -158,7 +158,7 @@ export class MapView {
           game.waypoints.select(hit.n);
           game.audio?.ui('ok');
         } else if (this.missionAt(game, d.x, d.y, w, h) && game.waypoints?.activeN) {
-          // Il rombo della missione riprende il navigatore.
+          // The mission diamond takes the navigator back.
           game.waypoints.activeN = 0;
           game.audio?.ui('ok');
         }
@@ -167,7 +167,7 @@ export class MapView {
     if (input.mouse.rightPressed) this.toggleWaypoint(game, mx, my, w, h);
     this.hoverWp = this.pinAt(game, mx, my, w, h);
     this.clampCenter(w, h);
-    // Il mondo è fermo, ma un punto messo adesso deve avere subito la sua strada.
+    // The world is frozen, but a point placed now must get its route at once.
     game.route?.update(0, game);
   }
 
@@ -176,7 +176,7 @@ export class MapView {
     return (game.markers || []).some((mk) => Math.hypot(mk.x - at.x, mk.y - at.y) < 16 / this.scale);
   }
 
-  /** Anteprima del menu di pausa: un riquadro sul quartiere, senza comandi. */
+  /** Pause menu preview: a box on the neighbourhood, with no controls. */
   drawPanel(ctx, game, x, y, size, opts = {}) {
     const scale = opts.scale ?? Math.max(size / 2600, this.minScale(size, size));
     ctx.save();
@@ -190,7 +190,7 @@ export class MapView {
     ctx.stroke();
   }
 
-  /** La carta con tutti i suoi segni dentro un rettangolo, centrata su (cx, cy). */
+  /** The map with all its marks inside a rectangle, centred on (cx, cy). */
   drawMap(ctx, game, x, y, w, h, cx, cy, scale, opts = {}) {
     const city = this.city;
     const p = game.player;
@@ -198,7 +198,7 @@ export class MapView {
     const wy = cy - h / 2 / scale;
     this.tiles.draw(ctx, wx, wy, scale, x, y, w, h);
 
-    // Velo notturno, più leggero che sulla minimappa: una carta aperta va letta.
+    // Night veil, lighter than on the minimap: an open map has to be read.
     const L = game.dayCycle && game.dayCycle.light;
     if (L && L.k > 0.02) {
       ctx.save();
@@ -237,7 +237,7 @@ export class MapView {
       ctx.restore();
     };
 
-    // Territori delle bande: servono a decidere dove non passare, o dove riscuotere.
+    // Gang territories: used to decide where not to go, or where to collect.
     if (scale > 0.07) {
       for (const t of city.turfs || []) {
         const a = S(t.x, t.y);
@@ -257,18 +257,18 @@ export class MapView {
         ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
         ctx.restore();
         if (scale > 0.16 && !opts.compact) {
-          label(mine ? `${t.hangul} · tuo` : t.hangul, { x: (a.x + b.x) / 2, y: a.y - 5 }, { size: 11, color: t.color, weight: 700 });
+          label(mine ? `${t.hangul} · yours` : t.hangul, { x: (a.x + b.x) / 2, y: a.y - 5 }, { size: 11, color: t.color, weight: 700 });
         }
       }
     }
 
-    // Itinerario: sopra la carta, sotto le mete.
+    // Route: above the map, below the destinations.
     const route = game.route;
     drawRoutePath(ctx, route, S, { width: clamp(3 + scale * 3, 3, 6), time: game.time, color: route?.target?.color });
 
-    // Icone dei servizi, a misura fissa: con lo zoom crescono le strade, non i simboli.
+    // Service icons, at a fixed size: zooming enlarges the streets, not the symbols.
     const iconR = opts.compact ? 5 : 6.5;
-    // Da tutto il paese le icone diventano un tappeto: restano i nomi delle città.
+    // From the whole country the icons become a carpet: the city names remain.
     const none = [];
     const svc = scale >= 0.05;
     for (const st of (svc ? city.stations || [] : none)) {
@@ -350,9 +350,9 @@ export class MapView {
       if (scale > 0.2 && free(s, 34)) label(lm.hangul, s, { size: 10, dy: 16, sub: scale > 0.45 ? lm.name : null });
     }
 
-    // Nomi dei luoghi: i quartieri a scala di città, i paesi in campagna, le tre
-    // città quando si guarda tutto il paese. Vanno dopo le icone ma il filtro di
-    // collisione li fa cedere solo fra di loro.
+    // Place names: neighbourhoods at city scale, towns in the countryside, the three
+    // cities when looking at the whole country. They come after the icons, but the collision
+    // filter only makes them give way to each other.
     if (scale < 0.06) {
       for (const a of city.areas || []) {
         const s = S((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2);
@@ -375,7 +375,7 @@ export class MapView {
       }
     }
 
-    // Polizia, posti di blocco, chiodi.
+    // Police, roadblocks, stingers.
     for (const v of game.vehicles) {
       if (!v.siren) continue;
       const s = S(v.x, v.y);
@@ -406,7 +406,7 @@ export class MapView {
       }
     }
 
-    // Mete della missione e punti del giocatore.
+    // Mission destinations and the player's points.
     for (const pt of game.missions?.points || []) {
       if (pt.shop !== undefined) continue;
       if ((game.markers || []).some((mk) => Math.hypot(mk.x - pt.x, mk.y - pt.y) < 60)) continue;
@@ -425,7 +425,7 @@ export class MapView {
       drawWaypointPin(ctx, s.x, s.y, wp, { active: on, hover: this.hoverWp === wp, time: game.time, size: opts.compact ? 0.8 : 1 });
     }
 
-    // Il giocatore: freccia bianca con l'alone, sopra a tutto.
+    // The player: a white arrow with a halo, on top of everything.
     const ps = S(p.x, p.y);
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
@@ -457,7 +457,7 @@ export class MapView {
     ctx.save();
     this.drawMap(ctx, game, 0, 0, w, h, this.cx, this.cy, this.scale);
 
-    // Sfumature in alto e in basso al posto dei pannelli: il testo sta sulla carta.
+    // Gradients at the top and bottom instead of panels: the text sits on the map.
     const top = ctx.createLinearGradient(0, 0, 0, 150);
     top.addColorStop(0, 'rgba(6,8,11,0.82)');
     top.addColorStop(1, 'rgba(6,8,11,0)');
@@ -503,10 +503,10 @@ export class MapView {
       y += L.compact ? 17 : 21;
     };
     const veh = game.player.vehicle;
-    line(`${game.player.onFoot || !veh ? 'A piedi' : VEHICLE_TYPES[veh.kind].label} · ₩${game.player.money.toLocaleString('it-IT')}`, 'rgba(235,240,250,0.75)');
+    line(`${game.player.onFoot || !veh ? 'On foot' : VEHICLE_TYPES[veh.kind].label} · ₩${game.player.money.toLocaleString('en-US')}`, 'rgba(235,240,250,0.75)');
     const tgt = game.route?.target;
     if (tgt) {
-      line(`${game.route.direct ? 'In linea d\'aria' : 'Navigatore'}: ${tgt.label ? `${tgt.label} · ` : ''}${fmtDistance(game.route.length)}`, tgt.color || '#ffd23f');
+      line(`${game.route.direct ? 'As the crow flies' : 'Navigator'}: ${tgt.label ? `${tgt.label} · ` : ''}${fmtDistance(game.route.length)}`, tgt.color || '#ffd23f');
     }
     const wps = game.waypoints?.list || [];
     if (wps.length && !L.short) {
@@ -520,18 +520,18 @@ export class MapView {
         ctx.restore();
         ctx.fillStyle = on ? wp.color : 'rgba(235,240,250,0.6)';
         ctx.font = `${on ? 700 : 600} ${L.compact ? 12 : 13}px ${FONT}`;
-        ctx.fillText(`Punto ${wp.n} · ${fmtDistance(dd)}${on ? ' · attivo' : ''}`, x + 30, y);
+        ctx.fillText(`Waypoint ${wp.n} · ${fmtDistance(dd)}${on ? ' · active' : ''}`, x + 30, y);
         y += L.compact ? 17 : 20;
       }
     }
     ctx.shadowBlur = 0;
   }
 
-  /** Righello in basso a destra: con lo zoom libero è l'unico modo di leggere le distanze. */
+  /** Scale bar at the bottom right: with free zoom it is the only way to read distances. */
   drawScale(ctx, w, h, L) {
     const steps = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
     let m = steps[0];
-    // Il tratto più lungo che sta in 120 px.
+    // The longest stretch that fits in 120 px.
     for (const s of steps) if (s * PX_PER_M * this.scale <= 120) m = s;
     const len = m * PX_PER_M * this.scale;
     const x1 = w - L.safeX - 6;
@@ -551,14 +551,14 @@ export class MapView {
 
   drawLegend(ctx, game, L) {
     const items = [
-      ['pin', '#ffd23f', 'Obiettivo'],
-      ['wp', '#ff5fa2', 'Punto tuo'],
+      ['pin', '#ffd23f', 'Objective'],
+      ['wp', '#ff5fa2', 'Your waypoint'],
       ['metro', '#62c9ff', 'Metro'],
-      ['hosp', '#eef2f8', 'Ospedale'],
-      ['police', '#2f5fbf', 'Polizia'],
-      ['shop', '#7cd992', 'Negozio'],
-      ['garage', '#b48cff', 'Officina'],
-      ['lm', '#ff6b6b', 'Luogo'],
+      ['hosp', '#eef2f8', 'Hospital'],
+      ['police', '#2f5fbf', 'Police'],
+      ['shop', '#7cd992', 'Shop'],
+      ['garage', '#b48cff', 'Body shop'],
+      ['lm', '#ff6b6b', 'Landmark'],
     ];
     let x = L.safeX + 10;
     const y = L.h - L.safeBottom - (L.compact ? 16 : 22);
@@ -578,14 +578,14 @@ export class MapView {
 
   drawHints(ctx, game, L) {
     const lines = L.controls
-      ? ['Pinza: zoom · trascina: sposta', 'Tieni premuto: metti o togli un punto · tocca un punto: attivalo']
-      : ['Rotella o Q/E: zoom · trascina o WASD: sposta · C: centra · L: legenda', 'Tasto destro: metti o togli un punto · clic su un punto: attivalo · M o ESC: chiudi'];
+      ? ['Pinch: zoom · drag: pan', 'Press and hold: add or remove a waypoint · tap a waypoint: activate it']
+      : ['Wheel or Q/E: zoom · drag or WASD: pan · C: centre · L: legend', 'Right click: add or remove a waypoint · click a waypoint: activate it · M or ESC: close'];
     ctx.save();
     ctx.font = `500 12px ${FONT}`;
     ctx.fillStyle = 'rgba(235,240,250,0.55)';
     ctx.shadowColor = 'rgba(0,0,0,0.8)';
     ctx.shadowBlur = 6;
-    // In verticale in alto c'è solo il posto del titolo: i comandi scendono in fondo.
+    // In portrait only the title has room at the top: the controls move to the bottom.
     const bottom = L.portrait;
     ctx.textAlign = bottom ? 'left' : 'right';
     const x = bottom ? L.safeX + 4 : L.w - L.safeX - 6;
@@ -604,8 +604,8 @@ export class MapView {
     const my = game.input.mouse.y;
     const on = game.waypoints.activeN === wp.n;
     const dd = Math.hypot(wp.x - game.player.x, wp.y - game.player.y);
-    const t1 = `Punto ${wp.n} · ${fmtDistance(dd)}`;
-    const t2 = on ? 'clic: spegni · destro: togli' : 'clic: segui · destro: togli';
+    const t1 = `Waypoint ${wp.n} · ${fmtDistance(dd)}`;
+    const t2 = on ? 'click: turn off · right: remove' : 'click: follow · right: remove';
     ctx.save();
     ctx.font = `700 12px ${FONT}`;
     const tw = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width + 4) + 18;
@@ -640,8 +640,8 @@ function iconSquare(ctx, x, y, r, fill, inner) {
 }
 
 /**
- * Il punto del giocatore: una goccia rovesciata col numero, distinta dal rombo
- * della missione. Quello attivo ha l'alone che pulsa come il blip.
+ * The player's point: an upside-down drop with its number, distinct from the mission
+ * diamond. The active one has a halo that pulses like the blip.
  */
 export function drawWaypointPin(ctx, x, y, wp, opts = {}) {
   const k = opts.size || 1;
@@ -656,7 +656,7 @@ export function drawWaypointPin(ctx, x, y, wp, opts = {}) {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // La punta tocca il posto esatto: la testa sta sopra.
+  // The tip touches the exact spot: the head sits above it.
   const hy = y - r * 1.35;
   ctx.beginPath();
   ctx.moveTo(x, y);

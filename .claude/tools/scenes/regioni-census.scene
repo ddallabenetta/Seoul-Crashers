@@ -1,20 +1,20 @@
-// Censimento delle tre regioni (§5.22-5.24 e §5.41): le verifiche di `docs/verifica.md`
-// «regioni e metro» in un colpo solo, più quello che serve a Busan e Jeju rifatte.
-// *Asserisce*: ogni voce di `problemi` deve essere `[]` (o 0).
+// Census of the three regions (§5.22-5.24 and §5.41): the checks in `docs/verifica.md`
+// “regions and metro” in one go, plus what's needed for the rebuilt Busan and Jeju.
+// *Asserts*: every entry of `problemi` must be `[]` (or 0).
 //
 //   node .claude/tools/probe.mjs --seconds 0 --quiet \
 //     --script .claude/tools/scenes/regioni-census.scene
 //
-//  · fermate: arrivo dentro i confini, asciutto, fuori strada e fuori dai solidi
-//  · ingressi: ogni fermata ha un vano visibile e un prop `metro_entrance` solido
-//  · confini: il bordo fisico esiste ai quattro angoli
-//  · carreggiata: nessun edificio ordinario, prop solido o ingresso invade una strada
-//    (`rectIntersectsRoad`, larghezza compresa)
-//  · acqua: nessun campione di strada in acqua (i ponti sono terra), moli e barche in acqua
-//  · luoghi di Busan: ogni chiave di `story/places.js` si risolve, sta dove deve
-//    (asciutto, tranne la baia), non dentro un solido, e il suo nodo stradale è
-//    raggiungibile **guidando da Seoul**
-//  · vicoli ciechi: solo dove c'è una testata
+//  · stops: arrival inside the borders, dry, off the road and outside solids
+//  · entrances: every stop has a visible stairwell and a solid `metro_entrance` prop
+//  · borders: the physical edge exists at all four corners
+//  · carriageway: no ordinary building, solid prop or entrance encroaches on a road
+//    (`rectIntersectsRoad`, width included)
+//  · water: no road sample in water (bridges are land), piers and boats in water
+//  · Busan places: every key of `story/places.js` resolves, is where it should be
+//    (dry, except the bay), not inside a solid, and its road node is
+//    reachable **by driving from Seoul**
+//  · dead ends: only where there's a turning head
 const { rectIntersectsRoad } = await import('/src/world/roadclearance.js');
 const { findBusan, BUSAN_PLACES } = await import('/src/story/places.js');
 const city = game.city;
@@ -33,7 +33,7 @@ problemi.ingressi = city.transitStations.filter((s) =>
 problemi.confini = [[1, 1], [city.w - 1, 1], [1, city.h - 1], [city.w - 1, city.h - 1]]
   .filter(([x, y]) => !city.solidGrid.queryCircle(x, y, 1).some((o) => o.isBoundary));
 
-// Edifici ordinari e prop solidi sulla carreggiata, per regione.
+// Ordinary buildings and solid props on the carriageway, per region.
 const sulla = { seoul: 0, busan: 0, jeju: 0, campagna: 0 };
 for (const b of city.buildings) {
   if (b.solid === false || b.isBelt || b.isBank || (b.style === 'wall' && b.flat)) continue;
@@ -48,7 +48,7 @@ for (const e of city.metroEntrances) {
 }
 problemi.suLaCarreggiata = sulla;
 
-// Acqua: strade, moli, barche.
+// Water: roads, piers, boats.
 let stradaInAcqua = 0;
 for (const l of city.vLines) for (const [a, b] of l.segments) for (let y = a; y <= b; y += 40) if (city.isWater(l.c, y)) stradaInAcqua++;
 for (const l of city.hLines) for (const [a, b] of l.segments) for (let x = a; x <= b; x += 40) if (city.isWater(x, l.c)) stradaInAcqua++;
@@ -56,7 +56,7 @@ problemi.stradaInAcqua = stradaInAcqua;
 problemi.barcheAsciutte = city.boatSpots.filter((s) => areaOf(s) !== 'seoul' && !city.isWater(s.x, s.y)).length;
 problemi.moliAsciutti = city.piers.filter((p) => p.islandPier !== undefined || true).filter((p) => city.isWater(p.x + p.w / 2, p.y + p.h / 2)).length;
 
-// Raggiungibilità su gomma dal punto di partenza di Seoul.
+// Reachability by road from Seoul's starting point.
 const graph = city.graph;
 const start = graph.usableNodes.find((n) => areaOf(n) === 'seoul');
 const seen = new Set([start]);
@@ -79,20 +79,20 @@ for (const key of Object.keys(BUSAN_PLACES)) {
   const isBuilding = !!p.landmark.building;
   const dentroUnSolido = !isBuilding && solidAt(p.x, p.y, 4);
   if (key === 'baia' ? !wet : (wet && key !== 'ponte')) guasti.push(`${key}: acqua/terra sbagliata`);
-  if (dentroUnSolido) guasti.push(`${key}: dentro un solido`);
+  if (dentroUnSolido) guasti.push(`${key}: inside a solid`);
   if (!reach(p.approach.x, p.approach.y) && key !== 'baia') guasti.push(`${key}: irraggiungibile guidando`);
   luoghi[key] = [Math.round(p.x), Math.round(p.y), p.landmark.id];
 }
 problemi.luoghiBusan = guasti;
 out.luoghiBusan = luoghi;
 
-// Vicoli ciechi: devono avere una testata.
+// Dead ends: they must have a turning head.
 const testate = new Set((city.testate || []).map((t) => t.nodeId));
 problemi.vicoliCiechiSenzaTestata = graph.usableNodes
   .filter((n) => n.out.length === 1 && !testate.has(n.id) && areaOf(n) !== 'campagna' && !(n.x < 300 || n.y < 300 || n.x > city.w - 300))
   .map((n) => [Math.round(n.x), Math.round(n.y)]).slice(0, 12);
 
-// Jeju: pista e piazzale esistono.
+// Jeju: runway and apron exist.
 const jeju = city.areas.find((a) => a.id === 'jeju');
 problemi.jejuSenzaPista = city.runways.filter((r) => r.x > jeju.x0 && r.x < jeju.x1 && r.y > jeju.y0 && r.y < jeju.y1).length === 0;
 

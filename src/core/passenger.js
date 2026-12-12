@@ -1,33 +1,33 @@
-// Il passeggero: qualcuno in macchina che parla mentre si guida.
+// The passenger: someone in the car who talks while you drive.
 //
-// M9 è una missione fatta di una conversazione (`docs/storia/05-atto-3.md`): Chun-sik sale, e
-// per quattrocento chilometri parla. Non è `ui/dialogue.js` — quello ferma il mondo e aspetta
-// un tasto, e un uomo che racconta di trent'anni fa a duecento all'ora non aspetta nessuno —
-// e non è 까치: la radio ha il suo quadrante, la sua frequenza e le sue sei regole. Questo è il
-// terzo modo in cui il gioco fa parlare qualcuno, ed è il più semplice: una coda di righe che
-// scorre da sola alla velocità di lettura, **solo se chi guida è davvero in macchina**.
+// M9 is a mission made of a conversation (`docs/storia/05-atto-3.md`): Chun-sik gets in, and
+// for four hundred kilometres he talks. It isn't `ui/dialogue.js` — that freezes the world and waits for
+// a key, and a man telling a story from thirty years ago at two hundred an hour waits for nobody —
+// and it isn't 까치: the radio has its dial, its frequency and its six rules. This is the
+// third way the game makes someone talk, and the simplest: a queue of lines that
+// scrolls on its own at reading speed, **only if the driver is really in the car**.
 //
-// Quello che sa questo file è poco, e non sa chi sia nessuno:
+// This file knows little, and doesn't know who anybody is:
 //
-//   · **parla solo se il giocatore è su un mezzo di terra.** Sceso dall'auto, la coda si
-//     ferma dove sta; risalito, riprende. Una riga detta nel vuoto non è stata detta;
-//   · **una chiamata al telefono** (`phone: true`) è la stessa coda senza il vincolo della
-//     portiera: la risata di M10 arriva su una barca, e il telefono si sente ovunque;
-//   · **`hush` fa tacere tutto il resto** — la musica della caccia, la radio vera — perché la
-//     confessione di M9 va detta «senza pannello, senza musica, con l'auto a duecento»;
-//   · **Kkachi tace con qualcuno a bordo** (`core/kkachi.js`, `canSpeak`): la chiamata 17 si
-//     innesca «da solo» per questo. Non è una regola nuova del personaggio, è la prima.
+//   · **it only talks if the player is in a land vehicle.** Out of the car, the queue
+//     stops where it is; back in, it resumes. A line spoken into the void has not been spoken;
+//   · **a phone call** (`phone: true`) is the same queue without the car-door
+//     constraint: the laugh in M10 arrives on a boat, and the phone can be heard anywhere;
+//   · **`hush` silences everything else** — the chase music, the real radio — because
+//     M9's confession must be told “without a panel, without music, with the car at two hundred”;
+//   · **Kkachi goes quiet with someone on board** (`core/kkachi.js`, `canSpeak`): call 17
+//     triggers “alone” for this reason. It is not a new rule for the character, it is the first one.
 //
-// Lo stato non entra nel salvataggio: la fase che lo muove sta nel taccuino della missione, e
-// riprendere vuol dire ricominciare **dal tratto** (è la sola punizione di M9, §5.43).
+// The state doesn't go into the save: the phase that drives it lives in the mission's notebook, and
+// resuming means starting again **from the stretch** (it is M9's only penalty, §5.43).
 import { VEHICLE_TYPES } from '../render/sprites.js';
 
-/** Quanto resta a schermo una riga: una base più il tempo di leggerla. */
+/** How long a line stays on screen: a base plus the time to read it. */
 const BASE = 1.7;
 const PER_CHAR = 0.04;
 const MIN = 2.2;
 const MAX = 8;
-/** Il respiro fra due righe. */
+/** The pause between two lines. */
 const GAP = 0.5;
 
 function lineTime(line) {
@@ -42,7 +42,7 @@ export class PassengerSystem {
   }
 
   reset() {
-    /** Chi è a bordo, o `null`. Ce n'è uno: come il blip e come il pedinamento. */
+    /** Who is on board, or `null`. There is one: like the blip and like tailing. */
     this.who = null;
     this.hangul = null;
     this.queue = [];
@@ -51,7 +51,7 @@ export class PassengerSystem {
     this.t = 0;
     this.dur = 0;
     this.gap = 0;
-    /** Fa tacere musica e radio: la confessione di M9. */
+    /** Silences music and radio: M9's confession. */
     this.hush = false;
     this.shown = 0;
     this.tail = 0;
@@ -65,22 +65,22 @@ export class PassengerSystem {
     return !!this.line || this.queue.length > 0;
   }
 
-  /** Salito. Le righe che aveva ancora da dire non sopravvivono a un cambio di passeggero. */
+  /** Got in. The lines they still had to say don't survive a change of passenger. */
   board(who, hangul = null) {
     this.reset();
     this.who = who;
     this.hangul = hangul;
   }
 
-  /** Sceso. */
+  /** Got out. */
   alight() {
     this.reset();
   }
 
   /**
-   * Mette in coda delle righe: `{ who?, text, hold? }`. Il nome è quello del passeggero se manca.
-   * `phone` le rende audibili anche fuori da un'auto (il telefono di Jae-min), `front` le mette
-   * prima di tutto il resto — il tratto che ricomincia non aspetta il vecchio.
+   * Queues lines: `{ who?, text, hold? }`. The name is the passenger's if missing.
+   * `phone` makes them audible outside a car too (Jae-min's phone), `front` puts them
+   * before everything else — the stretch that starts again doesn't wait for the old one.
    */
   say(lines, opts = {}) {
     const rows = (Array.isArray(lines) ? lines : [lines]).map((l) => ({
@@ -90,7 +90,7 @@ export class PassengerSystem {
     this.queue.push(...rows);
   }
 
-  /** Quello che resta da dire (la riga in corso compresa), nella forma di `ui/dialogue.js`. */
+  /** What is left to say (the current line included), in the shape of `ui/dialogue.js`. */
   pending() {
     const out = this.line ? [this.line] : [];
     return out.concat(this.queue).map((l) => ({ who: l.who, text: l.text }));
@@ -104,8 +104,8 @@ export class PassengerSystem {
   }
 
   /**
-   * Può parlare in questo frame? La portiera e il mondo che gira: un menu aperto, un dialogo o
-   * un pannello mettono la riga in pausa, non la perdono.
+   * Can it talk in this frame? The car door and the world running: an open menu, a dialogue or
+   * a panel pause the line, they don't lose it.
    */
   canRun(game, line) {
     if (!game.started || game.indoors || !game.mode.worldRuns) return false;
@@ -136,8 +136,8 @@ export class PassengerSystem {
     this.last = this.line;
     this.line = null;
     this.gap = GAP;
-    // Una coda svuotata lascia la riga a schermo ancora un attimo: sparire nel frame in cui
-    // finisce l'ultima parola vorrebbe dire non averla letta.
+    // An emptied queue leaves the line on screen a moment longer: vanishing in the frame in which
+    // the last word ends would mean not having read it.
     this.tail = this.queue.length ? 0 : 0.5;
     this.shown = 0;
   }

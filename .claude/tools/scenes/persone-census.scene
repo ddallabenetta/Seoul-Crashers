@@ -1,32 +1,32 @@
-// Censimento dei colpi del rework audio A4-A6 (persone, interfaccia, pannelli): ogni
-// suono da solo, misurato sul master, picco e rms sui primi 300 ms. Come
-// `armi-census.scene`, si lancia due volte e si leggono le colonne affiancate:
+// Census of the sounds of audio rework A4-A6 (people, interface, panels): each
+// sound on its own, measured on the master, peak and rms over the first 300 ms. Like
+// `armi-census.scene`, it's run twice and the columns are read side by side:
 //
 //   node .claude/tools/probe.mjs --seconds 2 --quiet \
 //     --script .claude/tools/scenes/persone-census.scene [--procedurale]
 //
-// `letti` sono il fruscio della 91.45 e la sirena lontana dei pannelli tenuti
-// accesi due secondi al livello che chiede un pannello (rms su tutto il tratto).
+// `letti` are the hiss of 91.45 and the distant siren of the panels, kept
+// on for two seconds at the level a panel asks for (rms over the whole stretch).
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.5);
 await A.samples.loading;
-if (!A.ready) return { errore: 'contesto audio non partito' };
+if (!A.ready) return { errore: 'audio context not started' };
 const an = A.ctx.createAnalyser();
 an.fftSize = 2048;
 A.master.connect(an);
 const buf = new Float32Array(2048);
-// Il mondo fermo: un passante che urla in sottofondo sporca la misura di un clic.
+// The world stopped: a passer-by screaming in the background muddies the measurement of a click.
 game.paused = true;
 for (const b of A._bedList) if (b !== A.beds.kkachi && b !== A.beds.sirenFar) b.node.disconnect();
-// Le voci di passaggio (solo coi campioni) non sono letti: vanno staccate a parte.
+// Pass-by voices (samples only) aren't beds: they must be disconnected separately.
 for (const p of A._pass) (p.pan || p.g).disconnect();
 A.music?.bus?.disconnect?.();
 await wait(0.5);
 
-// Tre prove e la più piana: quello che sporca una misura (un passante, una coda
-// rimasta) aggiunge sempre, non toglie mai.
+// Three tries and the flattest one: whatever muddies a measurement (a passer-by, a leftover
+// tail) always adds, never subtracts.
 const meas = async (fire, secs = 0.6, head = 0.3) => {
   let best = null;
   for (let k = 0; k < 3; k++) {

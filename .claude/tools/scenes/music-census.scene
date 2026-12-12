@@ -1,29 +1,29 @@
-// Censimento della musica: cosa suona, quando, e quanto forte.
+// Music census: what plays, when, and how loud.
 //
-// La musica non si sceglie a orecchio più di quanto si scelga un mix (§5.13): il
-// tema deve stare sopra il fondo urbano e sotto un colpo di pistola, e la caccia
-// deve *aggiungersi* alle sirene senza coprirle. Qui si misurano tutte e due con
-// lo stesso analizzatore del censimento audio, e si controlla la regia — cioè
-// che il pezzo giusto parta e si fermi dove deve (§5.19).
+// Music is no more chosen by ear than a mix is (§5.13): the
+// theme must sit above the urban background and below a pistol shot, and the chase
+// must *add itself* to the sirens without covering them. Here both are measured with
+// the same analyser as the audio census, and the direction is checked — i.e.
+// that the right piece starts and stops where it should (§5.19).
 //
-// Va lanciata **con il menu iniziale a schermo**, che è dove il tema suona:
+// It must be run **with the title menu on screen**, which is where the theme plays:
 //
 //   node .claude/tools/probe.mjs --menu --seconds 1 --quiet \
 //     --script .claude/tools/scenes/music-census.scene
 //
-// Riferimenti sani (Chromium headless in container, mix di fabbrica):
-//   tema del menu rms ~0.045 · caccia 3 stelle ~0.034 · caccia 5 stelle ~0.069
-//   in strada e da puliti ~0.015 (è il fondo urbano: la musica tace)
-//   passo musica in JS < 0.01 ms per frame
-// La caccia a cinque stelle **non è musica sola**: dentro ci sono sirene,
-// elicottero e piombo. Il pezzo da solo vale ~0.03 di quel numero.
-// Quello che deve restare vero, più dei numeri: **`pezzo` è `null` in strada** e
-// **la radio accesa spegne la musica** anche a cinque stelle.
+// Healthy references (headless Chromium in a container, factory mix):
+//   menu theme rms ~0.045 · 3-star chase ~0.034 · 5-star chase ~0.069
+//   on the street and clean ~0.015 (it's the urban background: the music is silent)
+//   music step in JS < 0.01 ms per frame
+// The five-star chase **isn't music alone**: inside it there are sirens,
+// helicopter and lead. The piece alone is worth ~0.03 of that number.
+// What must stay true, more than the numbers: **`pezzo` is `null` on the street** and
+// **the radio on switches the music off** even at five stars.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const A = game.audio;
 A.unlock();
 await wait(1.2);
-if (!A.ready) return { errore: 'contesto audio non partito: probe.mjs passa --autoplay-policy?' };
+if (!A.ready) return { errore: 'audio context not started: does probe.mjs pass --autoplay-policy?' };
 
 const ctx = A.ctx;
 const an = ctx.createAnalyser();
@@ -50,19 +50,19 @@ const meas = async (secs) => {
 const shot = async (etichetta, secs) => ({ [etichetta]: { ...A.music.stats, ...(await meas(secs)) } });
 
 const out = {};
-// 1. Il tema, sul menu iniziale.
-if (game.started) return { errore: 'serve --menu: il tema suona solo sul menu iniziale' };
+// 1. The theme, on the title menu.
+if (game.started) return { errore: '--menu is required: the theme only plays on the title menu' };
 await wait(2);
 Object.assign(out, await shot('tema', 3));
 
-// 2. In strada, puliti: non deve suonare niente.
+// 2. On the street, clean: nothing must play.
 game.start(false);
 await wait(4);
 Object.assign(out, await shot('strada', 2));
 
-// 3. Caccia, ai due gradini in cui entrano gli strati. Il giocatore va tenuto
-//    vivo a mano, o la SWAT lo stende, il ricercato si azzera e il pezzo si
-//    ferma proprio mentre lo si stava misurando (HANDOFF §4).
+// 3. Chase, at the two steps where the layers come in. The player has to be kept
+//    alive by hand, or SWAT drop him, the wanted level resets and the piece
+//    stops right while it was being measured (HANDOFF §4).
 const pl = game.player;
 const vivo = setInterval(() => { pl.hp = 1e6; }, 200);
 game.wanted.add(60, game);
@@ -72,19 +72,19 @@ game.wanted.add(120, game);
 await wait(2.5);
 Object.assign(out, await shot('caccia5', 3));
 
-// 4. La radio vince: accesa, la musica del gioco si toglie di mezzo.
+// 4. The radio wins: when it's on, the game's music gets out of the way.
 game.radio.pending = 0;
 await wait(3);
 out.conRadio = { ...A.music.stats, radio: game.radio.on };
 game.radio.pending = -1;
 
-// 5. Si torna puliti e il pezzo si spegne.
+// 5. Back to clean and the piece switches off.
 game.wanted.reset();
 clearInterval(vivo);
 await wait(3.5);
 Object.assign(out, await shot('calma', 2));
 
-// 6. Costo in JS del passo musica, misurato a parte dal frame.
+// 6. JS cost of the music step, measured separately from the frame.
 const t0 = performance.now();
 for (let i = 0; i < 600; i++) A.music.update(1 / 60, game);
 out.ms_per_frame = +((performance.now() - t0) / 600).toFixed(4);

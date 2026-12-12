@@ -1,10 +1,10 @@
-// Texture per le facciate estruse. Ogni texture è un overlay semitrasparente
-// (finestre, nervature, marcapiani) disegnato sopra il colore base dell'edificio,
-// così un solo set di texture serve tutte le tinte dei distretti.
+// Textures for extruded façades. Each texture is a semi-transparent overlay
+// (windows, ribs, string courses) drawn over the building's base colour,
+// so a single set of textures serves every district tint.
 import { flatDetail } from './assets.js';
 
-export const FTW = 64;   // larghezza texture (mappata sulla lunghezza del muro)
-export const FTH = 160;  // altezza texture (mappata sull'altezza dell'edificio)
+export const FTW = 64;   // texture width (mapped onto the wall's length)
+export const FTH = 160;  // texture height (mapped onto the building's height)
 
 const texCache = new Map();
 const lightCache = new Map();
@@ -12,7 +12,7 @@ const gradCache = new Map();
 const signCache = new Map();
 let gradCtx = null;
 
-// Stili che prendono lo sporco: vetro, serre, container e terrapieni non colano.
+// Styles that get grimy: glass, greenhouses, containers and embankments don't streak.
 const GRIMY = new Set(['concrete', 'panel', 'brick', 'stone', 'warehouse']);
 
 const COL_BUCKETS = [3, 5, 8];
@@ -42,7 +42,7 @@ function newTex() {
 function drawGlass(g, cols, rows, variant) {
   const cw = FTW / cols;
   const rh = FTH / rows;
-  // Vetro continuo: fasce riflettenti orizzontali
+  // Continuous glass: horizontal reflective bands
   for (let r = 0; r < rows; r++) {
     const y = FTH - (r + 1) * rh;
     const refl = 0.05 + ((r * 7 + variant * 3) % 5) * 0.022;
@@ -51,10 +51,10 @@ function drawGlass(g, cols, rows, variant) {
     g.fillStyle = 'rgba(8,14,22,0.42)';
     g.fillRect(0, y + rh * 0.74, FTW, rh * 0.2);
   }
-  // Montanti verticali
+  // Vertical mullions
   g.fillStyle = 'rgba(255,255,255,0.1)';
   for (let c = 0; c <= cols * 2; c++) g.fillRect((c * FTW) / (cols * 2), 0, 0.9, FTH);
-  // Qualche pannello opaco
+  // A few opaque panels
   for (let r = 0; r < rows; r++) {
     if ((r * 13 + variant * 5) % 7 !== 0) continue;
     g.fillStyle = 'rgba(20,28,38,0.35)';
@@ -69,7 +69,7 @@ function drawWindowGrid(g, cols, rows, variant, opts) {
   const mh = rh * (opts.mh ?? 0.5);
   for (let r = 0; r < rows; r++) {
     const y = FTH - (r + 1) * rh;
-    // Marcapiano
+    // String course
     if (opts.band) {
       g.fillStyle = 'rgba(255,255,255,0.075)';
       g.fillRect(0, y + rh - 1.6, FTW, 1.6);
@@ -83,10 +83,10 @@ function drawWindowGrid(g, cols, rows, variant, opts) {
       const wy = y + (rh - mh) / 2;
       g.fillStyle = 'rgba(9,13,19,0.72)';
       g.fillRect(x, wy, mw, mh);
-      // Riflesso in alto a sinistra del vetro
+      // Highlight at the top left of the glass
       g.fillStyle = `rgba(180,215,240,${0.05 + (seedv % 4) * 0.02})`;
       g.fillRect(x, wy, mw * 0.55, mh * 0.4);
-      // Telaio
+      // Frame
       g.fillStyle = 'rgba(255,255,255,0.11)';
       g.fillRect(x - 0.7, wy - 0.7, mw + 1.4, 0.8);
       if (opts.balcony && r > 0 && (seedv % 3 === 0)) {
@@ -100,7 +100,7 @@ function drawWindowGrid(g, cols, rows, variant, opts) {
 }
 
 function drawBrick(g, cols, rows, variant) {
-  // Corso di mattoni
+  // Brick course
   g.fillStyle = 'rgba(0,0,0,0.1)';
   for (let y = 0; y < FTH; y += 3.2) g.fillRect(0, y, FTW, 1);
   g.fillStyle = 'rgba(255,255,255,0.045)';
@@ -112,9 +112,9 @@ function drawBrick(g, cols, rows, variant) {
 }
 
 /**
- * Pietra lavica (§5.41): le case di Jeju sono di basalto scuro a corsi irregolari, con
- * finestre piccole. Il rumore dei conci viene da un hash di coordinate, non da
- * `Math.random`, così la texture è uguale a ogni avvio.
+ * Lava stone (§5.41): Jeju houses are dark basalt in irregular courses, with
+ * small windows. The noise of the blocks comes from a coordinate hash, not from
+ * `Math.random`, so the texture is the same at every launch.
  */
 function drawStone(g, cols, rows, variant) {
   const hs = (x, y) => {
@@ -136,8 +136,8 @@ function drawStone(g, cols, rows, variant) {
 }
 
 /**
- * Hanok (한옥): intonaco chiaro fra pilastri di legno scuro, zoccolo di pietra e
- * finestre di carta a graticcio. La riga 0 della texture è il piede del muro.
+ * Hanok (한옥): pale plaster between dark wooden pillars, a stone plinth and
+ * latticed paper windows. Row 0 of the texture is the foot of the wall.
  */
 function drawHanok(g, cols, rows, variant) {
   const plinth = FTH * 0.14;
@@ -167,9 +167,9 @@ function drawHanok(g, cols, rows, variant) {
 }
 
 /**
- * Serra (비닐하우스): telo di plastica teso su centine. Non ha finestre né porte —
- * ed è proprio l'assenza di aperture a farla leggere come una serra e non come un
- * capannone basso.
+ * Greenhouse (비닐하우스): plastic sheeting stretched over hoops. It has no windows or doors —
+ * and it is precisely the lack of openings that makes it read as a greenhouse and not as a
+ * low shed.
  */
 function drawGreenhouse(g, cols, rows, variant) {
   const gr = g.createLinearGradient(0, 0, 0, FTH);
@@ -178,11 +178,11 @@ function drawGreenhouse(g, cols, rows, variant) {
   gr.addColorStop(1, 'rgba(120,140,125,0.2)');
   g.fillStyle = gr;
   g.fillRect(0, 0, FTW, FTH);
-  // Centine
+  // Hoops
   const ribs = Math.max(4, cols * 2);
   g.fillStyle = 'rgba(255,255,255,0.22)';
   for (let i = 0; i < ribs; i++) g.fillRect((i * FTW) / ribs, 0, 1.6, FTH);
-  // Riflesso lungo il colmo e cordolo a terra
+  // Highlight along the ridge and kerb at ground level
   g.fillStyle = 'rgba(255,255,255,0.3)';
   g.fillRect(0, FTH * 0.1, FTW, FTH * 0.06);
   g.fillStyle = 'rgba(40,50,40,0.4)';
@@ -190,19 +190,19 @@ function drawGreenhouse(g, cols, rows, variant) {
 }
 
 function drawWarehouse(g, cols, rows, variant) {
-  // Lamiera ondulata verticale
+  // Vertical corrugated sheeting
   for (let x = 0; x < FTW; x += 3) {
     g.fillStyle = 'rgba(255,255,255,0.06)';
     g.fillRect(x, 0, 1.4, FTH);
     g.fillStyle = 'rgba(0,0,0,0.1)';
     g.fillRect(x + 1.6, 0, 1.4, FTH);
   }
-  // Nastro di finestre alto
+  // High band of windows
   g.fillStyle = 'rgba(9,13,19,0.6)';
   g.fillRect(2, FTH * 0.06, FTW - 4, FTH * 0.1);
   g.fillStyle = 'rgba(190,220,240,0.09)';
   g.fillRect(2, FTH * 0.06, FTW - 4, FTH * 0.045);
-  // Portoni a saracinesca in basso
+  // Roller-shutter doors at the bottom
   const bays = Math.max(2, cols - 1);
   for (let i = 0; i < bays; i++) {
     if ((i * 7 + variant * 3) % 3 === 0) continue;
@@ -221,7 +221,7 @@ function drawContainer(g, cols, rows, variant) {
     g.fillStyle = 'rgba(0,0,0,0.13)';
     g.fillRect(x + 2, 0, 2, FTH);
   }
-  // Fasce di separazione tra i container impilati
+  // Separating bands between the stacked containers
   const stacks = Math.max(1, variant);
   for (let s = 1; s < stacks; s++) {
     g.fillStyle = 'rgba(0,0,0,0.45)';
@@ -250,7 +250,7 @@ function drawTower(g) {
     g.fillStyle = 'rgba(0,0,0,0.12)';
     g.fillRect(0, y, FTW, 1.6);
   }
-  // Corona dell'osservatorio
+  // Observatory crown
   g.fillStyle = 'rgba(10,16,24,0.5)';
   g.fillRect(0, FTH * 0.02, FTW, FTH * 0.07);
   g.fillStyle = 'rgba(120,220,255,0.18)';
@@ -274,9 +274,9 @@ export function facadeTexture(style, cols, rows, variant) {
   if (t) return t;
   const c = newTex();
   const g = c.getContext('2d');
-  // Colature di pioggia (R4b) sotto le finestre, nella stessa cache della
-  // facciata. Il ritaglio è largo quanto il muro (~30 px per colonna) perché
-  // stirato in larghezza diventerebbe a bande; in altezza resta colatura.
+  // Rain streaks (R4b) under the windows, in the same cache as the
+  // façade. The crop is as wide as the wall (~30 px per column) because
+  // stretched horizontally it would turn into bands; vertically it stays a streak.
   const grime = GRIMY.has(style) ? flatDetail('sporco', 0.55) : null;
   if (grime) {
     const sw = Math.min(grime.width, cols * 30);
@@ -302,17 +302,17 @@ export function facadeTexture(style, cols, rows, variant) {
   return c;
 }
 
-// --- Finestre accese ---------------------------------------------------------
-// Overlay separato, disegnato in `lighter` sopra la facciata con l'intensità
-// della sera. Vale la pena di una seconda cache: il palazzo di giorno e quello
-// di notte sono la stessa texture più questa, non due texture diverse.
+// --- Lit windows -------------------------------------------------------------
+// A separate overlay, drawn in `lighter` over the façade with the evening's
+// intensity. It's worth a second cache: the building by day and the one
+// by night are the same texture plus this, not two different textures.
 
-// Tinte delle finestre accese: il giallo caldo è casa, il bianco freddo è un
-// neon d'ufficio. Averle mescolate è quello che fa leggere un palazzo come
-// abitato invece che come un pannello luminoso.
+// Lit window tints: warm yellow is home, cold white is an office
+// neon. Mixing them is what makes a building read as
+// lived in rather than as a light panel.
 const BULBS = ['rgba(255,206,120,', 'rgba(255,184,96,', 'rgba(214,232,255,', 'rgba(255,232,178,'];
 
-/** Quante finestre restano accese, e di che colore. Deterministico dal seed della facciata. */
+/** How many windows stay lit, and in what colour. Deterministic from the façade's seed. */
 function litWindows(g, cols, rows, variant, opts) {
   const cw = FTW / cols;
   const rh = FTH / rows;
@@ -322,7 +322,7 @@ function litWindows(g, cols, rows, variant, opts) {
     const y = FTH - (r + 1) * rh;
     for (let c = 0; c < cols; c++) {
       const seedv = (r * 31 + c * 17 + variant * 11) % 100;
-      if (seedv < (opts.skip ?? 6)) continue;          // qui la finestra non c'è
+      if (seedv < (opts.skip ?? 6)) continue;          // no window here
       const roll = (seedv * 7 + r * 13 + c * 5) % 100;
       if (roll > (opts.lit ?? 46)) continue;
       const x = c * cw + (cw - mw) / 2;
@@ -330,10 +330,10 @@ function litWindows(g, cols, rows, variant, opts) {
       const bulb = BULBS[(seedv + r) % BULBS.length];
       g.fillStyle = `${bulb}${(0.5 + (roll % 5) * 0.09).toFixed(2)})`;
       g.fillRect(x, wy, mw, mh);
-      // Un'ombra dentro al vetro: senza, la finestra accesa è un rettangolo piatto.
+      // A shadow inside the glass: without it, a lit window is a flat rectangle.
       g.fillStyle = 'rgba(0,0,0,0.22)';
       g.fillRect(x + mw * 0.55, wy + mh * 0.45, mw * 0.45, mh * 0.55);
-      // Alone sul muro attorno
+      // Glow on the wall around it
       g.fillStyle = `${bulb}0.12)`;
       g.fillRect(x - 1.4, wy - 1.4, mw + 2.8, mh + 2.8);
     }
@@ -345,8 +345,8 @@ function litGlass(g, cols, rows, variant) {
   for (let r = 0; r < rows; r++) {
     if ((r * 11 + variant * 7) % 5 > 2) continue;
     const y = FTH - (r + 1) * rh;
-    // Nei grattacieli si accende il piano intero, non la singola finestra: sono
-    // open space, e di notte da fuori si vede la fascia illuminata.
+    // In skyscrapers the whole floor lights up, not the single window: they are
+    // open-plan, and at night you see the lit band from outside.
     g.fillStyle = `rgba(206,228,255,${(0.24 + ((r * 3 + variant) % 4) * 0.05).toFixed(2)})`;
     g.fillRect(0, y + rh * 0.12, FTW, rh * 0.62);
   }
@@ -358,9 +358,9 @@ function litWarehouse(g) {
 }
 
 function litGreenhouse(g) {
-  // Le serre coreane si illuminano di notte per allungare la giornata alle
-  // piante: da lontano sono lanterne posate nei campi, ed è uno dei pochi segni
-  // di vita che ha la campagna dopo il tramonto.
+  // Korean greenhouses are lit at night to lengthen the plants' day:
+  // from afar they are lanterns set down in the fields, and one of the few signs
+  // of life the countryside has after sunset.
   const gr = g.createLinearGradient(0, 0, 0, FTH);
   gr.addColorStop(0, 'rgba(255,238,190,0.4)');
   gr.addColorStop(1, 'rgba(255,214,140,0.16)');
@@ -376,9 +376,9 @@ function litTower(g) {
 }
 
 /**
- * Strato delle luci accese di una facciata, o null se quello stile non si
- * illumina (muri di cinta, container, colline). Va disegnato in `lighter` con
- * alpha pari a quanto è calata la sera.
+ * Lit-windows layer for a façade, or null if that style doesn't
+ * light up (boundary walls, containers, hills). It must be drawn in `lighter` with
+ * alpha equal to how far evening has fallen.
  */
 export function facadeLights(style, cols, rows, variant) {
   const key = `${style}:${cols}:${rows}:${variant}`;
@@ -403,8 +403,8 @@ export function facadeLights(style, cols, rows, variant) {
 }
 
 /**
- * Gradiente verticale in coordinate texture (0 = base a terra, FTH = tetto).
- * side determina quanta luce prende la facciata (sole da nord-ovest).
+ * Vertical gradient in texture coordinates (0 = base at ground level, FTH = roof).
+ * side determines how much light the façade gets (sun from the north-west).
  */
 export function facadeGradient(ctx, color, side) {
   if (gradCtx !== ctx) {
@@ -423,7 +423,7 @@ export function facadeGradient(ctx, color, side) {
   return gr;
 }
 
-/** Schiarisce (amt > 0) o scurisce (amt < 0) un colore esadecimale. */
+/** Lightens (amt > 0) or darkens (amt < 0) a hex colour. */
 export function mix(hex, amt) {
   const h = hex.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
@@ -434,7 +434,7 @@ export function mix(hex, amt) {
   return `rgb(${Math.round(r + (t - r) * p)},${Math.round(g + (t - g) * p)},${Math.round(b + (t - b) * p)})`;
 }
 
-/** Insegna al neon pre-renderizzata, montata sulla facciata. */
+/** Pre-rendered neon sign, mounted on the façade. */
 export function signSprite(word, color, vertical) {
   const key = `${word}:${color}:${vertical ? 'v' : 'h'}`;
   let s = signCache.get(key);
@@ -450,7 +450,7 @@ export function signSprite(word, color, vertical) {
   const g = c.getContext('2d');
   g.scale(SS, SS);
 
-  // Cassonetto scuro + bordo luminoso
+  // Dark lightbox + glowing border
   g.fillStyle = 'rgba(16,16,20,0.9)';
   g.fillRect(0, 0, w, h);
   g.strokeStyle = color;

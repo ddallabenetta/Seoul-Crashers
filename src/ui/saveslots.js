@@ -1,10 +1,10 @@
-// Le schede dei salvataggi. Sta in un file suo perché adesso i posti da cui si
-// caricano sono due — il menu di pausa e il menu iniziale (§5.18) — e sono la
-// stessa lista con gli stessi tasti: duplicarla vorrebbe dire due liste che
-// scivolano l'una dall'altra alla prima modifica.
+// The save slots. They have a file of their own because there are now two places to
+// load from — the pause menu and the start menu (§5.18) — and they are the
+// same list with the same keys: duplicating it would mean two lists that
+// drift apart at the first change.
 //
-// L'unica differenza fra i due usi è se si può *scrivere*: dal menu iniziale no,
-// non c'è ancora una partita da salvare.
+// The only difference between the two uses is whether you can *write*: not from the start menu,
+// there is no game to save yet.
 import { roundPath } from './hud.js';
 import { won } from '../entities/shops.js';
 import {
@@ -13,22 +13,22 @@ import {
 } from '../core/save.js';
 import { uiLayout, insideRect, ellipsisText } from './layout.js';
 
-// Azioni di uno slot. `Salva` vale sempre, le altre due solo su uno slot
-// occupato: A/D scelgono la colonna, W/S la riga, Invio conferma.
+// Actions for a slot. `Save` always applies, the other two only on an occupied
+// slot: A/D pick the column, W/S the row, Enter confirms.
 const ACTIONS = [
-  { id: 'save', label: 'Salva' },
-  { id: 'load', label: 'Carica' },
-  { id: 'wipe', label: 'Cancella' },
+  { id: 'save', label: 'Save' },
+  { id: 'load', label: 'Load' },
+  { id: 'wipe', label: 'Delete' },
 ];
 
-// Sulla scheda dell'autosave `Salva` era un pulsante spento per definizione — lo
-// scrive il gioco — e adesso che l'autosave tiene tre generazioni (§5.21) quel
-// posto serve a scorrerle. Stessa lunghezza dell'altra fila: passando da uno
-// slot manuale a questo la colonna scelta resta valida.
+// On the autosave card `Save` was a button greyed out by definition — the
+// game writes it — and now that the autosave keeps three generations (§5.21) that
+// place is used to scroll through them. Same length as the other row: moving from a
+// manual slot to this one, the chosen column stays valid.
 const AUTO_ACTIONS = [
-  { id: 'older', label: 'Precedente' },
-  { id: 'load', label: 'Carica' },
-  { id: 'wipe', label: 'Cancella' },
+  { id: 'older', label: 'Older' },
+  { id: 'load', label: 'Load' },
+  { id: 'wipe', label: 'Delete' },
 ];
 
 export class SaveSlots {
@@ -36,18 +36,18 @@ export class SaveSlots {
     this.canSave = canSave;
     this.slot = 0;
     this.action = canSave ? 0 : 1;
-    // Sovrascrivere o cancellare vuole due Invio: uno slot con dentro un'ora di
-    // partita non si perde per un tasto premuto per sbaglio.
+    // Overwriting or deleting takes two Enters: a slot holding an hour of
+    // play is not lost to a key pressed by mistake.
     this.confirm = -1;
     this.hover = null;
     this.hitTargets = [];
-    // Gli slot si leggono all'apertura del pannello e dopo ogni azione, non a
-    // ogni frame: `readSlot` fa un `JSON.parse` di qualche kB, e farlo quattro
-    // volte per sessanta frame al secondo per disegnare quattro schede ferme è
-    // sprecato.
+    // Slots are read when the panel opens and after every action, not
+    // every frame: `readSlot` does a `JSON.parse` of a few kB, and doing it four
+    // times at sixty frames a second to draw four static cards is
+    // wasteful.
     this.slots = [];
-    this.autos = [];   // le generazioni dell'autosave, la 0 è la più recente
-    this.gen = 0;      // quella che la scheda `AUTO` sta mostrando
+    this.autos = [];   // the autosave generations, 0 is the most recent
+    this.gen = 0;      // the one the `AUTO` card is showing
   }
 
   refresh() {
@@ -58,12 +58,12 @@ export class SaveSlots {
     if (!this.autos[this.gen]) this.gen = 0;
   }
 
-  /** Quante generazioni dell'autosave esistono davvero. */
+  /** How many autosave generations really exist. */
   get autoCount() {
     return this.autos.filter(Boolean).length;
   }
 
-  /** Il salvataggio di una scheda: per l'autosave è la generazione mostrata. */
+  /** A card's save: for the autosave it is the generation shown. */
   data(i) {
     return i === AUTO_SLOT ? this.autos[this.gen] : this.slots[i];
   }
@@ -72,15 +72,15 @@ export class SaveSlots {
     return i === AUTO_SLOT ? AUTO_ACTIONS : ACTIONS;
   }
 
-  /** Vero se c'è almeno un salvataggio da riaprire. */
+  /** True if there is at least one save to reopen. */
   get any() {
     return this.slots.some(Boolean) || this.autos.some(Boolean);
   }
 
   /**
-   * W/S scelgono lo slot, A/D l'azione, Invio conferma, F accende e spegne
-   * l'autosave. Torna `'loaded'` nel frame in cui una partita è stata caricata:
-   * chi ospita il pannello ha sempre qualcosa da fare dopo (chiudersi).
+   * W/S pick the slot, A/D the action, Enter confirms, F turns the
+   * autosave on and off. Returns `'loaded'` in the frame in which a game was loaded:
+   * whoever hosts the panel always has something to do afterwards (close itself).
    */
   update(game) {
     const input = game.input;
@@ -113,7 +113,7 @@ export class SaveSlots {
     }
     if (input.wasPressed('KeyF')) {
       const on = toggleAutosave();
-      game.hud.toast(on ? 'Autosave acceso' : 'Autosave sospeso', 2);
+      game.hud.toast(on ? 'Autosave on' : 'Autosave paused', 2);
       audio?.ui('ok');
     }
     const go = input.wasPressed('Space') || input.wasPressed('Enter')
@@ -122,14 +122,14 @@ export class SaveSlots {
     return this.run(game);
   }
 
-  /** Se un'azione è possibile su uno slot. La scheda `AUTO` la scrive il gioco. */
+  /** Whether an action is possible on a slot. The game writes the `AUTO` card. */
   enabled(i, action) {
     if (action === 'save') return this.canSave && i !== AUTO_SLOT;
     if (action === 'older') return this.autoCount > 1;
     return !!this.data(i);
   }
 
-  /** Nome di una scheda nei messaggi: l'autosave dice anche quale generazione. */
+  /** A card's name in messages: the autosave also says which generation. */
   label(i) {
     if (i !== AUTO_SLOT || this.autoCount < 2) return slotLabel(i);
     return `${slotLabel(i)} ${this.gen + 1}/${this.autoCount}`;
@@ -140,15 +140,15 @@ export class SaveSlots {
     const action = this.actions(i)[this.action].id;
     const audio = game.audio;
     if (!this.enabled(i, action)) {
-      const why = action === 'save' ? 'non c\'è ancora niente da salvare'
-        : action === 'older' ? 'ne ha ancora una sola'
-          : 'è vuoto';
+      const why = action === 'save' ? 'nothing to save yet'
+        : action === 'older' ? 'only one so far'
+          : 'empty';
       game.hud.toast(`${this.label(i)}: ${why}`, 1.8);
       audio?.ui('deny');
       return null;
     }
-    // Scorrere lo storico non perde niente e non chiede conferma: si salta alla
-    // generazione occupata dopo, che è sempre più vecchia di quella mostrata.
+    // Scrolling the history loses nothing and asks for no confirmation: it jumps to the
+    // next occupied generation, which is always older than the one shown.
     if (action === 'older') {
       for (let n = 1; n <= AUTO_GENS; n++) {
         const g = (this.gen + n) % AUTO_GENS;
@@ -160,7 +160,7 @@ export class SaveSlots {
       audio?.ui('move');
       return null;
     }
-    // Conferma solo dove si perde qualcosa: salvare su uno slot vuoto no.
+    // Confirmation only where something is lost: saving to an empty slot doesn't need it.
     if ((action === 'wipe' || (action === 'save' && this.slots[i])) && this.confirm !== this.action) {
       this.confirm = this.action;
       audio?.ui('move');
@@ -170,7 +170,7 @@ export class SaveSlots {
     if (action === 'save') {
       const ok = writeSlot(i, game);
       this.refresh();
-      game.hud.toast(ok ? `Partita salvata nello ${slotLabel(i).toLowerCase()}` : 'Il browser non lascia salvare', 2.4);
+      game.hud.toast(ok ? `Game saved to ${slotLabel(i).toLowerCase()}` : 'The browser won\'t allow saving', 2.4);
       audio?.ui(ok ? 'ok' : 'deny');
       return null;
     }
@@ -178,20 +178,20 @@ export class SaveSlots {
       const what = this.label(i);
       clearSlot(i, i === AUTO_SLOT ? this.gen : 0);
       this.refresh();
-      game.hud.toast(`${what} cancellato`, 2);
+      game.hud.toast(`${what} deleted`, 2);
       audio?.ui('ok');
       return null;
     }
     apply(game, this.data(i));
     audio?.ui('ok');
-    game.hud.toast(`${this.label(i)} caricato`, 2.6);
+    game.hud.toast(`${this.label(i)} loaded`, 2.6);
     return 'loaded';
   }
 
   /**
-   * Una scheda per slot. Ognuna dice dove eri, che ora era e con quanto in tasca:
-   * senza quelle tre righe uno slot è una data, e fra due partite non si
-   * riconosce quale sia quale.
+   * One card per slot. Each says where you were, what time it was and how much you had on you:
+   * without those three lines a slot is a date, and between two games you can't
+   * tell which is which.
    */
   draw(ctx, game, x, y, w, h, active = true, L = null) {
     L = L || uiLayout(game.camera.viewW, game.camera.viewH, game);
@@ -228,25 +228,25 @@ export class SaveSlots {
       const name = this.label(i);
       ctx.fillText(ellipsisText(ctx, name, w * 0.48), x + (L.compact ? 12 : 18), cy + (L.compact ? 18 : 24), w * 0.48);
       if (i === AUTO_SLOT) {
-        // L'etichetta cambia larghezza con la generazione mostrata: la si misura
-        // col font con cui è stata scritta, non con quello che viene dopo.
+        // The label changes width with the generation shown: it is measured
+        // with the font it was written in, not the one that comes after.
         const after = x + 30 + ctx.measureText(name).width;
         const on = autosaveOn();
         ctx.fillStyle = on ? 'rgba(90,220,150,0.9)' : 'rgba(235,240,250,0.3)';
         ctx.font = `${L.compact ? '600 9px' : '600 11px'} system-ui, sans-serif`;
-        ctx.fillText(on ? '· ACCESO  (F)' : '· SOSPESO  (F)', after, cy + (L.compact ? 18 : 24), w - (after - x) - 12);
+        ctx.fillText(on ? '· ON  (F)' : '· PAUSED  (F)', after, cy + (L.compact ? 18 : 24), w - (after - x) - 12);
       }
 
       if (!data) {
         ctx.fillStyle = 'rgba(235,240,250,0.32)';
         ctx.font = `${L.compact ? '500 10px' : '500 13px'} system-ui, sans-serif`;
-        ctx.fillText('vuoto', x + (L.compact ? 12 : 18), cy + (L.compact ? 38 : 48));
+        ctx.fillText('empty', x + (L.compact ? 12 : 18), cy + (L.compact ? 38 : 48));
       } else {
         const d = describe(data, game);
         ctx.textAlign = 'right';
         ctx.fillStyle = 'rgba(235,240,250,0.35)';
         ctx.font = `${L.compact ? '500 9px' : '500 11px'} system-ui, sans-serif`;
-        ctx.fillText(d.at.toLocaleString('it-IT', {
+        ctx.fillText(d.at.toLocaleString('en-US', {
           day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
         }), x + w - (L.compact ? 12 : 18), cy + (L.compact ? 18 : 24));
         ctx.textAlign = 'left';
@@ -265,8 +265,8 @@ export class SaveSlots {
         }
       }
 
-      // Pulsanti: sempre tutti e tre, ma spenti dove non hanno senso. Nasconderli
-      // farebbe ballare la riga fra uno slot pieno e uno vuoto.
+      // Buttons: always all three, but greyed out where they make no sense. Hiding them
+      // would make the row jump between a full slot and an empty one.
       const acts = this.actions(i);
       let bx = x + w - 16;
       for (let a = acts.length - 1; a >= 0; a--) {
@@ -302,14 +302,14 @@ export class SaveSlots {
       }
     }
 
-    // La richiesta di conferma sta qui e non dentro il pulsante: cambiargli
-    // l'etichetta gli cambierebbe la larghezza, e le file ballerebbero.
+    // The confirmation prompt goes here and not inside the button: changing its
+    // label would change its width, and the rows would jump.
     if (this.confirm >= 0 && active) {
       ctx.fillStyle = '#ff5fa2';
       ctx.font = `${L.compact ? '700 10px' : '700 12px'} system-ui, sans-serif`;
-      const what = this.actions(this.slot)[this.confirm].id === 'save' ? 'sovrascrivere' : 'cancellare';
+      const what = this.actions(this.slot)[this.confirm].id === 'save' ? 'overwrite' : 'delete';
       ctx.fillText(
-        ellipsisText(ctx, `Invio di nuovo per ${what} ${this.label(this.slot).toLowerCase()}`, w),
+        ellipsisText(ctx, `Press Enter again to ${what} ${this.label(this.slot).toLowerCase()}`, w),
         x, Math.min(y + h - 4, y + visibleCount * (cardH + gap) + 8), w
       );
     }

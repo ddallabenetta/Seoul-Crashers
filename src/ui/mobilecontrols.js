@@ -1,8 +1,8 @@
 import { VEHICLE_TYPES } from '../render/sprites.js';
 
-// I controlli touch emettono gli stessi fronti della tastiera, ma raccontano il
-// mondo con icone contestuali: il giocatore vede l'azione, non il tasto desktop
-// che la implementa. Missioni, negozi, metro e veicoli restano le fonti di verità.
+// Touch controls emit the same edges as the keyboard, but they describe the
+// world with contextual icons: the player sees the action, not the desktop key
+// that implements it. Missions, shops, metro and vehicles remain the sources of truth.
 
 const STYLE = `
 #mobile-controls {
@@ -121,8 +121,8 @@ const STYLE = `
 
 const svg = (body) => `<svg class="mc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 
-// Pittogrammi a tratto: restano nitidi a ogni DPR e prendono il colore dello
-// stato del bottone. Nessuna icona contiene lettere o dipende da un font emoji.
+// Stroke pictograms: they stay crisp at any DPR and take the colour of the
+// button's state. No icon contains letters or depends on an emoji font.
 const ICONS = {
   interact: svg('<path d="M8.5 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M11.5 9V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M14.5 9V6a1.5 1.5 0 0 1 3 0v5"/><path d="M17.5 10a1.5 1.5 0 0 1 3 0v3.5c0 4.1-2.7 7-6.7 7h-1.1c-2.2 0-3.5-.8-4.8-2.4L4.2 13.5a1.6 1.6 0 0 1 2.4-2.1l1.9 1.9"/>'),
   carIn: svg('<path d="M3 14.5v-3l2-4h10l2 4v5H3z"/><path d="M5 7.5 6.5 5h7L15 7.5M5.5 14.5h.01M14.5 14.5h.01M5 16.5V19M15 16.5V19"/><path d="M18 9h4m-2-2 2 2-2 2"/>'),
@@ -148,24 +148,24 @@ const ICONS = {
 };
 
 const ACTIONS = [
-  ['interact', 'interact', 'Interagisci'],
-  ['alternate', 'alternate', 'Azione alternativa'],
-  ['sprint', 'sprint', 'Scatto'],
-  ['brake', 'brake', 'Freno a mano'],
-  ['scope', 'scope', 'Mira di precisione'],
-  ['weapon', 'weapon', 'Cambia arma'],
-  ['map', 'map', 'Mappa'],
-  ['pause', 'pause', 'Pausa'],
-  ['radio', 'radio', 'Radio (tieni premuto per spegnere)'],
+  ['interact', 'interact', 'Interact'],
+  ['alternate', 'alternate', 'Alternative action'],
+  ['sprint', 'sprint', 'Sprint'],
+  ['brake', 'brake', 'Handbrake'],
+  ['scope', 'scope', 'Precision aim'],
+  ['weapon', 'weapon', 'Switch weapon'],
+  ['map', 'map', 'Map'],
+  ['pause', 'pause', 'Pause'],
+  ['radio', 'radio', 'Radio (hold to turn off)'],
 ];
 
 const NAV = [
-  ['nav-up', '▲', 'Naviga su', 'ArrowUp'],
-  ['nav-left', '◀', 'Naviga a sinistra', 'ArrowLeft'],
-  ['nav-confirm', '✓', 'Conferma', 'Enter'],
-  ['nav-right', '▶', 'Naviga a destra', 'ArrowRight'],
-  ['nav-down', '▼', 'Naviga giù', 'ArrowDown'],
-  ['nav-back', '↩', 'Indietro', 'Escape'],
+  ['nav-up', '▲', 'Navigate up', 'ArrowUp'],
+  ['nav-left', '◀', 'Navigate left', 'ArrowLeft'],
+  ['nav-confirm', '✓', 'Confirm', 'Enter'],
+  ['nav-right', '▶', 'Navigate right', 'ArrowRight'],
+  ['nav-down', '▼', 'Navigate down', 'ArrowDown'],
+  ['nav-back', '↩', 'Back', 'Escape'],
 ];
 
 function touchCapable() {
@@ -221,15 +221,15 @@ export class MobileControls {
   _build() {
     this.root = document.createElement('div');
     this.root.id = 'mobile-controls';
-    this.root.setAttribute('aria-label', 'Controlli touch');
+    this.root.setAttribute('aria-label', 'Touch controls');
     this.root.hidden = !this.active;
 
     const play = document.createElement('div');
     play.className = 'mc-play';
-    const left = this._button(play, 'stick-left', '', 'Muovi / sterza', 'mc-stick left');
-    left.innerHTML = '<span class="mc-stick-knob"></span><span class="mc-stick-caption">MUOVI</span>';
-    const right = this._button(play, 'stick-right', '', 'Mira e spara', 'mc-stick right');
-    right.innerHTML = '<span class="mc-stick-knob"></span><span class="mc-stick-caption">MIRA / FUOCO</span>';
+    const left = this._button(play, 'stick-left', '', 'Move / steer', 'mc-stick left');
+    left.innerHTML = '<span class="mc-stick-knob"></span><span class="mc-stick-caption">MOVE</span>';
+    const right = this._button(play, 'stick-right', '', 'Aim and shoot', 'mc-stick right');
+    right.innerHTML = '<span class="mc-stick-knob"></span><span class="mc-stick-caption">AIM / FIRE</span>';
     const actions = document.createElement('div');
     actions.className = 'mc-actions';
     play.appendChild(actions);
@@ -254,11 +254,11 @@ export class MobileControls {
 
     const cutscene = document.createElement('div');
     cutscene.className = 'mc-cutscene';
-    const skip = this._button(cutscene, 'skip', 'Salta', 'Salta la cutscene', 'mc-held');
+    const skip = this._button(cutscene, 'skip', 'Skip', 'Skip the cutscene', 'mc-held');
     this._bindKey(skip, 'Escape', 'mc:skip');
     const hint = document.createElement('span');
     hint.className = 'mc-hint';
-    hint.textContent = 'Tocca la scena per continuare';
+    hint.textContent = 'Tap the scene to continue';
     cutscene.appendChild(hint);
 
     this.root.append(play, nav, cutscene);
@@ -270,7 +270,7 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (this._held.get(source)) return;
       const actualCode = typeof code === 'function' ? code() : code;
       this._held.set(source, actualCode);
@@ -289,8 +289,8 @@ export class MobileControls {
     button.addEventListener('pointerup', end);
     button.addEventListener('pointercancel', end);
     button.addEventListener('lostpointercapture', end);
-    // L'attivazione da tastiera mantiene il <button> accessibile senza duplicare
-    // il gesto del puntatore (`detail` è diverso da zero in quel caso).
+    // Keyboard activation keeps the <button> accessible without duplicating
+    // the pointer gesture (`detail` is non-zero in that case).
     button.addEventListener('click', (e) => {
       if (e.detail !== 0) return;
       if (button.dataset.available === 'false') return;
@@ -354,13 +354,13 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (state.held) return;
       state.held = true;
       state.off = false;
       this._held.set(source, 'KeyR');
-      // Il tocco breve passa stazione al rilascio; tenere premuto per un istante
-      // emette Shift+R e spegne la radio senza cambiarla prima per errore.
+      // A short tap changes station on release; holding it down for a moment
+      // emits Shift+R and turns the radio off without first changing station by mistake.
       state.timer = setTimeout(() => {
         if (!state.held) return;
         state.off = true;
@@ -386,7 +386,7 @@ export class MobileControls {
     const begin = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (button.dataset.available === 'false') return;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (this._held.get(source)) return;
       this._held.set(source, true);
       this.input.setRight(true, source);
@@ -443,7 +443,7 @@ export class MobileControls {
       e.preventDefault(); e.stopPropagation();
       if (state.pointer != null) return;
       state.pointer = e.pointerId;
-      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* niente */ }
+      try { button.setPointerCapture?.(e.pointerId); } catch (_) { /* ignored */ }
       if (side === 'right') this.input.setFire(true, 'mc:aim-fire');
       button.classList.add('active');
       move(e);
@@ -512,8 +512,8 @@ export class MobileControls {
     const matches = (a) => String(a?.key || 'E').toUpperCase() === key;
     const mission = this.game.missions?.actions?.find(matches);
     if (mission) return { action: mission, source: 'mission' };
-    // Stesso ordine dell'HUD (`hud.drawHints`): la busta di un cortile tuo e il
-    // 거래책 della banda stanno nello stesso recinto, e vince chi viene prima.
+    // Same order as the HUD (`hud.drawHints`): the envelope of one of your yards and the
+    // gang's 거래책 sit in the same enclosure, and whichever comes first wins.
     const turf = this.game.turfs?.actions?.find(matches);
     if (turf) return { action: turf, source: 'shop' };
     const shop = this.game.shops?.actions?.find(matches);
@@ -523,13 +523,13 @@ export class MobileControls {
 
   _iconForAction(text, source, fallback = 'interact') {
     if (source === 'mission') return 'mission';
-    const s = String(text || '').toLocaleLowerCase('it');
-    if (/metro|treno|banchina|tornell/.test(s)) return 'train';
-    if (/sali al|scendi al|piano|scala/.test(s)) return 'stairs';
-    if (/dormi|letto/.test(s)) return 'bed';
-    if (/vendi|cassa|contanti|paga|busta/.test(s)) return 'cash';
-    if (/listino|negozio|entra in|compra/.test(s)) return 'shop';
-    if (/esci|porta|retro/.test(s)) return 'door';
+    const s = String(text || '').toLowerCase();
+    if (/subway|train|platform|turnstile/.test(s)) return 'train';
+    if (/upstairs|downstairs|stairs/.test(s)) return 'stairs';
+    if (/sleep|bed/.test(s)) return 'bed';
+    if (/sell|till|cash|pay|envelope/.test(s)) return 'cash';
+    if (/price list|shop|enter|buy/.test(s)) return 'shop';
+    if (/go out|back door/.test(s)) return 'door';
     return fallback;
   }
 
@@ -539,7 +539,7 @@ export class MobileControls {
       const airborne = !!VEHICLE_TYPES[player.vehicle.kind]?.air && player.vehicle.z > 6;
       return {
         icon: 'carOut', available: ready && !airborne,
-        label: airborne ? 'Atterra prima di scendere' : 'Scendi dal mezzo',
+        label: airborne ? 'Land before getting out' : 'Get out',
       };
     }
 
@@ -548,7 +548,7 @@ export class MobileControls {
       return {
         icon: this._iconForAction(contextual.action.text, contextual.source),
         available: ready,
-        label: contextual.action.text || 'Interagisci',
+        label: contextual.action.text || 'Interact',
       };
     }
 
@@ -564,8 +564,8 @@ export class MobileControls {
       && !this.game.shops?.near && player?.onFoot
       ? player.findNearbyVehicle?.(this.game)
       : null;
-    if (nearby) return { icon: 'carIn', available: ready, label: 'Sali sul mezzo' };
-    return { icon: 'interact', available: false, label: 'Nessuna interazione disponibile' };
+    if (nearby) return { icon: 'carIn', available: ready, label: 'Get in' };
+    return { icon: 'interact', available: false, label: 'No interaction available' };
   }
 
   _syncActions(mode) {
@@ -577,39 +577,39 @@ export class MobileControls {
 
     const alternate = vehicle ? null : this._actionFor('F');
     this._setButton('alternate', vehicle
-      ? { icon: 'horn', label: 'Clacson', visible: true, available: true }
+      ? { icon: 'horn', label: 'Horn', visible: true, available: true }
       : {
           icon: alternate
             ? this._iconForAction(alternate.action.text, alternate.source, 'alternate')
             : 'alternate',
-          label: alternate?.action?.text || 'Nessuna azione secondaria disponibile',
+          label: alternate?.action?.text || 'No secondary action available',
           visible: !!alternate, available: !!alternate && player?.enterCooldown <= 0,
         });
 
     this._setButton('brake', {
       icon: air ? 'climbUp' : 'brake',
-      label: air ? 'Sali di quota' : 'Freno a mano',
+      label: air ? 'Climb' : 'Handbrake',
       visible: vehicle, available: vehicle,
     });
     this._setButton('sprint', {
       icon: air ? 'climbDown' : 'sprint',
-      label: air ? 'Scendi di quota' : 'Scatto',
+      label: air ? 'Descend' : 'Sprint',
       visible: !vehicle || air, available: !vehicle || air,
     });
     this._setButton('scope', {
-      icon: 'scope', label: 'Mira di precisione',
+      icon: 'scope', label: 'Precision aim',
       visible: !vehicle && !!player?.spec?.scope,
       available: !vehicle && !!player?.spec?.scope,
       selected: !!player?.scoping,
     });
-    this._setButton('weapon', { icon: 'weapon', label: 'Cambia arma' });
-    this._setButton('map', { icon: 'map', label: 'Apri la mappa' });
-    this._setButton('pause', { icon: 'pause', label: 'Pausa' });
+    this._setButton('weapon', { icon: 'weapon', label: 'Switch weapon' });
+    this._setButton('map', { icon: 'map', label: 'Open the map' });
+    this._setButton('pause', { icon: 'pause', label: 'Pause' });
     this._setButton('radio', {
       icon: 'radio',
       label: this.game.radio?.on
-        ? `Radio: ${this.game.radio.label} · tocca per cambiare, tieni premuto per spegnere`
-        : 'Accendi la radio · tieni premuto per spegnere',
+        ? `Radio: ${this.game.radio.label} · tap to change, hold to turn off`
+        : 'Turn on the radio · hold to turn off',
       visible: vehicle, available: vehicle, selected: vehicle && !!this.game.radio?.on,
     });
     void mode;
@@ -631,12 +631,12 @@ export class MobileControls {
     if (skip) skip.hidden = mode === 'dialogue';
     const hint = this._layers.cutscene?.querySelector('.mc-hint');
     if (hint) hint.textContent = mode === 'dialogue'
-      ? 'Tocca la battuta per continuare'
-      : 'Tocca la scena per continuare';
+      ? 'Tap the line to continue'
+      : 'Tap the scene to continue';
     this._syncActions(mode);
   }
 
-  /** Chiamato dal gioco quando la scheda sparisce: libera stato e grafica. */
+  /** Called by the game when the tab goes away: frees state and graphics. */
   clear() { this._releaseHeld(); }
 }
 

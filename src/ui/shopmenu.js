@@ -1,11 +1,11 @@
-// Listino di un banco. Il pannello non sa niente di armi, cure o vestiti: legge
-// una lista di articoli da `entities/shops.js`, disegna una riga per ciascuno e
-// chiama `buy(game)` su quello scelto. Aggiungere merce non passa da qui.
+// A counter's price list. The panel knows nothing about weapons, healing or clothes: it reads
+// a list of items from `entities/shops.js`, draws one row for each and
+// calls `buy(game)` on the chosen one. Adding goods doesn't go through here.
 //
-// Non sa nemmeno **dietro a che cosa** sta il banco: `showStock` vuole
-// un'intestazione (insegna, mestiere, colore, orario) e un modo di rileggere la
-// merce. È così che il cortile di una banda usa lo stesso pannello di un 총포상
-// senza che qui dentro compaia la parola "banda".
+// It doesn't even know **what** the counter stands behind: `showStock` wants
+// a header (sign, trade, colour, opening hours) and a way to re-read the
+// goods. That's how a gang's yard uses the same panel as a 총포상
+// without the word "gang" appearing in here.
 import { roundPath } from './hud.js';
 import { clamp } from '../core/math.js';
 import { stockFor, won, marketFor } from '../entities/shops.js';
@@ -14,23 +14,23 @@ import { getWeaponIcon } from '../render/sprites.js';
 import { uiLayout, insideRect, ellipsisText } from './layout.js';
 
 const ROW = 46;
-const CHROME = 190;   // testata + piede: quanto resta al pannello oltre le righe
+const CHROME = 190;   // header + footer: how much the panel needs besides the rows
 
 export class ShopMenu {
   constructor() {
     this.open = false;
-    this.counter = null;   // insegna del banco: negozio o territorio
-    this.restock = null;   // come si rilegge la merce dopo una compravendita
+    this.counter = null;   // counter sign: shop or territory
+    this.restock = null;   // how to re-read the goods after a purchase or sale
     this.items = [];
     this.index = 0;
     this.hover = -1;
     this.flash = 0;
     this.note = '';
-    // Il tasto che ha aperto il pannello è lo stesso che compra: senza questa
-    // pausa il primo articolo verrebbe comprato nello stesso frame.
+    // The key that opened the panel is the same one that buys: without this
+    // pause the first item would be bought in the same frame.
     this.cooldown = 0;
     this.rows = [];
-    this.first = 0;        // prima riga visibile (l'elenco può non starci tutto)
+    this.first = 0;        // first visible row (the list may not fit entirely)
   }
 
   show(floor, game) {
@@ -42,7 +42,7 @@ export class ShopMenu {
     }, () => stockFor(floor.biz.shop, game), game);
   }
 
-  /** Apre il pannello su un banco qualunque. `counter` è solo l'intestazione. */
+  /** Opens the panel on any counter. `counter` is just the header. */
   showStock(counter, restock, game) {
     this.counter = counter;
     this.restock = restock;
@@ -54,7 +54,7 @@ export class ShopMenu {
     this.cooldown = 0.25;
     this.open = this.items.length > 0;
     game.audio?.ui(this.open ? 'open' : 'deny');
-    if (!this.open) game.hud.toast(`${counter.hangul} — oggi non hanno niente per te`, 2.4);
+    if (!this.open) game.hud.toast(`${counter.hangul} — nothing for you today`, 2.4);
   }
 
   close(game) {
@@ -98,18 +98,18 @@ export class ShopMenu {
     if (!it) return;
     const pl = game.player;
     if (it.need && !it.need(game)) {
-      this.say('Prima serve l\'arma', false);
+      this.say('You need the weapon first', false);
       game.audio?.ui('deny');
       return;
     }
     if (it.price > 0 && pl.money < it.price) {
-      this.say(`Ti mancano ${won(it.price - pl.money)}`, false);
+      this.say(`You are ${won(it.price - pl.money)} short`, false);
       game.audio?.ui('deny');
       return;
     }
     const msg = it.buy(game);
     if (msg === null) {
-      this.say('Non ti serve', false);
+      this.say('You don\'t need it', false);
       game.audio?.ui('deny');
       return;
     }
@@ -117,12 +117,12 @@ export class ShopMenu {
     if (it.price > 0) game.shops.spent += it.price;
     this.say(msg, true);
     game.audio?.cash(it.price >= 0);
-    // Sul bus, come ogni altro fatto del mondo (§5.27): chi vuole sapere che hai
-    // comprato qualcosa — una missione, una riga di Kkachi — si iscrive qui
-    // invece di guardare il portafoglio a ogni frame.
+    // On the bus, like every other fact about the world (§5.27): whoever wants to know you
+    // bought something — a mission, a Kkachi line — subscribes here
+    // instead of checking the wallet every frame.
     game.emit('shopBuy', it, game.shops.floor);
-    // Il banco dei pegni compra, e il ricettatore di 황소파 pure: dopo una vendita
-    // la lista è un'altra. Finita la merce, il banco chiude da solo.
+    // The pawnshop buys, and so does the 황소파 fence: after a sale
+    // the list is different. Once the goods run out, the counter closes by itself.
     this.items = this.restock();
     if (!this.items.length) { this.close(game); return; }
     this.index = clamp(this.index, 0, this.items.length - 1);
@@ -145,9 +145,9 @@ export class ShopMenu {
     const pw = L.compact ? Math.max(260, w - L.safeX * 2) : 520;
     const rowH = L.compact ? 44 : ROW;
     const chrome = L.compact ? (L.short ? 96 : 136) : CHROME;
-    // Un elenco che non ci sta si fa scorrere, non si taglia: il ricettatore
-    // compra undici armi e su uno schermo basso le ultime finivano sotto al piede
-    // del pannello, invisibili e non comprabili.
+    // A list that doesn't fit is scrolled, not cut: the fence
+    // buys eleven weapons, and on a short screen the last ones ended up under the panel's
+    // footer, invisible and impossible to buy.
     const fit = Math.max(3, Math.floor((h - L.safeTop - modalBottom - chrome) / rowH));
     const shown = Math.min(this.items.length, fit);
     this.first = clamp(this.index - (shown >> 1), 0, Math.max(0, this.items.length - shown));
@@ -168,28 +168,28 @@ export class ShopMenu {
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Testata: insegna in hangul, mestiere in italiano, contanti a destra.
+    // Header: sign in hangul, trade in English, cash on the right.
     ctx.textAlign = 'left';
     ctx.fillStyle = accent;
     ctx.font = `${L.compact ? '800 22px' : '800 30px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
     ctx.fillText(ellipsisText(ctx, counter.hangul, pw * 0.42), x + 20, y + (L.compact ? 34 : 46), pw * 0.42);
     const titleW = ctx.measureText(counter.hangul).width;
-    // Il quartiere in cui stai comprando, accanto all'insegna: senza dirlo, prezzi
-    // diversi da un negozio all'altro sembrano un bug invece che un mercato.
+    // The neighbourhood you are buying in, next to the sign: without saying so, prices
+    // that differ from one shop to the next look like a bug instead of a market.
     const market = counter.market || marketFor(game);
     ctx.font = `${L.compact ? '700 10px' : '700 13px'} system-ui, "Apple SD Gothic Neo", sans-serif`;
     ctx.fillStyle = hexA(accent, 0.6);
     ctx.fillText(`시세 ${market.hangul}`, x + 28 + titleW, y + (L.compact ? 32 : 44), pw * 0.3);
     ctx.fillStyle = 'rgba(238,242,248,0.9)';
     ctx.font = `${L.compact ? '700 12px' : '700 16px'} system-ui, sans-serif`;
-    // Questa riga corre verso i contanti in alto a destra e un'insegna lunga ci
-    // finisce sopra («usura · il vicolo dei debiti»). A cedere è la seconda metà,
-    // non l'orario: quello è il pezzo per cui la riga esiste.
+    // This line runs towards the cash at the top right, and a long sign ends up
+    // on top of it (“loan sharking · the debt alley”). It's the second half that gives way,
+    // not the opening hours: they are the reason the line exists.
     const room = pw - (L.compact ? 38 : 52) - 84 - ctx.measureText(counter.hours).width - 14;
     const label = ellipsis(ctx, counter.label.toUpperCase(), room);
     ctx.fillText(label, x + (L.compact ? 20 : 26), y + (L.compact ? 53 : 68), Math.max(40, room));
-    // L'orario sta qui perché è qui che si decide di spendere: sapere che fra
-    // un'ora chiude cambia quanto ci si carica addosso adesso.
+    // The opening hours are here because this is where you decide to spend: knowing it
+    // closes in an hour changes how much you load up on now.
     ctx.fillStyle = 'rgba(238,242,248,0.42)';
     ctx.fillText(counter.hours, x + (L.compact ? 30 : 40) + ctx.measureText(label).width, y + (L.compact ? 53 : 68), Math.max(30, pw * 0.35));
     ctx.textAlign = 'right';
@@ -198,7 +198,7 @@ export class ShopMenu {
     ctx.fillText(won(game.player.money), x + pw - (L.compact ? 18 : 26), y + (L.compact ? 38 : 50));
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = `${L.compact ? '600 9px' : '600 11px'} system-ui, sans-serif`;
-    ctx.fillText('CONTANTI', x + pw - (L.compact ? 18 : 26), y + (L.compact ? 51 : 66));
+    ctx.fillText('CASH', x + pw - (L.compact ? 18 : 26), y + (L.compact ? 51 : 66));
 
     ctx.strokeStyle = 'rgba(255,255,255,0.1)';
     ctx.lineWidth = 1;
@@ -207,7 +207,7 @@ export class ShopMenu {
     ctx.lineTo(x + pw - (L.compact ? 14 : 20), y + (L.compact ? 66 : 84));
     ctx.stroke();
 
-    // Righe
+    // Rows
     this.rows.length = 0;
     this.hover = -1;
     let deviation = false;
@@ -232,7 +232,7 @@ export class ShopMenu {
         ctx.stroke();
       }
 
-      // Icona: per le armi è la stessa della barra armi, così si riconoscono.
+      // Icon: for weapons it's the same as in the weapon bar, so they are recognisable.
       const wid = it.key.startsWith('w:') || it.key.startsWith('s:') || it.key.startsWith('a:')
         ? it.key.slice(2) : null;
       if (wid) {
@@ -260,9 +260,9 @@ export class ShopMenu {
       ctx.fillStyle = sell ? '#4ad98a' : afford ? '#ffd23f' : '#e04a3a';
       ctx.font = `${L.compact ? '700 12px' : '700 16px'} ui-monospace, monospace`;
       ctx.fillText(sell ? `+${won(-it.price)}` : won(it.price), rx + rw - 10, ry + (L.compact ? 17 : 24));
-      // Scostamento dal listino di Seoul. Su una riga di vendita il segno si legge
-      // al contrario — pagarti il 12% in più è una buona notizia — e il colore
-      // segue quello, non il segno.
+      // Difference from the Seoul price list. On a selling row the sign reads
+      // the other way round — being paid 12% more is good news — and the colour
+      // follows that, not the sign.
       const dev = Math.round(((it.mul || 1) - 1) * 100);
       if (Math.abs(dev) >= 2) {
         deviation = true;
@@ -274,7 +274,7 @@ export class ShopMenu {
       ry += rowH;
     }
 
-    // Esito dell'ultimo acquisto
+    // Outcome of the last purchase
     if (this.flash > 0) {
       ctx.textAlign = 'center';
       ctx.globalAlpha = Math.min(1, this.flash * 2);
@@ -287,7 +287,7 @@ export class ShopMenu {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(235,240,250,0.4)';
     ctx.font = `${L.compact ? '500 10px' : '500 12px'} system-ui, sans-serif`;
-    ctx.fillText(L.controls ? 'su/giù · tocca per comprare · indietro per uscire' : 'W / S — scegli · E — compra · ESC — esci', x + pw / 2, y + ph - (L.compact ? 12 : 18), pw - 24);
+    ctx.fillText(L.controls ? 'up/down · tap to buy · back to leave' : 'W / S — choose · E — buy · ESC — leave', x + pw / 2, y + ph - (L.compact ? 12 : 18), pw - 24);
     if (this.items.length > shown) {
       ctx.textAlign = 'right';
       ctx.fillStyle = hexA(accent, 0.55);
@@ -298,13 +298,13 @@ export class ShopMenu {
     if (deviation) {
       ctx.fillStyle = 'rgba(235,240,250,0.32)';
       ctx.font = `${L.compact ? '500 9px' : '500 11px'} system-ui, sans-serif`;
-      ctx.fillText(ellipsisText(ctx, `${market.hangul} — scostamento dal listino di Seoul: rosso = ci rimetti, verde = ci guadagni`, pw - 28), x + pw / 2, y + ph - (L.compact ? 44 : 56), pw - 28);
+      ctx.fillText(ellipsisText(ctx, `${market.hangul} — difference from Seoul prices: red = you lose, green = you gain`, pw - 28), x + pw / 2, y + ph - (L.compact ? 44 : 56), pw - 28);
     }
     ctx.restore();
   }
 }
 
-/** Taglia una scritta perché stia in `max` px, con i puntini. */
+/** Truncates a string so it fits in `max` px, with an ellipsis. */
 function ellipsis(ctx, text, max) {
   if (ctx.measureText(text).width <= max) return text;
   let s = text;
@@ -313,7 +313,7 @@ function ellipsis(ctx, text, max) {
 }
 
 function hoursLabel(biz) {
-  return bizAlwaysOpen(biz.id) ? '· 24 ORE' : `· CHIUDE ALLE ${clockLabel(biz.open[1])}`;
+  return bizAlwaysOpen(biz.id) ? '· 24 HOURS' : `· CLOSES AT ${clockLabel(biz.open[1])}`;
 }
 
 function hexA(hex, a) {

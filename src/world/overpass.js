@@ -1,25 +1,25 @@
-// Cavalcavia: una strada che ne scavalca un'altra senza toccarla (§5.53).
+// Overpass: a road that crosses over another without touching it (§5.53).
 //
-// Il grafo resta piatto: le due strade si incrociano senza un nodo comune, e
-// tanto basta perché traffico e A* non le colleghino. Quello che il grafo non sa
-// lo porta ogni entità con sé: `level` (0 a terra, 1 sulla strada di sopra) e
-// `lz`, l'altezza a cui sta adesso. Due cose si toccano solo se le loro `lz` sono
-// vicine (`sameLevel`): è così che un'auto sull'impalcato passa sopra quella che
-// corre sotto. Si sale solo dal piede della rampa, lungo la strada; di lato la
-// rampa è un terrapieno che respinge, e lassù i parapetti tengono dentro.
+// The graph stays flat: the two roads cross without a shared node, and
+// that's enough for traffic and A* not to connect them. What the graph doesn't know,
+// each entity carries with it: `level` (0 on the ground, 1 on the upper road) and
+// `lz`, the height it is at right now. Two things touch only if their `lz` values are
+// close (`sameLevel`): that's how a car on the deck passes over the one
+// running underneath. You can only climb from the foot of the ramp, along the road; from the side the
+// ramp is an embankment that pushes back, and up there the parapets keep you in.
 
-export const DECK_Z = 40;        // altezza dell'impalcato sulla strada di sotto
-// Lunghezza di ogni rampa. La pendenza massima (~9,6%) è quella che un trattore
-// (accel 105) riesce ancora a salire: al 14% restava piantato a metà.
+export const DECK_Z = 40;        // deck height above the road below
+// Length of each ramp. The maximum gradient (~9.6%) is what a tractor
+// (accel 105) can still climb: at 14% it got stuck halfway.
 const RAMP = 520;
-const STEP = 10;                 // sotto questa altezza la rampa si sale anche di lato
-const PAD = 26;                  // franco ai lati della carreggiata di sotto
-const FLAT = 30;                 // impalcato in piano oltre il franco
-const SAMPLE = 16;               // passo della spezzata del cavalcavia
-const LEVEL_GAP = 16;            // differenza di quota oltre la quale due cose non si toccano
+const STEP = 10;                 // below this height the ramp can also be climbed from the side
+const PAD = 26;                  // clearance on either side of the lower carriageway
+const FLAT = 30;                 // level deck beyond the clearance
+const SAMPLE = 16;               // step of the overpass polyline
+const LEVEL_GAP = 16;            // height difference beyond which two things don't touch
 
-// Rampa dritta con i due raccordi parabolici: la pendenza massima è 1/(1-EASE)
-// volte la media, contro l'1,5 di una smoothstep.
+// A straight ramp with two parabolic transitions: the maximum gradient is 1/(1-EASE)
+// times the average, against 1.5 for a smoothstep.
 const EASE = 0.2;
 const smooth = (t) => {
   if (t < EASE) return t * t / (2 * EASE * (1 - EASE));
@@ -51,9 +51,9 @@ function segX(p, q, r, s) {
 }
 
 /**
- * Tutti i punti in cui la spezzata `upper` scavalca `lower`, come cavalcavia pronti.
- * Un incrocio troppo vicino a un estremo della strada di sopra viene saltato: la
- * rampa non ci starebbe.
+ * Every point where the `upper` polyline crosses over `lower`, as ready-made overpasses.
+ * A crossing too close to one end of the upper road is skipped: the
+ * ramp wouldn't fit.
  */
 export function findOverpasses(upper, lower, opts = {}) {
   const out = [];
@@ -67,7 +67,7 @@ export function findOverpasses(upper, lower, opts = {}) {
       const lx = (d.x - c.x), ly = (d.y - c.y), ll = Math.hypot(lx, ly) || 1;
       const sin = Math.abs(ux * ly - uy * lx) / (ul * ll);
       const cos = Math.abs(ux * lx + uy * ly) / (ul * ll);
-      if (sin < 0.35) continue; // quasi parallele: non è un incrocio da scavalcare
+      if (sin < 0.35) continue; // almost parallel: not a crossing to bridge
       const sc = cu[i] + hit.t * ul;
       const half = (lower.width / 2 + PAD) / sin + (upper.width / 2) * cos / sin + FLAT;
       const s0 = sc - half - RAMP;
@@ -89,7 +89,7 @@ function makeOverpass(upper, lower, cu, sc, half, s0, s1, sin, opts) {
   for (let k = 0; k < pts.length; k++) {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
     const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    // Normale "destra" della strada di sopra (y verso il basso), come in roadgraph.
+    // “Right” normal of the upper road (y pointing down), as in roadgraph.
     pts[k].nx = -(b.y - a.y) / l;
     pts[k].ny = (b.x - a.x) / l;
   }
@@ -111,12 +111,12 @@ function makeOverpass(upper, lower, cu, sc, half, s0, s1, sin, opts) {
     ov.x0 = Math.min(ov.x0, p.x - pad); ov.y0 = Math.min(ov.y0, p.y - pad);
     ov.x1 = Math.max(ov.x1, p.x + pad); ov.y1 = Math.max(ov.y1, p.y + pad);
   }
-  // Della strada di sotto basta il tratto che passa nel riquadro.
+  // Of the lower road, only the stretch passing through the box is needed.
   for (let j = 0; j < lower.pts.length; j++) {
     const p = lower.pts[j];
     if (p.x > ov.x0 - 300 && p.x < ov.x1 + 300 && p.y > ov.y0 - 300 && p.y < ov.y1 + 300) ov.lower.push({ x: p.x, y: p.y });
   }
-  // Pile: una per lato della carreggiata di sotto, più una in mezzeria se è larga.
+  // Piers: one on each side of the lower carriageway, plus one in the median if it's wide.
   ov.piers = [];
   const off = [-(ov.lowerHalf - 6), ov.lowerHalf - 6];
   if (lower.width >= 120) off.push(0);
@@ -128,7 +128,7 @@ function makeOverpass(upper, lower, cu, sc, half, s0, s1, sin, opts) {
   return ov;
 }
 
-/** Altezza dell'impalcato a una distanza `s` lungo la strada di sopra. */
+/** Deck height at a distance `s` along the upper road. */
 export function profile(ov, s) {
   if (s <= ov.s0 || s >= ov.s1) return 0;
   const t = s < ov.sc ? (s - ov.s0) / RAMP : (ov.s1 - s) / RAMP;
@@ -145,7 +145,7 @@ export function overpassAt(list, x, y) {
 
 const _L = { s: 0, d: 0, h: 0, nx: 0, ny: 0 };
 
-/** Dove sta un punto rispetto alla strada di sopra: `s` lungo, `d` di lato, `h` altezza lì. */
+/** Where a point is relative to the upper road: `s` along it, `d` to the side, `h` height there. */
 export function locate(ov, x, y, out = _L) {
   const pts = ov.pts;
   let bd = Infinity;
@@ -166,7 +166,7 @@ export function locate(ov, x, y, out = _L) {
   out.d = (x - px) * nx + (y - py) * ny;
   out.nx = nx;
   out.ny = ny;
-  // Oltre gli estremi della spezzata la rampa è finita.
+  // Beyond the ends of the polyline the ramp is over.
   const beyond = (bk === 0 && bt === 0) || (bk === pts.length - 2 && bt === 1);
   out.h = beyond ? 0 : profile(ov, out.s);
   return out;
@@ -194,10 +194,10 @@ function lowerDist(ov, x, y) {
 }
 
 /**
- * Aggiorna `level` e `lz` di un'entità. `deckHint` è vero per chi segue un arco della
- * strada di sopra ed è allineato con lei (un'auto del traffico nata a metà impalcato):
- * senza, comparirebbe a terra dentro il terrapieno e ne verrebbe sputata di lato.
- * Restituisce il cavalcavia in cui si trova, o `null`.
+ * Updates an entity's `level` and `lz`. `deckHint` is true for something following an edge of the
+ * upper road and aligned with it (a traffic car spawned halfway along the deck):
+ * without it, it would appear on the ground inside the embankment and be spat out sideways.
+ * Returns the overpass it is on, or `null`.
  */
 export function updateLevel(list, e, deckHint = false) {
   const ov = overpassAt(list, e.x, e.y);
@@ -210,7 +210,7 @@ export function updateLevel(list, e, deckHint = false) {
   const ad = Math.abs(L.d);
   if (L.h <= 0) e.level = 0;
   else if (e.level === 1) {
-    // Fuori dal piano stradale: o si è scesi dal piede della rampa, o si è volati giù.
+    // Off the road surface: either you came down from the foot of the ramp, or you flew off.
     if ((ad > ov.hw && L.h < STEP) || ad > ov.hw + 8) e.level = 0;
   } else if (ad <= ov.hw && (L.h < STEP || deckHint)) {
     e.level = 1;
@@ -222,8 +222,8 @@ export function updateLevel(list, e, deckHint = false) {
 const _P = { nx: 0, ny: 0, depth: 0 };
 
 /**
- * Spinta per un cerchio di raggio `r` al livello dato: i parapetti per chi sta sopra,
- * il terrapieno e le spalle del ponte per chi sta sotto. `null` se non tocca niente.
+ * Push for a circle of radius `r` at the given level: the parapets for whoever is on top,
+ * the embankment and the bridge abutments for whoever is underneath. `null` if it touches nothing.
  */
 export function levelPush(ov, level, x, y, r) {
   const L = locate(ov, x, y);
@@ -239,7 +239,7 @@ export function levelPush(ov, level, x, y, r) {
   if (ad >= ov.hw + r) return null;
   const D = lowerDist(ov, x, y);
   if (D.d < ov.lowerHalf) {
-    // Sotto l'impalcato: si passa, ma le spalle del ponte sono un muro.
+    // Under the deck: you can pass, but the bridge abutments are a wall.
     const over = D.d - (ov.lowerHalf - r);
     if (over <= 0) return null;
     _P.nx = -D.ux; _P.ny = -D.uy; _P.depth = over;
@@ -249,20 +249,20 @@ export function levelPush(ov, level, x, y, r) {
   return _P;
 }
 
-/** Due cose si toccano solo alla stessa quota (a terra, o tutt'e due sull'impalcato). */
+/** Two things touch only at the same height (on the ground, or both on the deck). */
 export function sameLevel(a, b) {
   return Math.abs((a.lz || 0) - (b.lz || 0)) < LEVEL_GAP;
 }
 
-/** Dislivello dell'impalcato fra due punti, per la fisica della pendenza di chi sta sopra. */
+/** Deck height difference between two points, for the gradient physics of whoever is on top. */
 export function deckRise(ov, x0, y0, x1, y1) {
   const h0 = locate(ov, x0, y0).h;
   return locate(ov, x1, y1).h - h0;
 }
 
 /**
- * La strada di sopra senza il tratto del cavalcavia, in due pezzi: è quello che il
- * terreno dipinge. Il tratto in quota lo disegna la scena come un volume.
+ * The upper road without the overpass stretch, in two pieces: it is what the
+ * terrain paints. The scene draws the raised stretch as a volume.
  */
 export function splitAround(pts, gaps) {
   const cu = cumLen(pts);
