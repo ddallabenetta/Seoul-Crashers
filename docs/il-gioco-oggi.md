@@ -176,6 +176,13 @@ whether you let him go. At the 당구장 Chun-sik orders two 짜장면 before th
 `91.45` there's the Gyeongbu driven alone and the first time in Busan, where 까치 corrects herself the other
 way round: "Says".
 
+**And Seoul's monuments can be recognised** (§5.54). N Seoul Tower, Lotte World Tower, 경복궁, the DDP,
+COEX and City Hall are stacks of volumes with their own details: the palace with its walls, 광화문, the
+throne hall on two terraces and 경회루 on the pond; the tower on the top of Namsan, with a shaft that changes
+colour at night. Metro entrances sit on the pavement parallel to the kerb, near the stop's junction, with a
+glass canopy, a band in the line's colour and an upright post with the line's dot; coming out of the metro
+you appear in front of the stairs.
+
 **And the map can be read** (§5.55). The minimap and the full map are drawn in tiles from the city itself: up
 close you see the buildings one by one, the pavements, the trees and the centre lines of the avenues; with the
 wheel you zoom out to all of Korea, with Seoul, Busan, Jeju and the countryside villages. The full map opens
