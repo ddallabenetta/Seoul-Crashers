@@ -166,8 +166,9 @@ What's missing for M7 and M8:
   come from Busan's new shape (T9d): the `blocklife` pass only reads what it finds.
 - **Park types are static**: nobody playing basketball, no stalls being served. Pedestrians
   don't know the playground or the market exist (`life.js` could give them a reason to go there).
-- **The corridor's countryside** (`campagna`, no `rural` block) gets nothing: that's T9c's job,
-  and `blocklife`'s functions work for any block with `fields`.
+- **The open countryside between the villages** (`campagna`, no `rural` block) gets no furniture: §5.52
+  brought villages with vegetable gardens and biomes painted on the ground, but `blocklife` only furnishes
+  blocks, and its functions work for any block with `fields`.
 - **There are no animals**: the pastures have a fence and a trough, not cows.
 
 ## 6. Further backlog (already agreed with the user)
@@ -215,7 +216,7 @@ eleven — including the two that had come back to the top.
 **Left behind by the seams** (§5.38):
 - **Between Seoul's last block and the grass a strip of dark ground remains** (~150 px at zoom 1, to the south and
   east): the blending starts `GROUND_RIM` px inside the area's border, not from the edge of the last block. It must
-  be anchored to the edge blocks: it's natural to do it in T9c, which extends the avenues into provincial roads on that edge.
+  be anchored to the edge blocks. §5.52 extended four of those dead ends into provincial roads but didn't touch the strip.
 
 **Left behind by the police** (§5.44):
 - **Across Busan's bay the squad car still arrives later than the old greedy** (Gwangalli: ~34 s against ~27,
@@ -317,7 +318,8 @@ eleven — including the two that had come back to the top.
 
 **Left behind by the traffic** (§5.10):
 - **Overtaking is done (§5.34) but cautious**: the optional one only triggers on long stretches,
-  because edges are short. 22% of cars are still in the wrong lane at the junction (queues at reds).
+  because edges are short. Since §5.50 angry drivers (15%) overtake far more readily; the others keep the
+  cautious rule. 22% of cars are still in the wrong lane at the junction (queues at reds).
 - **Traffic knows nothing about height**: a car going uphill slows down because of physics but
   doesn't expect it, and only opens the throttle afterwards.
 - **`MAX_TRAFFIC` stays at 44, and now we know the traffic lights won't free it up.** §5.10 had
@@ -344,10 +346,10 @@ eleven — including the two that had come back to the top.
   more query per pedestrian per frame.
 
 **Left behind by the regions, the metro and the single map** (§5.22-5.25):
-- **The corridor is geography, not yet content.** Between Seoul and Busan there are the expressway,
-  two service areas, painted fields and woods — but no towns, no exits, no toll booths, no provincial
-  road going down to the coast. It's the best surface on which to put side activities (deliveries,
-  races), and it must be decided together with them.
+- **The corridor has towns, not yet things to do.** Since §5.52 there are four towns, six villages,
+  biomes and sixteen provincial roads with junctions on the Gyeongbu; toll booths are still missing. It's
+  the best surface on which to put side activities (deliveries, races), and it must be decided together
+  with them.
 - **No sea or air link *staged*.** Jeju can really be reached by boat or by air, but there's no ferry
   leaving on a timetable or a scheduled route: you drive or fly on your own, or take the train from
   the metro.
@@ -357,9 +359,9 @@ eleven — including the two that had come back to the top.
   the only way, so it matters less than before.
 - **A city's edge is still readable on the ground, but now it fades** (§5.38: no more per-tile bands
   or tarmac stubs; dead ends have a head). A real suburb would still want warehouses, interchanges
-  and scattered houses. **T9c**: when extending an avenue into a provincial road, remove the node's
-  head with `rimuoviTestata` and lengthen the segment. (T9d, done: §5.41; `accorciaStrade` regenerates
-  the heads by itself.)
+  and scattered houses. (§5.52 extended four dead ends into provincial roads by giving the node a second
+  edge, so `accorciaStrade` doesn't cap it. T9d, done: §5.41; `accorciaStrade` regenerates the heads by
+  itself.)
 - **Leaving a city doesn't keep its local state.** `ShopSystem` and the interiors don't remember a
   city's emptied tills, purchases and sales when you're on the other side of the country. With a
   single map there's no longer a moment when you “leave a region”, so the defect is less visible but
@@ -398,7 +400,17 @@ resume it (§5.15), a defeat that isn't only death (§5.16), a music system to w
 start a track (§5.19: you touch `music.direct` and nothing else) and a way to start over without
 reloading the page (§5.21: `game.newGame()`).
 
-- **After T9d (§5.41).** (1) Bridges have pylons only at the edges of the deck and no high span: underneath, the boat is simply covered. (2) Density brought back above previous levels (§5.41). (3) The terraced
-  neighbourhoods are height only (`TERRACES`), no retaining walls. (4) On Jeju a lighter vertical band
+- **After T9d (§5.41).** (1) Bridges have pylons only at the edges of the deck and no high span: underneath, the boat is simply covered (§5.48 added a raised deck with ramps and pier heads every 120 px). (2) Density brought back above previous levels (§5.41). ~~(3) The terraced
+  neighbourhoods are height only (`TERRACES`), no retaining walls~~ — done in §5.48 (painted retaining walls). (4) On Jeju a lighter vertical band
   remains in the sea (Seoul's sea gradient, already present before). (5) Two of Seoul's boats are
   aground (x≈2526, y 4120 and 4664): a pre-existing defect. (6) Busan and Jeju have no local shop state.
+
+**Left behind by the more varied map and the countryside** (§5.48-5.53):
+- **Cars can't jump over bumps**: the elevation field is too soft to lift a car off the ground; it would
+  need purpose-built ramps, a gameplay choice to make with the user (§5.48).
+- **Two provincial roads never meet outside a town or the Gyeongbu**, and the Gyeongbu's centre line doesn't
+  break in front of its junctions (§5.52).
+- **Buildings on the mountains project too tall** (`projHeight` uses the absolute elevation): it shows in
+  Pyeongchang (§5.52).
+- **No overpasses inside the cities**, and shots and explosions ignore levels (§5.53).
+- **Gang followers don't filter between lanes** when queuing, so a busy junction can still split the gang (§5.50).
