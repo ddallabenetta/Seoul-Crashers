@@ -31,6 +31,12 @@ const AUTO_ACTIONS = [
   { id: 'wipe', label: 'Delete' },
 ];
 
+// The fourth save (R4, `docs/storia/05-atto-3.md`): one more step of the autosave history, from the
+// ferry back to the end of the game, in the pause menu only. It isn't in the browser's storage and
+// it can't be loaded or deleted: it's the history's last generation, and it belongs to someone else.
+const GHOST = AUTO_GENS;
+const GHOST_YEARS = 12;
+
 export class SaveSlots {
   constructor({ canSave = true } = {}) {
     this.canSave = canSave;
@@ -48,6 +54,13 @@ export class SaveSlots {
     this.slots = [];
     this.autos = [];   // the autosave generations, 0 is the most recent
     this.gen = 0;      // the one the `AUTO` card is showing
+    this.ghost = false; // whether the fourth save is in the history (`GHOST`)
+  }
+
+  /** Read from the game on every frame the panel lives: the flag is the story's, not the browser's. */
+  sync(game) {
+    this.ghost = this.canSave && !!game.missions?.flag('quarto');
+    if (!this.ghost && this.gen === GHOST) this.gen = 0;
   }
 
   refresh() {
@@ -55,16 +68,23 @@ export class SaveSlots {
     for (let i = 0; i < ALL_SLOTS; i++) this.slots.push(readSlot(i));
     this.autos = [];
     for (let g = 0; g < AUTO_GENS; g++) this.autos.push(readSlot(AUTO_SLOT, g));
-    if (!this.autos[this.gen]) this.gen = 0;
+    if (this.gen !== GHOST && !this.autos[this.gen]) this.gen = 0;
   }
 
   /** How many autosave generations really exist. */
   get autoCount() {
-    return this.autos.filter(Boolean).length;
+    return this.autos.filter(Boolean).length + (this.ghost ? 1 : 0);
+  }
+
+  /** Where the generation shown sits in the history, counting only the ones that exist. */
+  get genIndex() {
+    if (this.gen === GHOST) return this.autoCount - 1;
+    return this.autos.slice(0, this.gen).filter(Boolean).length;
   }
 
   /** A card's save: for the autosave it is the generation shown. */
   data(i) {
+    if (i === AUTO_SLOT && this.gen === GHOST) return this.ghost ? { ghost: true } : null;
     return i === AUTO_SLOT ? this.autos[this.gen] : this.slots[i];
   }
 
@@ -83,6 +103,7 @@ export class SaveSlots {
    * whoever hosts the panel always has something to do afterwards (close itself).
    */
   update(game) {
+    this.sync(game);
     const input = game.input;
     const audio = game.audio;
     const was = `${this.slot}/${this.action}`;
@@ -126,13 +147,14 @@ export class SaveSlots {
   enabled(i, action) {
     if (action === 'save') return this.canSave && i !== AUTO_SLOT;
     if (action === 'older') return this.autoCount > 1;
+    if (action === 'wipe' && this.data(i)?.ghost) return false;
     return !!this.data(i);
   }
 
   /** A card's name in messages: the autosave also says which generation. */
   label(i) {
     if (i !== AUTO_SLOT || this.autoCount < 2) return slotLabel(i);
-    return `${slotLabel(i)} ${this.gen + 1}/${this.autoCount}`;
+    return `${slotLabel(i)} ${this.genIndex + 1}/${this.autoCount}`;
   }
 
   run(game) {
@@ -150,9 +172,10 @@ export class SaveSlots {
     // Scrolling the history loses nothing and asks for no confirmation: it jumps to the
     // next occupied generation, which is always older than the one shown.
     if (action === 'older') {
-      for (let n = 1; n <= AUTO_GENS; n++) {
-        const g = (this.gen + n) % AUTO_GENS;
-        if (!this.autos[g]) continue;
+      const steps = AUTO_GENS + (this.ghost ? 1 : 0);
+      for (let n = 1; n <= steps; n++) {
+        const g = (this.gen + n) % steps;
+        if (g !== GHOST && !this.autos[g]) continue;
         this.gen = g;
         break;
       }
@@ -182,10 +205,26 @@ export class SaveSlots {
       audio?.ui('ok');
       return null;
     }
+    if (this.data(i).ghost) {
+      game.hud.toast('This game is still in progress.', 3.2);
+      audio?.ui('deny');
+      return null;
+    }
     apply(game, this.data(i));
     audio?.ui('ok');
     game.hud.toast(`${this.label(i)} loaded`, 2.6);
     return 'loaded';
+  }
+
+  /**
+   * The fourth save's card: a name and a date, nothing else that a save says. Showing it is the
+   * fact Kkachi's call 22 waits for.
+   */
+  ghostCard(game) {
+    game.kkachi?.mark('quarto', game);
+    const at = new Date();
+    at.setFullYear(at.getFullYear() - GHOST_YEARS);
+    return { place: '서재민', clock: '', money: null, stars: 0, at };
   }
 
   /**
@@ -194,6 +233,7 @@ export class SaveSlots {
    * tell which is which.
    */
   draw(ctx, game, x, y, w, h, active = true, L = null) {
+    this.sync(game);
     L = L || uiLayout(game.camera.viewW, game.camera.viewH, game);
     const mx = game.input.mouse.x;
     const my = game.input.mouse.y;
@@ -242,12 +282,14 @@ export class SaveSlots {
         ctx.font = `${L.compact ? '500 10px' : '500 13px'} system-ui, sans-serif`;
         ctx.fillText('empty', x + (L.compact ? 12 : 18), cy + (L.compact ? 38 : 48));
       } else {
-        const d = describe(data, game);
+        const d = data.ghost ? this.ghostCard(game) : describe(data, game);
         ctx.textAlign = 'right';
         ctx.fillStyle = 'rgba(235,240,250,0.35)';
         ctx.font = `${L.compact ? '500 9px' : '500 11px'} system-ui, sans-serif`;
         ctx.fillText(d.at.toLocaleString('en-US', {
           day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+          // The only card that needs the year: twelve years is what it says.
+          ...(data.ghost ? { year: 'numeric' } : {}),
         }), x + w - (L.compact ? 12 : 18), cy + (L.compact ? 18 : 24));
         ctx.textAlign = 'left';
         ctx.fillStyle = 'rgba(235,240,250,0.72)';
@@ -258,7 +300,7 @@ export class SaveSlots {
         ctx.fillText(d.clock, x + (L.compact ? 12 : 18), cy + (L.compact ? 50 : 64));
         ctx.fillStyle = '#ffd23f';
         ctx.font = `${L.compact ? '700 10px' : '700 13px'} system-ui, sans-serif`;
-        ctx.fillText(won(d.money), x + (L.compact ? 12 : 18), cy + (L.compact ? 62 : 84));
+        if (d.money !== null) ctx.fillText(won(d.money), x + (L.compact ? 12 : 18), cy + (L.compact ? 62 : 84));
         if (d.stars) {
           ctx.fillStyle = '#ff5fa2';
           ctx.fillText('★'.repeat(d.stars), x + (L.compact ? 76 : 122), cy + (L.compact ? 62 : 84));

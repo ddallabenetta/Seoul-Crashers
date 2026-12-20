@@ -57,6 +57,8 @@ export class MissionSystem {
     // Whoever has to redo something after a load (defining a character that a
     // finished mission had set up): `prepare` runs only for the mission in progress.
     this.restoreHooks = [];
+    // A mission that wants silence (M12's tower): `music.direct` reads it, and nothing else does.
+    this.hush = false;
   }
 
   register(def) {
@@ -395,6 +397,7 @@ export class MissionSystem {
     this.points.length = 0;
     this.actions.length = 0;
     this.hint = null;
+    this.hush = false;
     game.clearMarker(MARKER);
   }
 }

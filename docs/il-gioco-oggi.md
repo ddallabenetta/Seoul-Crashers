@@ -176,6 +176,16 @@ whether you let him go. At the 당구장 Chun-sik orders two 짜장면 before th
 `91.45` there's the Gyeongbu driven alone and the first time in Busan, where 까치 corrects herself the other
 way round: "Says".
 
+**And the act goes as far as the tower** (§5.56). At ten past four the ferry leaves Busan with your car in
+the hold; on the dial there's only static, and three hours later Jeju is out of the bow. The island has no
+enemies and no stars: a care home in 서귀포, room 5, an old man who asks whether it has rained, a clipboard of
+signatures and a cassette. The ferry back brings the radio back, and from then on the pause menu has a fourth
+autosave dated twelve years ago that won't load. In Seoul it's the night of the cranes: Hongdae is fenced
+off, three gangs stand at the barricade with you, and three points of the street must hold under five stars
+while 한성개발's men come from the east; every time you fall, two of them are gone. Then the tower in Gangnam,
+Ryu on the top floor with two glasses poured, and the three things on his desk. On the map, the districts
+Hanseong has already appraised turn grey, one more after each mission, and 까치 has six more calls.
+
 **And Seoul's monuments can be recognised** (§5.54). N Seoul Tower, Lotte World Tower, 경복궁, the DDP,
 COEX and City Hall are stacks of volumes with their own details: the palace with its walls, 광화문, the
 throne hall on two terraces and 경회루 on the pond; the tower on the top of Namsan, with a shaft that changes

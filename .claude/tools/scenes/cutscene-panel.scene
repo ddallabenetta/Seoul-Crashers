@@ -31,7 +31,7 @@ if (quale === 'intro') {
     seq = [...H.PRIMO, ...H.TERZO, ...H.DECIMO, ...H.DOPO_M12];
   } else {
     const M = await import(`/src/story/${quale}.js`);
-    seq = M.PANNELLI || [...M.APERTURA, ...M.CHIUSURA];
+    seq = M.PANNELLI || [...M.APERTURA, ...(M.GIACCA || []), ...(M.CHIUSURA || [])];
   }
   game.cutscene.play(game, seq, `prova-${quale}`);
 }

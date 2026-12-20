@@ -1305,7 +1305,10 @@ export class PedestrianSystem {
       if (source === game.player) game.wanted?.report('copHit', game);
       return;
     }
-    if (source === game.player && PED_KINDS[p.kind]?.fights) {
+    if (p.ally) {
+      // Fighting on your side (M12's siege): a stray bullet of yours is the siege's, not a betrayal,
+      // and whoever is at the barricade doesn't leave it because they're bleeding.
+    } else if (source === game.player && PED_KINDS[p.kind]?.fights) {
       p.hostile = true;
       p.state = 'hostile';
       p.panic = 0;
@@ -1355,6 +1358,7 @@ export class PedestrianSystem {
       // The guards of your own yard: the shot comes from one of their own. Before, they became hostile to you
       // (`fights` + nearby) or fled, and under a burst the yard emptied.
       if (GUARD_TUNE.escort && p.turf && game.turfs?.mine(p.turf)) continue;
+      if (p.ally) continue;
       const d2 = (p.x - x) ** 2 + (p.y - y) ** 2;
       if (d2 > r2) continue;
       if (source === game.player && PED_KINDS[p.kind]?.fights && d2 < near2) {

@@ -112,6 +112,7 @@ export class KkachiSystem {
     this._poll = 0;
     this._last = null;        // the last service line: not said twice in a row
     this._cool = new Map();   // service id -> when it was said
+    this.quiet = null;        // (game) => true while the story wants only static on 91.45
   }
 
   // --- registration ------------------------------------------------------------
@@ -175,6 +176,8 @@ export class KkachiSystem {
     if (pl.dying || pl.onFoot || !pl.vehicle || pl.vehicle.dead) return false;
     // With someone on board the radio doesn't talk (`core/passenger.js`): 까치 keeps company with whoever is alone.
     if (game.passenger?.aboard) return false;
+    // A stretch of story where the station is static only (Jeju, Act III): the story says when.
+    if (this.quiet?.(game)) return false;
     return !!game.radio?.isKkachi;
   }
 

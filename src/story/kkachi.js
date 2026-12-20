@@ -20,9 +20,9 @@
 // predicate is already the final one and stays false until that mission
 // exists. It isn't a missing piece, it's a line that hasn't come true yet.
 import { PLAYER_GANG } from '../entities/turfs.js';
-import { HERO_OUTFITS } from '../render/sprites.js';
-import { findTurf } from './places.js';
+import { HERO_OUTFITS, VEHICLE_TYPES } from '../render/sprites.js';
 import { airborne } from '../entities/vehicle.js';
+import { findShop, findTurf } from './places.js';
 import { dist } from '../core/math.js';
 
 /**
@@ -130,6 +130,29 @@ function funerale(game) {
   return _funerale.none ? null : _funerale;
 }
 
+/** Aboard a boat, engine running, with water all around: out at sea, not moored at a pier. */
+function alLargo(game) {
+  const pl = game.player;
+  const v = pl.vehicle;
+  if (!v || pl.onFoot || !VEHICLE_TYPES[v.kind]?.marine || Math.abs(v.speed) < 20) return false;
+  const c = game.city;
+  const R = 700;
+  return [[R, 0], [-R, 0], [0, R], [0, -R]].every(([dx, dy]) => c.isWater(pl.x + dx, pl.y + dy));
+}
+
+function notte(game) {
+  const h = game.dayCycle.hour;
+  return h >= 21 || h < 5;
+}
+
+/** A Seoul 피시방 within sight of the road. */
+function vicinoAlPcbang(game, raggio = 260) {
+  const pl = game.player;
+  if (game.areaAt(pl.x, pl.y)?.id !== 'seoul') return false;
+  const s = findShop(game, 'pcbang', { near: pl });
+  return !!s && dist(pl.x, pl.y, s.x, s.y) < raggio;
+}
+
 /**
  * How long you've been driving after midnight without stars. **It isn't a separate timer**: `Kkachi.pickCall`
  * checks the predicates only while driving and without stars, so the rule “it's evaluated
@@ -147,6 +170,83 @@ let calmo = { da: null, ultimo: 0 };
 // so that the rarest sits above the easiest.
 
 export const CHIAMATE = [
+  // === Act III (G2, §5.56) =========================================================
+  //
+  // The other six of the act (17 and 18 are further down, with Act III's header). They sit at the very top
+  // because two of them live for a few minutes only (the tower, the fourth save) and must not wait behind an
+  // older call; among themselves, in order of urgency.
+  {
+    // source: Dong-hyeok, M11 cassette (“It's what you say, before.”). The last drive: M12's
+    // `torre-viaggio` phase, and nowhere else.
+    id: 'a3-torre',
+    when: (game) => game.missions.active === 'm12' && game.missions.phaseDef?.id === 'torre-viaggio',
+    lines: [
+      { kkachi: true, text: '“If you don\'t come back tonight, I\'ll keep talking anyway. I wanted you to hear it from me.”' },
+      { who: 'Jae-min', text: '“Why are you telling me?”' },
+      { kkachi: true, text: '“Because it\'s what you say, before.”' },
+    ],
+  },
+  {
+    // source: the opening cutscene, panel 26 (the fourth save). The mark is written by the save
+    // menu when it shows that slot (`ui/saveslots.js`): a quarter of an hour of game time to get
+    // back in a car.
+    id: 'a3-quarto',
+    when: (game, k) => k.since('quarto', game) < 900,
+    lines: [
+      { who: 'Jae-min', text: '“What game is still in progress?”' },
+      { kkachi: true, text: '“I didn\'t say anything wrong, so that\'s not the question.”' },
+      { who: 'Jae-min', text: '“That\'s the fourth time.”' },
+      { kkachi: true, text: '“It\'s the first.”' },
+    ],
+  },
+  {
+    // source: Dong-hyeok, M11 (the static of the crossing). On a boat out at sea, after Jeju:
+    // the only call where the station itself is the line.
+    id: 'a3-mare',
+    when: (game) => game.missions.isDone('m11') && alLargo(game),
+    lines: [
+      { kkachi: true, text: '“…losing… the band…”' },
+      { kkachi: true, hold: 1.6 },
+      { kkachi: true, text: '“…there\'s too much water between us.”' },
+    ],
+  },
+  {
+    // source: R2, **word for word** (the kitchen, the radio on the fridge). Back in Seoul after
+    // Jeju, driving. The four seconds are a line with no text: hiss, and nobody speaks.
+    id: 'a3-cucina',
+    when: (game) => game.missions.isDone('r4') && game.areaAt(game.player.x, game.player.y)?.id === 'seoul',
+    lines: [
+      { who: 'Jae-min', text: '“Do you remember the kitchen?”' },
+      { kkachi: true, text: '“What kitchen.”' },
+      { who: 'Jae-min', text: '“The one with the radio on the fridge.”' },
+      { kkachi: true, hold: 4 },
+      { kkachi: true, text: '“The radio was on.”' },
+    ],
+  },
+  {
+    // source: Mi-rae, R3. A 피시방 in Seoul, at night, within sight from the road.
+    id: 'a3-pcbang',
+    when: (game) => game.missions.isDone('r3') && notte(game) && vicinoAlPcbang(game),
+    lines: [
+      { kkachi: true, text: '“There\'s a girl in there who never sleeps.”' },
+      { who: 'Jae-min', text: '“Do you know her?”' },
+      { kkachi: true, text: '“She knows me.”' },
+    ],
+  },
+  {
+    // source: none — **the only time Kkachi admits anything**. Driving through a district
+    // Hanseong has already appraised (`story/perizia.js`, the grey hatching on the map).
+    id: 'a3-perizia',
+    when: (game) => !!game.appraised?.at(game.player.x, game.player.y),
+    lines: [
+      { kkachi: true, text: '“I remember this street with more signs.”' },
+      { who: 'Jae-min', text: '“You\'re a radio. You don\'t remember anything.”' },
+      { kkachi: true, text: '“No.”' },
+      { kkachi: true, hold: 1.8 },
+      { kkachi: true, text: '“No.”' },
+    ],
+  },
+
   {
     // source: the narrator, panel 4 of the opening cutscene.
     id: 'a1-ponte',
@@ -536,6 +636,8 @@ export function attachKkachi(game) {
   const k = game.kkachi;
   k.register(CHIAMATE);
   k.registerService(SERVIZIO);
+  // From the ferry out until R4 brings it back, the 91.45 is static only (M11).
+  k.quiet = (g) => g.missions.flag('imbarco') && !g.missions.isDone('r4');
 
   game.on('respawn', () => k.mark('ospedale', game));
   game.on('busted', () => k.mark('cella', game));
