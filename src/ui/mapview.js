@@ -262,6 +262,10 @@ export class MapView {
       }
     }
 
+    // Districts appraised by Hanseong (Act III): a grey screen, under the route. Nobody names it.
+    const blocks = game.appraised?.blocks;
+    if (blocks?.length) drawAppraised(ctx, blocks, S, { x, y, w, h }, clamp(scale * 40, 4, 9));
+
     // Route: above the map, below the destinations.
     const route = game.route;
     drawRoutePath(ctx, route, S, { width: clamp(3 + scale * 3, 3, 6), time: game.time, color: route?.target?.color });
@@ -697,5 +701,35 @@ function legendIcon(ctx, kind, color, x, y, time) {
     case 'lm':
       ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5, y + 4); ctx.lineTo(x - 5, y + 4); ctx.closePath(); ctx.fill(); break;
   }
+  ctx.restore();
+}
+
+/**
+ * The grey screen over the appraised blocks (`story/perizia.js`): a light veil and thin diagonal hatching, at
+ * a step that doesn't depend on zoom. `S` turns world coordinates into screen ones; `view` is the visible box.
+ */
+export function drawAppraised(ctx, blocks, S, view, step = 6) {
+  ctx.save();
+  ctx.beginPath();
+  let any = false;
+  for (const b of blocks) {
+    const a = S(b.x, b.y);
+    const c = S(b.x + b.w, b.y + b.h);
+    if (c.x < view.x || a.x > view.x + view.w || c.y < view.y || a.y > view.y + view.h) continue;
+    ctx.rect(a.x, a.y, c.x - a.x, c.y - a.y);
+    any = true;
+  }
+  if (!any) { ctx.restore(); return; }
+  ctx.fillStyle = 'rgba(120,124,132,0.26)';
+  ctx.fill();
+  ctx.clip();
+  ctx.beginPath();
+  for (let d = -view.h; d < view.w; d += step) {
+    ctx.moveTo(view.x + d, view.y + view.h);
+    ctx.lineTo(view.x + d + view.h, view.y);
+  }
+  ctx.strokeStyle = 'rgba(200,204,210,0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
 }

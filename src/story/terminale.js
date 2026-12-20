@@ -16,8 +16,8 @@
 //     curtain rises he is there. Whoever comes in after 03:31 just sits down;
 //   · **after the panels he walks away** to the door, and disappears there. It is the moment you can
 //     shoot him, but you can also do it before sitting down: then the scene doesn't happen, and that's the price;
-//   · **“between M10 and M11”**: the chair is there from the end of M10 onwards. When M11 arrives (stage G2) it will need
-//     adding that whoever has already boarded no longer finds him.
+//   · **“between M10 and M11”**: the chair is there from the end of M10 onwards, and until the 04:10 ferry: whoever
+//     has boarded (M11, the `imbarco` flag) no longer finds him.
 import { WALL } from '../world/interiors.js';
 import { findBusan } from './places.js';
 import { dist } from '../core/math.js';
@@ -83,7 +83,9 @@ function sala(game) {
 
 const nellOra = (h) => h >= DA && h < IMBARCO;
 /** The encounter is still to happen: M10 over, the scene never seen, him alive. */
-const possibile = (game) => game.missions.isDone('m10') && !game.missions.flag('sedie') && dulchaeVivo(game);
+// Whoever has boarded the 04:10 (M11, `imbarco`) no longer finds him: the chair stays empty.
+const possibile = (game) => game.missions.isDone('m10') && !game.missions.flag('sedie')
+  && !game.missions.flag('imbarco') && dulchaeVivo(game);
 
 function definisci(game) {
   game.actors.define(ATTORE, {

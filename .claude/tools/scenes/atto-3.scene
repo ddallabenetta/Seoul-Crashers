@@ -10,9 +10,10 @@
 //
 // `[]` means everything is fine; `window.__LOG` is the sequence of phases gone through. With `--shot-dir` it takes
 // five shots (fog with the passenger, convoy, confession, run under the bridge, dock). If it
-// stops halfway, `__errore` and `__fase` say where. At the end there's stage G1b (§5.46): Chun-sik at the 당구장
-// after M9, the orange chairs lived through and then with Dulchae killed, and the count in the flags. When
-// M11, R4 and M12 arrive, the scene grows from here at the bottom.
+// stops halfway, `__errore` and `__fase` say where. Then stage G1b (§5.46): Chun-sik at the 당구장
+// after M9, the orange chairs lived through and then with Dulchae killed, and the count in the flags. At the
+// bottom, stage G2 (§5.56): M11 on Jeju, R4 and the fourth save, M12's siege and the tower, the appraised
+// districts going from four to seven, and six more shots (`g2-*`).
 //
 // Five entries are invariants:
 //   · `unBlipSolo` — on-screen markers never exceed one
@@ -372,6 +373,182 @@ const snapF = M.snapshot();
 M.restore(JSON.parse(JSON.stringify(snapF)), game);
 out.g1bContoNelSalvataggio = M.flag('dulchaeUcciso') && M.flag('dulchae@busan');
 nota('dulchae killed at the terminal');
+
+// ---- G2 (§5.56): M11 'The 04:10 ferry', R4 'The fourth save', M12 'Hanseong' -----------------------
+const MOD11 = await import('/src/story/m11.js');
+const MOD12 = await import('/src/story/m12.js');
+const { SaveSlots } = await import('/src/ui/saveslots.js');
+game.newGame();
+for (const id of ['m1', 'm2', 'm3', 'm4', 'r1', 'm5', 'm6', 'r2', 'm7', 'm8', 'r3', 'm9', 'm10']) M.done.add(id);
+const R = game.radio;
+const kkachiSuR = () => { if (!R.isKkachi) R.tuneTo(R.stations.findIndex((q) => q.kkachi)); };
+out.periziaQuattro = game.appraised?.count === 4 && game.appraised.blocks.length > 0;
+ora(1);
+M.start('m11', game);
+await wait(0.3);
+await finoA('m11/terminale');
+out.m11Terminale = fase() === 'm11/terminale';
+inAuto();
+kkachiSuR();
+await usaPunto('imbarca');
+out.m11Imbarco = M.flag('imbarco');
+out.m11KkachiTace = !game.kkachi.canSpeak(game);
+out.m11Apertura = game.cutscene.active && game.cutscene.seq?.length === MOD11.APERTURA.length;
+await shot('g2-1-traversata');
+await saltaPannelli();
+await finoA('m11/isola');
+out.m11SuJeju = game.areaAt(pl.x, pl.y)?.id === 'jeju' && !!pl.vehicle;
+out.m11OreDiMare = Math.abs(game.dayCycle.hour - (4 + 10 / 60 + 3 + 10 / 60)) < 0.1;
+nota('jeju');
+await wait(1.2);
+await shot('g2-2-jeju');
+const casa = MOD11.M11._sites.casa;
+teleport(casa.x + casa.shop.nx * 60, casa.y + casa.shop.ny * 60);
+await finoA('m11/stanza');
+out.m11Stanza = fase() === 'm11/stanza';
+pl.exitVehicle(game, true);
+game.shops.enter(casa.shop, game);
+while (game.shops.active && game.shops.active.cur < casa.level) game.shops.useStairs(1, game);
+await wait(0.4);
+out.m11DongHyeokCE = !!game.shops.floor?.people.find((p) => p.actor === 'donghyeok-jeju');
+const dentro = async (id) => {
+  const q = M.points.find((x) => x.id === id);
+  if (!q) return false;
+  pl.x = q.x; pl.y = q.y;
+  await wait(0.15);
+  q.run(M.context(game));
+  await chiudiDialogo();
+  return true;
+};
+await shot('g2-3-stanza');
+out.m11Parla = await dentro('donghyeok');
+await finoA('m11/cartella');
+out.m11Cartella = await dentro('cartella');
+M.state.silenzio = 19.8;
+await finoA('m11/cassetta', 4);
+out.m11Cassetta = await dentro('comodino');
+await finoA('r4/porto', 10);
+out.m11Fatta = M.isDone('m11') && M.flag('cassetta') && M.flag('firme');
+out.m11PortaAR4 = fase() === 'r4/porto';
+game.shops.leave(game);
+nota('m11 done');
+
+// R4: the ferry back, the 91.45 coming back, and the fourth save.
+inAuto();
+kkachiSuR();
+out.r4AncoraStatico = !game.kkachi.canSpeak(game);
+await usaPunto('imbarca-ritorno');
+out.r4DuePannelli = game.cutscene.active && game.cutscene.seq?.length === 2;
+await saltaPannelli();
+await finoA('m12/ritorno', 8);
+out.r4Busan = game.areaAt(pl.x, pl.y)?.id === 'busan';
+out.r4Fatta = M.isDone('r4') && M.flag('quarto');
+out.r4KkachiTorna = game.kkachi.canSpeak(game);
+out.perizia7 = game.appraised.count === 7;
+const slots = new SaveSlots({ canSave: true });
+slots.refresh();
+slots.sync(game);
+out.quartoNellaStoria = slots.ghost && slots.autoCount >= 1;
+const { AUTO_SLOT } = await import('/src/core/save.js');
+slots.slot = AUTO_SLOT;
+let giri = 0;
+while (!slots.data(AUTO_SLOT)?.ghost && giri++ < 6) { slots.action = 0; slots.run(game); }
+out.quartoRaggiungibile = !!slots.data(AUTO_SLOT)?.ghost;
+out.quartoNonSiCancella = !slots.enabled(AUTO_SLOT, 'wipe');
+game.hud.messages.length = 0;
+slots.action = 1;
+out.quartoNonSiCarica = slots.run(game) === null && game.hud.messages.some((m) => /still in progress/.test(m.text || m));
+slots.ghostCard(game);
+out.quartoSegnaKkachi = game.kkachi.since('quarto', game) < 5;
+const startSlots = new SaveSlots({ canSave: false });
+startSlots.refresh();
+startSlots.sync(game);
+out.quartoNonNelMenuIniziale = !startSlots.ghost;
+nota('r4 done');
+
+// M12: the siege, three points, Ha-eun, the jacket, the truce, the tower.
+// The siege is at five stars and the scene stands still at the barricade: it keeps the player alive, or
+// the checks would measure how long a statue lasts under fire instead of the mission.
+const morti12 = game.stats.deaths || 0;
+const cura = setInterval(() => { if (!pl.dying) pl.hp = pl.maxHp; }, 100);
+const s12 = MOD12.M12._sites || (await finoA('m12/ritorno'), MOD12.M12._sites);
+ora(23);
+teleport(s12.punti[0].x, s12.punti[0].y);
+await finoA('m12/m12-apertura', 6);
+out.m12Notte = fase() === 'm12/m12-apertura' || fase() === 'm12/difesa1';
+await saltaPannelli();
+await finoA('m12/difesa1', 4);
+out.m12Diciotto = M.flag('diciotto') && M.state.vivi === 18;
+pl.exitVehicle(game, true);
+teleport(s12.punti[0].x, s12.punti[0].y);
+await wait(1.2);
+const alleati = game.peds.filter((p) => p.ally && !p.dead && !p.gone);
+out.m12Alleati = alleati.length >= 8;
+out.m12CinqueStelle = game.wanted.level >= 5;
+await wait(6.5);
+out.m12ArrivaLaSquadra = game.peds.some((p) => p.m12 && !p.dead);
+out.m12AlleatiNonOstili = alleati.every((p) => !p.hostile);
+await shot('g2-4-barricata');
+M.state.tenuta = 44.5;
+await finoA('m12/haeun', 4);
+out.m12HaEun = fase() === 'm12/haeun';
+await usaPunto('haeun');
+out.m12Fascicolo = M.flag('fascicolo');
+await finoA('m12/difesa2', 4);
+teleport(s12.punti[1].x, s12.punti[1].y);
+await wait(0.5);
+M.state.tenuta = 44.5;
+await wait(1);
+out.m12Giacca = fase() === 'm12/giacca' && game.actors.defs.has('dulchae-assedio');
+await shot('g2-5-giacca');
+M.state.minuto = 59.5;
+await wait(1);
+out.m12GiaccaPannelli = game.cutscene.active && game.cutscene.seq?.length === 2;
+await saltaPannelli();
+await finoA('m12/difesa3', 4);
+out.m12GiaccaPiegata = M.flag('giaccaPiegata') && !game.actors.defs.has('dulchae-assedio');
+teleport(s12.punti[2].x, s12.punti[2].y);
+await wait(0.5);
+// A death during the siege costs two of them, and puts you back at the point.
+const vivi0 = M.state.vivi;
+game.stats.deaths = (game.stats.deaths || 0) + 1;
+M.replay(game);
+await wait(0.4);
+out.m12MorteCostaDue = M.state.vivi === vivi0 - 2;
+teleport(s12.punti[2].x, s12.punti[2].y);
+M.state.tenuta = 44.5;
+await finoA('m12/torre-viaggio', 6);
+out.m12Tregua = M.flag(`vivi-${M.state.vivi}`) && game.wanted.level === 0;
+const torre = s12.torre;
+inAuto();
+kkachiSuR();
+// On a road, not across the street inside a block: a car teleported into a wall burns.
+let nodo = null;
+for (let r = 380; r < 1600 && (!nodo || Math.hypot(nodo.x - torre.x, nodo.y - torre.y) < 320); r += 120) {
+  nodo = game.city.graph.nearestNode(torre.x + torre.shop.nx * r, torre.y + torre.shop.ny * r);
+}
+teleport(nodo.x, nodo.y);
+await wait(1.5);
+out.m12ChiamataTorre = game.kkachi.call?.id === 'a3-torre' || game.kkachi.done.has('a3-torre');
+teleport(torre.x + torre.shop.nx * 40, torre.y + torre.shop.ny * 40);
+await finoA('m12/ryu', 4);
+out.m12Ryu = fase() === 'm12/ryu' && M.hush === true;
+pl.exitVehicle(game, true);
+game.shops.enter(torre.shop, game);
+while (game.shops.active && game.shops.active.cur < torre.level) game.shops.useStairs(1, game);
+await wait(0.4);
+await shot('g2-6-ryu');
+out.m12RyuParla = await dentro('ryu');
+await finoA('m12/fatture', 3);
+out.m12Fatture = await dentro('fatture');
+await finoA('m12/scrivania', 3);
+out.m12Scrivania = await dentro('scrivania');
+await wait(0.5);
+out.m12NessunaMorteFuoriScena = game.stats.deaths === morti12 + 1;
+out.m12Fatta = M.isDone('m12') && M.flag('m12') && M.hush === false;
+clearInterval(cura);
+game.shops.leave(game);
+nota('m12 done');
 
 contaBlip();
 out.unBlipSolo = maxBlip <= 1;

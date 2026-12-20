@@ -124,6 +124,8 @@ export class MusicSystem {
     if (want === 'chase' && game.radio?.on) want = null;
     // M9's confession is told without music (`core/passenger.js`, `hush`).
     if (game.passenger?.hush) want = null;
+    // So is M12's tower: the music goes before the top floor (`story/m12.js`).
+    if (game.missions?.hush) want = null;
     this.want = want;
     this.intensity = clamp((game.wanted.level - 1) / 4, 0, 1);
 

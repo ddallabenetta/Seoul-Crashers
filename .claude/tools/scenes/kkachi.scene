@@ -213,8 +213,8 @@ try {
 // ---- 9. A NEW GAME INHERITS NOTHING -------------------------------------------
 game.newGame();
 out.nuovaPartitaAzzera = K.done.size === 0 && K.heard === 0 && K.direct.length === 0;
-// Eight from Act I, eight from Act II (§5.40, §5.42), 17 and 18 (§5.46): the number grows with the stages.
-out.tabellaRestaRegistrata = K.calls.length === 18 && K.service.length >= 16;
+// Eight from Act I, eight from Act II (§5.40, §5.42), 17 and 18 (§5.46), 19-24 (§5.56): all twenty-four.
+out.tabellaRestaRegistrata = K.calls.length === 24 && K.service.length >= 16;
 out.primaRigaDetta = primaRiga;
 out.primoIdDiServizio = primoId;
 

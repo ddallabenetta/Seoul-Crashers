@@ -5,8 +5,11 @@ kept short on purpose.** The real content lives in `docs/`, and you open one doc
 time — not all of them. `README.md` describes the game and its controls; this file covers what
 you need to *develop* it. Startup and constraints are in `CLAUDE.md`, which loads on its own.
 
-Last update: **the game and its docs in English** (PR #41: game text, docs, story, history and code
-comments) and **new screenshots and poster** for the README (PR #42). Before that, **the tiled map**
+Last update: **stage G2, Act III up to the tower** (§5.56): M11 on Jeju by ferry, R4 and the fourth save
+in the pause menu, M12's siege of Hongdae and Ryu's office, Kkachi's calls 19-24 and the appraised
+districts hatched in grey on the map. Before that, **the game and its docs in English** (PR #41: game
+text, docs, story, history and code comments) and **new screenshots and poster** for the README (PR #42).
+Before that, **the tiled map**
 (§5.55): a sharp minimap and pause map, a full map that zooms from
 the neighbourhood to all of Korea, up to five navigator waypoints, an avatar with Jae-min's new head.
 Before that, **layered landmarks and metro entrances** (§5.54): Seoul's six monuments drawn as
@@ -26,8 +29,8 @@ calm and angry drivers with motorcycle gangs, street encounters. Before that, **
 > **Still to decide with the user**: the metro sound and the music, left outside the audio rework
 > ([`docs/rework-audio.md`](docs/rework-audio.md)), and whether missions can be replayed (§6).
 >
-> **The next gameplay work is stage G2**: M11, R4, M12 and calls 19-24 of Act III. Then **H** (the
-> three endings, the credits, the post-credits scene). The list of what each stage contains and how
+> **The next gameplay work is stage H**: the three endings, the credits, the post-credits scene. G2
+> (M11, R4, M12, calls 19-24) is done (§5.56); its siege still wants tuning by hand. The list of what each stage contains and how
 > it is tested is **at the top of [`docs/backlog.md`](docs/backlog.md) (§6.0)**; the structural
 > decisions made with the user are in [`docs/storia/08-domande-aperte.md`](docs/storia/08-domande-aperte.md).
 >
@@ -74,6 +77,7 @@ calm and angry drivers with motorcycle gangs, street encounters. Before that, **
 | **a walkable cell or yard**, get arrested on purpose, **tail on foot** through a crowd, put another room behind a real door | `docs/storico/31-atto-ii-m7-m8-r3.md` (§5.42) |
 | **a passenger who talks while you drive**, the fog, a boat race with patrol boats, cargo dropping on the shore | `docs/storico/32-atto-iii-m9-m10.md` (§5.43) |
 | **an encounter without a mission** in an invented interior, a fixed point that acts on its own, **counting the chances on Dulchae** | `docs/storico/35-sedie-arancioni.md` (§5.46) |
+| **a sea crossing** with a time jump, **allies** that fight beside you, a ghost save slot, a story-driven Kkachi silence, **grey hatching** on the map | `docs/storico/45-atto-iii-m11-r4-m12.md` (§5.56) |
 | measure how much a frame costs per system, or add a mode that takes over the whole frame | `docs/storico/34-engine-e-prestazioni.md` (§5.45) |
 | **graphics rework**: generate an asset with Picsart, cut it out, hook it to a sprite, the style guide | [`docs/rework-grafico.md`](docs/rework-grafico.md) |
 | **audio rework**: generate a sound with ElevenLabs, prepare it, hook it to a bed or a hit, stages A1-A6 | [`docs/rework-audio.md`](docs/rework-audio.md) |
@@ -139,6 +143,7 @@ the comments is still valid: it resolves here.
 | §5.53 The overpass: Route 1 over the Gyeongbu, height per entity | `docs/storico/42-cavalcavia.md` |
 | §5.54 Layered landmarks and metro entrances on the pavement | `docs/storico/43-landmark-e-metro.md` |
 | §5.55 The tiled map: sharp minimap and map, navigator waypoints, avatar | `docs/storico/44-carta-a-tasselli.md` |
+| §5.56 Act III to the tower: M11, R4, M12, calls 19-24, appraised districts | `docs/storico/45-atto-iii-m11-r4-m12.md` |
 | §6 Backlog | `docs/backlog.md` |
 | §8 Parameters | `docs/parametri.md` |
 | §9 Tools (`.claude/`) | `docs/strumenti.md` |
@@ -162,7 +167,7 @@ the method is at the end of that document.
 Status: Phases 1, 1.5 and 2 complete; of Phase 3, done are shops and interiors, the map,
 day-night, audio, radio, saving, menus and music, the three regions on the single map of Korea,
 NPC life, the campaign framework and **two and a half acts**: M1-M10 with R1, R2, R3
-(§5.28-5.43) and the Busan encounter (§5.46). Still to do: M11, R4, M12 and the endings (§6.0).
+(§5.28-5.43) and the Busan encounter (§5.46). M11, R4 and M12 followed (§5.56). Still to do: the endings (§6.0).
 ~57,000 lines in 106 modules; 60 fps with ~44 vehicles and ~93 active pedestrians, even under a
 burst of SMG fire. Where a frame's time goes is told by `costo.scene` (§5.45); full-screen
 overlays still can't be measured honestly headless (§5.11).

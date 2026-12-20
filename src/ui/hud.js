@@ -1,6 +1,6 @@
 // HUD: minimap, speedometer, health and weapon, district sign, hints.
 import { KMH, PX_PER_M, clamp, dist } from '../core/math.js';
-import { drawWaypointPin } from './mapview.js';
+import { drawWaypointPin, drawAppraised } from './mapview.js';
 import { VEHICLE_TYPES, getHeroPortrait, getWeaponIcon } from '../render/sprites.js';
 import { WEAPONS, WEAPON_SLOTS } from '../entities/weapons.js';
 import { won } from '../entities/shops.js';
@@ -837,6 +837,9 @@ export class Hud {
       ctx.arc(m.x, m.y, 3.2, 0, 6.2832);
       ctx.fill();
     }
+    // Districts appraised by Hanseong (Act III), under the territories.
+    const appraised = game.appraised?.blocks;
+    if (appraised?.length) drawAppraised(ctx, appraised, toMap, { x, y, w: MINIMAP, h: MINIMAP }, 5);
     // Gang territories: a rectangle in their colour. Whoever passes through
     // armed notices quickly; the minimap is for passing through on purpose.
     // Your own are **solid** instead of dashed: at a glance the
