@@ -46,6 +46,7 @@ import { StartMenu } from './ui/startmenu.js';
 import { ShopMenu } from './ui/shopmenu.js';
 import { MetroSystem } from './ui/metro.js';
 import { Cutscene } from './ui/cutscene.js';
+import { Credits } from './ui/credits.js';
 import { MobileControls } from './ui/mobilecontrols.js';
 import { Dialogue } from './ui/dialogue.js';
 import { drawRadioCall } from './ui/radiocall.js';
@@ -75,6 +76,7 @@ class Game {
     // The panel player. Empty until someone hands it a sequence:
     // the first is the opening, and the missions use the same object.
     this.cutscene = new Cutscene();
+    this.credits = new Credits();
     // The dialogue box: what the panels mustn't do, that is the
     // two lines spoken **in the place where things happen** (§5.29).
     this.dialogue = new Dialogue();
@@ -480,6 +482,7 @@ class Game {
     this.time = 0;
     this.attractT = 0;
     this.autoT = undefined;
+    this.credits.active = false;
     Object.assign(this.stats, {
       distance: 0, topSpeed: 0, stolen: 0, crashes: 0, pedsHit: 0, kills: 0,
       deaths: 0, busted: 0, copsKilled: 0, maxWanted: 0, choppers: 0, blasts: 0,
@@ -1102,6 +1105,25 @@ class Game {
       x: this.player.x + Math.cos(a) * 250,
       y: this.player.y + Math.sin(a) * 170,
     }, dt, 0);
+    this.input.endFrame();
+  }
+
+  /**
+   * The end credits (`ui/credits.js`): the city lives as behind the title, and the hidden player is carried
+   * along the camera's route so that streaming fills the streets it's looking at.
+   */
+  updateCredits(dt) {
+    this.audio.update(dt, this);
+    this.credits.update(dt, this);
+    this.vehicleGrid.rebuild(this.vehicles);
+    this.pedGrid.rebuild(this.peds);
+    this.life.update(dt, this);
+    this.traffic.update(dt, this);
+    this.pedSystem.update(dt, this);
+    this.fx.update(dt, this);
+    this.hud.update(dt);
+    this.emitSkids(dt);
+    this.camera.follow({ x: this.player.x, y: this.player.y }, dt, 0);
     this.input.endFrame();
   }
 

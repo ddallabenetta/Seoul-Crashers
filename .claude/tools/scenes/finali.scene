@@ -1,0 +1,116 @@
+// **Stage H, really played** (§5.57): the choice on Ryu's desk, the three endings, the credits over the
+// living city, “2세대”, the black panel and the street the morning after. It asserts, it doesn't measure:
+// every `false` entry is a defect.
+//
+//   node .claude/tools/probe.mjs --seconds 1 --quiet \
+//     --script .claude/tools/scenes/finali.scene \
+//     --eval "Object.entries(window.__OUT).filter(([k,v]) => v===false).map(([k])=>k)"
+//
+// With `--shot-dir` it takes shots of the choice (two options and three), the timeout, the credits and the
+// morning after. Each ending starts from M12's `scelta` phase of a prepared game, like the three saves
+// the backlog asks for: A by letting the minute run out, B by choosing it, C with its three conditions met.
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const out = {};
+const log = [];
+window.__OUT = out;
+window.__LOG = log;
+const M = game.missions;
+const pl = game.player;
+const C = game.cutscene;
+const shot = async (n) => {
+  game.hud.messages.length = 0;
+  await wait(0.12);
+  if (window.__shot) await window.__shot(n);
+};
+const fase = () => `${M.active}/${M.phaseDef && M.phaseDef.id}`;
+const { M12 } = await import('/src/story/m12.js');
+const F = await import('/src/story/finali.js');
+const SCELTA = M12.phases.findIndex((p) => p.id === 'scelta');
+
+/** A game at the desk: Acts I-III done, M12 at the choice, with or without ending C's conditions. */
+async function allaScrivania({ heard = 0, accendino = false, ucciso = false } = {}) {
+  game.newGame();
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'r1', 'm5', 'm6', 'r2', 'm7', 'm8', 'r3', 'm9', 'm10', 'm11', 'r4']) M.done.add(id);
+  game.kkachi.heard = heard;
+  if (accendino) M.setFlag('accendino');
+  if (ucciso) M.setFlag('dulchaeUcciso');
+  game.stats.kills = 61;
+  game.stats.deaths = 17;
+  game.kkachi.missed = 4;
+  M.start('m12', game, SCELTA);
+  await wait(0.4);
+}
+
+async function finoAlleStrade(finale) {
+  let g = 0;
+  // The ending's panels: skipped, as a player in a hurry would.
+  while (C.active && C.id === `finale-${finale}` && g++ < 20) { C.skip(game); await wait(0.8); }
+  out[`${finale}TitoliPartono`] = game.credits.active && game.mode.id === 'credits';
+  const p0 = { x: pl.x, y: pl.y };
+  await wait(2);
+  out[`${finale}TitoliSiMuovono`] = Math.hypot(pl.x - p0.x, pl.y - p0.y) > 200;
+  out[`${finale}TitoliCittaViva`] = game.vehicles.length > 10;
+  out[`${finale}TitoliRigheDiStato`] = game.credits.lines.some((l) => l.text === 'People who died in this story: 61.')
+    && game.credits.lines.some((l) => l.text === 'Calls he didn\'t answer: 4.');
+  if (finale === 'A') { await wait(6); await shot('h-titoli'); }
+  game.credits.finish(game, true);
+  await wait(0.4);
+  out[`${finale}DuemilaSegue`] = C.active && C.id === '2세대' && C.seq.length === 5 && C.seq[4].id === 'h-nero';
+  out[`${finale}NeroSenzaCane`] = !C.seq[4].sfx;
+  g = 0;
+  while (C.active && g++ < 20) { C.skip(game); await wait(0.8); }
+  await wait(0.5);
+  out[`${finale}InStrada`] = game.mode.id === 'play' && pl.onFoot && game.areaAt(pl.x, pl.y)?.id === 'seoul';
+  out[`${finale}Mattino`] = Math.abs(game.dayCycle.hour - 7.5) < 0.3 && game.wanted.level === 0;
+  out[`${finale}Flag`] = M.flag(`finale-${finale}`) && ['A', 'B', 'C'].filter((k) => M.flag(`finale-${k}`)).length === 1;
+  out[`${finale}M12Fatta`] = M.isDone('m12') && !M.active && M.hush === false;
+  log.push(`${finale} → ${fase()} · ${game.dayCycle.hour.toFixed(2)}h`);
+}
+
+try {
+// ---- A: nobody chooses, and forgetting is 태워 ---------------------------------------------------------
+await allaScrivania();
+out.sceltaAppare = C.active && C.id === 'h-scelta' && fase() === 'm12/scelta';
+out.sceltaDueOpzioni = C.options(game).map((o) => o.id).join() === 'A,B';
+game.input.justPressed.add('Escape');
+await wait(0.3);
+out.sceltaNonSiSalta = C.active && C.id === 'h-scelta' && !C.choice;
+await shot('h-scelta');
+C.t = F.ATTESA - 0.05;
+await wait(0.4);
+out.aTempoScaduto = C.choice === 'A' && C.lapsed >= 0;
+await shot('h-scelta-ryu');
+await wait(3);
+out.aFinalePanelli = C.active && C.id === 'finale-A' && C.seq.length === 6;
+await finoAlleStrade('A');
+await shot('h-mattino');
+// The ending is in the save, like every story flag.
+const snap = JSON.parse(JSON.stringify(M.snapshot()));
+M.reset(game);
+M.restore(snap, game);
+out.aNelSalvataggio = F.finaleDi(game) === 'A';
+
+// ---- B: chosen ----------------------------------------------------------------------------------------
+await allaScrivania({ heard: 23, accendino: true, ucciso: true });
+out.bUcciderloTogliC = C.options(game).length === 2;
+C.choose(game, 'B');
+await wait(0.6);
+out.bFinalePanelli = C.active && C.id === 'finale-B' && C.seq.length === 7;
+await finoAlleStrade('B');
+
+// ---- C: the three conditions, none of them ever shown --------------------------------------------------
+await allaScrivania({ heard: 19, accendino: true });
+out.cDicianNoveNonBasta = C.options(game).length === 2;
+await allaScrivania({ heard: 20, accendino: true });
+out.cTreOpzioni = C.options(game).map((o) => o.id).join() === 'A,B,C';
+await shot('h-scelta-c');
+// Keys, as a player would press them: the third option is `3`.
+game.input.justPressed.add('Digit3');
+await wait(0.6);
+out.cFinalePanelli = C.active && C.id === 'finale-C' && C.seq.length === 5;
+await finoAlleStrade('C');
+} catch (e) {
+  window.__errore = String(e && e.stack || e);
+  window.__fase = fase();
+  out.__errore = false;
+}

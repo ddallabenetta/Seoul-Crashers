@@ -28,11 +28,11 @@ const STEPS_PER_BAR = 8;
 const BARS = 4;
 const LOOKAHEAD = 0.25;
 
-const BPM = { menu: 84, chase: 148, intro: 60 };
+const BPM = { menu: 84, chase: 148, intro: 60, song: 96 };
 // The piece's gain within the music bus. The theme sits higher than the chase:
 // in the menu there's nothing else, in the street there are sirens and lead. The opening sits
 // in between: it has no competition, but there are lines to read on top.
-const LEVEL = { menu: 0.85, chase: 0.5, intro: 0.62 };
+const LEVEL = { menu: 0.85, chase: 0.5, intro: 0.62, song: 0.4 };
 
 // Semitones relative to A1 (55 Hz): `r` is the bass, `t` the triad.
 const CHORDS = {
@@ -51,7 +51,13 @@ const PROG = {
   // nowhere, and that's the point — they are twenty-eight panels in which the protagonist
   // doesn't decide anything yet.
   intro: [CHORDS.am, CHORDS.f, CHORDS.am, CHORDS.g],
+  // The song from 1994 (opening, panel 26) under the end credits: the only piece in **C major**, the
+  // relative of the game's A minor. I-vi-IV-V, the progression of every light song of that decade.
+  song: [CHORDS.c, CHORDS.am, CHORDS.f, CHORDS.g],
 };
+// Major pentatonic on C, in semitones from A1 like everything else: the song's line.
+const MAJOR = [3, 5, 7, 10, 12, 15, 17, 19];
+const SONG_LINE = [4, null, 3, 2, null, 1, 2, null];
 
 // Minor pentatonic: five notes, and it's also the scale traditional Korean music
 // is built on. Everything that sings draws from here.
@@ -118,6 +124,8 @@ export class MusicSystem {
     // game”, so `game.started` is still false, and without this line the menu theme
     // would keep playing under the opening.
     if (game.cutscene?.active) want = 'intro';
+    // The credits play the song, once and quietly (`ui/credits.js`).
+    else if (game.credits?.active) want = 'song';
     else if (!game.started) want = 'menu';
     else if (game.wanted.level >= 2 && !game.indoors && !game.player.dying) want = 'chase';
     // The radio is the music the player chose: we don't cover it.
@@ -172,6 +180,32 @@ export class MusicSystem {
     if (this.cue === 'menu') this.stepMenu(i, t);
     else if (this.cue === 'chase') this.stepChase(i, t);
     else if (this.cue === 'intro') this.stepIntro(i, t);
+    else if (this.cue === 'song') this.stepSong(i, t);
+  }
+
+  /**
+   * The light song from 1994, under the end credits. An electric piano made of a sine and a soft
+   * triangle playing the chord on the push of the bar (1, the "and" of 2, 4), a round bass, a brushed beat and
+   * a little pentatonic line in alternate bars. It's meant to sound like a car radio, not a score.
+   */
+  stepSong(i, t) {
+    const bar = Math.floor(i / STEPS_PER_BAR) % BARS;
+    const beat = i % STEPS_PER_BAR;
+    const ch = PROG.song[bar];
+    if (beat === 0 || beat === 3 || beat === 6) {
+      for (const n of ch.t) {
+        this.note({ type: 'sine', f: hz(n + 36), t, dur: 0.6, peak: 0.05, attack: 0.006 });
+        this.note({ type: 'triangle', f: hz(n + 24), t, dur: 0.7, peak: 0.03, attack: 0.01, lp: 1800 });
+      }
+    }
+    if (beat === 0 || beat === 4) this.note({ type: 'sine', f: hz(ch.r + 12), t, dur: 0.8, peak: 0.16, attack: 0.02 });
+    if (beat === 0 || beat === 4) this.kick(t, 0.14);
+    if (beat === 2 || beat === 6) this.snare(t, 0.08);
+    if (beat % 2 === 1) this.hat(t, 0.025);
+    const deg = bar % 2 === 1 ? SONG_LINE[beat] : null;
+    if (deg != null) {
+      this.note({ type: 'triangle', f: hz(MAJOR[deg] + 36), t, dur: 0.45, peak: 0.05, attack: 0.01, lp: 2600 });
+    }
   }
 
   // --- the two pieces ------------------------------------------------------

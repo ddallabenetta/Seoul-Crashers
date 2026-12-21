@@ -28,6 +28,7 @@ import { dulchaeVivo } from './dulchae.js';
 import { createPed } from '../entities/pedestrians.js';
 import { createVehicle } from '../entities/vehicle.js';
 import { dist } from '../core/math.js';
+import { sceltaSeq, epilogo } from './finali.js';
 import {
   BLOOD,
   px, py, flat, wash, vignette, glow, hexA, hash,
@@ -275,7 +276,6 @@ export const APERTURA = [
     // Hongdae at night in the rain, barriers and tarpaulins, the signs taken down and leaning on the ground:
     // 홍대 written horizontally on a pavement.
     id: 'm12-1',
-    bed: { rain: 0.9 },
     draw(P) {
       const ctx = P.ctx;
       strada(P);
@@ -304,7 +304,6 @@ export const APERTURA = [
   {
     // The empty 전당포, the shelves taken away, and Jo Ok-bun on a chair in the middle of the street.
     id: 'm12-2',
-    bed: { rain: 0.8 },
     draw(P) {
       const ctx = P.ctx;
       strada(P);
@@ -335,7 +334,6 @@ export const APERTURA = [
     // Chun-sik and eight 백호파 men in front of the barriers. Six of the 황소파 with Pyo. Four of the 철마파.
     // Nobody speaks to anyone. They just stand there.
     id: 'm12-3',
-    bed: { rain: 0.8 },
     hold: 2,
     draw(P) {
       const ctx = P.ctx;
@@ -355,7 +353,7 @@ export const APERTURA = [
   {
     // The blue lights of squad cars arriving from both ends of the street.
     id: 'm12-4',
-    bed: { rain: 0.9, siren: 0.5 },
+    bed: { sirenFar: 0.02 },
     draw(P) {
       const ctx = P.ctx;
       strada(P);
@@ -375,7 +373,6 @@ export const GIACCA = [
   {
     // Dulchae dropping the folder in a puddle and not picking it up. From behind: his face is the player's.
     id: 'm12-giacca-a',
-    bed: { rain: 0.9 },
     hold: 2,
     draw(P) {
       const ctx = P.ctx;
@@ -400,7 +397,6 @@ export const GIACCA = [
   {
     // The bomber jacket folded on the barrier, red stripe facing up. Underneath he wore a white office shirt.
     id: 'm12-giacca-b',
-    bed: { rain: 0.9 },
     hold: 3,
     draw(P) {
       const ctx = P.ctx;
@@ -712,7 +708,7 @@ export const M12 = {
     },
 
     {
-      // The file and the pen. Three things remain on the desk: here the game stops and asks (stage H).
+      // The file and the pen. Three things remain on the desk, named one by one before anything is asked.
       id: 'scrivania',
       hint: 'The desk',
       enter(ctx) {
@@ -722,6 +718,22 @@ export const M12 = {
             { text: 'Yoon Ha-eun\'s file: seventeen years of investigations.' },
             { text: 'The Jeju calendar of signatures: twelve years of a hand kept warm.' },
           ], () => c.next());
+        });
+      },
+    },
+
+    {
+      // The choice (`story/finali.js`): three lines, none marked as the right one, one real minute. The
+      // ending is a story flag; the panels, the credits and the scene after follow the mission's end.
+      id: 'scelta',
+      enter(ctx) {
+        const game = ctx.game;
+        game.cutscene.play(game, sceltaSeq(game), 'h-scelta', (g, skipped, choice) => {
+          const f = choice || 'A';
+          for (const k of ['A', 'B', 'C']) g.missions.setFlag(`finale-${k}`, false);
+          ctx.flag(`finale-${f}`);
+          ctx.next();
+          epilogo(g, f);
         });
       },
     },

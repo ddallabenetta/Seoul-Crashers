@@ -544,10 +544,19 @@ out.m12Fatture = await dentro('fatture');
 await finoA('m12/scrivania', 3);
 out.m12Scrivania = await dentro('scrivania');
 await wait(0.5);
+// The choice and the epilogue are `finali.scene`'s: here they're only crossed, so that M12 can close.
+out.m12Scelta = game.cutscene.active && game.cutscene.id === 'h-scelta';
+game.cutscene.choose(game, 'A');
+await wait(0.6);
+for (let g = 0; g < 30 && (game.cutscene.active || game.credits.active); g++) {
+  if (game.credits.active) game.credits.finish(game, true);
+  else game.cutscene.skip(game);
+  await wait(0.8);
+}
 out.m12NessunaMorteFuoriScena = game.stats.deaths === morti12 + 1;
 out.m12Fatta = M.isDone('m12') && M.flag('m12') && M.hush === false;
 clearInterval(cura);
-game.shops.leave(game);
+if (game.shops.active) game.shops.leave(game);
 nota('m12 done');
 
 contaBlip();

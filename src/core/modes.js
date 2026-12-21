@@ -59,6 +59,15 @@ export const MODES = [
     frame(game, ctx) { game.cutscene.draw(ctx, game); },
   },
   {
+    // The end credits (`ui/credits.js`): the world runs, the player is hidden and carried along by the
+    // camera's route, and instead of the HUD there are the names.
+    id: 'credits',
+    when: (game) => !!game.credits?.active,
+    worldRuns: true, playerRuns: false, duck: 0.5, radioDuck: 0, cursor: 'none',
+    step(game, dt) { game.updateCredits(dt); },
+    overlay(game, ctx) { game.credits.draw(ctx, game); },
+  },
+  {
     // The mission dialogue: it was **the example** this table was
     // written with, and now it exists (`ui/dialogue.js`). World frozen and player frozen
     // as in a menu, but the city stays on screen under the box — so it

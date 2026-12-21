@@ -21,12 +21,12 @@ derived from the script.
 | ~~7~~ | ~~**G1**~~ | ~~M9 “Gyeongbu” and M10 “자갈치”~~, and with them **the talking passenger**, **the fog** and **the patrol boats that go round the coast** — **done**, §5.43 | `atto-3.scene` |
 | ~~8~~ | ~~**G1b**~~ | ~~the optional encounter in Busan, Chun-sik after M9, the count of chances on Dulchae, calls 17 and 18~~ — **done**, §5.46 | `atto-3.scene` (at the end), `kkachi.scene` |
 | ~~9~~ | ~~**G2**~~ | ~~**M11** “The 04:10 ferry”, **R4** “The fourth save”, **M12** “한성”, and calls 19-24~~ — **done**, §5.56 (the siege's difficulty still wants a pass by hand) | `atto-3.scene` right to the end; the trip to Jeju must be driven by hand once |
-| 10 | **H** | the three endings (A, B, and C with its three conditions, none of them signposted: the right question to Jo after M6, twenty calls out of twenty-four, **Dulchae never killed** in the three chances — M8, the Busan encounter, the siege of M12: the count is already there, it's §5.46's `dulchaeUcciso` flag, and M12 only has to call its actor `dulchae-assedio`), the **end credits** (with 까치's missed calls: it's the only place they appear; a mode with `frame` in `core/modes.js`, §5.45) and the scene after | a `finali.scene` that reaches the three endings from three prepared saves; and at that point Phase 3 is closed |
+| ~~10~~ | ~~**H**~~ | ~~the three endings, the **end credits** with 까치's missed calls, and the scene after~~ — **done**, §5.57: Phase 3 is closed | `finali.scene` (A, B, C from prepared saves, through the credits and back to the street) |
 
 **How to work on these stages** (since PR #30 was closed): **one stage, one branch from `main`, one PR**. The
 PR is opened when the stage begins and closed when its scenes and the regression scenes pass:
 `impianto-campagna`, `missioni-run`, `kkachi`, `cortili`, `atto-1`, `atto-2`, `atto-3`, `arresto`, `guardie`,
-`walkers-census`, `cutscene-run` (with `--menu`), plus `regioni-census` if you touch the geography. Two at a time
+`walkers-census`, `finali`, `cutscene-run` (with `--menu`), plus `regioni-census` if you touch the geography. Two at a time
 at most: with three probes in parallel `atto-1`, `arresto` and `guardie` give false `false`s (below, “Scenes that
 sometimes fail”). New panels are checked with `cutscene-sheet` **and** `cutscene-panel`, because the thumbnails
 deceive (`docs/trappole.md`).

@@ -38,6 +38,12 @@ export class Cutscene {
     this.skipped = false;
     this.onDone = null;
     this.sfxI = 0;         // the panel's next hit still to be played
+    // A panel with `choice` (the end of M12, `story/finali.js`) waits for a key instead of Space:
+    // `sel` is the option lit, `choice` what was picked, `lapsed` when the clock ran out.
+    this.sel = 0;
+    this.choice = null;
+    this.lapsed = -1;
+    this.targets = [];
   }
 
   /**
@@ -56,6 +62,7 @@ export class Cutscene {
     this.pending = -1;
     this.skipped = false;
     this.onDone = onDone;
+    this.choice = null;
     this.enter(game);
     game.emit('cutsceneStart', id);
   }
@@ -64,7 +71,16 @@ export class Cutscene {
   enter(game) {
     if (this.skipped) return;   // the skip has already silenced everything: don't restart the slow ramp
     this.sfxI = 0;
+    this.sel = 0;
+    this.lapsed = -1;
+    this.targets = [];
     game.audio?.scene(this.panel?.bed || null);
+  }
+
+  /** The options the choice panel shows now: some appear only under conditions (`when`). */
+  options(game) {
+    const c = this.panel?.choice;
+    return c ? c.options.filter((o) => !o.when || o.when(game)) : [];
   }
 
   get panel() {
@@ -102,12 +118,58 @@ export class Cutscene {
       return;
     }
 
+    const panel = this.panel;
+    if (panel?.choice) { this.updateChoice(game, panel.choice); return; }
+
     if (input.wasPressed('Escape')) { this.skip(game); return; }
 
-    const panel = this.panel;
     const auto = panel?.hold && this.t >= panel.hold;
     const asked = input.wasPressed('Space') || input.wasPressed('Enter') || input.mouse.pressed;
     if (auto || asked) this.advance(game);
+  }
+
+  /**
+   * **The only moment in the game you choose with a key instead of a gun.** No skip: ESC
+   * does nothing here, because skipping would be choosing without saying so. The clock is
+   * real seconds; when it runs out the fallback is taken, after `lapse` seconds of the panel
+   * showing it (Ryu's line, drawn by the panel itself from `P.lapsed`).
+   */
+  updateChoice(game, c) {
+    const input = game.input;
+    const opts = this.options(game);
+    if (this.lapsed >= 0) {
+      if (this.t - this.lapsed >= (c.lapse ?? 2.4)) this.advance(game);
+      return;
+    }
+    if (c.timeout && this.t >= c.timeout) {
+      this.choice = c.fallback;
+      this.lapsed = this.t;
+      return;
+    }
+    const n = opts.length;
+    const was = this.sel;
+    if (input.wasPressed('KeyW') || input.wasPressed('ArrowUp')) this.sel = (this.sel - 1 + n) % n;
+    if (input.wasPressed('KeyS') || input.wasPressed('ArrowDown')) this.sel = (this.sel + 1) % n;
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (input.wasPressed(`Digit${i + 1}`) || input.wasPressed(`Numpad${i + 1}`)) pick = i;
+    if (input.mouse.pressed) {
+      const hit = this.targets.findIndex((r) => input.mouse.x >= r.x && input.mouse.x <= r.x + r.w
+        && input.mouse.y >= r.y && input.mouse.y <= r.y + r.h);
+      if (hit >= 0) pick = hit;
+    }
+    if (pick < 0 && (input.wasPressed('Enter') || input.wasPressed('Space'))) pick = this.sel;
+    if (this.sel !== was) game.audio?.ui('move');
+    if (pick < 0) return;
+    this.sel = pick;
+    this.choose(game, opts[pick].id);
+  }
+
+  /** A choice made from outside (a test, a touch button): the same as pressing its key. */
+  choose(game, id) {
+    if (!this.panel?.choice || this.choice) return;
+    this.choice = id;
+    game.audio?.ui('ok');
+    this.advance(game);
   }
 
   advance(game) {
@@ -143,7 +205,7 @@ export class Cutscene {
     this.seq = null;
     this.onDone = null;
     game.emit('cutsceneEnd', id, skipped);
-    if (done) done(game, skipped);
+    if (done) done(game, skipped, this.choice);
   }
 
   draw(ctx, game) {
@@ -158,6 +220,14 @@ export class Cutscene {
 
     const r = panelRect(w, h);
     const P = { ctx, x: r.x, y: r.y, w: r.w, h: r.h, t: this.t };
+    if (this.panel?.choice) {
+      P.options = this.options(game);
+      P.sel = this.sel;
+      P.lapsed = this.lapsed >= 0 ? this.t - this.lapsed : -1;
+      P.remaining = this.panel.choice.timeout ? Math.max(0, this.panel.choice.timeout - this.t) : null;
+      P.targets = this.targets;
+      this.targets.length = 0;
+    }
     const panel = this.panel;
     if (panel) {
       clipPanel(P);
@@ -184,10 +254,11 @@ export class Cutscene {
         ctx.fillStyle = 'rgba(226,236,248,0.4)';
         const promptY = Math.min(h - (L.compact ? 10 : 14), progressY + (L.compact ? 18 : 22));
         const promptW = Math.max(70, r.w * 0.58);
-        ctx.fillText('Space or click to continue', r.x, promptY, promptW);
+        const choosing = !!panel.choice;
+        ctx.fillText(choosing ? `1–${P.options.length}, or W/S and Enter, to choose` : 'Space or click to continue', r.x, promptY, promptW);
         ctx.textAlign = 'right';
         ctx.fillStyle = hexA(PAPER, 0.42);
-        ctx.fillText(ellipsisText(ctx, 'ESC to skip the intro', promptW), r.x + r.w, promptY, promptW);
+        if (!choosing) ctx.fillText(ellipsisText(ctx, this.id === 'intro' ? 'ESC to skip the intro' : 'ESC to skip', promptW), r.x + r.w, promptY, promptW);
         ctx.textAlign = 'left';
       }
     }

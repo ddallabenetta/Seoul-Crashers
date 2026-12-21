@@ -228,7 +228,7 @@ export class Scene {
       if (p.x < view.x || p.x > view.x + view.w || p.y < view.y || p.y > view.y + view.h) continue;
       this.entry(p.level === 1 ? up : list, 3, p, (p.x - ccx) ** 2 + (p.y - ccy) ** 2);
     }
-    if (game.player.onFoot && !game.arrest.hidden) {
+    if (game.player.onFoot && !game.arrest.hidden && !game.credits?.active) {
       this.entry(game.player.level === 1 ? up : list, 4, game.player, (game.player.x - ccx) ** 2 + (game.player.y - ccy) ** 2);
     }
     if (game.pickups) {
@@ -453,7 +453,7 @@ export class Scene {
       drawShadow(v.x, v.y, s.len * 0.48, s.wid * 0.5, v.angle, 14 + (v.z || 0));
     }
     for (const p of game.peds) if (p.level !== 1) drawShadow(p.x, p.y, 8, 7, 0, 20);
-    if (game.player.onFoot && game.player.level !== 1) drawShadow(game.player.x, game.player.y, 9, 8, 0, 20);
+    if (game.player.onFoot && game.player.level !== 1 && !game.credits?.active) drawShadow(game.player.x, game.player.y, 9, 8, 0, 20);
   }
 
   /**

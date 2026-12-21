@@ -176,6 +176,14 @@ whether you let him go. At the 당구장 Chun-sik orders two 짜장면 before th
 `91.45` there's the Gyeongbu driven alone and the first time in Busan, where 까치 corrects herself the other
 way round: "Says".
 
+**And the story ends** (§5.57). At Ryu's desk there are three things and a minute to choose: burn the
+ledger, broadcast it, or (only if you listened to twenty of 까치's calls, kept the brass lighter and never
+killed Dulchae) erase a single line. Wait too long and Ryu says “As I thought.” Each choice has its panels;
+then the credits roll over the living city, the camera drifting from Hongdae to Gangnam to a synthesized
+1994 song, with how many gangs are left, how many people died, how many times Jae-min woke up in hospital,
+and the calls he didn't answer. After 2세대 and eleven seconds of black, it is half past seven in the morning
+and you are on foot in front of the pawnshop, free to drive; the ending is in the save.
+
 **And the act goes as far as the tower** (§5.56). At ten past four the ferry leaves Busan with your car in
 the hold; on the dial there's only static, and three hours later Jeju is out of the bow. The island has no
 enemies and no stars: a care home in 서귀포, room 5, an old man who asks whether it has rained, a clipboard of
